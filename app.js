@@ -1,3 +1,4 @@
+import {LOOKS,lookFor} from './looks.js';
 import {ATTRIBUTES,ERAS,BUDGET,freshBuild,spent,overall,canPick,ranked,archetype,validBuild,randomBuild} from './model.js';
 const $=id=>document.getElementById(id);
 const DRAFT_KEY='raplab-draft-v1', COLLECTION_KEY='raplab-artists-v1';
@@ -9,6 +10,9 @@ const saved=readStorage(COLLECTION_KEY,[]);if(Array.isArray(saved))collection=sa
 function toast(message){$('toast').textContent=message;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),3500);}
 function render(){
   $('artist-name').value=build.name;$('scene').value=build.scene;
+  build.look=lookFor(build).id;const look=lookFor(build);
+  $('looks').replaceChildren(...LOOKS.map(l=>{const button=document.createElement('button');button.className='look-button'+(build.look===l.id?' selected':'');button.setAttribute('aria-pressed',build.look===l.id);const thumb=document.createElement('span');thumb.className='look-thumb';thumb.style.backgroundImage=`url(${l.portraits})`;button.append(thumb,l.name);button.onclick=()=>{build.look=l.id;render();};return button;}));
+  $('card-portrait').style.backgroundImage=`url(${look.portraits})`;$('card-portrait').setAttribute('aria-label',`${look.name} look`);
   $('eras').replaceChildren(...ERAS.map(era=>{const button=document.createElement('button');button.className='era-button'+(build.era===era.id?' selected':'');button.setAttribute('aria-pressed',build.era===era.id);button.textContent=era.label;const small=document.createElement('span');small.textContent=era.name;button.append(small);button.onclick=()=>{build.era=era.id;render();};return button;}));
   $('attributes').replaceChildren(...ATTRIBUTES.map(a=>{
     const option=a.options[build.picks[a.id]],button=document.createElement('button');
@@ -70,6 +74,7 @@ function renderCollection(){
 $('collection-nav').onclick=()=>{renderCollection();$('collection-dialog').showModal();};
 $('close-collection').onclick=()=>$('collection-dialog').close();
 for(const dialog of document.querySelectorAll('dialog'))dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
+$('take-stage').onclick=event=>{if(!build.name.trim()){event.preventDefault();$('artist-name').focus();toast('Give your artist a stage name first.');return;}writeStorage(DRAFT_KEY,build);};
 $('export').onclick=()=>{
   const era=ERAS.find(e=>e.id===build.era);
   const profile={game:'Rap Lab',version:1,...build,startingAge:18,startingYear:era.year,overall:overall(build),archetype:archetype(build).name,draftPoints:spent(build),attributes:ATTRIBUTES.map(a=>({attribute:a.label,...a.options[build.picks[a.id]]})),ratingsNote:'Original subjective game-design ratings; not objective evaluations. Era is profile metadata in this artist-builder version.'};

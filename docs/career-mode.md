@@ -37,7 +37,7 @@ The Ambition is also how the player answers "what am I trying to do?" without a 
 - **Burnout**: energy at 0 for 3 months in a row forces a hiatus; a third burnout ends the career.
 - **Fell off**: not a loss. Fans fall, but a comeback is possible. Longevity rewards it.
 
-**Legacy tiers** for the final card: One-hit wonder, Local legend, Cult classic, Certified star, Hall of famer, Greatest of all time.
+**Legacy tiers** for the final card: Never broke through, One-hit wonder, Local legend, Cult classic, Certified star, Hall of famer, Greatest of all time.
 
 ---
 
@@ -298,6 +298,14 @@ Ship it in slices, each playable on its own:
 6. **End card and Hall of fame**.
 
 Slice 1 is the one to get right: if writing a commercial song with a Hitmaker build doesn't feel different from writing one with a Pen Architect build, the later layers won't fix it.
+
+**Status:** slice 1 is built (`career.js`, `career.html`). It differs from the full design in a few ways, kept simple on purpose for now:
+
+- There is no background choice yet. Every artist starts at 18 with $1,500, living at home ($150 a month).
+- Releases are singles only. Recording happens in the bedroom, which caps quality at 90% of a real studio's.
+- Shows are always at the underground venue (400 capacity) and use the freestyle minigame for the grade.
+- You can retire after 3 years. Six months in a row below $0 ends the career.
+- The balance tests in `career.test.js` play 10-year careers on autopilot. In the 2020s, an elite hitmaker averages about 1M fans and $1M earned, a pen-first artist about 300K fans with much higher respect, and an all-65 rookie about 18K fans.
 
 ---
 

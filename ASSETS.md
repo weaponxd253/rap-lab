@@ -8,7 +8,7 @@ All rooms are 1672×941 and drawn front-on. Scenes use them at 1:1, so character
 
 | File | Room | Planned use | In use |
 |---|---|---|---|
-| `backgrounds/bedroom.webp` | Bedroom studio | Starting home base, studio tier 1 | No |
+| `backgrounds/bedroom.webp` | Bedroom studio | Starting home base, studio tier 1 | Yes, career home |
 | `backgrounds/home-studio.webp` | Basement studio | Studio tier 2 | No |
 | `backgrounds/pro-studio.webp` | Pro studio with plaques | Studio tier 3 | No |
 | `backgrounds/radio-room.webp` | Radio interview room | Radio freestyles and interviews | No |
@@ -23,15 +23,23 @@ Player looks are in `assets/looks/<id>/`, other characters in `assets/npcs/<id>/
 
 | Folder | Character | In use |
 |---|---|---|
-| `looks/look-01` | Player look: leather jacket | Yes |
+| `looks/hoodie` | Player look: hoodie (default) | Yes |
+| `looks/beanie` | Player look: beanie | Yes |
+| `looks/flannel` | Player look: flannel | Yes |
 | `npcs/interviewer` | Radio host | No |
 | `npcs/rival-01` | Rival | No |
+| `npcs/leather-jacket` | The first player look, now retired from play. Saves that used it (`look-01`) load as the default look | No |
+
+Cleanup done on import:
+
+- `looks/hoodie/sprite.webp`: the original had a semi-opaque white background and a grey drop-shadow halo. Both were removed by an opacity cut and an edge peel; a few tiny grey specks remain in enclosed gaps, such as between the legs. A re-export with a truly transparent background would be cleaner.
+- `looks/*/portraits.webp`: repacked so each portrait sits centred in its own 666 px frame, bottom-aligned. The beanie strip's portraits overlapped at the thirds, and it was 666 px tall.
 
 ### Art spec for new characters
 
 Every character needs two transparent WebP files:
 
-- **`sprite.webp`**: 1024×1536, a 4×4 grid of 256×384 frames. Rows, top to bottom: facing camera, facing left, facing right, facing away. Columns: stand, step, stand, step. Feet near y = 360 inside each frame. Nothing crosses a frame edge.
+- **`sprite.webp`**: 1024×1536, a 4×4 grid of 256×384 frames. Rows, top to bottom: facing camera, facing left, facing right, facing away. Columns: stand, step, stand, step. Nothing crosses a frame edge, and the background is fully transparent with no drop shadow. Record where the standing feet touch the ground (`feetY` in `looks.js`, about 360–380) so every character stands on the same floor.
 - **`portraits.webp`**: 2000×667, three head-and-shoulders portraits side by side: neutral, pleased, skeptical. Leave a transparent gap at the 1/3 and 2/3 marks.
 
-To add a player look: put both files in `assets/looks/<id>/`, add an entry to `LOOKS` in `looks.js`, and run `npm test`.
+To add a player look: put both files in `assets/looks/<id>/`, add an entry with its `feetY` to `LOOKS` in `looks.js`, and run `npm test`. It then appears in the builder's look picker.

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111311"><meta name="description" content="Take your Rap Lab artist from a bedroom studio to a legacy.">
+  <title>Rap Lab — Career</title>
+  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="stage.css"><link rel="stylesheet" href="career.css">
+  <script type="importmap">{"imports":{"phaser":"./lib/phaser.esm.min.js"}}</script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a href="index.html" class="brand" aria-label="Rap Lab home"><span class="brand-icon">r<span>l</span></span> RAP LAB<span class="brand-dot">®</span></a>
+    <div class="workspace-label">YOUR WORKSPACE</div>
+    <a class="nav-item" href="index.html"><span>◈</span> Artist builder <span class="nav-count">01</span></a>
+    <a class="nav-item active" href="career.html" aria-current="page"><span>◎</span> Career <span class="nav-count">02</span></a>
+    <a class="nav-item" href="stage.html"><span>♧</span> Freestyle booth <span class="nav-count">β</span></a>
+    <div class="sidebar-note"><span class="note-dot"></span> ONE MONTH AT A TIME.<p>Write, record, release and perform. Your ratings decide how far each move goes.</p></div>
+  </aside>
+  <div class="page">
+    <header class="topbar"><div>THE STUDIO <span>/</span> <strong>CAREER</strong></div><span class="version"><span></span> CAREER MODE · STEP 1</span></header>
+    <main class="stage-main">
+
+      <section id="start-view" hidden>
+        <section class="heading"><div><div class="eyebrow">CAREER MODE</div><h1>From the bedroom <em>up.</em></h1><p>Start at 18 with a laptop, a mic and $1,500. Where it ends is up to you.</p></div></section>
+        <div class="career-start">
+          <div class="panel">
+            <h2 class="career-h2"><span class="step">01</span> Your artist</h2>
+            <label class="stage-select">ARTIST<select id="start-artist"></select></label>
+            <div class="career-start-artist" id="start-artist-card"></div>
+            <div id="existing-career"></div>
+          </div>
+          <div class="panel">
+            <h2 class="career-h2"><span class="step">02</span> Your ambition</h2>
+            <p class="stage-note">Your ambition decides how your legacy is scored when you retire.</p>
+            <div class="ambitions" id="ambitions" role="radiogroup" aria-label="Ambition"></div>
+            <button class="button primary" id="start-career">Start career <span>↗</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section id="game-view" hidden>
+        <div class="career-layout">
+          <div>
+            <div class="stage-frame"><div id="game" class="stage-game" role="application" aria-label="Your artist's home and shows. Use the action buttons below."></div><p class="stage-loading" id="stage-loading">Loading…</p></div>
+            <div class="career-actions" id="actions" aria-label="Actions this month"></div>
+            <div class="career-hint" id="action-hint" role="status" aria-live="polite"></div>
+            <section class="career-catalog panel"><div class="section-heading"><h2 class="career-h2">Catalog</h2><span class="section-caption" id="catalog-count"></span></div><div id="catalog"></div></section>
+          </div>
+          <aside class="stage-panel career-panel">
+            <div class="career-date"><div><div class="card-kicker" id="career-meta"></div><h2 id="career-name"></h2></div><div class="overall"><strong id="career-age"></strong><span>AGE</span></div></div>
+            <div class="career-when"><strong id="career-date"></strong><span id="career-actions-left"></span></div>
+            <dl class="career-stats" id="career-stats"></dl>
+            <div class="career-bars" id="career-bars"></div>
+            <h3 class="stage-subhead">LATELY</h3>
+            <ol class="career-log" id="career-log"></ol>
+            <button class="button secondary career-retire" id="retire" hidden>Retire and see your legacy</button>
+          </aside>
+        </div>
+      </section>
+
+      <section id="legacy-view" hidden>
+        <section class="heading"><div><div class="eyebrow" id="legacy-eyebrow">CAREER OVER</div><h1 id="legacy-title"></h1><p id="legacy-summary"></p></div></section>
+        <div class="career-start">
+          <div class="panel legacy-card"><div class="legacy-score"><strong id="legacy-score"></strong><span>LEGACY</span></div><div id="legacy-pillars"></div></div>
+          <div class="panel"><h2 class="career-h2">The numbers</h2><dl class="career-stats legacy-stats" id="legacy-stats"></dl><button class="button primary" id="new-career">Start a new career <span>↗</span></button></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+  <dialog class="career-report" id="report" aria-label="Month report"></dialog>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="career-page.js"></script>
+</body>
+</html>

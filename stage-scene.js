@@ -3,7 +3,8 @@
 import * as Phaser from 'phaser';
 import {createRound,press,expire,finishRound,roundLength,secondsPerBeat,rating} from './freestyle.js';
 import {scheduleBeat} from './beat.js';
-import {SPRITE,EXPRESSIONS,lookFor,expressionForGrade} from './looks.js';
+import {lookFor,expressionForGrade} from './looks.js';
+import {preloadLook,prepareLook,spriteKey,portraitKey,frameIndex,walkKey,feetOrigin} from './look-art.js';
 
 // Logical size matches the background art, so rooms and characters draw at 1:1.
 export const W=1672,H=941;
@@ -18,6 +19,7 @@ export class FreestyleScene extends Phaser.Scene{
   constructor(){super('freestyle');}
   init(data){
     this.build=data.build;this.look=lookFor(this.build);this.onResult=data.onResult||(()=>{});this.onStart=data.onStart||(()=>{});
+    this.once=!!data.once;this.onDone=data.onDone||(()=>{});this.venueLine=data.venueLine||'LIVE AT THE UNDERGROUND';
     this.state='entering';this.noteObjects=[];this.energy=.3;
   }
   preload(){
@@ -26,12 +28,11 @@ export class FreestyleScene extends Phaser.Scene{
     this.load.on('complete',()=>loading.destroy());
     this.load.image('bg-venue','assets/backgrounds/venue.webp');
     this.load.image('venue-mic','assets/backgrounds/venue-mic.webp');
-    this.load.spritesheet(this.spriteKey(),this.look.sprite,{frameWidth:SPRITE.frameWidth,frameHeight:SPRITE.frameHeight});
-    this.load.image(this.portraitKey(),this.look.portraits);
+    preloadLook(this,this.look);
   }
-  spriteKey(){return `${this.look.id}-sprite`;}
-  portraitKey(){return `${this.look.id}-portraits`;}
-  frame(direction,step=0){return SPRITE.rows[direction]*SPRITE.columns+step;}
+  spriteKey(){return spriteKey(this.look);}
+  portraitKey(){return portraitKey(this.look);}
+  frame(direction,step=0){return frameIndex(direction,step);}
 
   create(){
     this.makeTextures();this.makeLookFrames();this.drawVenue();this.drawHud();this.walkIn();
@@ -58,19 +59,11 @@ export class FreestyleScene extends Phaser.Scene{
     const glow=this.textures.createCanvas('glow',256,256),ctx=glow.getContext(),grad=ctx.createRadialGradient(128,128,0,128,128,128);
     grad.addColorStop(0,'rgba(255,220,160,1)');grad.addColorStop(1,'rgba(255,220,160,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,256,256);glow.refresh();
   }
-  // Portrait strips hold three expressions side by side; name them as frames, and set up walk animations.
-  makeLookFrames(){
-    const tex=this.textures.get(this.portraitKey());
-    if(!tex.has('neutral')){const src=tex.source[0],w=Math.floor(src.width/EXPRESSIONS.length);EXPRESSIONS.forEach((e,i)=>tex.add(e,0,i*w,0,w,src.height));}
-    for(const direction of Object.keys(SPRITE.rows)){
-      const key=`${this.look.id}-walk-${direction}`,start=this.frame(direction);
-      if(!this.anims.exists(key))this.anims.create({key,frames:this.anims.generateFrameNumbers(this.spriteKey(),{start,end:start+SPRITE.columns-1}),frameRate:7,repeat:-1});
-    }
-  }
+  makeLookFrames(){prepareLook(this,this.look);}
   drawVenue(){
     this.add.image(0,0,'bg-venue').setOrigin(0);
     this.pool=this.add.image(MIC_X,FEET_Y+8,'glow').setDisplaySize(560,110).setBlendMode(Phaser.BlendModes.ADD).setAlpha(.25);
-    this.artist=this.add.sprite(WALK_FROM,FEET_Y,this.spriteKey(),this.frame('right')).setOrigin(.5,SPRITE.feetY/SPRITE.frameHeight);
+    this.artist=this.add.sprite(WALK_FROM,FEET_Y,this.spriteKey(),this.frame('right')).setOrigin(.5,feetOrigin(this.look));
     this.add.image(800,300,'venue-mic').setOrigin(0); // mic stand cut from the background, drawn in front of the artist
     this.crowd=[];
     for(let i=0;i<14;i++){
@@ -84,7 +77,7 @@ export class FreestyleScene extends Phaser.Scene{
   walkIn(){
     this.artist.setPosition(WALK_FROM,FEET_Y).setAlpha(0);
     if(reducedMotion){this.artist.setPosition(MIC_X,FEET_Y).setAlpha(1).setFrame(this.frame('down'));this.arrived();return;}
-    this.artist.play(`${this.look.id}-walk-right`);
+    this.artist.play(walkKey(this.look,'right'));
     this.tweens.add({targets:this.artist,alpha:1,duration:250});
     this.tweens.add({targets:this.artist,x:MIC_X,duration:(MIC_X-WALK_FROM)/260*1000,onComplete:()=>{this.artist.stop();this.artist.setFrame(this.frame('down'));this.arrived();}});
   }
@@ -95,7 +88,7 @@ export class FreestyleScene extends Phaser.Scene{
     const style=(size,color=C.text)=>({fontFamily:FONT,fontSize:size,fontStyle:'700',color:css(color)});
     const plate=(x,y,w,h)=>this.add.rectangle(x,y,w,h,C.dark,.62).setOrigin(0).setStrokeStyle(1,C.line);
     const name=this.add.text(W/2,48,(this.build.name.trim()||'THE UNKNOWN').toUpperCase(),style('46px',C.lime)).setOrigin(.5).setLetterSpacing(2).setDepth(11);
-    const sub=this.add.text(W/2,88,'LIVE AT THE UNDERGROUND',style('18px',C.muted)).setOrigin(.5).setLetterSpacing(4).setDepth(11);
+    const sub=this.add.text(W/2,88,this.venueLine,style('18px',C.muted)).setOrigin(.5).setLetterSpacing(4).setDepth(11);
     plate(W/2-Math.max(name.width,sub.width)/2-40,16,Math.max(name.width,sub.width)+80,98).setDepth(10);
     this.hudPlates=[plate(24,24,250,56),plate(W-324,24,300,96)];
     this.barText=this.add.text(44,52,'',style('30px',C.muted)).setOrigin(0,.5).setLetterSpacing(2);
@@ -132,6 +125,7 @@ export class FreestyleScene extends Phaser.Scene{
   hit(timeStamp){
     if(this.state==='playing')return this.judge(timeStamp);
     if(this.state==='done'&&performance.now()-this.endedAt<700)return;
+    if(this.state==='done'&&this.once)return this.onDone(this.result);
     this.start();
   }
   start(){
@@ -214,7 +208,7 @@ export class FreestyleScene extends Phaser.Scene{
   }
   finish(){
     this.state='done';this.endedAt=performance.now();this.caption.setText('');this.feedback.setAlpha(0);this.setHudVisible(false);
-    const r=finishRound(this.round,this.build),sign=n=>(n>=0?'+':'')+n,expression=expressionForGrade(r.grade);
+    const r=this.result=finishRound(this.round,this.build),sign=n=>(n>=0?'+':'')+n,expression=expressionForGrade(r.grade);
     const tendency=Math.abs(r.meanOffsetMs)<12?'right in the pocket':`${Math.abs(r.meanOffsetMs)} ms ${r.meanOffsetMs<0?'early':'late'} on average`;
     this.onResult(r);
     this.react(expression,()=>{
@@ -226,7 +220,7 @@ export class FreestyleScene extends Phaser.Scene{
         [452,`${r.perfect} perfect  ·  ${r.good} good  ·  ${r.miss} missed  ·  ${r.strays} off beat\nMax combo ${r.maxCombo}  ·  Timing: ${tendency}`,'27px',C.muted,{lineSpacing:8}],
         [548,`HYPE ${sign(r.hype)}      RESPECT ${sign(r.respect)}`,'40px',r.respect<0?C.orange:C.lime,{letterSpacing:3}],
         [620,r.caption,'30px',C.text],
-        [740,'TAP OR PRESS SPACE TO RUN IT BACK','32px',C.text,{letterSpacing:3}]
+        [740,this.once?'TAP OR PRESS SPACE TO HEAD HOME':'TAP OR PRESS SPACE TO RUN IT BACK','32px',C.text,{letterSpacing:3}]
       ]);
     });
   }
