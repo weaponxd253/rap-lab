@@ -30,7 +30,7 @@ Player looks are in `assets/looks/<id>/`, other characters in `assets/npcs/<id>/
 | `looks/hoodie` | Player look: hoodie (default) | Yes |
 | `looks/beanie` | Player look: beanie | Yes |
 | `looks/flannel` | Player look: flannel | Yes |
-| `npcs/interviewer` | Danny Vance, host of The Drop (portraits in use, sprite not yet) | Yes |
+| `npcs/interviewer` | Danny Vance, host of The Drop and the city's instigator (portraits in use, sprite not yet) | Yes |
 | `npcs/producer` | Tez Morrow, the local producer who guides a new career | Yes: messages, and a visit after your first demo |
 | `npcs/rival-01` | Rival | No |
 | `npcs/leather-jacket` | The first player look, now retired from play. Saves that used it (`look-01`) load as the default look | No |

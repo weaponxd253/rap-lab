@@ -46,11 +46,13 @@ export const HOSTS={
     good:['Respect. That\'s real.','Yeah, the underground is gonna rock with that.','See, that\'s the stuff people don\'t know.'],
     bad:['Feels a little rehearsed.','Hmm. The heads won\'t buy that.','Okay… okay.'],
     disliked:'Who wrote that answer for you?'},
-  danny:{name:'Danny Vance',bio:'Afternoon drive on Wave 97.1. Plays whatever the city is talking about.',portraits:'assets/npcs/interviewer/portraits.webp',
-    likes:['entertaining','professional'],dislikes:['mysterious'],
-    good:['That\'s radio gold right there.','Love it. The phones are lighting up.','Okay, I see you!'],
-    bad:['Dead air is my worst nightmare, man.','We\'ll, uh, cut that from the replay.','Tough crowd today.'],
-    disliked:'Come on, give the listeners something.'},
+  // The instigator. Not really from the culture, but he knows what gets clicks. Where beef starts in this city.
+  danny:{name:'Danny Vance',bio:'Afternoon drive on Wave 97.1. Not really from the culture, but he knows what gets clicks. If there\'s beef in this city, he started it or he\'s selling tickets to it.',
+    portraits:'assets/npcs/interviewer/portraits.webp',instigator:true,
+    likes:['controversial','entertaining'],dislikes:['humble','mysterious'],
+    good:['Ohhh, the phones are LIT right now.','That\'s going on every page by tonight.','See, THIS is why people tune in.'],
+    bad:['Come on, give me something I can clip.','Yikes. We\'re cutting that from the replay.','Dead air, my guy. Dead air.'],
+    disliked:'Humble doesn\'t trend. Give me a headline.'},
   tasha:{name:'Tasha Monroe',bio:'Hosts Spill Session. Asks the question everybody wants answered.',portraits:'assets/hosts/tasha/portraits.webp',
     likes:['controversial','entertaining'],dislikes:['mysterious','humble'],
     good:['Oh, you are TROUBLE. I love it.','The timeline is going to go crazy.','Now we\'re talking.'],
@@ -70,7 +72,7 @@ export const OUTLETS=[
     hosts:['ray'],questions:3,audience:4000,freestyle:true,weight:{hype:1,respect:1},unlock:()=>null},
   {id:'offrecord',name:'Off the Record',station:null,type:'Underground podcast',purpose:'Credibility with the heads',risk:'Low',background:'assets/backgrounds/podcast-red.webp',
     hosts:['mook','kai'],questions:3,audience:6000,weight:{hype:1,respect:1.5},unlock:()=>null},
-  {id:'drop',name:'The Drop',station:'Wave 97.1',type:'Single promotion',purpose:'Push your latest release',risk:'Medium',background:'assets/backgrounds/radio-room.webp',
+  {id:'drop',name:'The Drop',station:'Wave 97.1',type:'Single promotion',purpose:'Push your release. He\'ll push your buttons',risk:'High',background:'assets/backgrounds/radio-room.webp',
     hosts:['danny'],questions:4,audience:20000,promo:true,weight:{hype:1.3,respect:.8},
     unlock:s=>{const song=lastRelease(s);return !song?'Release a song first':s.month-song.releasedMonth>2?'Only for songs released in the last 3 months':null;}},
   {id:'spill',name:'Spill Session',station:null,type:'Pop culture podcast',purpose:'Hype, fast',risk:'High',background:'assets/backgrounds/podcast-purple.webp',
@@ -149,6 +151,19 @@ export const QUESTIONS=[
     {approach:'promote',say:()=>'Because it\'s the song of the summer, and you heard it here first.'},
     {approach:'craft',say:()=>'Because nobody else is rapping like this right now. Listen closely.'},
     {approach:'witty',say:()=>'Because my landlord is listening, and I need this one to work.'}]},
+  // Danny's bait. One per show: he digs for something he can turn into a beef.
+  {id:'bait-fluke',outlets:['drop'],group:'bait',ask:()=>'Word around the city is some of these other rappers think you\'re a fluke. You hearing that?',options:[
+    {approach:'shots',spark:'fluke',say:()=>'A fluke? Tell them to drop something. I\'ll wait.'},
+    {approach:'witty',say:()=>'A fluke that keeps happening every month. Interesting.'},
+    {approach:'polished',say:()=>'Everybody\'s entitled to an opinion. I\'ll let the music answer.'}]},
+  {id:'bait-ghost',outlets:['drop'],group:'bait',when:s=>s.stats.releases>0,ask:()=>'People are saying you don\'t write your own stuff. Wanna address that? Right here, right now?',options:[
+    {approach:'craft',say:()=>'Pull up any verse. I\'ll break down every line and tell you where I was when I wrote it.'},
+    {approach:'shots',spark:'ghostwriter',say:()=>'Funny. The people saying that have three writers on every song.'},
+    {approach:'deflect',say:()=>'Danny, you know I\'m not doing this with you.'}]},
+  {id:'bait-smoke',outlets:['drop'],group:'bait',ask:()=>'If I got somebody on the line right now who wants smoke, you\'d freestyle against them? On air?',options:[
+    {approach:'bold',spark:'challenge',say:()=>'Get them on the phone. Any beat, any time.'},
+    {approach:'witty',say:()=>'Only if you\'re paying both of us, Danny.'},
+    {approach:'deflect',say:()=>'I don\'t perform for ratings. Next question.'}]},
   {id:'overrated',outlets:['spill'],ask:()=>'Okay, spill. Which rapper is overrated?',options:[
     {approach:'shots',say:()=>'Anybody who needs a ghostwriter to say "hello." They know who they are.'},
     {approach:'deflect',say:()=>'I\'m not taking the bait today, Tasha.'},
@@ -161,7 +176,7 @@ export const QUESTIONS=[
 const question=id=>QUESTIONS.find(q=>q.id===id);
 
 // ---------- booking ----------
-export function ensureMedia(state){state.media??={traits:Object.fromEntries(Object.keys(TRAITS).map(t=>[t,0])),stances:{},last:{},press:[]};return state.media;}
+export function ensureMedia(state){state.media??={traits:Object.fromEntries(Object.keys(TRAITS).map(t=>[t,0])),stances:{},last:{},press:[]};state.media.sparks??=[];return state.media;}
 // Why this outlet can't be booked right now, or null if it can.
 export function outletBlocked(state,id){
   const o=outlet(id);if(!o)return 'Unknown outlet';
@@ -177,7 +192,9 @@ export function startInterview(state,id,random=Math.random){
   const o=outlet(id),media=ensureMedia(state);media.last[id]=state.month;
   // The outlet's own questions first, then a shuffle of whatever fits this point in the career.
   const fits=q=>(!q.stages||q.stages.includes(stage(state)))&&(!q.when||q.when(state));
-  const own=QUESTIONS.filter(q=>q.outlets?.includes(id)&&fits(q));
+  const groups=new Set();
+  const own=QUESTIONS.filter(q=>q.outlets?.includes(id)&&fits(q)).sort(()=>random()-.5)
+    .sort((a,b)=>!!a.group-!!b.group).filter(q=>!q.group||(!groups.has(q.group)&&groups.add(q.group)));
   const open=QUESTIONS.filter(q=>!q.outlets&&fits(q)).sort(()=>random()-.5);
   const ids=[...own,...open].slice(0,o.questions).map(q=>q.id);
   state.pendingInterview={outlet:id,questions:ids,answers:[],freestyle:o.freestyle?'ahead':'none',month:state.month};
@@ -220,6 +237,11 @@ export function answer(state,i,random=Math.random){
   const expression=callout?'skeptical':success?(disliked?'neutral':'pleased'):'skeptical';
   const result={question:q.text,host:q.hostId,approach:opt.approach,say:opt.say,success,hype:round1(hype),respect:round1(respect),trait,stance:base.stance??null,reply,expression,promo:!!a.promo&&success,authentic:base.stance&&media.stances[base.stance[0]]?.side===base.stance[1]};
   p.answers.push(result);
+  // Sparks: things said on air that a rival could take personally. The beef system will pick these up.
+  if(base.spark||(a.trait==='controversial'&&h.instigator)){
+    media.sparks.unshift({month:state.month,outlet:o.id,host:q.hostId,kind:base.spark??'shot',say:opt.say,landed:success});
+    media.sparks.length=Math.min(media.sparks.length,20);
+  }
   return result;
 }
 const round1=n=>Math.round(n*10)/10;

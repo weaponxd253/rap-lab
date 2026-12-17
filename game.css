@@ -388,7 +388,7 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint,body.inte
 .iv-approach .trait{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:1px 7px}
 .lean{font-style:normal;font-size:10px;font-weight:600;border-radius:10px;padding:1px 7px}
 .lean.up{color:#1c2416;background:var(--lime)}
-.lean.down{color:#1b120c;background:var(--orange)}
+.lean.warn-lean{color:#1b120c;background:var(--orange)}
 .iv-say{font-size:13px;color:#c3c9be;line-height:1.45}
 .iv-odds{font-size:11px;color:var(--muted)}
 .iv-odds.good{color:var(--lime)}

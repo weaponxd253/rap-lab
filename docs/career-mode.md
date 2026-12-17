@@ -181,7 +181,7 @@ Interviews are career events, not a publicity button. The player decides what ki
   |---|---|---|---|
   | The Corner, WLAB 89.3 | Local radio | Ray Booker | From day one; may ask for a freestyle |
   | Off the Record | Underground podcast | Big Mook and Kai Reyes | From day one; respect counts extra |
-  | The Drop, Wave 97.1 | Single promotion | Danny Vance | Within 3 months of a release; pushes its streams |
+  | The Drop, Wave 97.1 | Single promotion | Danny Vance, the instigator | Within 3 months of a release; pushes its streams |
   | Spill Session | Pop culture podcast | Tasha Monroe | 2K fans, 40 hype, or a controversial reputation; hype counts extra |
   | Pulse 104 Mornings | National radio | Dana Ruiz | 25K fans; may ask for a freestyle |
 
@@ -203,6 +203,7 @@ Interviews are career events, not a publicity button. The player decides what ki
   | Sell the song | Hitmaking, Business | Professional |
 
   The odds come from the checked attributes, the approach's risk, and the host's taste. Every answer is open to every build: a 65 in Wordplay can still try a joke, with worse odds. The screen shows the ratings and the odds before you choose.
+- **Danny Vance is the instigator.** A culture vulture: not really from the culture, but he knows what gets clicks. He likes controversy and entertainment and has no time for humble or mysterious answers. Every Drop interview includes one of his bait questions: "they think you're a fluke", "people say you don't write your own stuff", or "someone on the line wants smoke". Anything provocative said on his show, or any bait you take, is saved as a **spark** in `state.media.sparks` (month, outlet, host, kind, the line, whether it landed). Beef starts from these sparks: a rival hears the line and answers.
 - **Hosts have personalities**. Each likes some traits and dislikes others, which moves the odds and the payoff. Ray dislikes controversy and Tasha loves it.
 - **Media image**: each answer adds to a trait. The top two traits, once you have at least two answers in each, become your media image, shown in the laptop's Press tab. A controversial image opens Spill Session early.
 - **Stances**: the label question records where you stand. Contradicting yourself on a later show gets called out on air and costs respect. Staying consistent earns a little.

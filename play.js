@@ -148,7 +148,7 @@ function askQuestion(){
   const q=I.current(state);ivStep={kind:'question',outlet:state.pendingInterview.outlet};
   expressions(q.hostId,'neutral','neutral');
   $('iv-progress').textContent=`Question ${q.index+1} of ${q.total}`;
-  const lean=t=>q.host.likes.includes(t)?el('em',{class:'lean up',text:`${firstName(q.host)} likes this`}):q.host.dislikes.includes(t)?el('em',{class:'lean down',text:`${firstName(q.host)} won't like this`}):null;
+  const lean=t=>q.host.likes.includes(t)?el('em',{class:'lean up',text:`${firstName(q.host)} likes this`}):q.host.dislikes.includes(t)?el('em',{class:'lean warn-lean',text:`${firstName(q.host)} won't like this`}):null;
   ivBox(el('p',{class:'iv-line'},el('b',{text:q.host.name}),document.createTextNode(q.text)),
     el('div',{class:'iv-options'},...q.options.map((o,i)=>el('button',{type:'button',class:'iv-option',onclick:()=>pickAnswer(i)},
       el('span',{class:'iv-approach'},el('kbd',{text:String(i+1)}),el('strong',{text:o.label}),el('span',{class:'trait',text:I.TRAITS[o.trait]}),lean(o.trait)),
@@ -418,7 +418,7 @@ function invite(){
   const h=I.HOSTS[o.hosts[0]],why=C.blocked(state,'interview');
   const text={corner:`${h.name} here, from ${o.station}. The city's been asking about you. Come sit down with me on The Corner this month.`,
     offrecord:'Yo, we want you on Off the Record. No script, no PR, just talk. Pull up.',
-    drop:`Danny from ${o.station}. That new one's getting calls. Come promote it on The Drop.`,
+    drop:`Danny Vance, ${o.station}. That new one's getting calls, and people have OPINIONS about you. Come through The Drop and let's talk about it.`,
     spill:'Tasha from Spill Session. Everybody has questions about you, babe. Come answer them.',
     pulse:'Dana Ruiz, Pulse 104 Mornings. We\'d love to have you on the national show.'}[o.id];
   return el('article',{class:'message from-npc'},el('header',{},face(h.portraits,'neutral','message-face'),el('strong',{text:`${h.name} · ${o.name}`}),el('span',{text:C.dateLabel(state)})),

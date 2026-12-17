@@ -85,6 +85,21 @@ test('promotion pushes the latest release, and walking out costs respect',()=>{
   I.startInterview(s,'drop',seq(.5));assert.equal(s.pendingInterview.questions[0],'promo');
   while(I.current(s))I.answer(s,0,seq(.01));
   const out=I.finish(s,null,seq(.5));assert.ok(out.streams>0);assert.equal(song.monthlyStreams,streams+out.streams);
-  const respect=s.respect;I.startInterview(s,'offrecord',seq(.5));I.walkOut(s);
-  assert.equal(s.pendingInterview,null);assert.ok(s.respect<respect);assert.equal(s.media.traits.controversial,1);
+  const respect=s.respect,heat=s.media.traits.controversial;I.startInterview(s,'offrecord',seq(.5));I.walkOut(s);
+  assert.equal(s.pendingInterview,null);assert.ok(s.respect<respect);assert.equal(s.media.traits.controversial,heat+1);
+});
+test('Danny is the instigator: one bait question per show, and what you say on air is kept as a spark',()=>{
+  assert.ok(I.HOSTS.danny.instigator);assert.ok(I.HOSTS.danny.likes.includes('controversial'));assert.ok(I.HOSTS.danny.dislikes.includes('humble'));
+  const s=career('industry'),r=seq(.4,.6);
+  const song=C.write(s,'commercial',r);C.record(s,song.id,r);C.release(s,song.id,r);C.endMonth(s);
+  I.startInterview(s,'drop',seq(.3,.8,.5));
+  const qs=s.pendingInterview.questions;assert.equal(qs[0],'promo');
+  assert.equal(qs.filter(id=>id.startsWith('bait-')).length,1,'exactly one bait question');
+  while(I.current(s)){const q=I.current(s),i=Math.max(0,q.options.findIndex(o=>o.approach==='shots'));I.answer(s,i,seq(.01));}
+  assert.ok(s.media.sparks.length>=1);
+  assert.deepEqual(Object.keys(s.media.sparks[0]).sort(),['host','kind','landed','month','outlet','say']);
+  assert.equal(s.media.sparks[0].host,'danny');
+  // Other hosts don't turn a joke into a spark.
+  const t=career('pen');I.startInterview(t,'corner',seq(.5));while(I.current(t))I.answer(t,t.pendingInterview.answers.length%2,seq(.01));
+  assert.equal((t.media.sparks??[]).filter(x=>x.host!=='danny').every(x=>x.kind),true);
 });
