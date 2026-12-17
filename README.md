@@ -22,6 +22,23 @@ The game is one full-window page with four screens, switched by the URL hash:
   - **Wardrobe**: outfits are coming in a later update.
   - **Door**: a city map. The Underground is open for shows; the radio station, record label, pro studio and arena are marked for later.
 
+  **Interviews**: the door's map has a radio station pin, and hosts text you invitations. There are five outlets: local radio, an underground podcast, a single-promotion show, a pop culture podcast and national radio. Each has its own room, hosts and audience, and the bigger ones unlock as you grow. Each question offers approaches (tell the real story, crack a joke, take a shot...) that roll against your skills. The screen shows your ratings, the odds and whether the host will like it. Your answers build a media image, and the media remembers where you stood on labels. Danny Vance on The Drop is the instigator: he baits you into drama, and rivals hear anything provocative you say there. Some shows put on a beat at the end, and a great radio freestyle can go viral. Headlines collect in the laptop's Press tab. The rules are in `interview.js`.
+
+  **Rivals**: the city has its own artists: King Dre, Saint, Rico V, Nyx and Crash, plus your day one, Young Kade.
+  - **How beef starts:** say something provocative on air and, at the end of the month, the rival it hits hardest may answer. A superstar won't notice an unknown. Crash starts fights on his own before his releases.
+  - **Answering them:** the next interview asks about it. You can confront them, take the high road, challenge them or brush it off, and each choice rolls against your skills like any other answer.
+  - **What a rivalry tracks:** intensity, attention, mutual respect and a public opinion split. These set the level, from Neutral to Career-defining feud.
+  - **How it cools:** a beef cools when nobody feeds it, and a public one gets you heard while people are watching.
+  - **The rivalry cards** in the phone let you ignore a comment or reach out privately.
+  - **Kade** asks to open your show once you're drawing crowds. Say no and your day one starts keeping score.
+  
+  - **Diss tracks** are written at the notebook against a target with one of five strategies, then recorded and released like any song. Each release is a round: your song, your credibility, how fast you answered and who the public already likes, against the rival's answer. Their answer is recorded with their own ratings and the production their size buys. Superstars may never hear an unknown. Rivals drop their own disses on a hot beef, and leaving one unanswered gives them the round. Losing to someone much smaller is a national embarrassment.
+  - **Endings:** a rivalry can end as a lyrical victory, commercial victory, mutual respect, reconciliation, faded out, defeat or legendary rivalry. The ending shows on the legacy screen and moves your respect score.
+
+  - **Freestyle battles:** challenge a rival in an interview, and the ones who battle (Saint, and Nyx, who also challenges you herself) take it. Battle at the Underground or live on The Corner, where the result swings harder. You play the freestyle minigame; the rival's verse is scored from their ratings, and Nyx is very hard to beat. A battle counts as a round, walking off is a loss, and ignoring Nyx's challenge counts as ducking. The sixth diss strategy, a live freestyle response, is performed on stage the same way.
+
+  The rules are in `rivals.js`. A living industry, where rivals feud with each other, is next.
+
   The **phone** in the top bar holds messages (the Underground offers a show slot each month) and recent news. **End month** is there too. The bar along the bottom walks you to each object, for keyboard and touch players. A show takes over the whole screen.
 - **Legacy**: the score when a career ends.
 

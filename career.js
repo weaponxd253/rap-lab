@@ -12,7 +12,7 @@ export const HOME_STUDIO_QUALITY=.9;   // bedroom recordings top out below a rea
 export const PAYOUT_PER_STREAM=.0035;  // independent, after the distributor's cut
 export const VENUE_CAPACITY=400;
 export const BROKE_MONTHS_LIMIT=6;
-export const ENERGY={write:20,record:20,release:10,perform:30,rest:-45};
+export const ENERGY={write:20,record:20,release:10,perform:30,interview:15,rest:-45};
 
 // Attribute recipes from docs/career-mode.md.
 export const SONG_TYPES={
@@ -20,6 +20,9 @@ export const SONG_TYPES={
   lyrical:{label:'Lyrical',recipe:{lyricism:.35,wordplay:.25,storytelling:.25,technical:.15},critic:8,breakout:.4,loyalty:2,blurb:'Bars first. Built for respect.'},
   experimental:{label:'Experimental',recipe:{creativity:.45,versatility:.3,flow:.25},critic:4,breakout:1,loyalty:1,blurb:'A swing. Could land anywhere.',variance:.2}
 };
+// Diss tracks are written against a rival with a strategy (rivals.js), so their recipe comes from the strategy.
+export const DISS_TYPE={label:'Diss track',critic:0,breakout:.8,loyalty:1,blurb:'Aimed at someone.'};
+export const songType=song=>SONG_TYPES[song.type]??DISS_TYPE;
 export const RECORD_RECIPE={flow:.35,delivery:.35,technical:.3};
 export const SHOW_RECIPE={stage:.5,delivery:.3,freestyle:.2};
 // How far an independent release travels, and how easily it goes viral, by era.
@@ -56,13 +59,15 @@ export function startCareer(build,{ambition='balanced',artistId='draft'}={}){
 export function dateLabel(state){const d=new Date(Date.UTC(state.startYear,state.month,1));return d.toLocaleString('en-US',{month:'short',year:'numeric',timeZone:'UTC'});}
 export function age(state){return 18+Math.floor(state.month/12);}
 // Respect is hard to earn at the top: gains shrink as it rises. Losses land in full.
-function changeRespect(state,n){state.respect=clamp(state.respect+(n>0?n*(1-state.respect/110):n),0,100);}
-function addLog(state,text,tone='info'){state.log.unshift({month:state.month,text,tone});state.log.length=Math.min(state.log.length,80);}
+export function changeRespect(state,n){state.respect=clamp(state.respect+(n>0?n*(1-state.respect/110):n),0,100);}
+export function addLog(state,text,tone='info'){state.log.unshift({month:state.month,text,tone});state.log.length=Math.min(state.log.length,80);}
 
 // Why an action can't be taken right now, or null if it can.
 export function blocked(state,action,songId){
   if(state.ended)return 'This career has ended.';
   if(state.pendingShow)return 'Finish the show first.';
+  if(state.pendingInterview)return 'Finish the interview first.';
+  if(state.pendingBattle)return 'Finish the battle first.';
   if(state.actionsLeft<=0)return 'No actions left this month.';
   if(action!=='rest'&&state.energy<ENERGY[action])return 'Not enough energy. Rest first.';
   if(action==='rest'&&state.energy>=100)return 'Already fully rested.';
@@ -75,7 +80,7 @@ export function blocked(state,action,songId){
   }
   return null;
 }
-function spend(state,action){
+export function spend(state,action){
   const reason=blocked(state,action,arguments[2]);if(reason)throw new Error(reason);
   state.actionsLeft--;state.energy=clamp(state.energy-ENERGY[action],0,100);
 }
@@ -83,10 +88,15 @@ function spend(state,action){
 export function write(state,type,random=Math.random){
   const t=SONG_TYPES[type];if(!t)throw new Error('Unknown song type');
   spend(state,'write');
-  const pen=roll(state.build,t.recipe,random,t.variance);
-  const song={id:state.nextSongId++,title:title(random),type,pen,quality:null,critic:null,status:'written',writtenMonth:state.month,monthlyStreams:0,totalStreams:0,decay:0,breakout:false};
-  state.songs.push(song);
+  const song=draft(state,type,t.recipe,random,{variance:t.variance}),pen=song.pen;
   addLog(state,`Wrote "${song.title}" (${t.label.toLowerCase()}). ${pen>.75?'This one feels special.':pen>.5?'Solid draft.':'Rough, but it is a start.'}`,pen>.75?'good':'info');
+  return song;
+}
+// A new written song: the pen roll against the recipe. extra fields (a diss track's target...) are kept on the song.
+export function draft(state,type,recipe,random=Math.random,{variance,...extra}={}){
+  const pen=roll(state.build,recipe,random,variance);
+  const song={id:state.nextSongId++,title:extra.title??title(random),type,pen,quality:null,critic:null,status:'written',writtenMonth:state.month,monthlyStreams:0,totalStreams:0,decay:0,breakout:false,...extra};
+  state.songs.push(song);
   return song;
 }
 export function record(state,songId,random=Math.random){
@@ -99,7 +109,7 @@ export function record(state,songId,random=Math.random){
 }
 export function release(state,songId,random=Math.random){
   spend(state,'release',songId);
-  const song=state.songs.find(s=>s.id===songId),t=SONG_TYPES[song.type],era=ERA_RULES[state.build.era]??ERA_RULES['2020s'],q=song.quality;
+  const song=state.songs.find(s=>s.id===songId),t=songType(song),era=ERA_RULES[state.build.era]??ERA_RULES['2020s'],q=song.quality;
   // Critics compare the song with what they now expect from you.
   song.critic=Math.round(clamp(q+t.critic+normal(random)*6,0,100));
   const expectation=35+state.respect*.5,respectChange=clamp((song.critic-expectation)/8,-6,8);
@@ -184,9 +194,12 @@ export function legacy(state){
     // Twenty years with releases, a loyal base, and still being relevant at the end.
     longevity:clamp(.6*Math.min(100,state.stats.releaseYears.length*5)+.2*state.loyalty+.2*100*state.fans/Math.max(1,state.stats.peakFans),0,100)
   };
+  // How your rivalries ended counts toward respect: a lyrical victory or a legendary feud adds to it, a defeat takes away.
+  const rivalries=state.rivals?.endings??[];
+  pillars.respect=clamp(pillars.respect+rivalries.reduce((n,e)=>n+(e.legacy??0),0),0,100);
   for(const k in pillars)pillars[k]=Math.round(pillars[k]);
   const weights=AMBITIONS[state.ambition].weights,score=Math.round(Object.entries(weights).reduce((n,[k,w])=>n+w*pillars[k],0));
-  return {pillars,score,tier:TIERS.find(([min])=>score>=min)[1],years:Math.floor(state.month/12),months:state.month};
+  return {pillars,score,tier:TIERS.find(([min])=>score>=min)[1],years:Math.floor(state.month/12),months:state.month,rivalries:rivalries.map(e=>({name:e.name,label:e.label,record:e.record}))};
 }
 
 // For simulations and tests: a freestyle result for a player who hits `accuracy` of the notes.

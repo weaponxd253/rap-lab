@@ -1,17 +1,20 @@
 // Playing a career. The apartment is the hub: each object opens a panel with what you can do there.
 // The bedroom and venue scenes only draw; the rules live in career.js.
 import * as Phaser from 'phaser';
-import {ERAS} from './model.js';
+import {ERAS,ATTRIBUTES} from './model.js';
 import {lookFor,NPCS,EXPRESSIONS} from './looks.js';
 import * as C from './career.js';
 import * as G from './guide.js';
+import * as I from './interview.js';
+import * as R from './rivals.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
-import {$,el,fmt,money,signed,artistName,toast,reducedMotion,EXPRESSION_X} from './ui.js';
+import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
 import {careers,touch} from './storage.js';
 import {openLegacy} from './game.js';
 
-let state=null,game=null,busy=false,introNext=false,active=false,panel=null,laptopTab='music',talkDone=null;
+let dissTarget=null;
+let state=null,game=null,busy=false,introNext=false,active=false,panel=null,laptopTab='music',talkDone=null,ivStep=null,ivFreestyle=false;
 const PRODUCER_LOOK=NPCS.find(n=>n.id===G.PRODUCER.id);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 export function requestIntro(){introNext=true;}
@@ -19,6 +22,7 @@ function save(){if(!touch(state))toast('Could not save. Browser storage may be f
 
 export async function openPlay(id){
   state=careers[id];active=true;
+  if(!state.rivals&&!state.ended){R.ensure(state);save();}
   const intro=introNext;introNext=false;
   closePanel();render();
   const introDone=intro?playIntro():null;
@@ -32,6 +36,8 @@ export async function openPlay(id){
   }else requestAnimationFrame(()=>game.scale.refresh());
   if(!active)return;
   if(state.pendingShow)goToShow();
+  else if(state.pendingInterview)enterInterview();
+  else if(state.pendingBattle)goToBattle();
   else if(intro){
     // The room loads behind the intro; the artist walks in once it lifts.
     switchTo('home',homeData('outside'));
@@ -49,9 +55,9 @@ const place=()=>state.build.scene.includes('/')?'The city':state.build.scene;
 export function closePlay(){
   active=false;
   if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
-  document.body.classList.remove('show-mode');closePanel();
+  document.body.classList.remove('show-mode','interview-mode');closePanel();
   if($('report').open)$('report').close();
-  $('intro').hidden=true;endTalk('closed');
+  $('intro').hidden=true;endTalk('closed');$('interview').hidden=true;ivFreestyle=false;
 }
 function switchTo(key,data){
   for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
@@ -75,7 +81,8 @@ async function act(action,run,popText){
 }
 const writeSong=type=>act('write',()=>C.write(state,type),s=>`"${s.title.toUpperCase()}"`);
 const recordSong=id=>act('record',()=>C.record(state,id),s=>`QUALITY ${s.quality}`);
-const releaseSong=id=>act('release',()=>C.release(state,id),s=>s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} STREAMS`);
+const releaseSong=id=>act('release',()=>R.releaseDiss(state,id),s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} STREAMS`);
+const writeDiss=(id,strategy)=>act('write',()=>R.writeDiss(state,id,strategy),s=>`"${s.title.toUpperCase()}"`);
 const rest=()=>act('rest',()=>{const before=state.energy;C.rest(state);return state.energy-before;},n=>`+${n} ENERGY`);
 async function perform(){
   if(busy)return;
@@ -87,25 +94,177 @@ async function perform(){
 function goToShow(){
   document.body.classList.add('show-mode');document.activeElement?.blur();render();
   switchTo('freestyle',{build:state.build,once:true,venueLine:`LIVE AT THE UNDERGROUND · ${C.dateLabel(state).toUpperCase()}`,
-    onResult:r=>{if(!state?.pendingShow)return;C.finishShow(state,r);save();render();},
+    onResult:r=>{if(!state?.pendingShow)return;const {crowd}=C.finishShow(state,r);R.afterShow(state,crowd);save();render();},
     onDone:backHome});
 }
 function backHome(){document.body.classList.remove('show-mode');if(!active)return;switchTo('home',homeData('door'));render();whenHome().then(h=>h&&wait(2200).then(checkGuide));}
-$('leave-show').onclick=()=>{if(state.pendingShow){C.cancelShow(state);save();}backHome();};
+$('leave-show').onclick=()=>{if(state.pendingBattle){if(!confirm('Walk off before your verse? That counts as a loss, and the crowd will remember.'))return;R.forfeitBattle(state);save();battleResult=null;backHome();return;}if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
+// ---------- battles ----------
+// Head out, hear the rival's opening line, then take the beat. The verdict comes after your verse.
+let battleResult=null;
+async function startBattle(id,venue,kind='battle'){
+  if(busy)return;
+  try{R.startBattle(state,id,venue,kind);}catch(e){toast(e.message);return;}
+  closePanel();save();busy=true;render();
+  const h=home();if(h){h.setControls(false);await h.act('perform');}
+  const r=R.rival(id);
+  if(active&&kind==='battle'){
+    const answer=await talk({key:'battle',expression:'neutral',text:[r.taunt??`Let's see what you've got.`]},{via:R.BATTLE_VENUES[venue].label,who:r,reply:'Run the beat'});
+    if(answer==='closed'){busy=false;return;}
+  }
+  busy=false;if(active)goToBattle();
+}
+function goToBattle(){
+  const b=state.pendingBattle,r=R.rival(b.rival),venue=R.BATTLE_VENUES[b.venue],o=venue.outlet&&I.outlet(venue.outlet);
+  battleResult=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
+  switchTo('freestyle',{build:state.build,once:true,venueLine:`${venue.line} · ${b.kind==='live'?'GOING AT':'VS'} ${r.name.toUpperCase()}`,
+    doneLine:'TAP OR PRESS SPACE FOR THE VERDICT',
+    room:o?{key:`room-${o.id}`,url:o.background,...ROOM_SPOTS[o.id]}:undefined,
+    onResult:res=>{if(!state?.pendingBattle)return;battleResult=R.finishBattle(state,res);save();render();},
+    onDone:()=>{const out=battleResult;battleResult=null;if(out)showBattle(out);else backHome();}});
+}
+// The verdict: both verses, who the crowd went with, and what the rival said.
+function showBattle(out){
+  const d=$('report'),r=R.rival(out.id),won=out.verdict?out.verdict.winner==='you':out.winner==='you';
+  const rows=out.kind==='battle'?[['You',`${out.grade} · ${Math.round(out.performance*100)}`],[r.name,`${out.theirGrade} · ${Math.round(out.theirPerformance*100)}`]]:[['Your live response',out.grade]];
+  const verdict=out.kind==='battle'?(won?(out.margin>15?`You bodied ${r.name}. It wasn't close.`:`The crowd gives it to you.`):(Math.abs(out.margin)>15?`${r.name} cooked you.`:`The crowd gives it to ${r.name}.`))
+    :out.verdict?(won?`That answered "${R.card(state,out.id).rounds[0]?.title??'their diss'}". The round is yours.`:`It wasn't enough. ${r.name} takes the round.`):`${r.name} will hear about it. Their answer comes at the end of the month.`;
+  d.replaceChildren(el('form',{method:'dialog',class:'battle-result'},
+    el('div',{class:'eyebrow',text:out.kind==='battle'?`BATTLE · ${out.venue.toUpperCase()}`:`LIVE RESPONSE · ${out.venue.toUpperCase()}`}),
+    el('div',{class:'battle-faces'},
+      el('div',{class:'battle-face',style:{backgroundImage:`url("${lookFor(state.build).portraits}")`,backgroundPosition:`${EXPRESSION_X[won?'pleased':out.verdict||out.kind==='battle'?'skeptical':'neutral']} 0`}}),
+      el('strong',{text:'VS'}),
+      el('div',{class:'battle-face',style:{backgroundImage:`url("${r.portraits}")`,backgroundPosition:`${EXPRESSION_X[won?'skeptical':out.verdict||out.kind==='battle'?'pleased':'neutral']} 0`}})),
+    el('h2',{text:verdict}),
+    el('dl',{class:'stat-grid'},...rows.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
+    out.line?el('p',{class:'battle-line'},el('b',{text:`${r.name}: `}),document.createTextNode(`“${out.line}”`)):null,
+    el('button',{class:'cta',value:'ok',text:'Head home'})));
+  d.onclose=()=>{d.onclose=null;backHome();};
+  d.showModal();
+}
+
 $('play-menu').onclick=()=>{location.hash='';};
 $('hud-phone').onclick=()=>{if(busy)return;panel==='phone'?closePanel():openPanel('phone');};
 $('hud-end').onclick=()=>endMonth();
 
 function endMonth(){
-  if(busy||state.pendingShow)return;
+  if(busy||state.pendingShow||state.pendingInterview||state.pendingBattle)return;
   closePanel();
   const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings};
-  C.endMonth(state);save();render();showReport(before);
+  R.monthly(state);C.endMonth(state);save();render();showReport(before);
 }
 function retire(){
   if(busy||state.pendingShow||!confirm('Retire now? Your legacy is scored and this career ends.'))return;
   C.retire(state);save();openLegacy(state);
 }
+
+// ---------- interviews ----------
+// Where the artist stands to freestyle in each room that offers it.
+const ROOM_SPOTS={corner:{feetY:800,micX:836},pulse:{feetY:812,micX:836}};
+const attrLabel=id=>ATTRIBUTES.find(a=>a.id===id)?.label??id;
+const firstName=h=>h.name.split(' ')[0];
+async function bookInterview(id){
+  if(busy)return;
+  try{I.startInterview(state,id);}catch(e){toast(e.message);return;}
+  closePanel();save();busy=true;render();
+  const h=home();if(h){h.setControls(false);await h.act('perform');}
+  busy=false;if(active)await fadeThrough(()=>enterInterview(),150);
+}
+// Leave the apartment for the studio, or pick an interview back up after a reload.
+function enterInterview(){
+  if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
+  document.body.classList.add('interview-mode');closePanel();showInterview();
+  if(I.current(state))askQuestion();else if(I.freestyleOffered(state))offerFreestyle();else wrapUp(null);
+  render();
+}
+function showInterview(){
+  const p=state.pendingInterview,o=I.outlet(p?.outlet??ivStep?.outlet);if(!o)return;
+  $('interview').hidden=false;$('interview').classList.toggle('off',!p);$('interview').querySelector('.iv-onair').textContent=p?'ON AIR':'OFF AIR';$('iv-room').style.backgroundImage=`url("${o.background}")`;
+  $('iv-outlet').textContent=o.name;$('iv-meta').textContent=[o.type,o.station].filter(Boolean).join(' · ');
+  $('iv-hosts').replaceChildren(...o.hosts.map(id=>el('figure',{class:'iv-face host','data-host':id},
+    el('div',{class:'iv-portrait',role:'img','aria-label':I.HOSTS[id].name,style:{backgroundImage:`url("${I.HOSTS[id].portraits}")`}}),el('figcaption',{text:I.HOSTS[id].name}))));
+  const you=$('iv-you');you.querySelector('.iv-portrait').style.backgroundImage=`url("${lookFor(state.build).portraits}")`;
+  you.querySelector('figcaption').textContent=artistName(state.build);
+  $('iv-walk').hidden=!p;
+}
+function expressions(hostId,hostFace,youFace){
+  for(const f of $('iv-hosts').children){f.classList.toggle('talking',!hostId||f.dataset.host===hostId);
+    if(f.dataset.host===hostId||!hostId)f.querySelector('.iv-portrait').style.backgroundPosition=`${EXPRESSION_X[hostFace]} 0`;}
+  $('iv-you').querySelector('.iv-portrait').style.backgroundPosition=`${EXPRESSION_X[youFace]} 0`;
+}
+function ivBox(...kids){$('iv-box').replaceChildren(...kids.filter(Boolean));$('iv-box').querySelector('button')?.focus({preventScroll:true});}
+function askQuestion(){
+  const q=I.current(state);ivStep={kind:'question',outlet:state.pendingInterview.outlet};
+  expressions(q.hostId,'neutral','neutral');
+  $('iv-progress').textContent=`Question ${q.index+1} of ${q.total}`;
+  const lean=t=>q.host.likes.includes(t)?el('em',{class:'lean up',text:`${firstName(q.host)} likes this`}):q.host.dislikes.includes(t)?el('em',{class:'lean warn-lean',text:`${firstName(q.host)} won't like this`}):null;
+  ivBox(el('p',{class:'iv-line'},el('b',{text:q.host.name}),document.createTextNode(q.text)),
+    el('div',{class:'iv-options'},...q.options.map((o,i)=>el('button',{type:'button',class:'iv-option',onclick:()=>pickAnswer(i)},
+      el('span',{class:'iv-approach'},el('kbd',{text:String(i+1)}),el('strong',{text:o.label}),el('span',{class:'trait',text:I.TRAITS[o.trait]}),lean(o.trait)),
+      el('span',{class:'iv-say',text:`“${o.say}”`}),
+      el('span',{class:`iv-odds ${o.chance>=.75?'good':o.chance<.3?'bad':''}`,text:`${o.checks.map(c=>`${attrLabel(c.id)} ${c.rating}`).join(' · ')} · ${I.odds(o.chance)}`})))));
+}
+function pickAnswer(i){
+  if(ivStep?.kind!=='question')return;
+  let r;try{r=I.answer(state,i);}catch(e){toast(e.message);return;}
+  save();ivStep={kind:'reaction',outlet:state.pendingInterview.outlet};
+  const h=I.HOSTS[r.host],next=I.current(state)?'Next question':I.freestyleOffered(state)?'Continue':'Wrap up';
+  expressions(r.host,r.expression,r.success?'pleased':'skeptical');
+  const chip=(n,label)=>n?el('span',{class:`chip-result ${n>0?'up':'down'}`,text:`${n>0?'+':'−'}${Math.abs(n)} ${label}`}):null;
+  ivBox(el('p',{class:'iv-line you'},el('b',{text:artistName(state.build)}),document.createTextNode(`“${r.say}”`)),
+    el('p',{class:'iv-line'},el('b',{text:h.name}),document.createTextNode(r.reply)),
+    el('div',{class:'iv-results'},el('span',{class:`chip-result ${r.success?'up':'down'}`,text:r.success?'Landed':'Missed'}),
+      chip(Math.round(r.hype),'hype'),chip(Math.round(r.respect),'respect'),r.trait?el('span',{class:'chip-result trait',text:`Seen as ${I.TRAITS[r.trait].toLowerCase()}`}):null),
+    el('button',{type:'button',class:'cta',text:next,onclick:()=>I.current(state)?askQuestion():I.freestyleOffered(state)?offerFreestyle():wrapUp(null)}));
+}
+function offerFreestyle(){
+  const o=I.outlet(state.pendingInterview.outlet),h=I.HOSTS[o.hosts[0]];ivStep={kind:'offer',outlet:o.id};
+  expressions(o.hosts[0],'pleased','neutral');$('iv-progress').textContent='Last thing';
+  const fr=ATTRIBUTES.find(a=>a.id==='freestyle').options[state.build.picks.freestyle].rating;
+  ivBox(el('p',{class:'iv-line'},el('b',{text:h.name}),document.createTextNode(`Before you go, we've got a beat cued up. ${o.audience>=1e5?'The whole country is listening.':'The city is listening.'} Let's hear what you've got, live.`)),
+    el('p',{class:'muted',text:`Your Freestyle rating is ${fr}. A great one can go viral. A bad one, everybody hears that too.`}),
+    el('div',{class:'iv-actions'},el('button',{type:'button',class:'cta',text:'Take the beat',onclick:startRadioFreestyle}),
+      el('button',{type:'button',class:'ghost-button',text:'Not today',onclick:()=>{I.declineFreestyle(state);save();wrapUp(null);}})));
+}
+function startRadioFreestyle(){
+  const o=I.outlet(state.pendingInterview.outlet);let result=null;ivFreestyle=true;ivStep={kind:'freestyle',outlet:o.id};
+  $('interview').hidden=true;document.body.classList.add('show-mode');
+  switchTo('freestyle',{build:state.build,once:true,venueLine:`ON AIR · ${[o.station,o.name].filter(Boolean).join(' · ').toUpperCase()}`,
+    room:{key:`room-${o.id}`,url:o.background,...ROOM_SPOTS[o.id]},
+    onResult:r=>{result=r;},
+    onDone:()=>{if(!ivFreestyle)return;ivFreestyle=false;document.body.classList.remove('show-mode');game.scene.stop('freestyle');showInterview();wrapUp(result);}});
+  render();
+}
+function wrapUp(freestyle){
+  if(!state.pendingInterview)return;
+  const outletId=state.pendingInterview.outlet,o=I.outlet(outletId);
+  const out=I.finish(state,freestyle);save();ivStep={kind:'summary',outlet:outletId};
+  $('iv-walk').hidden=true;$('iv-progress').textContent='';$('interview').classList.add('off');$('interview').querySelector('.iv-onair').textContent='OFF AIR';
+  expressions(null,out.landed>=60||out.viral?'pleased':out.landed<34?'skeptical':'neutral',out.landed>=50?'pleased':'neutral');
+  const chip=(n,label,f=x=>String(Math.round(x)))=>el('span',{class:`chip-result ${n>=0?'up':'down'}`,text:`${n>=0?'+':'−'}${f(Math.abs(n))} ${label}`});
+  ivBox(el('div',{class:'eyebrow',text:`THE HEADLINE · ${o.name.toUpperCase()}`}),
+    el('h3',{class:'iv-headline',text:out.headline}),
+    out.quote?el('q',{class:'iv-quote',text:out.quote}):null,
+    el('div',{class:'iv-results'},chip(out.fans,'fans',fmt),chip(out.hype,'hype'),chip(out.respect,'respect'),
+      out.streams?chip(out.streams,`streams for your latest song`,fmt):null,
+      out.freestyle?el('span',{class:`chip-result ${out.viral?'up':''}`,text:`Freestyle ${out.freestyle}${out.viral?' · went viral':''}`}):null),
+    el('ul',{class:'iv-recap'},...out.answers.map(a=>el('li',{class:a.success?'up':'down'},el('span',{text:a.success?'✓':'✕'}),document.createTextNode(`${I.APPROACHES[a.approach].label}: ${a.question}`)))),
+    el('p',{class:'muted',text:out.image.length?`The media sees you as: ${out.image.join(' and ').toLowerCase()}.`:'The media hasn\'t made up its mind about you yet.'}),
+    el('button',{type:'button',class:'cta',text:'Head home',onclick:exitInterview}));
+}
+async function exitInterview(){
+  ivStep=null;
+  await fadeThrough(()=>{$('interview').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('door'));render();}},150);
+  if(active)whenHome().then(h=>h&&wait(1800).then(checkGuide));
+}
+$('iv-walk').onclick=()=>{
+  if(!state?.pendingInterview||!confirm('Walk out of the interview? You lose respect, and people will talk.'))return;
+  I.walkOut(state);save();exitInterview();
+};
+addEventListener('keydown',e=>{
+  if(!document.body.classList.contains('interview-mode')||ivStep?.kind!=='question'||e.repeat||e.target.closest?.('input,textarea'))return;
+  const n=Number(e.key);if(n>=1&&n<=($('iv-box').querySelectorAll('.iv-option').length)){e.preventDefault();pickAnswer(n-1);}
+});
 
 // ---------- the first steps: Tez and the objectives ----------
 function checkGuide(){
@@ -117,7 +276,7 @@ const REPLY={hello:'Bet. I\'m on it',write:'On my way to the mic',record:'Say le
 // Show Tez's unread message: a call or text, or in person when he comes round to hear the demo.
 async function showUnread(){
   const m=G.unread(state);
-  if(!m||!active||busy||state.pendingShow||document.body.classList.contains('show-mode'))return;
+  if(!m||!active||busy||state.pendingShow||state.pendingInterview||state.pendingBattle||document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode'))return;
   busy=true;closePanel();render();
   let h=home();h?.setControls(false);
   if(m.visit&&h){await wait(500);await h.visit(PRODUCER_LOOK);}
@@ -131,18 +290,19 @@ async function showUnread(){
   busy=false;h?.setControls(true);render();
 }
 // The dialogue box: Tez's portrait, his words typed out, and a reply. Resolves 'ok', 'skip' or 'closed'.
-function talk(m,{via,skippable}){
+function talk(m,{via,skippable,who=null,reply:replyText=null}){
+  const speaker=who??{name:G.PRODUCER.name,portraits:PRODUCER_LOOK.portraits};
   const box=$('talk'),text=$('talk-text');
-  $('talk-portrait').style.backgroundImage=`url("${PRODUCER_LOOK.portraits}")`;
+  $('talk-portrait').style.backgroundImage=`url("${speaker.portraits}")`;
   $('talk-portrait').style.backgroundPosition=`${EXPRESSION_X[EXPRESSIONS.includes(m.expression)?m.expression:'neutral']} 0`;
-  $('talk-portrait').setAttribute('aria-label',`${G.PRODUCER.name}, ${m.expression}`);
-  $('talk-name').textContent=G.PRODUCER.name;$('talk-via').textContent=via;
+  $('talk-portrait').setAttribute('aria-label',`${speaker.name}, ${m.expression}`);
+  $('talk-name').textContent=speaker.name;$('talk-via').textContent=via;
   const full=m.text.join('\n\n');let shown=reducedMotion()?full.length:0,timer=null;
   const draw=()=>{text.textContent=full.slice(0,shown);text.classList.toggle('typing',shown<full.length);};
   const finishTyping=()=>{clearInterval(timer);shown=full.length;draw();};
   return new Promise(resolve=>{
     talkDone=answer=>{clearInterval(timer);box.hidden=true;talkDone=null;removeEventListener('keydown',onKey,true);resolve(answer);};
-    const reply=el('button',{class:'cta',type:'button',text:REPLY[m.key]??'Okay',onclick:()=>shown<full.length?finishTyping():talkDone('ok')});
+    const reply=el('button',{class:'cta',type:'button',text:replyText??REPLY[m.key]??'Okay',onclick:()=>shown<full.length?finishTyping():talkDone('ok')});
     $('talk-actions').replaceChildren(...[reply,skippable&&el('button',{class:'ghost-button',type:'button',text:'I know what I\'m doing',onclick:()=>talkDone('skip')})].filter(Boolean));
     // Keys finish the typing first, then answer. They never reach the room behind.
     const onKey=e=>{if(['Enter',' ','Escape','e','E'].includes(e.key)&&!e.target.closest?.('#talk-actions')){e.preventDefault();e.stopPropagation();reply.click();}};
@@ -178,26 +338,25 @@ function playIntro(){
 const ICONS={notebook:'✎',mic:'◉',laptop:'▭',bed:'☾',wardrobe:'♜',exit:'➜'};
 function render(){
   if(!state||!active)return;
-  const b=state.build,era=ERAS.find(e=>e.id===b.era),showing=document.body.classList.contains('show-mode');
+  const b=state.build,era=ERAS.find(e=>e.id===b.era),showing=document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode');
   $('hud-name').textContent=artistName(b);
   $('hud-meta').textContent=`${b.scene} · ${era?.label??''} · age ${C.age(state)}`;
   $('hud-date').textContent=C.dateLabel(state);
-  $('hud-actions').textContent=state.pendingShow?'On stage':`${state.actionsLeft} of ${C.ACTIONS_PER_MONTH} actions left`;
+  $('hud-actions').textContent=state.pendingShow||state.pendingBattle?'On stage':state.pendingInterview?'On air':`${state.actionsLeft} of ${C.ACTIONS_PER_MONTH} actions left`;
   const meter=(label,v)=>el('div',{class:'hud-meter'},el('dt',{text:label}),el('dd',{},el('div',{class:'track',role:'meter','aria-label':label,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(v))},el('i',{style:{width:`${Math.max(0,Math.min(100,v))}%`}})),el('b',{text:String(Math.round(v))})));
   $('hud-stats').replaceChildren(
     el('div',{},el('dt',{text:'Cash'}),el('dd',{class:state.cash<0?'down':null,text:money(state.cash)})),
     el('div',{},el('dt',{text:'Fans'}),el('dd',{text:fmt(state.fans)})),
     meter('Energy',state.energy),meter('Hype',state.hype),meter('Respect',state.respect));
-  const gig=!C.blocked(state,'perform'),waiting=(gig?1:0)+(G.unread(state)?1:0);
-  $('phone-badge').hidden=!waiting;$('phone-badge').textContent=String(waiting);
+  badge();
   $('hud-phone').disabled=busy;
   const step=G.current(state),goal=showing?null:step?.spot??null;
   const h=home();if(h&&h.goalId!==goal)h.setGoal(goal);
   const o=$('objective');o.hidden=!step||showing;
   if(step){const p=G.progress(state);o.replaceChildren(el('button',{type:'button',disabled:busy,onclick:()=>useSpot(step.spot)},
     el('span',{class:'eyebrow',text:`OBJECTIVE ${p.step+1} OF ${p.total}`}),el('strong',{text:step.goal}),el('span',{class:'objective-detail',text:step.detail(state)})));}
-  $('hud-end').disabled=busy||state.pendingShow;$('hud-end').classList.toggle('primary',!state.actionsLeft);
-  $('leave-show').hidden=!showing;
+  $('hud-end').disabled=busy||state.pendingShow||!!state.pendingInterview||!!state.pendingBattle;$('hud-end').classList.toggle('primary',!state.actionsLeft);
+  $('leave-show').hidden=!document.body.classList.contains('show-mode');$('leave-show').textContent=ivFreestyle?'Stop the beat':state.pendingBattle?'Walk off':'Leave the venue';
   const focused=document.activeElement?.closest?.('.hot-item')?.dataset.spot;
   const count={mic:state.songs.filter(s=>s.status==='written').length,laptop:state.songs.filter(s=>s.status==='recorded').length};
   $('hotbar').replaceChildren(...HOTSPOTS.map(h=>el('button',{type:'button',class:`hot-item${h.id===goal?' goal':''}`,'data-spot':h.id,disabled:busy,onclick:()=>useSpot(h.id)},
@@ -209,6 +368,11 @@ function render(){
   $('action-hint').className='action-hint '+(state.actionsLeft?latest?.tone??'':'');
   if(panel)renderPanel();
 }
+// The phone's count: a gig to book, Tez, and anything new from your rivals.
+function badge(){
+  const waiting=(C.blocked(state,'perform')?0:1)+(G.unread(state)?1:0)+R.unseen(state);
+  $('phone-badge').hidden=!waiting;$('phone-badge').textContent=String(waiting);
+}
 // From the object bar: walk over, then open the object's panel. Without the scene, open it straight away.
 function useSpot(id){
   if(busy)return;
@@ -218,7 +382,7 @@ function useSpot(id){
 
 // ---------- panels ----------
 function openPanel(id){
-  if(!active||busy||state.pendingShow)return;
+  if(!active||busy||state.pendingShow||state.pendingInterview||state.pendingBattle)return;
   panel=id;home()?.setControls(false);renderPanel();
   $('panel').querySelector('.panel-close')?.focus({preventScroll:true});
 }
@@ -241,21 +405,32 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
 const PANELS={
   notebook:()=>frame('Notebook','Write a song. What you write depends on your skills.',
-    el('div',{class:'choices'},...Object.entries(C.SONG_TYPES).map(([id,t])=>choice(t.label,`${t.blurb} Your strength: ${C.strength(state.build,t.recipe)}. ${cost('write')}`,C.blocked(state,'write'),()=>writeSong(id))))),
+    el('div',{class:'choices'},...Object.entries(C.SONG_TYPES).map(([id,t])=>choice(t.label,`${t.blurb} Your strength: ${C.strength(state.build,t.recipe)}. ${cost('write')}`,C.blocked(state,'write'),()=>writeSong(id))),
+      choice('Diss track','Aimed at a rival. Pick who, and how you go at them.',C.blocked(state,'write'),()=>openDiss(null),'diss-choice'))),
+  diss:()=>{
+    const list=R.targets(state);dissTarget=list.some(t=>t.id===dissTarget)?dissTarget:R.suggestedTarget(state)??list[0]?.id;
+    const r=R.rival(dissTarget),why=C.blocked(state,'write');
+    return frame('Diss track','Who are you going at, and how? It\'s judged on the song, your credibility, your timing and who the public already likes.',
+      el('div',{class:'diss-targets',role:'radiogroup','aria-label':'Target'},...list.map(t=>el('button',{type:'button',role:'radio','aria-checked':String(t.id===dissTarget),class:`diss-target${t.incoming?' incoming':''}`,onclick:()=>{dissTarget=t.id;renderPanel();}},
+        face(t.portraits,t.incoming||t.intensity>=50?'skeptical':'neutral','message-face'),el('strong',{text:t.name}),el('span',{text:t.incoming?'Dissed you':t.level})))),
+      r?el('ul',{class:'diss-advice'},...R.dissAdvice(state,dissTarget).map(n=>el('li',{text:n}))):null,
+      el('div',{class:'choices'},...Object.entries(R.STRATEGIES).map(([id,st])=>choice(st.label,`${st.blurb} Your strength: ${C.strength(state.build,st.recipe)}. ${cost(st.live?'perform':'write')}`,
+        st.live?C.blocked(state,'perform'):why,()=>st.live?startBattle(dissTarget,'underground','live'):writeDiss(dissTarget,id),'hot'))));
+  },
   mic:()=>{
     const written=state.songs.filter(s=>s.status==='written');
     return frame('Mic',`Record a demo at home for $${C.HOME_RECORDING_COST}. Your recording strength: ${C.strength(state.build,C.RECORD_RECIPE)}.`,
-      written.length?el('div',{class:'choices'},...written.map(s=>choice(`Record "${s.title}"`,`${C.SONG_TYPES[s.type].label} · draft ${Math.round(s.pen*100)} · ${cost('record',`$${C.HOME_RECORDING_COST}`)}`,C.blocked(state,'record',s.id),()=>recordSong(s.id))))
+      written.length?el('div',{class:'choices'},...written.map(s=>choice(`Record "${s.title}"`,`${C.songType(s).label}${s.target?` at ${R.rival(s.target).name}`:''} · draft ${Math.round(s.pen*100)} · ${cost('record',`$${C.HOME_RECORDING_COST}`)}`,C.blocked(state,'record',s.id),()=>recordSong(s.id))))
         :el('p',{class:'muted',text:'Nothing to record yet. Write a song at the notebook first.'}));
   },
   laptop:()=>{
-    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['stats','Career'],['log','Log']].map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
+    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['stats','Career'],['press','Press'],['log','Log']].map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
     return frame('Laptop','Release your music and keep an eye on the numbers.',tabs,LAPTOP[laptopTab]());
   },
   bed:()=>frame('Bed','Rest to get your energy back, or sleep through to next month.',
@@ -267,9 +442,32 @@ const PANELS={
       el('div',{},el('strong',{text:`Wearing: ${look.name}`}),el('p',{class:'muted',text:'New outfits will unlock as your career grows. That comes in a later update.'}))));
   },
   exit:()=>frame('Head out','Where to? More of the city opens up as your career grows.',
-    el('div',{class:'city'},...PLACES.map(pl=>el('button',{type:'button',class:`pin ${pl.open?'open':''}`,style:{left:pl.x,top:pl.y},disabled:!pl.open||busy||!!C.blocked(state,'perform'),
-      title:pl.open?C.blocked(state,'perform')||pl.detail():'Coming later',onclick:perform},el('i',{'aria-hidden':'true'}),el('strong',{text:pl.label}),el('span',{text:pl.open?C.blocked(state,'perform')||pl.detail():'Coming later'})))),
+    el('div',{class:'city'},...PLACES.map(pl=>{const why=pl.open?pl.blocked():null,text=pl.open?why||pl.detail():'Coming later';
+      return el('button',{type:'button',class:`pin ${pl.open?'open':''}`,style:{left:pl.x,top:pl.y},disabled:!pl.open||busy||!!why,title:text,onclick:pl.go},
+        el('i',{'aria-hidden':'true'}),el('strong',{text:pl.label}),el('span',{text}));})),
     choice('Play a show at the Underground',`Freestyle for about ${C.expectedCrowd(state)} people. ${cost('perform')}`,C.blocked(state,'perform'),perform,'hot')),
+  media:()=>frame('Radio and podcasts','Every interview is a chance to win people over, or to lose them. Answers roll against your skills, and the media remembers.',
+    el('div',{class:'outlets'},...I.OUTLETS.map(o=>{
+      const why=I.outletBlocked(state,o.id)||C.blocked(state,'interview');
+      return el('article',{class:`outlet ${I.outletBlocked(state,o.id)?'locked':''}`},
+        el('div',{class:'outlet-faces'},...o.hosts.map(id=>face(I.HOSTS[id].portraits,'neutral','outlet-face'))),
+        el('div',{class:'outlet-body'},
+          el('strong',{text:o.name}),el('span',{class:'outlet-meta',text:[o.type,o.station,o.hosts.map(id=>I.HOSTS[id].name).join(' and ')].filter(Boolean).join(' · ')}),
+          el('span',{class:'outlet-meta',text:`${o.purpose} · about ${fmt(o.audience)} listeners · ${o.risk} risk${o.freestyle?' · may ask for a freestyle':''}`})),
+        choice('Book',why||cost('interview'),why,()=>bookInterview(o.id),'hot small'));
+    }))),
+  rivals:()=>{
+    const cards=R.rivalries(state),others=R.scene(state),news=state.rivals?.news.slice(0,5)??[];
+    const out=frame('Rivalries','Not every rivalry turns personal. What you say, and what you don\'t, decides that.',
+      el('div',{class:'rival-cards'},...cards.map(rivalCard)),
+      others.length?el('h3',{class:'phone-h',text:'THE SCENE'}):null,
+      others.length?el('ul',{class:'rival-scene'},...others.map(r=>el('li',{},face(r.portraits,'neutral','message-face'),
+        el('div',{},el('strong',{text:r.name}),el('span',{text:`${r.archetype} · OVR ${r.overall} · ${fmt(r.fans)} fans`}))))):null,
+      news.length?el('h3',{class:'phone-h',text:'AROUND THE CITY'}):null,
+      news.length?el('ul',{class:'log'},...news.map(e=>el('li',{},el('span',{text:monthName(e.month)}),document.createTextNode(e.text)))):null);
+    R.markSeen(state);save();badge();
+    return out;
+  },
   phone:()=>{
     const gig=C.blocked(state,'perform'),first=!state.stats.shows;
     const news=state.log.filter(e=>e.tone!=='month').slice(0,6);
@@ -280,29 +478,97 @@ const PANELS={
           el('span',{class:'message-face','aria-hidden':'true',style:{backgroundImage:`url("${PRODUCER_LOOK.portraits}")`}}),
           el('strong',{text:`${G.PRODUCER.name} · ${G.PRODUCER.role}`}),el('span',{text:monthName(tez[0].month)})),
         ...tez.map((m,i)=>el('p',{class:i?'older':null,text:m.text}))):null,
+      dayOne(),
+      rivalRow(),
       el('article',{class:'message'},el('header',{},el('strong',{text:'The Underground'}),el('span',{text:C.dateLabel(state)})),
         el('p',{text:first?`Heard you've been writing. We've got an open slot this month if you want to try your bars on a real crowd. Expect around ${C.expectedCrowd(state)} people. Pays cash at the door.`
           :`Slot's open again this month. Around ${C.expectedCrowd(state)} people should come through. Same deal: cash at the door.`}),
         choice('Book the show',gig?'':cost('perform'),gig,perform,'hot')),
+      invite(),
       el('h3',{class:'phone-h',text:'NOTIFICATIONS'}),
       el('ul',{class:'log'},...news.map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text)))));
   }
 };
+// Your day one's texts, and his one ask.
+function dayOne(){
+  const kade=R.rival(R.DAY_ONE),msgs=(state.rivals?.messages??[]).filter(m=>m.from===R.DAY_ONE).slice(0,3);if(!msgs.length)return null;
+  const ask=R.kadeAsk(state),card=el('article',{class:`message from-npc${msgs.some(m=>m.unread)?' unread':''}`},el('header',{},face(kade.portraits,R.card(state,R.DAY_ONE).expression,'message-face'),
+      el('strong',{text:`${kade.name} · ${state.rivals.rel[R.DAY_ONE].status==='friend'?'Day one':'Rival'}`}),el('span',{text:monthName(msgs[0].month)})),
+    ...msgs.map((m,i)=>el('p',{class:i?'older':null,text:m.text})),
+    ask?el('div',{class:'iv-actions'},choice('You\'re on','He opens your next show at the Underground.',null,()=>{R.answerKade(state,true);save();render();},'hot small'),
+      choice('Not right now','He won\'t take it well.',null,()=>{if(confirm('Tell Kade no? Your day one will remember it.')){R.answerKade(state,false);save();render();}},'small')):null);
+  R.readMessages(state);queueMicrotask(badge);
+  return card;
+}
+// One rival: where it stands, who the public is siding with, the latest, and what you can do about it.
+function rivalCard(c){
+  const meter=(label,v,cls='')=>el('div',{class:`rival-meter ${cls}`},el('span',{text:label}),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${v}%`}})),el('b',{text:String(v)}));
+  const first=c.name.split(' ').at(-1),friend=c.levelLabel==='Day one';
+  const settled=c.status==='settled';
+  const actions=friend||settled?null:el('div',{class:'rival-actions'},
+    choice(c.incoming?'Answer with a diss':'Record a diss track',c.incoming?'Answer fast and the timing counts for you.':'Write it at the notebook, record it, release it.',C.blocked(state,'write'),()=>openDiss(c.id),'hot small'),
+    choice('Address it in an interview',c.pending?'The next show you do will ask about it.':'The gossip shows will ask once it heats up.',null,()=>{panel='media';renderPanel();},'small'),
+    c.canIgnore?choice('Ignore it','Let it slide. Costs a little respect once it\'s public.',null,()=>{R.ignore(state,c.id);save();render();},'small'):null,
+    choice('Reach out',c.canReachOut?'A private call to settle it.':c.reachOutWhy,c.reachOutWhy,()=>{R.reachOut(state,c.id);save();render();},'small'));
+  return el('article',{class:`rival-card level-${c.level}${friend?' friend':''}`},
+    el('div',{class:'rival-portrait',role:'img','aria-label':c.name,style:{backgroundImage:`url("${c.portraits}")`,backgroundPosition:`${EXPRESSION_X[c.expression]} 0`}}),
+    el('div',{class:'rival-body'},
+      el('header',{},el('div',{},el('strong',{text:c.name}),el('span',{text:`${c.archetype} · ${c.personality}`})),el('em',{class:'rival-level',text:c.levelLabel})),
+      el('p',{class:'rival-numbers'},el('span',{text:`OVR ${c.overall}`}),el('span',{text:`${fmt(c.fans)} fans`})),
+      friend?el('p',{class:'muted',text:c.blurb}):el('div',{class:'rival-meters'},meter('Intensity',c.intensity,'heat'),meter('Attention',c.attention),meter('Mutual respect',c.mutual)),
+      friend?null:el('div',{class:'opinion'},el('div',{class:'opinion-bar','aria-label':`Public opinion: you ${c.opinion}%, ${c.name} ${100-c.opinion}%`},el('i',{style:{width:`${c.opinion}%`}})),
+        el('span',{text:`You ${c.opinion}%`}),el('span',{text:`${first} ${100-c.opinion}%`})),
+      c.incoming?el('p',{class:'rival-incoming'},el('strong',{text:`"${c.incoming.title}"`}),document.createTextNode(` is out, and it's about you. Answer within ${Math.max(1,2-(state.month-c.incoming.month))} month${2-(state.month-c.incoming.month)>1?'s':''} or the round is theirs.`))
+        :c.open?el('p',{class:'muted',text:`"${c.open.title}" is out. Waiting on ${c.name}'s answer.`}):null,
+      c.record.you+c.record.them?el('div',{class:'rival-rounds'},el('strong',{text:`Rounds · You ${c.record.you}–${c.record.them} ${first}`}),
+        ...c.rounds.map(x=>el('span',{class:x.winner==='you'?'up':'down',text:`${x.winner==='you'?'✓':'✕'} ${[x.yourTitle&&`"${x.yourTitle}"`,x.title&&`"${x.title}"`].filter(Boolean).join(' vs ')||'—'}`}))):null,
+      c.latest?el('p',{class:`rival-latest ${c.latest.who}`},el('span',{text:`${monthName(c.latest.month)} · ${c.latest.who==='you'?'You':c.name}`}),document.createTextNode(c.latest.text)):null,
+      c.canBattle?el('div',{class:'rival-battle'},el('strong',{text:c.battle==='offered'?`${c.name} challenged you to a battle.`:`${c.name} accepted your challenge. The battle is on.`}),
+        el('div',{class:'rival-actions'},...Object.entries(R.BATTLE_VENUES).map(([v,venue])=>choice(`Battle ${v==='onair'?'on air':'at the Underground'}`,`${venue.label}${v==='onair'?' · bigger audience, bigger swing':''} · ${cost('perform')}`,C.blocked(state,'perform'),()=>startBattle(c.id,v),'hot small')),
+          c.battle==='offered'?choice('Decline','Costs respect. People will say you ducked.',null,()=>{if(confirm(`Turn down ${c.name}?`)){R.declineBattle(state,c.id);save();render();}},'small'):null)):null,
+      actions));
+}
+function openDiss(target){if(busy)return;dissTarget=target;if(!panel){openPanel('diss');return;}panel='diss';renderPanel();}
+// The rivalries at a glance, with the way into the full cards.
+function rivalRow(){
+  const list=R.rivalries(state).filter(c=>c.id!==R.DAY_ONE||c.levelLabel!=='Day one');
+  return el('article',{class:'message rivals-link'},el('header',{},el('strong',{text:'Rivalries'}),el('span',{text:list.length?`${list.length} active`:'None yet'})),
+    list.length?el('ul',{class:'rival-mini'},...list.slice(0,3).map(c=>el('li',{class:c.unseen?'new':null},face(c.portraits,c.expression,'message-face'),
+      el('strong',{text:c.name}),el('span',{text:c.unseen?'New':c.levelLabel})))):el('p',{class:'muted',text:'Nobody has a problem with you. Yet. What you say on air can change that.'}),
+    el('button',{type:'button',class:'link-button',text:'Open the rivalry cards',onclick:()=>{panel='rivals';renderPanel();}}));
+}
+// A face cut from a portrait strip.
+function face(url,expression,cls){return el('span',{class:cls,'aria-hidden':'true',style:{backgroundImage:`url("${url}")`,backgroundPosition:`${EXPRESSION_X[expression]??'0%'} 0`}});}
+// The biggest show that would have you on this month.
+function invite(){
+  const o=[...I.OUTLETS].reverse().find(o=>!I.outletBlocked(state,o.id));if(!o)return null;
+  const h=I.HOSTS[o.hosts[0]],why=C.blocked(state,'interview');
+  const text={corner:`${h.name} here, from ${o.station}. The city's been asking about you. Come sit down with me on The Corner this month.`,
+    offrecord:'Yo, we want you on Off the Record. No script, no PR, just talk. Pull up.',
+    drop:`Danny Vance, ${o.station}. That new one's getting calls, and people have OPINIONS about you. Come through The Drop and let's talk about it.`,
+    spill:'Tasha from Spill Session. Everybody has questions about you, babe. Come answer them.',
+    pulse:'Dana Ruiz, Pulse 104 Mornings. We\'d love to have you on the national show.'}[o.id];
+  return el('article',{class:'message from-npc'},el('header',{},face(h.portraits,'neutral','message-face'),el('strong',{text:`${h.name} · ${o.name}`}),el('span',{text:C.dateLabel(state)})),
+    el('p',{text}),choice('Book the interview',why||cost('interview'),why,()=>bookInterview(o.id),'hot'),
+    el('button',{type:'button',class:'link-button',text:'See every show',onclick:()=>{panel='media';renderPanel();}}));
+}
+
 // Places on the city map, by position on the art. Only the Underground is open in this version.
 const PLACES=[
-  {label:'The Underground',x:'51%',y:'80%',open:true,detail:()=>`Shows · about ${C.expectedCrowd(state)} people`},
-  {label:'Radio station',x:'26%',y:'40%'},{label:'Record label',x:'41%',y:'17%'},{label:'Pro studio',x:'15%',y:'76%'},{label:'The Arena',x:'82%',y:'42%'}
+  {label:'The Underground',x:'51%',y:'80%',open:true,detail:()=>`Shows · about ${C.expectedCrowd(state)} people`,blocked:()=>C.blocked(state,'perform'),go:()=>perform()},
+  {label:'Radio and podcasts',x:'26%',y:'40%',open:true,detail:()=>{const n=I.OUTLETS.filter(o=>!I.outletBlocked(state,o.id)).length;return n?`Interviews · ${n} open`:'Interviews · none open';},
+    blocked:()=>null,go:()=>{panel='media';renderPanel();}},{label:'Record label',x:'41%',y:'17%'},{label:'Pro studio',x:'15%',y:'76%'},{label:'The Arena',x:'82%',y:'42%'}
 ];
 const LAPTOP={
   music:()=>{
     const songs=[...state.songs].reverse();
     if(!songs.length)return el('p',{class:'muted',text:'No songs yet. Write one at the notebook, record it at the mic, then release it here.'});
     return el('ul',{class:'songs'},...songs.map(s=>{
-      const type=C.SONG_TYPES[s.type];
+      const type=C.songType(s);
       const action=s.status==='recorded'?choice('Release',cost('release'),C.blocked(state,'release',s.id),()=>releaseSong(s.id),'hot small'):s.status==='written'?el('span',{class:'song-tag',text:'Record it at the mic'}):null;
       const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],['Streams',s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
       return el('li',{class:`song ${s.status}`},
-        el('div',{class:'song-head'},el('div',{},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.breakout?' · breakout':''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status}`})),action),
+        el('div',{class:'song-head'},el('div',{},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status}`})),action),
         el('dl',{},...numbers.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:String(v)})))));
     }));
   },
@@ -313,6 +579,16 @@ const LAPTOP={
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—']].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
       C.canRetire(state)?choice('Retire','Score your legacy and end this career.',null,retire):null);
+  },
+  press:()=>{
+    const press=state.media?.press??[],img=I.image(state);
+    return el('div',{},
+      el('p',{class:'press-image'},el('span',{text:'Media image'}),el('strong',{text:img.length?img.join(' · '):'Still a blank page. Do some interviews.'})),
+      press.length?el('ul',{class:'press'},...press.map(e=>el('li',{class:e.viral?'viral':null},
+        el('span',{text:`${monthName(e.month)} · ${I.outlet(e.outlet)?.name??''}`}),el('strong',{text:e.headline}),
+        e.quote?el('q',{text:e.quote}):null,
+        el('small',{text:[`${e.landed}% of answers landed`,`+${fmt(e.fans)} fans`,e.streams?`+${fmt(e.streams)} streams`:null,e.freestyle?`freestyle ${e.freestyle}`:null].filter(Boolean).join(' · ')}))))
+        :el('p',{class:'muted',text:'No press yet. Head out the door to the radio station.'}));
   },
   log:()=>el('ol',{class:'log'},...state.log.slice(0,40).map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text))))
 };

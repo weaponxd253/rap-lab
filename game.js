@@ -65,6 +65,8 @@ export function openLegacy(state){
   $('legacy-stats').replaceChildren(...[['Peak fans',fmt(s.peakFans)],['Lifetime streams',fmt(s.lifetimeStreams)],['Earned',money(s.earnings)],['Releases',String(s.releases)],
     ['Breakouts',String(s.breakouts)],['Shows',String(s.shows)],['Best show',s.bestGrade??'—'],['Peak respect',String(Math.round(s.peakRespect))]]
     .map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v}))));
+  $('legacy-rivals').hidden=!L.rivalries?.length;
+  $('legacy-rivals').replaceChildren(el('h2',{text:'Rivalries'}),el('ul',{class:'legacy-rivals'},...(L.rivalries??[]).map(r=>el('li',{},el('strong',{text:r.name}),el('span',{text:`${r.label} · rounds ${r.record}`})))));
   $('legacy-new').onclick=()=>go('#new');$('legacy-menu').onclick=()=>go('#');
 }
 

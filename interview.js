@@ -1,0 +1,332 @@
+// Interviews: outlets, hosts, questions and the attribute checks behind every answer.
+// There is no single right answer. Each answer is an approach (tell a story, crack a joke, take a shot...) that
+// rolls against your attributes, pleases or annoys the host, and shapes how the media sees you over time.
+// Pure functions on the career state, like career.js. The interview in progress lives in state.pendingInterview.
+import {ERA_RULES,spend,changeRespect,addLog} from './career.js';
+import {skill,rating} from './freestyle.js';
+import * as R from './rivals.js';
+
+const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+export const COOLDOWN_MONTHS=2;
+
+// How the media sees you. Each answer leans one way; the top traits become your media image.
+export const TRAITS={
+  humble:'Humble',outspoken:'Outspoken',controversial:'Controversial',professional:'Professional',
+  mysterious:'Mysterious',entertaining:'Entertaining',authentic:'Authentic'
+};
+// Ways to answer. checks: the attributes the answer rolls against. risk: how much the dice matter.
+// win and lose: hype and respect before the host's and outlet's multipliers.
+export const APPROACHES={
+  story:{label:'Tell the real story',checks:{storytelling:.6,delivery:.4},trait:'authentic',risk:'normal',win:{hype:2,respect:3},lose:{hype:0,respect:-1}},
+  craft:{label:'Break down the craft',checks:{lyricism:.5,technical:.5},trait:'authentic',risk:'normal',win:{hype:1,respect:4},lose:{hype:0,respect:-1}},
+  vision:{label:'Talk about the vision',checks:{creativity:.7,versatility:.3},trait:'outspoken',risk:'normal',win:{hype:3,respect:2},lose:{hype:0,respect:-1}},
+  credit:{label:'Give credit',checks:{delivery:.5,versatility:.5},trait:'humble',risk:'safe',win:{hype:1,respect:2},lose:{hype:0,respect:0}},
+  witty:{label:'Crack a joke',checks:{wordplay:.7,delivery:.3},trait:'entertaining',risk:'normal',win:{hype:4,respect:1},lose:{hype:-1,respect:-1}},
+  bold:{label:'Talk big',checks:{stage:.5,delivery:.5},trait:'outspoken',risk:'normal',win:{hype:4,respect:2},lose:{hype:1,respect:-2}},
+  shots:{label:'Take a shot',checks:{wordplay:.5,stage:.5},trait:'controversial',risk:'risky',win:{hype:8,respect:1},lose:{hype:3,respect:-4}},
+  deflect:{label:'Keep it close',checks:{business:.6,versatility:.4},trait:'mysterious',risk:'safe',win:{hype:1,respect:1},lose:{hype:-1,respect:0}},
+  polished:{label:'Stay professional',checks:{business:.6,delivery:.4},trait:'professional',risk:'safe',win:{hype:1,respect:2},lose:{hype:0,respect:-1}},
+  promote:{label:'Sell the song',checks:{hitmaking:.6,business:.4},trait:'professional',risk:'normal',win:{hype:3,respect:0},lose:{hype:-1,respect:0},promo:true},
+  // Answers about a rival. What they do to the rivalry itself is in rivals.js (MOVES).
+  confront:{label:'Confront them',checks:{lyricism:.6,wordplay:.4},trait:'controversial',risk:'normal',win:{hype:6,respect:2},lose:{hype:3,respect:-3}},
+  diplomatic:{label:'Take the high road',checks:{business:.7,delivery:.3},trait:'professional',risk:'safe',win:{hype:1,respect:3},lose:{hype:-1,respect:0}},
+  challenge:{label:'Challenge them',checks:{freestyle:.7,stage:.3},trait:'outspoken',risk:'normal',win:{hype:5,respect:2},lose:{hype:2,respect:-2}},
+  dismiss:{label:'Brush it off',checks:{business:.6,versatility:.4},trait:'mysterious',risk:'normal',win:{hype:1,respect:1},lose:{hype:0,respect:-1}}
+};
+const RISK={safe:{base:.66,spread:.5},normal:{base:.46,spread:1},risky:{base:.3,spread:1.1}};
+
+// Hosts. likes and dislikes are traits; answering their way raises the odds and the payoff.
+export const HOSTS={
+  ray:{name:'Ray Booker',bio:'Thirty years on local radio. He has heard every rapper this city ever made.',portraits:'assets/hosts/ray/portraits.webp',
+    likes:['humble','authentic'],dislikes:['controversial'],
+    good:['Mm. That right there is why I still do this show.','Now THAT is an answer.','You hear that, city? Somebody raised this one right.'],
+    bad:['Hm. Let\'s move on.','I\'ve heard that one before, youngblood.','That one didn\'t land, but you\'re young.'],
+    disliked:'Careful. This is a family station.'},
+  mook:{name:'Big Mook',bio:'Co-host of Off the Record. Says what everybody is thinking, usually louder.',portraits:'assets/hosts/mook/portraits.webp',
+    likes:['entertaining','outspoken'],dislikes:['professional'],
+    good:['AYYY. Run that back!','Nah, that\'s crazy. I love it.','Clip that. Somebody clip that.'],
+    bad:['Bro, what?','The comments are gonna eat you alive for that.','That\'s… a choice.'],
+    disliked:'Man, you sound like a press release.'},
+  kai:{name:'Kai Reyes',bio:'Co-host of Off the Record. Lives in the comments and knows every underground tape.',portraits:'assets/hosts/kai/portraits.webp',
+    likes:['authentic','mysterious'],dislikes:['professional'],
+    good:['Respect. That\'s real.','Yeah, the underground is gonna rock with that.','See, that\'s the stuff people don\'t know.'],
+    bad:['Feels a little rehearsed.','Hmm. The heads won\'t buy that.','Okay… okay.'],
+    disliked:'Who wrote that answer for you?'},
+  // The instigator. Not really from the culture, but he knows what gets clicks. Where beef starts in this city.
+  danny:{name:'Danny Vance',bio:'Afternoon drive on Wave 97.1. Not really from the culture, but he knows what gets clicks. If there\'s beef in this city, he started it or he\'s selling tickets to it.',
+    portraits:'assets/npcs/interviewer/portraits.webp',instigator:true,
+    likes:['controversial','entertaining'],dislikes:['humble','mysterious'],
+    good:['Ohhh, the phones are LIT right now.','That\'s going on every page by tonight.','See, THIS is why people tune in.'],
+    bad:['Come on, give me something I can clip.','Yikes. We\'re cutting that from the replay.','Dead air, my guy. Dead air.'],
+    disliked:'Humble doesn\'t trend. Give me a headline.'},
+  tasha:{name:'Tasha Monroe',bio:'Hosts Spill Session. Asks the question everybody wants answered.',portraits:'assets/hosts/tasha/portraits.webp',
+    likes:['controversial','entertaining'],dislikes:['mysterious','humble'],
+    good:['Oh, you are TROUBLE. I love it.','The timeline is going to go crazy.','Now we\'re talking.'],
+    bad:['That\'s it? I expected more from you.','Boring. Next.','Mm-hm. Sure.'],
+    disliked:'Nobody tunes in for modesty, babe.'},
+  dana:{name:'Dana Ruiz',bio:'Hosts Pulse 104 Mornings, heard across the country. Sharp, fair and prepared.',portraits:'assets/hosts/dana/portraits.webp',
+    likes:['professional','authentic'],dislikes:['controversial'],
+    good:['That\'s a thoughtful answer.','I think a lot of listeners needed to hear that.','Well put.'],
+    bad:['I\'m not sure that answers the question.','Let\'s try that from another angle.','Hm. Noted.'],
+    disliked:'That\'s going to get clipped, and not in a good way.'}
+};
+
+// Outlets. audience: listeners reached. unlock: why it isn't open yet (null once it is).
+const lastRelease=s=>[...s.songs].reverse().find(x=>x.status==='released');
+export const OUTLETS=[
+  {id:'corner',name:'The Corner',station:'WLAB 89.3',type:'Local radio',purpose:'Hometown recognition',risk:'Low',background:'assets/backgrounds/radio-local.webp',
+    hosts:['ray'],questions:3,audience:4000,freestyle:true,weight:{hype:1,respect:1},unlock:()=>null},
+  {id:'offrecord',name:'Off the Record',station:null,type:'Underground podcast',purpose:'Credibility with the heads',risk:'Low',background:'assets/backgrounds/podcast-red.webp',
+    hosts:['mook','kai'],questions:3,audience:6000,weight:{hype:1,respect:1.5},unlock:()=>null},
+  {id:'drop',name:'The Drop',station:'Wave 97.1',type:'Single promotion',purpose:'Push your release. He\'ll push your buttons',risk:'High',background:'assets/backgrounds/radio-room.webp',
+    hosts:['danny'],questions:4,audience:20000,promo:true,weight:{hype:1.3,respect:.8},
+    unlock:s=>{const song=lastRelease(s);return !song?'Release a song first':s.month-song.releasedMonth>2?'Only for songs released in the last 3 months':null;}},
+  {id:'spill',name:'Spill Session',station:null,type:'Pop culture podcast',purpose:'Hype, fast',risk:'High',background:'assets/backgrounds/podcast-purple.webp',
+    hosts:['tasha'],questions:4,audience:60000,weight:{hype:1.6,respect:.8},
+    unlock:s=>s.fans>=2000||s.hype>=40||(s.media?.traits.controversial??0)>=2||R.maxLevel(s)>=3?null:'Needs 2K fans, 40 hype, a reputation or a public beef'},
+  {id:'pulse',name:'Pulse 104 Mornings',station:'Pulse 104',type:'National radio',purpose:'Mainstream recognition',risk:'Medium',background:'assets/backgrounds/radio-national.webp',
+    hosts:['dana'],questions:5,audience:400000,freestyle:true,weight:{hype:1.5,respect:1.5},unlock:s=>s.fans>=25000?null:'Needs 25K fans'}
+];
+export const outlet=id=>OUTLETS.find(o=>o.id===id);
+
+// Where the career is, for which questions come up.
+export function stage(state){return state.fans<2000?'underground':state.fans<25000?'emerging':state.fans<250000?'breakthrough':'star';}
+const ALL=['underground','emerging','breakthrough','star'];
+const city=s=>s.build.scene.includes('/')?'your city':s.build.scene;
+
+// Questions. say: what you answer with each approach. stance: a position the media will remember.
+// when: extra conditions; outlets: only on these shows.
+export const QUESTIONS=[
+  {id:'origin',stages:['underground','emerging'],ask:()=>'So who are you? What got you into hip-hop?',options:[
+    {approach:'story',say:()=>'My uncle\'s tapes in the car. I knew every word before I could spell them.'},
+    {approach:'credit',say:s=>`Everybody on my block who let me rap at them. I owe ${city(s)} for real.`},
+    {approach:'witty',say:()=>'Rent was due, and rapping looked cheaper than therapy.'}]},
+  {id:'sound',stages:ALL,ask:()=>'How would you describe your sound?',options:[
+    {approach:'craft',say:()=>'Dense bars, internal rhymes. Every line does two jobs.'},
+    {approach:'vision',say:()=>'I don\'t want a lane. I want the whole highway.'},
+    {approach:'deflect',say:()=>'Press play. That\'s the description.'}]},
+  {id:'city',stages:['underground','emerging'],ask:s=>`What does ${city(s)} mean to you?`,options:[
+    {approach:'story',say:s=>`Everything I write about happened within ten blocks of here. ${city(s)} is the whole story.`},
+    {approach:'bold',say:s=>`${city(s)} is the best scene in the country, and I'm about to prove it.`},
+    {approach:'credit',say:()=>'The people. The DJs, the open mics, the folks who showed up when nobody knew my name.'}]},
+  {id:'song',stages:['underground','emerging'],when:s=>!!lastRelease(s),ask:s=>`Tell us about "${lastRelease(s).title}".`,options:[
+    {approach:'craft',say:()=>'Listen to the second verse twice. There\'s a whole other song hiding in it.'},
+    {approach:'promote',say:()=>'Run it back three times. It gets better every play, I promise.'},
+    {approach:'story',say:()=>'I wrote it at 3 a.m. after the worst week of my life. You can hear it.'}]},
+  {id:'show',stages:['underground','emerging'],when:s=>s.stats.shows>0,ask:()=>'People are talking about your set at the Underground. What happened up there?',options:[
+    {approach:'witty',say:()=>'I blacked out and woke up a legend. That\'s all I remember.'},
+    {approach:'bold',say:()=>'Put me on any stage in this city. Same result.'},
+    {approach:'credit',say:()=>'Honestly? The crowd carried me. That room was electric.'}]},
+  {id:'label',stages:['emerging','breakthrough'],ask:()=>'Labels are calling. Are you thinking about signing?',options:[
+    {approach:'polished',stance:['label','open'],say:()=>'If the deal respects the art and the numbers make sense, I\'ll listen.'},
+    {approach:'bold',stance:['label','independent'],say:()=>'I own my masters. That\'s not for sale.'},
+    {approach:'deflect',say:()=>'Whoever\'s calling already has my number.'}]},
+  {id:'best',stages:ALL,ask:s=>`Who's the best rapper in ${city(s)} right now?`,options:[
+    {approach:'shots',spark:'best',say:()=>'Me. Then a big gap. Then whoever\'s next.'},
+    {approach:'credit',say:()=>'There\'s so much talent here right now. Rising tide lifts all boats.'},
+    {approach:'deflect',say:()=>'Ask me again in a year.'}]},
+  {id:'broke',stages:['underground','emerging'],when:s=>s.cash<500,ask:()=>'Real talk: is music paying the bills yet?',options:[
+    {approach:'story',say:()=>'Not yet. I\'m counting coins for studio time. But I\'m still here.'},
+    {approach:'deflect',say:()=>'My bank account is between me and God.'},
+    {approach:'bold',say:()=>'Not yet. Give it a year and ask me again.'}]},
+  {id:'breakout',stages:ALL,when:s=>s.songs.some(x=>x.breakout),ask:s=>`"${s.songs.find(x=>x.breakout).title}" blew up out of nowhere. Did you see it coming?`,options:[
+    {approach:'credit',say:()=>'No way. That\'s all the fans. They did that, not me.'},
+    {approach:'bold',say:()=>'Out of nowhere? I\'ve been telling everybody for years.'},
+    {approach:'witty',say:()=>'I saw it coming about five minutes after everyone else did.'}]},
+  {id:'critics',stages:['emerging','breakthrough','star'],when:s=>s.stats.releases>=2,ask:()=>'Some critics say your music is getting too commercial. Your response?',options:[
+    {approach:'craft',say:()=>'Go back and listen to the bars. They\'re still there. They\'re just catchier now.'},
+    {approach:'shots',say:()=>'Critics have never made a hit in their life. I\'m not taking notes from them.'},
+    {approach:'vision',say:()=>'I make what I want to hear. Sometimes that\'s a hit.'}]},
+  {id:'changed',stages:['breakthrough','star'],ask:()=>'Has success changed you?',options:[
+    {approach:'story',say:()=>'Lost a couple of friends. Found out who the real ones were.'},
+    {approach:'credit',say:()=>'Same people around me as day one. They don\'t let me change.'},
+    {approach:'deflect',say:()=>'Ask the people closest to me. Off the record.'}]},
+  {id:'influences',stages:ALL,ask:()=>'Who are your biggest influences?',options:[
+    {approach:'credit',say:()=>'Everybody who came before me. I\'m standing on a lot of shoulders.'},
+    {approach:'craft',say:()=>'Whoever has the best second verse. I study second verses.'},
+    {approach:'vision',say:()=>'Painters, jazz, movies. Barely any rappers, honestly.'}]},
+  {id:'advice',stages:['breakthrough','star'],ask:()=>'What would you tell kids who are just starting out?',options:[
+    {approach:'story',say:()=>'I almost quit three times. Don\'t quit the fourth time.'},
+    {approach:'polished',say:()=>'Own your work, read every contract, and keep your receipts.'},
+    {approach:'witty',say:()=>'Don\'t rap. Leave more room for me.'}]},
+  {id:'legacy',stages:['star'],ask:()=>'What do you want your legacy to be?',options:[
+    {approach:'vision',say:()=>'That I changed what people thought a rapper could sound like.'},
+    {approach:'credit',say:s=>`That I opened doors for the next kid from ${city(s)}.`},
+    {approach:'bold',say:()=>'Greatest of all time. Write it down.'}]},
+  {id:'promo',outlets:['drop'],when:s=>!!lastRelease(s),ask:s=>`So, the new one. Why should people stream "${lastRelease(s).title}" tonight?`,options:[
+    {approach:'promote',say:()=>'Because it\'s the song of the summer, and you heard it here first.'},
+    {approach:'craft',say:()=>'Because nobody else is rapping like this right now. Listen closely.'},
+    {approach:'witty',say:()=>'Because my landlord is listening, and I need this one to work.'}]},
+  // Danny's bait. One per show: he digs for something he can turn into a beef.
+  {id:'bait-fluke',outlets:['drop'],group:'bait',ask:()=>'Word around the city is some of these other rappers think you\'re a fluke. You hearing that?',options:[
+    {approach:'shots',spark:'fluke',say:()=>'A fluke? Tell them to drop something. I\'ll wait.'},
+    {approach:'witty',say:()=>'A fluke that keeps happening every month. Interesting.'},
+    {approach:'polished',say:()=>'Everybody\'s entitled to an opinion. I\'ll let the music answer.'}]},
+  {id:'bait-ghost',outlets:['drop'],group:'bait',when:s=>s.stats.releases>0,ask:()=>'People are saying you don\'t write your own stuff. Wanna address that? Right here, right now?',options:[
+    {approach:'craft',say:()=>'Pull up any verse. I\'ll break down every line and tell you where I was when I wrote it.'},
+    {approach:'shots',spark:'ghostwriter',say:()=>'Funny. The people saying that have three writers on every song.'},
+    {approach:'deflect',say:()=>'Danny, you know I\'m not doing this with you.'}]},
+  {id:'bait-smoke',outlets:['drop'],group:'bait',ask:()=>'If I got somebody on the line right now who wants smoke, you\'d freestyle against them? On air?',options:[
+    {approach:'bold',spark:'challenge',say:()=>'Get them on the phone. Any beat, any time.'},
+    {approach:'witty',say:()=>'Only if you\'re paying both of us, Danny.'},
+    {approach:'deflect',say:()=>'I don\'t perform for ratings. Next question.'}]},
+  {id:'overrated',outlets:['spill'],ask:()=>'Okay, spill. Which rapper is overrated?',options:[
+    {approach:'shots',spark:'overrated',say:()=>'Anybody who needs a ghostwriter to say "hello." They know who they are.'},
+    {approach:'deflect',say:()=>'I\'m not taking the bait today, Tasha.'},
+    {approach:'witty',say:()=>'Me, probably. Don\'t tell anyone.'}]},
+  {id:'difficult',outlets:['spill'],ask:()=>'There\'s a rumor you\'re difficult to work with. True?',options:[
+    {approach:'polished',say:()=>'I\'m demanding about the work. Anyone I\'ve worked with will tell you it\'s never personal.'},
+    {approach:'witty',say:()=>'Only before noon. And after noon.'},
+    {approach:'bold',say:()=>'I\'m difficult to beat. That\'s different.'}]},
+  // A rival said something. Asked on any show when there's a fresh development; the gossip shows ask about any hot beef.
+  {id:'rival',outlets:[],ask:(s,hostId)=>R.ask(s,s.pendingInterview.rival,hostId),options:['confront','diplomatic','challenge','dismiss']
+    .map(move=>({approach:move,rivalMove:move,say:s=>R.say(s.pendingInterview.rival,move)}))}
+];
+const question=id=>QUESTIONS.find(q=>q.id===id);
+
+// ---------- booking ----------
+export function ensureMedia(state){state.media??={traits:Object.fromEntries(Object.keys(TRAITS).map(t=>[t,0])),stances:{},last:{},press:[]};state.media.sparks??=[];return state.media;}
+// Why this outlet can't be booked right now, or null if it can.
+export function outletBlocked(state,id){
+  const o=outlet(id);if(!o)return 'Unknown outlet';
+  const locked=o.unlock(state);if(locked)return locked;
+  const last=state.media?.last[id];
+  if(last!=null&&state.month-last<COOLDOWN_MONTHS)return `Booked again from ${monthsFrom(state,last+COOLDOWN_MONTHS)}`;
+  return null;
+}
+const monthsFrom=(state,m)=>new Date(Date.UTC(state.startYear,m,1)).toLocaleString('en-US',{month:'short',year:'numeric',timeZone:'UTC'});
+export function startInterview(state,id,random=Math.random){
+  const reason=outletBlocked(state,id);if(reason)throw new Error(reason);
+  spend(state,'interview');
+  const o=outlet(id),media=ensureMedia(state);media.last[id]=state.month;
+  // The outlet's own questions first, then a shuffle of whatever fits this point in the career.
+  const fits=q=>(!q.stages||q.stages.includes(stage(state)))&&(!q.when||q.when(state));
+  const groups=new Set();
+  const own=QUESTIONS.filter(q=>q.outlets?.includes(id)&&fits(q)).sort(()=>random()-.5)
+    .sort((a,b)=>!!a.group-!!b.group).filter(q=>!q.group||(!groups.has(q.group)&&groups.add(q.group)));
+  const open=QUESTIONS.filter(q=>!q.outlets&&fits(q)).sort(()=>random()-.5);
+  // A rival in the news takes the place of Danny's bait: he doesn't need to dig.
+  const rival=R.hotTopic(state,id);
+  const ids=[...own.filter(q=>!(rival&&q.group==='bait')),...(rival?[question('rival')]:[]),...open].slice(0,o.questions).map(q=>q.id);
+  state.pendingInterview={outlet:id,questions:ids,answers:[],freestyle:o.freestyle?'ahead':'none',month:state.month,rival};
+  return state.pendingInterview;
+}
+
+// ---------- answering ----------
+const host=(o,i)=>HOSTS[o.hosts[i%o.hosts.length]];
+// The question being asked now, with each answer's odds. null once all are answered.
+export function current(state){
+  const p=state.pendingInterview;if(!p||p.answers.length>=p.questions.length)return null;
+  const o=outlet(p.outlet),q=question(p.questions[p.answers.length]),h=host(o,p.answers.length);
+  return {index:p.answers.length,total:p.questions.length,host:h,hostId:o.hosts[p.answers.length%o.hosts.length],text:q.ask(state,o.hosts[p.answers.length%o.hosts.length]),
+    options:q.options.map(opt=>{const a=APPROACHES[opt.approach];return {approach:opt.approach,label:a.label,say:opt.say(state),trait:a.trait,
+      chance:chance(state,a,h),checks:Object.keys(a.checks).sort((x,y)=>a.checks[y]-a.checks[x]).map(id=>({id,rating:rating(state.build,id)}))};})};
+}
+// The odds an answer lands: your attributes against the approach, plus whether the host likes it.
+export function chance(state,a,h){
+  const score=Object.entries(a.checks).reduce((n,[id,w])=>n+w*skill(rating(state.build,id)),0),r=RISK[a.risk];
+  const lean=h.likes.includes(a.trait)?.08:h.dislikes.includes(a.trait)?-.12:0;
+  return clamp(r.base+r.spread*(score-.5)+lean,.06,.92);
+}
+export const odds=c=>c>=.75?'Strong odds':c>=.5?'Even odds':c>=.3?'Risky':'Long shot';
+export function answer(state,i,random=Math.random){
+  const q=current(state);if(!q)throw new Error('No question to answer');
+  const opt=q.options[i];if(!opt)throw new Error('Pick an answer');
+  const p=state.pendingInterview,o=outlet(p.outlet),a=APPROACHES[opt.approach],h=q.host,base=question(p.questions[q.index]).options[i];
+  const success=random()<opt.chance,liked=h.likes.includes(a.trait),disliked=h.dislikes.includes(a.trait);
+  const k=success?(liked?1.5:disliked?.5:1):(disliked?1.5:1),out=success?a.win:a.lose;
+  let hype=out.hype*k*o.weight.hype,respect=out.respect*k*o.weight.respect,callout=null;
+  // The media remembers what you said. Contradicting yourself costs respect; standing by it earns some.
+  const media=ensureMedia(state);let trait=a.trait;
+  if(base.stance){
+    const [topic,side]=base.stance,before=media.stances[topic];
+    if(before&&before.side!==side){respect-=3;trait=null;callout=`Hold on. On ${outlet(before.outlet)?.name??'another show'} you said the opposite.`;}
+    else if(before)respect+=1;
+  }
+  const pick=list=>list[Math.floor(random()*list.length)];
+  const reply=callout??(disliked?h.disliked:success?pick(h.good):pick(h.bad));
+  const expression=callout?'skeptical':success?(disliked?'neutral':'pleased'):'skeptical';
+  const result={question:q.text,host:q.hostId,approach:opt.approach,say:opt.say,success,hype:round1(hype),respect:round1(respect),trait,stance:base.stance??null,reply,expression,promo:!!a.promo&&success,authentic:base.stance&&media.stances[base.stance[0]]?.side===base.stance[1]};
+  if(base.rivalMove)result.rival=R.respond(state,p.rival,base.rivalMove,success,{audience:o.audience,outletName:o.name,said:opt.say});
+  p.answers.push(result);
+  // Sparks: things said on air that a rival could take personally. rivals.js reads them at the end of the month.
+  if(!base.rivalMove&&(base.spark||(a.trait==='controversial'&&h.instigator))){
+    media.sparks.unshift({month:state.month,outlet:o.id,outletName:o.name,audience:o.audience,host:q.hostId,kind:base.spark??'shot',say:opt.say,landed:success});
+    media.sparks.length=Math.min(media.sparks.length,20);
+  }
+  return result;
+}
+const round1=n=>Math.round(n*10)/10;
+// After the last question, some shows put on a beat. 'ahead' until then; 'offered' once asked.
+export function freestyleOffered(state){const p=state.pendingInterview;return !!p&&p.freestyle==='ahead'&&!current(state);}
+export function declineFreestyle(state){const p=state.pendingInterview;if(p)p.freestyle='declined';}
+
+// ---------- wrapping up ----------
+// Apply the whole interview: hype, respect, fans, streams, traits, a headline. Returns the summary.
+export function finish(state,freestyle=null,random=Math.random){
+  const p=state.pendingInterview;if(!p)throw new Error('No interview in progress');
+  if(current(state))throw new Error('There are questions left');
+  const o=outlet(p.outlet),media=ensureMedia(state),era=ERA_RULES[state.build.era]??ERA_RULES['2020s'];
+  const before={fans:state.fans,hype:state.hype,respect:state.respect};
+  let hype=p.answers.reduce((n,a)=>n+a.hype,0),respect=p.answers.reduce((n,a)=>n+a.respect,0);
+  const landed=p.answers.filter(a=>a.success).length/p.answers.length;
+  for(const a of p.answers){
+    if(a.trait)media.traits[a.trait]=(media.traits[a.trait]??0)+1;
+    if(a.stance){if(a.authentic)media.traits.authentic++;media.stances[a.stance[0]]={side:a.stance[1],outlet:o.id,month:state.month};}
+  }
+  // Listeners who stick around become fans, more of them when the interview went well.
+  let fans=o.audience*.015*(.3+landed)*(1+state.hype/100)*era.reach;
+  let viral=false,streams=0;
+  if(freestyle){
+    p.freestyle='done';
+    hype+=freestyle.hype;respect+=freestyle.respect*.5;fans*=1+freestyle.performance;
+    if(freestyle.grade==='S'){viral=true;fans+=o.audience*.06*era.virality;hype+=12;}
+  }else if(p.freestyle==='declined'&&HOSTS[o.hosts[0]].likes.includes('authentic'))respect-=1;
+  if(o.promo){const song=[...state.songs].reverse().find(x=>x.status==='released');
+    const push=p.answers.filter(a=>a.promo).length;
+    if(song){streams=Math.round(o.audience*(.4+push*.5)*(.3+landed));song.monthlyStreams+=streams;}}
+  fans=Math.round(fans);
+  state.fans+=fans;state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);
+  state.hype=clamp(state.hype+hype,0,100);changeRespect(state,respect);state.stats.peakRespect=Math.max(state.stats.peakRespect,state.respect);
+  state.stats.interviews=(state.stats.interviews??0)+1;
+  const headline=headlineFor(state,o,p,freestyle,viral);
+  const entry={month:state.month,outlet:o.id,headline,landed:Math.round(landed*100),fans,streams,freestyle:freestyle?.grade??null,viral,
+    quote:best(p.answers)?.say??null};
+  media.press.unshift(entry);media.press.length=Math.min(media.press.length,40);
+  addLog(state,`${o.name}: "${headline}" +${fans} fans.`,landed>=.6||viral?'good':landed<.34?'bad':'info');
+  state.pendingInterview=null;
+  return {...entry,hype:round1(state.hype-before.hype),respect:round1(state.respect-before.respect),answers:p.answers,image:image(state)};
+}
+const best=answers=>[...answers].sort((a,b)=>(b.success-a.success)||(b.hype+b.respect)-(a.hype+a.respect))[0];
+function headlineFor(state,o,p,freestyle,viral){
+  const name=state.build.name.trim()||'THE UNKNOWN';
+  if(viral)return `${name}'s freestyle on ${o.name} is everywhere`;
+  const beef=p.answers.find(a=>a.rival);
+  if(beef){const r=beef.rival,n=r.name;
+    return {confront:beef.success?`${name} fires back at ${n}`:`${name} swings at ${n} and misses`,diplomatic:beef.success?`${name} takes the high road with ${n}`:`${name} tries to make peace with ${n}. Nobody's buying it`,
+      challenge:`${name} challenges ${n} to settle it live`,dismiss:beef.success?`${name} brushes off ${n}`:`${name} says they don't think about ${n}. They clearly do`}[r.move];}
+  const shot=p.answers.find(a=>a.approach==='shots'&&a.success);
+  if(shot)return `${name} isn't making friends: "${clip(shot.say)}"`;
+  const callout=p.answers.find(a=>a.stance&&!a.trait);
+  if(callout)return `${name} changes their tune on ${o.name}`;
+  const landed=p.answers.filter(a=>a.success).length/p.answers.length,top=best(p.answers);
+  if(landed>=.67)return `${name} on ${o.name}: "${clip(top.say)}"`;
+  if(landed<.34)return `${name} struggles through ${o.name}`;
+  return `${name} stops by ${o.name}`;
+}
+const clip=t=>t.length>56?t.slice(0,53).replace(/\s+\S*$/,'')+'…':t;
+// The traits the media now associates with you, strongest first (needs at least two answers that way).
+export function image(state){
+  const t=state.media?.traits;if(!t)return [];
+  return Object.entries(t).filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([id])=>TRAITS[id]);
+}
+// Walking out mid-interview: the action is spent and the host remembers.
+export function walkOut(state){
+  const p=state.pendingInterview;if(!p)return;
+  changeRespect(state,-3);state.hype=clamp(state.hype+2,0,100);
+  ensureMedia(state).traits.controversial++;
+  addLog(state,`Walked out of ${outlet(p.outlet).name} mid-interview. People are talking, and not kindly.`,'bad');
+  state.pendingInterview=null;
+}
+// Which interview approaches an attribute feeds, for the skill descriptions.
+export function approachesUsing(id){return Object.values(APPROACHES).filter(a=>a.checks[id]).map(a=>a.label.toLowerCase());}

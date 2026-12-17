@@ -94,7 +94,7 @@ A foundation pick (65) gives 0.30; an elite pick (98) gives 0.96, so specializat
 | **Write: experimental song** | Creativity 45, Versatility 30, Flow 25 | High variance; respect and hype |
 | **Record** (applies to any song) | Flow 35, Delivery 35, Technical 30 | Adds execution to song quality |
 | **Radio freestyle** | Freestyle 50, Wordplay 25, Delivery 25 | Hype and respect; a bad one becomes a meme |
-| **Radio interview** | Business 35, Stage 35, Delivery 30 | Hype, connections; dialogue choices can add heat |
+| **Interview** | Each answer checks its own pair (see section 6) | Hype, respect, fans; your media image |
 | **Live show / tour** | Stage 50, Delivery 30, Freestyle 20 | Cash, loyalty, regional fans |
 | **Diss track** | Lyricism 30, Wordplay 30, Delivery 20, Technical 20 | Beef verdict (section 7) |
 | **Feature / collab** | Versatility 50, Flow 25, Hitmaking 25 | Borrow another artist's fans |
@@ -171,31 +171,213 @@ A strong mid-to-late career arc is "sign young for reach, go independent once yo
 
 ## 6. Media: freestyles and interviews
 
-**Radio freestyle**: an invitation appears when hype or connections are high enough. It's a single roll with a big swing: a great one gives hype +20 and respect +5; a bad one gives hype +10 (people share it) but respect −8. Freestyle-heavy builds turn these into a reliable engine.
+Interviews are career events, not a publicity button. The player decides what kind of public figure to become, and the industry responds. There is no single correct answer.
 
-**Radio interview**: 3 short dialogue prompts, each with a tone choice:
-- **Humble**: small, safe respect gain.
-- **Confident**: hype gain; the roll decides whether it lands as charisma or arrogance.
-- **Controversial**: big hype, adds heat, can start a beef.
+### Built (`interview.js`)
 
-The interview recipe (Business, Stage, Delivery) sets how well each choice lands. Interviews are also where label disputes or rivals come up, so they connect the systems.
+- **Outlets**, each with its own room, host or hosts, audience, risk and unlock:
+
+  | Outlet | Type | Host(s) | Opens |
+  |---|---|---|---|
+  | The Corner, WLAB 89.3 | Local radio | Ray Booker | From day one; may ask for a freestyle |
+  | Off the Record | Underground podcast | Big Mook and Kai Reyes | From day one; respect counts extra |
+  | The Drop, Wave 97.1 | Single promotion | Danny Vance, the instigator | Within 3 months of a release; pushes its streams |
+  | Spill Session | Pop culture podcast | Tasha Monroe | 2K fans, 40 hype, or a controversial reputation; hype counts extra |
+  | Pulse 104 Mornings | National radio | Dana Ruiz | 25K fans; may ask for a freestyle |
+
+  Each outlet can be booked once every two months, for one action and 15 energy.
+- **Questions**: 3 to 5 per interview, depending on the outlet. They come from a bank filtered by career stage (underground, emerging, breakthrough, star) and by the save: your latest release, your first show, being broke, a breakout, a run of commercial releases. Some outlets have questions of their own.
+- **Answers are approaches**, and each one rolls against your attributes:
+
+  | Approach | Checks | Leans the media toward |
+  |---|---|---|
+  | Tell the real story | Storytelling, Delivery | Authentic |
+  | Break down the craft | Lyricism, Technical | Authentic |
+  | Talk about the vision | Creativity, Versatility | Outspoken |
+  | Give credit | Delivery, Versatility (safe) | Humble |
+  | Crack a joke | Wordplay, Delivery | Entertaining |
+  | Talk big | Stage, Delivery | Outspoken |
+  | Take a shot | Wordplay, Stage (risky) | Controversial |
+  | Keep it close | Business, Versatility (safe) | Mysterious |
+  | Stay professional | Business, Delivery (safe) | Professional |
+  | Sell the song | Hitmaking, Business | Professional |
+
+  The odds come from the checked attributes, the approach's risk, and the host's taste. Every answer is open to every build: a 65 in Wordplay can still try a joke, with worse odds. The screen shows the ratings and the odds before you choose.
+- **Danny Vance is the instigator.** A culture vulture: not really from the culture, but he knows what gets clicks. He likes controversy and entertainment and has no time for humble or mysterious answers. Every Drop interview includes one of his bait questions: "they think you're a fluke", "people say you don't write your own stuff", or "someone on the line wants smoke". Anything provocative said on his show, or any bait you take, is saved as a **spark** in `state.media.sparks` (month, outlet, host, kind, the line, whether it landed). Beef starts from these sparks: a rival hears the line and answers.
+- **Hosts have personalities**. Each likes some traits and dislikes others, which moves the odds and the payoff. Ray dislikes controversy and Tasha loves it.
+- **Media image**: each answer adds to a trait. The top two traits, once you have at least two answers in each, become your media image, shown in the laptop's Press tab. A controversial image opens Spill Session early.
+- **Stances**: the label question records where you stand. Contradicting yourself on a later show gets called out on air and costs respect. Staying consistent earns a little.
+- **Freestyle on air**: The Corner and Pulse 104 offer a beat at the end. Accepting runs the freestyle minigame in that room. An S grade goes viral: fans and hype jump, and the headline says so. Declining is fine, though Ray likes it less.
+- **Afterwards**: hype, respect and fans apply at once; Single promotion adds streams to the song; a headline and the best quote go into the Press tab and the log. Walking out mid-interview costs respect and makes you look controversial.
+
+### Planned
+
+- **More interview types**: documentary (legacy and story), press conference (after major career news), a controversial sit-down about rumors and rivalries, and album promotion once albums exist.
+- **Beef through interviews**: a host reads a rival's comment ("Krown Theory said your last album was carried by your producers") and you defend yourself, praise your producers, challenge them to a freestyle, announce a diss track, laugh it off, or refuse to answer. The rival hears it and answers on their own media run, so the industry moves without you.
+- **Invitations follow your image**: sensational hosts court controversial artists; documentaries and industry panels go to respected ones.
+- **Questions from the save**: albums, declining sales, label deals, awards, collaborations, as those systems arrive.
+- **Freestyle details**: once the minigame has separate scoring parts, Flow drives combos, Wordplay rhyme bonuses, Delivery scoring and Stage presence the reaction.
+- **Clips**: save the best moments as clips for a career timeline.
 
 ---
 
-## 7. Beef
+## 7. Rivals and beef
 
-Rivals are **fictional artists**, generated with the same 12-attribute sheet, an archetype, fans and respect. They live in the same world, release music and can be featured or fought.
+The industry is a cast of rival artists with their own careers. Beef grows out of what people say and do, rather than being scripted, and it can end many ways besides "you won".
 
-**How a beef runs:**
-1. **Spark**: a subliminal line, an interview comment, a stolen feature slot, or a random event.
-2. **Choice**: ignore (small respect loss, no risk), respond, or escalate.
-3. **Rounds**: each side drops a diss. Diss quality comes from the diss recipe plus a bonus for responding fast (Freestyle). The public verdict compares the two scores, weighted a little by each side's respect and fan count.
-4. **Outcome**: the winner gains big respect and hype; the loser loses respect. Heat rises every round for both.
-5. **End**: someone wins clearly, a truce is called, or it fizzles after 3 rounds.
+### The cast
 
-Picking a fight with a bigger artist is high risk, high reward. Being a winner of beefs feeds the Respect pillar.
+Portraits are in `assets/rivals/<id>/portraits.webp`: neutral, positive, negative. King Dre already has a sprite sheet (`assets/npcs/rival-01`), so he can appear in rooms; the others are portrait-only for now.
 
-Keep escalation in the music and the business: cancelled shows, lost brand deals, a label getting nervous.
+| Rival | Archetype | Personality (proposed) | Strongest skills | Beef triggers | Could become |
+|---|---|---|---|---|---|
+| **King Dre** (`rival-01`) | Established independent artist | Grudge Holder | Delivery, Stage, Business | Being called out by a newcomer; chart clashes | The first big name you can measure yourself against |
+| **Saint** | The Lyrical Purist | Purist | Lyricism, Wordplay, Storytelling | Commercial sell-outs; doubts about who writes your songs | A respected peer, or the critic you can't shake |
+| **Rico V** | The Commercial Superstar | Strategist | Hitmaking, Flow, Business | Disrespect of his numbers; release-week clashes | A chart rival who answers on the charts, not the radio |
+| **Young Kade** | The Day One | Loyalist (can turn Grudge Holder) | Versatility, Delivery, Creativity | Being left behind; a broken promise to put him on | Collaborator, or the story's most painful rivalry |
+| **Nyx** | Battle rap specialist | Purist, settles it on the mic | Wordplay, Lyricism, Freestyle | Public disrespect; questioning her pen | Friendly competitor, or a recurring battle rival |
+| **Crash** | Viral sensation | Opportunist | Creativity, Hitmaking, Stage | Any publicity chance; negative interviews; perceived disrespect | A chaotic collaborator, or a rival who picks a fight before every release |
+| **Bishop** | Veteran turned label executive | Strategist (business only) | Business, Storytelling, Delivery | Rejected contracts, broken deals, public criticism | Mentor, investor, or a powerful enemy. Arrives with the labels slice |
+
+Personalities are separate from musical archetypes:
+
+| Personality | Behaviour |
+|---|---|
+| Instigator | Calls people out often |
+| Strategist | Waits for the right moment to respond |
+| Purist | Challenges lyrical ability and authenticity |
+| Opportunist | Starts controversy to promote a release |
+| Loyalist | Defends friends, producers and labelmates |
+| Professional | No personal attacks; competes on the music |
+| Grudge Holder | Remembers disrespect for years |
+| Peacemaker | Prefers to reconcile and collaborate |
+
+### What the hosts do in a beef
+
+| Host | Role |
+|---|---|
+| Danny Vance (The Drop) | **The instigator.** Reads rivals' comments to you, baits callouts, and books both sides |
+| Tasha Monroe (Spill Session) | Trending drama and viral reactions; makes a beef bigger |
+| Dana Ruiz (Pulse 104) | Checks the background and calls out contradictions, building on the stances system |
+| Ray Booker (The Corner) | "Prove it on the record": steers toward music, and rewards a strong diss or freestyle over talk |
+| Kai Reyes and Big Mook (Off the Record) | Settle it creatively: offer an on-air freestyle against a rival |
+
+### State
+
+Each rival has `{id, ratings (12 attributes), fans, hype, respect, personality, releases[], lastMove}`. Each relationship with the player has:
+
+- **Intensity** 0–100: how hot the beef is. It sets the level below.
+- **Attention** 0–100: how much the public is watching. It raises streams and interview invitations for both of you, and decays monthly.
+- **Mutual respect** 0–100: whether this can end in respect or reconciliation.
+- **Public opinion**: your share against theirs, for example 56/44.
+- **History**: dated events (who said what, where), so a Grudge Holder can bring up a line from two years ago.
+
+| Level | Intensity | What it looks like |
+|---|---|---|
+| 0 Neutral | 0–9 | No rivalry |
+| 1 Competitive | 10–29 | Chart comparisons, playful remarks |
+| 2 Tension | 30–49 | Subliminals, pointed interview answers |
+| 3 Public beef | 50–69 | Direct callouts, fan debates, diss tracks |
+| 4 Heated | 70–89 | Industry relationships strained, heavy media attention |
+| 5 Career-defining | 90–100 | Big releases, public showdowns, lasting consequences |
+
+Intensity rises with sparks and responses and cools a few points each quiet month. Both sides' choices move it. Not every rivalry turns personal: two Professionals can stay at level 1 for years.
+
+### How a beef starts
+
+- **Already built:** interview sparks (`state.media.sparks`) from Danny's bait and provocative answers.
+- **Next:** winning or losing a freestyle battle; releasing in the same month as a rival; declining a feature; style-copying accusations; jealousy when you outgrow a peer (Young Kade); deliberately calling someone out by name in an interview.
+- **With labels:** competing for the same deal; rejecting Bishop.
+
+### How rivals respond (monthly)
+
+Each month every rival with a live relationship picks a move, weighted by personality, intensity and what they have coming out:
+
+- **Interview comment:** reaches you through Danny, Tasha, or the phone's news. The next interview can ask about it.
+- **Subliminal or direct diss track:** released with real quality from their own ratings.
+- **Battle challenge:** Nyx's favourite.
+- **Business move:** Rico V drops the same week as you; later, Bishop pulls a deal.
+- **Silence** (Strategist), or **reaching out** (Peacemaker, or once mutual respect is high).
+
+### What the player can do
+
+From the rivalry card or anywhere the game offers the choice:
+
+- **Address it in an interview.** Rival questions use your four-answer example: confrontational (Lyricism), diplomatic (Business), challenge (Freestyle), dismissive (Business). Odds come from your ratings, the host's taste, the rival's personality and your history.
+- **Challenge them to a freestyle**: a battle at the Underground or on air. It uses the freestyle minigame; the rival's score comes from their ratings.
+- **Record a diss track**: a new song type, see below.
+- **Ignore it**: small respect cost at first, then the beef cools. Against an Opportunist, ignoring is often the winning move.
+- **Reach out**: available at mutual respect 50 or more; can end in a collaboration.
+
+### Diss tracks
+
+A fourth song type with a **target** and a **strategy**:
+
+| Strategy | Checks |
+|---|---|
+| Lyrical destruction | Lyricism, Wordplay |
+| Catchy public humiliation | Hitmaking, Flow |
+| Personal storytelling | Storytelling, Delivery |
+| Technical superiority | Technical, Lyricism |
+| Unconventional response | Creativity, Versatility |
+| Live freestyle response | Freestyle, Stage (performed, not recorded) |
+
+Quality alone doesn't decide who wins a round. The verdict also weighs timing (a fast response counts, a stale one doesn't), credibility (respect), fan base size, attention, and the rival's response. A great diss from an unknown can be ignored at first; a bad diss from a star embarrasses them nationally.
+
+### The rivalry card (phone and laptop)
+
+One card per rival shows:
+
+- portrait, archetype, level, overall rating and fans
+- intensity, attention and mutual respect meters
+- the public opinion split
+- the latest development
+- the moves open to you: address in an interview, challenge to a freestyle, record a diss, ignore, reach out
+
+### How the industry reacts
+
+- **Built with the first slices:** streams rise for both catalogues while attention is high; interview questions and invitations follow the beef; fans take sides through public opinion; famous rivalries go into the legacy.
+- **With later systems:** labels push for publicity or demand you calm down; producers refuse to work with the other side; promoters book showdowns or cancel; collaborators reconsider; brands approach or back away; a rival signed to your label fights you for budget and release dates.
+
+### A living industry
+
+Each month, rivals also release music, gain or lose popularity, give interviews and feud with each other, and later sign deals, reconcile, retire or become executives. The news feed reports it, and a host may ask you to take a side.
+
+### How a beef ends
+
+- **Lyrical victory:** your music wins public opinion decisively.
+- **Commercial victory:** your career clearly outperforms theirs.
+- **Mutual respect:** both acknowledge each other.
+- **Reconciliation:** a private talk or a public collaboration.
+- **Irrelevance:** the public stops caring.
+- **Defeat:** they gain credibility at your expense.
+- **Legendary rivalry:** no clear winner, but it becomes history and adds to both legacies.
+
+### Build slices
+
+Slices 1 to 3 are built. On-air battles happen on The Corner; other rooms can host them once their art has freestyle positions. Bishop is in `rivals.js` but stays offstage until labels arrive. A freestyle challenge that a rival accepts is recorded on their card, and the battle itself comes with slice 3.
+
+1. **Rivals and the rivalry card** (`rivals.js`). **Built.**
+   - the cast with ratings, fans, personalities and simple monthly careers
+   - relationships with the meters and levels
+   - sparks turned into rival reactions the next month
+   - rival questions in interviews
+   - the rivalry card in the phone
+   - ignore and reach out
+   - Young Kade's opening, as your day one
+2. **Diss tracks.** **Built.**
+   - the song type and its strategies
+   - rounds and verdicts
+   - public opinion
+   - endings
+   - legacy entries
+3. **Battles.** **Built.** Freestyle battles against a rival, with Nyx as the specialist, at the Underground and on air.
+4. **Living industry:** rivals feuding with each other, the news feed, taking sides, and personalities shifting (a betrayed Loyalist becomes a Grudge Holder).
+5. **With labels:**
+   - Bishop arrives
+   - deals become a source of beef
+   - label, producer, promoter and sponsor reactions
+   - labelmate rivalries
 
 ---
 
@@ -292,8 +474,8 @@ Ship it in slices, each playable on its own:
 
 1. **Core loop**: monthly turns; actions are write, record, release, perform, rest; state is fans, hype, respect, cash, energy; recipes drive song quality; retire and get a Legacy score. Plus the balance simulation tests.
 2. **Contracts and independence**: offers, terms, recoupment, negotiation, getting dropped.
-3. **Media**: radio freestyles and interviews.
-4. **Rivals and beef**: generated rivals, features, diss rounds, heat.
+3. **Media**: radio freestyles and interviews. *First slice built: five outlets, six hosts, attribute-checked answers, a media image and on-air freestyles (section 6).*
+4. **Rivals and beef**: a fixed cast with personalities, relationships, rival reactions, diss tracks, battles and a living industry. Planned in detail in section 7.
 5. **Background, era rules, growth and ageing**.
 6. **End card and Hall of fame**.
 
