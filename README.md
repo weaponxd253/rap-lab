@@ -22,6 +22,8 @@ The game is one full-window page with four screens, switched by the URL hash:
   - **Wardrobe**: outfits are coming in a later update.
   - **Door**: a city map. The Underground is open for shows; the radio station, record label, pro studio and arena are marked for later.
 
+  **Interviews**: the door's map has a radio station pin, and hosts text you invitations. There are five outlets: local radio, an underground podcast, a single-promotion show, a pop culture podcast and national radio. Each has its own room, hosts and audience, and the bigger ones unlock as you grow. Each question offers approaches (tell the real story, crack a joke, take a shot...) that roll against your skills. The screen shows your ratings, the odds and whether the host will like it. Your answers build a media image, and the media remembers where you stood on labels. Some shows put on a beat at the end, and a great radio freestyle can go viral. Headlines collect in the laptop's Press tab. The rules are in `interview.js`.
+
   The **phone** in the top bar holds messages (the Underground offers a show slot each month) and recent news. **End month** is there too. The bar along the bottom walks you to each object, for keyboard and touch players. A show takes over the whole screen.
 - **Legacy**: the score when a career ends.
 

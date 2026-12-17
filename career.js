@@ -12,7 +12,7 @@ export const HOME_STUDIO_QUALITY=.9;   // bedroom recordings top out below a rea
 export const PAYOUT_PER_STREAM=.0035;  // independent, after the distributor's cut
 export const VENUE_CAPACITY=400;
 export const BROKE_MONTHS_LIMIT=6;
-export const ENERGY={write:20,record:20,release:10,perform:30,rest:-45};
+export const ENERGY={write:20,record:20,release:10,perform:30,interview:15,rest:-45};
 
 // Attribute recipes from docs/career-mode.md.
 export const SONG_TYPES={
@@ -56,13 +56,14 @@ export function startCareer(build,{ambition='balanced',artistId='draft'}={}){
 export function dateLabel(state){const d=new Date(Date.UTC(state.startYear,state.month,1));return d.toLocaleString('en-US',{month:'short',year:'numeric',timeZone:'UTC'});}
 export function age(state){return 18+Math.floor(state.month/12);}
 // Respect is hard to earn at the top: gains shrink as it rises. Losses land in full.
-function changeRespect(state,n){state.respect=clamp(state.respect+(n>0?n*(1-state.respect/110):n),0,100);}
-function addLog(state,text,tone='info'){state.log.unshift({month:state.month,text,tone});state.log.length=Math.min(state.log.length,80);}
+export function changeRespect(state,n){state.respect=clamp(state.respect+(n>0?n*(1-state.respect/110):n),0,100);}
+export function addLog(state,text,tone='info'){state.log.unshift({month:state.month,text,tone});state.log.length=Math.min(state.log.length,80);}
 
 // Why an action can't be taken right now, or null if it can.
 export function blocked(state,action,songId){
   if(state.ended)return 'This career has ended.';
   if(state.pendingShow)return 'Finish the show first.';
+  if(state.pendingInterview)return 'Finish the interview first.';
   if(state.actionsLeft<=0)return 'No actions left this month.';
   if(action!=='rest'&&state.energy<ENERGY[action])return 'Not enough energy. Rest first.';
   if(action==='rest'&&state.energy>=100)return 'Already fully rested.';
@@ -75,7 +76,7 @@ export function blocked(state,action,songId){
   }
   return null;
 }
-function spend(state,action){
+export function spend(state,action){
   const reason=blocked(state,action,arguments[2]);if(reason)throw new Error(reason);
   state.actionsLeft--;state.energy=clamp(state.energy-ENERGY[action],0,100);
 }

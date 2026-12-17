@@ -11,7 +11,11 @@ All rooms are 1672×941 and drawn front-on. Scenes use them at 1:1, so character
 | `backgrounds/bedroom.webp` | Bedroom studio | Starting home base, studio tier 1 | Yes, career home |
 | `backgrounds/home-studio.webp` | Basement studio | Studio tier 2 | No |
 | `backgrounds/pro-studio.webp` | Pro studio with plaques | Studio tier 3 | No |
-| `backgrounds/radio-room.webp` | Radio interview room | Radio freestyles and interviews | No |
+| `backgrounds/radio-room.webp` | Radio studio, neon | The Drop (single promotion) | Yes |
+| `backgrounds/radio-local.webp` | Wood-panelled radio room | The Corner (local radio) and its freestyle | Yes |
+| `backgrounds/podcast-red.webp` | Red leather podcast set | Off the Record (underground podcast) | Yes |
+| `backgrounds/podcast-purple.webp` | Purple velvet podcast set | Spill Session (pop culture podcast) | Yes |
+| `backgrounds/radio-national.webp` | National radio studio | Pulse 104 Mornings and its freestyle | Yes |
 | `backgrounds/label-office.webp` | Label executive office | Contract offers and negotiation | No |
 | `backgrounds/venue.webp` | Underground venue | Freestyle booth, shows, beef | Yes |
 | `backgrounds/venue-mic.webp` | Mic stand cut from `venue.webp` | Drawn in front of the artist at (800, 300) | Yes |
@@ -26,7 +30,7 @@ Player looks are in `assets/looks/<id>/`, other characters in `assets/npcs/<id>/
 | `looks/hoodie` | Player look: hoodie (default) | Yes |
 | `looks/beanie` | Player look: beanie | Yes |
 | `looks/flannel` | Player look: flannel | Yes |
-| `npcs/interviewer` | Radio host | No |
+| `npcs/interviewer` | Danny Vance, host of The Drop (portraits in use, sprite not yet) | Yes |
 | `npcs/producer` | Tez Morrow, the local producer who guides a new career | Yes: messages, and a visit after your first demo |
 | `npcs/rival-01` | Rival | No |
 | `npcs/leather-jacket` | The first player look, now retired from play. Saves that used it (`look-01`) load as the default look | No |
@@ -35,6 +39,18 @@ Cleanup done on import:
 
 - `looks/hoodie/sprite.webp`: the original had a semi-opaque white background and a grey drop-shadow halo. Both were removed by an opacity cut and an edge peel; a few tiny grey specks remain in enclosed gaps, such as between the legs. A re-export with a truly transparent background would be cleaner.
 - `looks/*/portraits.webp`: repacked so each portrait sits centred in its own 666 px frame, bottom-aligned. The beanie strip's portraits overlapped at the thirds, and it was 666 px tall.
+
+## Hosts
+
+Interview hosts only need a portrait strip (same format as below), in `assets/hosts/<id>/portraits.webp`. They are listed in `HOSTS` in `interview.js`, and `interview.test.js` checks each file's size.
+
+| Folder | Host | Show |
+|---|---|---|
+| `hosts/ray` | Ray Booker | The Corner |
+| `hosts/mook` | Big Mook | Off the Record |
+| `hosts/kai` | Kai Reyes | Off the Record |
+| `hosts/tasha` | Tasha Monroe | Spill Session |
+| `hosts/dana` | Dana Ruiz | Pulse 104 Mornings |
 
 ### Art spec for new characters
 

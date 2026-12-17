@@ -94,7 +94,7 @@ A foundation pick (65) gives 0.30; an elite pick (98) gives 0.96, so specializat
 | **Write: experimental song** | Creativity 45, Versatility 30, Flow 25 | High variance; respect and hype |
 | **Record** (applies to any song) | Flow 35, Delivery 35, Technical 30 | Adds execution to song quality |
 | **Radio freestyle** | Freestyle 50, Wordplay 25, Delivery 25 | Hype and respect; a bad one becomes a meme |
-| **Radio interview** | Business 35, Stage 35, Delivery 30 | Hype, connections; dialogue choices can add heat |
+| **Interview** | Each answer checks its own pair (see section 6) | Hype, respect, fans; your media image |
 | **Live show / tour** | Stage 50, Delivery 30, Freestyle 20 | Cash, loyalty, regional fans |
 | **Diss track** | Lyricism 30, Wordplay 30, Delivery 20, Technical 20 | Beef verdict (section 7) |
 | **Feature / collab** | Versatility 50, Flow 25, Hitmaking 25 | Borrow another artist's fans |
@@ -171,14 +171,52 @@ A strong mid-to-late career arc is "sign young for reach, go independent once yo
 
 ## 6. Media: freestyles and interviews
 
-**Radio freestyle**: an invitation appears when hype or connections are high enough. It's a single roll with a big swing: a great one gives hype +20 and respect +5; a bad one gives hype +10 (people share it) but respect −8. Freestyle-heavy builds turn these into a reliable engine.
+Interviews are career events, not a publicity button. The player decides what kind of public figure to become, and the industry responds. There is no single correct answer.
 
-**Radio interview**: 3 short dialogue prompts, each with a tone choice:
-- **Humble**: small, safe respect gain.
-- **Confident**: hype gain; the roll decides whether it lands as charisma or arrogance.
-- **Controversial**: big hype, adds heat, can start a beef.
+### Built (`interview.js`)
 
-The interview recipe (Business, Stage, Delivery) sets how well each choice lands. Interviews are also where label disputes or rivals come up, so they connect the systems.
+- **Outlets**, each with its own room, host or hosts, audience, risk and unlock:
+
+  | Outlet | Type | Host(s) | Opens |
+  |---|---|---|---|
+  | The Corner, WLAB 89.3 | Local radio | Ray Booker | From day one; may ask for a freestyle |
+  | Off the Record | Underground podcast | Big Mook and Kai Reyes | From day one; respect counts extra |
+  | The Drop, Wave 97.1 | Single promotion | Danny Vance | Within 3 months of a release; pushes its streams |
+  | Spill Session | Pop culture podcast | Tasha Monroe | 2K fans, 40 hype, or a controversial reputation; hype counts extra |
+  | Pulse 104 Mornings | National radio | Dana Ruiz | 25K fans; may ask for a freestyle |
+
+  Each outlet can be booked once every two months, for one action and 15 energy.
+- **Questions**: 3 to 5 per interview, depending on the outlet. They come from a bank filtered by career stage (underground, emerging, breakthrough, star) and by the save: your latest release, your first show, being broke, a breakout, a run of commercial releases. Some outlets have questions of their own.
+- **Answers are approaches**, and each one rolls against your attributes:
+
+  | Approach | Checks | Leans the media toward |
+  |---|---|---|
+  | Tell the real story | Storytelling, Delivery | Authentic |
+  | Break down the craft | Lyricism, Technical | Authentic |
+  | Talk about the vision | Creativity, Versatility | Outspoken |
+  | Give credit | Delivery, Versatility (safe) | Humble |
+  | Crack a joke | Wordplay, Delivery | Entertaining |
+  | Talk big | Stage, Delivery | Outspoken |
+  | Take a shot | Wordplay, Stage (risky) | Controversial |
+  | Keep it close | Business, Versatility (safe) | Mysterious |
+  | Stay professional | Business, Delivery (safe) | Professional |
+  | Sell the song | Hitmaking, Business | Professional |
+
+  The odds come from the checked attributes, the approach's risk, and the host's taste. Every answer is open to every build: a 65 in Wordplay can still try a joke, with worse odds. The screen shows the ratings and the odds before you choose.
+- **Hosts have personalities**. Each likes some traits and dislikes others, which moves the odds and the payoff. Ray dislikes controversy and Tasha loves it.
+- **Media image**: each answer adds to a trait. The top two traits, once you have at least two answers in each, become your media image, shown in the laptop's Press tab. A controversial image opens Spill Session early.
+- **Stances**: the label question records where you stand. Contradicting yourself on a later show gets called out on air and costs respect. Staying consistent earns a little.
+- **Freestyle on air**: The Corner and Pulse 104 offer a beat at the end. Accepting runs the freestyle minigame in that room. An S grade goes viral: fans and hype jump, and the headline says so. Declining is fine, though Ray likes it less.
+- **Afterwards**: hype, respect and fans apply at once; Single promotion adds streams to the song; a headline and the best quote go into the Press tab and the log. Walking out mid-interview costs respect and makes you look controversial.
+
+### Planned
+
+- **More interview types**: documentary (legacy and story), press conference (after major career news), a controversial sit-down about rumors and rivalries, and album promotion once albums exist.
+- **Beef through interviews**: a host reads a rival's comment ("Krown Theory said your last album was carried by your producers") and you defend yourself, praise your producers, challenge them to a freestyle, announce a diss track, laugh it off, or refuse to answer. The rival hears it and answers on their own media run, so the industry moves without you.
+- **Invitations follow your image**: sensational hosts court controversial artists; documentaries and industry panels go to respected ones.
+- **Questions from the save**: albums, declining sales, label deals, awards, collaborations, as those systems arrive.
+- **Freestyle details**: once the minigame has separate scoring parts, Flow drives combos, Wordplay rhyme bonuses, Delivery scoring and Stage presence the reaction.
+- **Clips**: save the best moments as clips for a career timeline.
 
 ---
 
@@ -292,7 +330,7 @@ Ship it in slices, each playable on its own:
 
 1. **Core loop**: monthly turns; actions are write, record, release, perform, rest; state is fans, hype, respect, cash, energy; recipes drive song quality; retire and get a Legacy score. Plus the balance simulation tests.
 2. **Contracts and independence**: offers, terms, recoupment, negotiation, getting dropped.
-3. **Media**: radio freestyles and interviews.
+3. **Media**: radio freestyles and interviews. *First slice built: five outlets, six hosts, attribute-checked answers, a media image and on-air freestyles (section 6).*
 4. **Rivals and beef**: generated rivals, features, diss rounds, heat.
 5. **Background, era rules, growth and ageing**.
 6. **End card and Hall of fame**.

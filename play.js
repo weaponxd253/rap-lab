@@ -1,17 +1,18 @@
 // Playing a career. The apartment is the hub: each object opens a panel with what you can do there.
 // The bedroom and venue scenes only draw; the rules live in career.js.
 import * as Phaser from 'phaser';
-import {ERAS} from './model.js';
+import {ERAS,ATTRIBUTES} from './model.js';
 import {lookFor,NPCS,EXPRESSIONS} from './looks.js';
 import * as C from './career.js';
 import * as G from './guide.js';
+import * as I from './interview.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
-import {$,el,fmt,money,signed,artistName,toast,reducedMotion,EXPRESSION_X} from './ui.js';
+import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
 import {careers,touch} from './storage.js';
 import {openLegacy} from './game.js';
 
-let state=null,game=null,busy=false,introNext=false,active=false,panel=null,laptopTab='music',talkDone=null;
+let state=null,game=null,busy=false,introNext=false,active=false,panel=null,laptopTab='music',talkDone=null,ivStep=null,ivFreestyle=false;
 const PRODUCER_LOOK=NPCS.find(n=>n.id===G.PRODUCER.id);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 export function requestIntro(){introNext=true;}
@@ -32,6 +33,7 @@ export async function openPlay(id){
   }else requestAnimationFrame(()=>game.scale.refresh());
   if(!active)return;
   if(state.pendingShow)goToShow();
+  else if(state.pendingInterview)enterInterview();
   else if(intro){
     // The room loads behind the intro; the artist walks in once it lifts.
     switchTo('home',homeData('outside'));
@@ -49,9 +51,9 @@ const place=()=>state.build.scene.includes('/')?'The city':state.build.scene;
 export function closePlay(){
   active=false;
   if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
-  document.body.classList.remove('show-mode');closePanel();
+  document.body.classList.remove('show-mode','interview-mode');closePanel();
   if($('report').open)$('report').close();
-  $('intro').hidden=true;endTalk('closed');
+  $('intro').hidden=true;endTalk('closed');$('interview').hidden=true;ivFreestyle=false;
 }
 function switchTo(key,data){
   for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
@@ -91,13 +93,13 @@ function goToShow(){
     onDone:backHome});
 }
 function backHome(){document.body.classList.remove('show-mode');if(!active)return;switchTo('home',homeData('door'));render();whenHome().then(h=>h&&wait(2200).then(checkGuide));}
-$('leave-show').onclick=()=>{if(state.pendingShow){C.cancelShow(state);save();}backHome();};
+$('leave-show').onclick=()=>{if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
 $('play-menu').onclick=()=>{location.hash='';};
 $('hud-phone').onclick=()=>{if(busy)return;panel==='phone'?closePanel():openPanel('phone');};
 $('hud-end').onclick=()=>endMonth();
 
 function endMonth(){
-  if(busy||state.pendingShow)return;
+  if(busy||state.pendingShow||state.pendingInterview)return;
   closePanel();
   const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings};
   C.endMonth(state);save();render();showReport(before);
@@ -106,6 +108,114 @@ function retire(){
   if(busy||state.pendingShow||!confirm('Retire now? Your legacy is scored and this career ends.'))return;
   C.retire(state);save();openLegacy(state);
 }
+
+// ---------- interviews ----------
+// Where the artist stands to freestyle in each room that offers it.
+const ROOM_SPOTS={corner:{feetY:800,micX:836},pulse:{feetY:812,micX:836}};
+const attrLabel=id=>ATTRIBUTES.find(a=>a.id===id)?.label??id;
+const firstName=h=>h.name.split(' ')[0];
+async function bookInterview(id){
+  if(busy)return;
+  try{I.startInterview(state,id);}catch(e){toast(e.message);return;}
+  closePanel();save();busy=true;render();
+  const h=home();if(h){h.setControls(false);await h.act('perform');}
+  busy=false;if(active)await fadeThrough(()=>enterInterview(),150);
+}
+// Leave the apartment for the studio, or pick an interview back up after a reload.
+function enterInterview(){
+  if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
+  document.body.classList.add('interview-mode');closePanel();showInterview();
+  if(I.current(state))askQuestion();else if(I.freestyleOffered(state))offerFreestyle();else wrapUp(null);
+  render();
+}
+function showInterview(){
+  const p=state.pendingInterview,o=I.outlet(p?.outlet??ivStep?.outlet);if(!o)return;
+  $('interview').hidden=false;$('interview').classList.toggle('off',!p);$('interview').querySelector('.iv-onair').textContent=p?'ON AIR':'OFF AIR';$('iv-room').style.backgroundImage=`url("${o.background}")`;
+  $('iv-outlet').textContent=o.name;$('iv-meta').textContent=[o.type,o.station].filter(Boolean).join(' · ');
+  $('iv-hosts').replaceChildren(...o.hosts.map(id=>el('figure',{class:'iv-face host','data-host':id},
+    el('div',{class:'iv-portrait',role:'img','aria-label':I.HOSTS[id].name,style:{backgroundImage:`url("${I.HOSTS[id].portraits}")`}}),el('figcaption',{text:I.HOSTS[id].name}))));
+  const you=$('iv-you');you.querySelector('.iv-portrait').style.backgroundImage=`url("${lookFor(state.build).portraits}")`;
+  you.querySelector('figcaption').textContent=artistName(state.build);
+  $('iv-walk').hidden=!p;
+}
+function expressions(hostId,hostFace,youFace){
+  for(const f of $('iv-hosts').children){f.classList.toggle('talking',!hostId||f.dataset.host===hostId);
+    if(f.dataset.host===hostId||!hostId)f.querySelector('.iv-portrait').style.backgroundPosition=`${EXPRESSION_X[hostFace]} 0`;}
+  $('iv-you').querySelector('.iv-portrait').style.backgroundPosition=`${EXPRESSION_X[youFace]} 0`;
+}
+function ivBox(...kids){$('iv-box').replaceChildren(...kids.filter(Boolean));$('iv-box').querySelector('button')?.focus({preventScroll:true});}
+function askQuestion(){
+  const q=I.current(state);ivStep={kind:'question',outlet:state.pendingInterview.outlet};
+  expressions(q.hostId,'neutral','neutral');
+  $('iv-progress').textContent=`Question ${q.index+1} of ${q.total}`;
+  const lean=t=>q.host.likes.includes(t)?el('em',{class:'lean up',text:`${firstName(q.host)} likes this`}):q.host.dislikes.includes(t)?el('em',{class:'lean down',text:`${firstName(q.host)} won't like this`}):null;
+  ivBox(el('p',{class:'iv-line'},el('b',{text:q.host.name}),document.createTextNode(q.text)),
+    el('div',{class:'iv-options'},...q.options.map((o,i)=>el('button',{type:'button',class:'iv-option',onclick:()=>pickAnswer(i)},
+      el('span',{class:'iv-approach'},el('kbd',{text:String(i+1)}),el('strong',{text:o.label}),el('span',{class:'trait',text:I.TRAITS[o.trait]}),lean(o.trait)),
+      el('span',{class:'iv-say',text:`“${o.say}”`}),
+      el('span',{class:`iv-odds ${o.chance>=.75?'good':o.chance<.3?'bad':''}`,text:`${o.checks.map(c=>`${attrLabel(c.id)} ${c.rating}`).join(' · ')} · ${I.odds(o.chance)}`})))));
+}
+function pickAnswer(i){
+  if(ivStep?.kind!=='question')return;
+  let r;try{r=I.answer(state,i);}catch(e){toast(e.message);return;}
+  save();ivStep={kind:'reaction',outlet:state.pendingInterview.outlet};
+  const h=I.HOSTS[r.host],next=I.current(state)?'Next question':I.freestyleOffered(state)?'Continue':'Wrap up';
+  expressions(r.host,r.expression,r.success?'pleased':'skeptical');
+  const chip=(n,label)=>n?el('span',{class:`chip-result ${n>0?'up':'down'}`,text:`${n>0?'+':'−'}${Math.abs(n)} ${label}`}):null;
+  ivBox(el('p',{class:'iv-line you'},el('b',{text:artistName(state.build)}),document.createTextNode(`“${r.say}”`)),
+    el('p',{class:'iv-line'},el('b',{text:h.name}),document.createTextNode(r.reply)),
+    el('div',{class:'iv-results'},el('span',{class:`chip-result ${r.success?'up':'down'}`,text:r.success?'Landed':'Missed'}),
+      chip(Math.round(r.hype),'hype'),chip(Math.round(r.respect),'respect'),r.trait?el('span',{class:'chip-result trait',text:`Seen as ${I.TRAITS[r.trait].toLowerCase()}`}):null),
+    el('button',{type:'button',class:'cta',text:next,onclick:()=>I.current(state)?askQuestion():I.freestyleOffered(state)?offerFreestyle():wrapUp(null)}));
+}
+function offerFreestyle(){
+  const o=I.outlet(state.pendingInterview.outlet),h=I.HOSTS[o.hosts[0]];ivStep={kind:'offer',outlet:o.id};
+  expressions(o.hosts[0],'pleased','neutral');$('iv-progress').textContent='Last thing';
+  const fr=ATTRIBUTES.find(a=>a.id==='freestyle').options[state.build.picks.freestyle].rating;
+  ivBox(el('p',{class:'iv-line'},el('b',{text:h.name}),document.createTextNode(`Before you go, we've got a beat cued up. ${o.audience>=1e5?'The whole country is listening.':'The city is listening.'} Let's hear what you've got, live.`)),
+    el('p',{class:'muted',text:`Your Freestyle rating is ${fr}. A great one can go viral. A bad one, everybody hears that too.`}),
+    el('div',{class:'iv-actions'},el('button',{type:'button',class:'cta',text:'Take the beat',onclick:startRadioFreestyle}),
+      el('button',{type:'button',class:'ghost-button',text:'Not today',onclick:()=>{I.declineFreestyle(state);save();wrapUp(null);}})));
+}
+function startRadioFreestyle(){
+  const o=I.outlet(state.pendingInterview.outlet);let result=null;ivFreestyle=true;ivStep={kind:'freestyle',outlet:o.id};
+  $('interview').hidden=true;document.body.classList.add('show-mode');
+  switchTo('freestyle',{build:state.build,once:true,venueLine:`ON AIR · ${[o.station,o.name].filter(Boolean).join(' · ').toUpperCase()}`,
+    room:{key:`room-${o.id}`,url:o.background,...ROOM_SPOTS[o.id]},
+    onResult:r=>{result=r;},
+    onDone:()=>{if(!ivFreestyle)return;ivFreestyle=false;document.body.classList.remove('show-mode');game.scene.stop('freestyle');showInterview();wrapUp(result);}});
+  render();
+}
+function wrapUp(freestyle){
+  if(!state.pendingInterview)return;
+  const outletId=state.pendingInterview.outlet,o=I.outlet(outletId);
+  const out=I.finish(state,freestyle);save();ivStep={kind:'summary',outlet:outletId};
+  $('iv-walk').hidden=true;$('iv-progress').textContent='';$('interview').classList.add('off');$('interview').querySelector('.iv-onair').textContent='OFF AIR';
+  expressions(null,out.landed>=60||out.viral?'pleased':out.landed<34?'skeptical':'neutral',out.landed>=50?'pleased':'neutral');
+  const chip=(n,label,f=x=>String(Math.round(x)))=>el('span',{class:`chip-result ${n>=0?'up':'down'}`,text:`${n>=0?'+':'−'}${f(Math.abs(n))} ${label}`});
+  ivBox(el('div',{class:'eyebrow',text:`THE HEADLINE · ${o.name.toUpperCase()}`}),
+    el('h3',{class:'iv-headline',text:out.headline}),
+    out.quote?el('q',{class:'iv-quote',text:out.quote}):null,
+    el('div',{class:'iv-results'},chip(out.fans,'fans',fmt),chip(out.hype,'hype'),chip(out.respect,'respect'),
+      out.streams?chip(out.streams,`streams for your latest song`,fmt):null,
+      out.freestyle?el('span',{class:`chip-result ${out.viral?'up':''}`,text:`Freestyle ${out.freestyle}${out.viral?' · went viral':''}`}):null),
+    el('ul',{class:'iv-recap'},...out.answers.map(a=>el('li',{class:a.success?'up':'down'},el('span',{text:a.success?'✓':'✕'}),document.createTextNode(`${I.APPROACHES[a.approach].label}: ${a.question}`)))),
+    el('p',{class:'muted',text:out.image.length?`The media sees you as: ${out.image.join(' and ').toLowerCase()}.`:'The media hasn\'t made up its mind about you yet.'}),
+    el('button',{type:'button',class:'cta',text:'Head home',onclick:exitInterview}));
+}
+async function exitInterview(){
+  ivStep=null;
+  await fadeThrough(()=>{$('interview').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('door'));render();}},150);
+  if(active)whenHome().then(h=>h&&wait(1800).then(checkGuide));
+}
+$('iv-walk').onclick=()=>{
+  if(!state?.pendingInterview||!confirm('Walk out of the interview? You lose respect, and people will talk.'))return;
+  I.walkOut(state);save();exitInterview();
+};
+addEventListener('keydown',e=>{
+  if(!document.body.classList.contains('interview-mode')||ivStep?.kind!=='question'||e.repeat||e.target.closest?.('input,textarea'))return;
+  const n=Number(e.key);if(n>=1&&n<=($('iv-box').querySelectorAll('.iv-option').length)){e.preventDefault();pickAnswer(n-1);}
+});
 
 // ---------- the first steps: Tez and the objectives ----------
 function checkGuide(){
@@ -117,7 +227,7 @@ const REPLY={hello:'Bet. I\'m on it',write:'On my way to the mic',record:'Say le
 // Show Tez's unread message: a call or text, or in person when he comes round to hear the demo.
 async function showUnread(){
   const m=G.unread(state);
-  if(!m||!active||busy||state.pendingShow||document.body.classList.contains('show-mode'))return;
+  if(!m||!active||busy||state.pendingShow||state.pendingInterview||document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode'))return;
   busy=true;closePanel();render();
   let h=home();h?.setControls(false);
   if(m.visit&&h){await wait(500);await h.visit(PRODUCER_LOOK);}
@@ -178,11 +288,11 @@ function playIntro(){
 const ICONS={notebook:'✎',mic:'◉',laptop:'▭',bed:'☾',wardrobe:'♜',exit:'➜'};
 function render(){
   if(!state||!active)return;
-  const b=state.build,era=ERAS.find(e=>e.id===b.era),showing=document.body.classList.contains('show-mode');
+  const b=state.build,era=ERAS.find(e=>e.id===b.era),showing=document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode');
   $('hud-name').textContent=artistName(b);
   $('hud-meta').textContent=`${b.scene} · ${era?.label??''} · age ${C.age(state)}`;
   $('hud-date').textContent=C.dateLabel(state);
-  $('hud-actions').textContent=state.pendingShow?'On stage':`${state.actionsLeft} of ${C.ACTIONS_PER_MONTH} actions left`;
+  $('hud-actions').textContent=state.pendingShow?'On stage':state.pendingInterview?'On air':`${state.actionsLeft} of ${C.ACTIONS_PER_MONTH} actions left`;
   const meter=(label,v)=>el('div',{class:'hud-meter'},el('dt',{text:label}),el('dd',{},el('div',{class:'track',role:'meter','aria-label':label,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(v))},el('i',{style:{width:`${Math.max(0,Math.min(100,v))}%`}})),el('b',{text:String(Math.round(v))})));
   $('hud-stats').replaceChildren(
     el('div',{},el('dt',{text:'Cash'}),el('dd',{class:state.cash<0?'down':null,text:money(state.cash)})),
@@ -196,8 +306,8 @@ function render(){
   const o=$('objective');o.hidden=!step||showing;
   if(step){const p=G.progress(state);o.replaceChildren(el('button',{type:'button',disabled:busy,onclick:()=>useSpot(step.spot)},
     el('span',{class:'eyebrow',text:`OBJECTIVE ${p.step+1} OF ${p.total}`}),el('strong',{text:step.goal}),el('span',{class:'objective-detail',text:step.detail(state)})));}
-  $('hud-end').disabled=busy||state.pendingShow;$('hud-end').classList.toggle('primary',!state.actionsLeft);
-  $('leave-show').hidden=!showing;
+  $('hud-end').disabled=busy||state.pendingShow||!!state.pendingInterview;$('hud-end').classList.toggle('primary',!state.actionsLeft);
+  $('leave-show').hidden=!document.body.classList.contains('show-mode');$('leave-show').textContent=ivFreestyle?'Stop the beat':'Leave the venue';
   const focused=document.activeElement?.closest?.('.hot-item')?.dataset.spot;
   const count={mic:state.songs.filter(s=>s.status==='written').length,laptop:state.songs.filter(s=>s.status==='recorded').length};
   $('hotbar').replaceChildren(...HOTSPOTS.map(h=>el('button',{type:'button',class:`hot-item${h.id===goal?' goal':''}`,'data-spot':h.id,disabled:busy,onclick:()=>useSpot(h.id)},
@@ -218,7 +328,7 @@ function useSpot(id){
 
 // ---------- panels ----------
 function openPanel(id){
-  if(!active||busy||state.pendingShow)return;
+  if(!active||busy||state.pendingShow||state.pendingInterview)return;
   panel=id;home()?.setControls(false);renderPanel();
   $('panel').querySelector('.panel-close')?.focus({preventScroll:true});
 }
@@ -241,7 +351,7 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
@@ -255,7 +365,7 @@ const PANELS={
         :el('p',{class:'muted',text:'Nothing to record yet. Write a song at the notebook first.'}));
   },
   laptop:()=>{
-    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['stats','Career'],['log','Log']].map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
+    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['stats','Career'],['press','Press'],['log','Log']].map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
     return frame('Laptop','Release your music and keep an eye on the numbers.',tabs,LAPTOP[laptopTab]());
   },
   bed:()=>frame('Bed','Rest to get your energy back, or sleep through to next month.',
@@ -267,9 +377,20 @@ const PANELS={
       el('div',{},el('strong',{text:`Wearing: ${look.name}`}),el('p',{class:'muted',text:'New outfits will unlock as your career grows. That comes in a later update.'}))));
   },
   exit:()=>frame('Head out','Where to? More of the city opens up as your career grows.',
-    el('div',{class:'city'},...PLACES.map(pl=>el('button',{type:'button',class:`pin ${pl.open?'open':''}`,style:{left:pl.x,top:pl.y},disabled:!pl.open||busy||!!C.blocked(state,'perform'),
-      title:pl.open?C.blocked(state,'perform')||pl.detail():'Coming later',onclick:perform},el('i',{'aria-hidden':'true'}),el('strong',{text:pl.label}),el('span',{text:pl.open?C.blocked(state,'perform')||pl.detail():'Coming later'})))),
+    el('div',{class:'city'},...PLACES.map(pl=>{const why=pl.open?pl.blocked():null,text=pl.open?why||pl.detail():'Coming later';
+      return el('button',{type:'button',class:`pin ${pl.open?'open':''}`,style:{left:pl.x,top:pl.y},disabled:!pl.open||busy||!!why,title:text,onclick:pl.go},
+        el('i',{'aria-hidden':'true'}),el('strong',{text:pl.label}),el('span',{text}));})),
     choice('Play a show at the Underground',`Freestyle for about ${C.expectedCrowd(state)} people. ${cost('perform')}`,C.blocked(state,'perform'),perform,'hot')),
+  media:()=>frame('Radio and podcasts','Every interview is a chance to win people over, or to lose them. Answers roll against your skills, and the media remembers.',
+    el('div',{class:'outlets'},...I.OUTLETS.map(o=>{
+      const why=I.outletBlocked(state,o.id)||C.blocked(state,'interview');
+      return el('article',{class:`outlet ${I.outletBlocked(state,o.id)?'locked':''}`},
+        el('div',{class:'outlet-faces'},...o.hosts.map(id=>face(I.HOSTS[id].portraits,'neutral','outlet-face'))),
+        el('div',{class:'outlet-body'},
+          el('strong',{text:o.name}),el('span',{class:'outlet-meta',text:[o.type,o.station,o.hosts.map(id=>I.HOSTS[id].name).join(' and ')].filter(Boolean).join(' · ')}),
+          el('span',{class:'outlet-meta',text:`${o.purpose} · about ${fmt(o.audience)} listeners · ${o.risk} risk${o.freestyle?' · may ask for a freestyle':''}`})),
+        choice('Book',why||cost('interview'),why,()=>bookInterview(o.id),'hot small'));
+    }))),
   phone:()=>{
     const gig=C.blocked(state,'perform'),first=!state.stats.shows;
     const news=state.log.filter(e=>e.tone!=='month').slice(0,6);
@@ -284,14 +405,32 @@ const PANELS={
         el('p',{text:first?`Heard you've been writing. We've got an open slot this month if you want to try your bars on a real crowd. Expect around ${C.expectedCrowd(state)} people. Pays cash at the door.`
           :`Slot's open again this month. Around ${C.expectedCrowd(state)} people should come through. Same deal: cash at the door.`}),
         choice('Book the show',gig?'':cost('perform'),gig,perform,'hot')),
+      invite(),
       el('h3',{class:'phone-h',text:'NOTIFICATIONS'}),
       el('ul',{class:'log'},...news.map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text)))));
   }
 };
+// A face cut from a portrait strip.
+function face(url,expression,cls){return el('span',{class:cls,'aria-hidden':'true',style:{backgroundImage:`url("${url}")`,backgroundPosition:`${EXPRESSION_X[expression]??'0%'} 0`}});}
+// The biggest show that would have you on this month.
+function invite(){
+  const o=[...I.OUTLETS].reverse().find(o=>!I.outletBlocked(state,o.id));if(!o)return null;
+  const h=I.HOSTS[o.hosts[0]],why=C.blocked(state,'interview');
+  const text={corner:`${h.name} here, from ${o.station}. The city's been asking about you. Come sit down with me on The Corner this month.`,
+    offrecord:'Yo, we want you on Off the Record. No script, no PR, just talk. Pull up.',
+    drop:`Danny from ${o.station}. That new one's getting calls. Come promote it on The Drop.`,
+    spill:'Tasha from Spill Session. Everybody has questions about you, babe. Come answer them.',
+    pulse:'Dana Ruiz, Pulse 104 Mornings. We\'d love to have you on the national show.'}[o.id];
+  return el('article',{class:'message from-npc'},el('header',{},face(h.portraits,'neutral','message-face'),el('strong',{text:`${h.name} · ${o.name}`}),el('span',{text:C.dateLabel(state)})),
+    el('p',{text}),choice('Book the interview',why||cost('interview'),why,()=>bookInterview(o.id),'hot'),
+    el('button',{type:'button',class:'link-button',text:'See every show',onclick:()=>{panel='media';renderPanel();}}));
+}
+
 // Places on the city map, by position on the art. Only the Underground is open in this version.
 const PLACES=[
-  {label:'The Underground',x:'51%',y:'80%',open:true,detail:()=>`Shows · about ${C.expectedCrowd(state)} people`},
-  {label:'Radio station',x:'26%',y:'40%'},{label:'Record label',x:'41%',y:'17%'},{label:'Pro studio',x:'15%',y:'76%'},{label:'The Arena',x:'82%',y:'42%'}
+  {label:'The Underground',x:'51%',y:'80%',open:true,detail:()=>`Shows · about ${C.expectedCrowd(state)} people`,blocked:()=>C.blocked(state,'perform'),go:()=>perform()},
+  {label:'Radio and podcasts',x:'26%',y:'40%',open:true,detail:()=>{const n=I.OUTLETS.filter(o=>!I.outletBlocked(state,o.id)).length;return n?`Interviews · ${n} open`:'Interviews · none open';},
+    blocked:()=>null,go:()=>{panel='media';renderPanel();}},{label:'Record label',x:'41%',y:'17%'},{label:'Pro studio',x:'15%',y:'76%'},{label:'The Arena',x:'82%',y:'42%'}
 ];
 const LAPTOP={
   music:()=>{
@@ -313,6 +452,16 @@ const LAPTOP={
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—']].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
       C.canRetire(state)?choice('Retire','Score your legacy and end this career.',null,retire):null);
+  },
+  press:()=>{
+    const press=state.media?.press??[],img=I.image(state);
+    return el('div',{},
+      el('p',{class:'press-image'},el('span',{text:'Media image'}),el('strong',{text:img.length?img.join(' · '):'Still a blank page. Do some interviews.'})),
+      press.length?el('ul',{class:'press'},...press.map(e=>el('li',{class:e.viral?'viral':null},
+        el('span',{text:`${monthName(e.month)} · ${I.outlet(e.outlet)?.name??''}`}),el('strong',{text:e.headline}),
+        e.quote?el('q',{text:e.quote}):null,
+        el('small',{text:[`${e.landed}% of answers landed`,`+${fmt(e.fans)} fans`,e.streams?`+${fmt(e.streams)} streams`:null,e.freestyle?`freestyle ${e.freestyle}`:null].filter(Boolean).join(' · ')}))))
+        :el('p',{class:'muted',text:'No press yet. Head out the door to the radio station.'}));
   },
   log:()=>el('ol',{class:'log'},...state.log.slice(0,40).map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text))))
 };
