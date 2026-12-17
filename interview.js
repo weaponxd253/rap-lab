@@ -4,6 +4,7 @@
 // Pure functions on the career state, like career.js. The interview in progress lives in state.pendingInterview.
 import {ERA_RULES,spend,changeRespect,addLog} from './career.js';
 import {skill,rating} from './freestyle.js';
+import * as R from './rivals.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export const COOLDOWN_MONTHS=2;
@@ -25,7 +26,12 @@ export const APPROACHES={
   shots:{label:'Take a shot',checks:{wordplay:.5,stage:.5},trait:'controversial',risk:'risky',win:{hype:8,respect:1},lose:{hype:3,respect:-4}},
   deflect:{label:'Keep it close',checks:{business:.6,versatility:.4},trait:'mysterious',risk:'safe',win:{hype:1,respect:1},lose:{hype:-1,respect:0}},
   polished:{label:'Stay professional',checks:{business:.6,delivery:.4},trait:'professional',risk:'safe',win:{hype:1,respect:2},lose:{hype:0,respect:-1}},
-  promote:{label:'Sell the song',checks:{hitmaking:.6,business:.4},trait:'professional',risk:'normal',win:{hype:3,respect:0},lose:{hype:-1,respect:0},promo:true}
+  promote:{label:'Sell the song',checks:{hitmaking:.6,business:.4},trait:'professional',risk:'normal',win:{hype:3,respect:0},lose:{hype:-1,respect:0},promo:true},
+  // Answers about a rival. What they do to the rivalry itself is in rivals.js (MOVES).
+  confront:{label:'Confront them',checks:{lyricism:.6,wordplay:.4},trait:'controversial',risk:'normal',win:{hype:6,respect:2},lose:{hype:3,respect:-3}},
+  diplomatic:{label:'Take the high road',checks:{business:.7,delivery:.3},trait:'professional',risk:'safe',win:{hype:1,respect:3},lose:{hype:-1,respect:0}},
+  challenge:{label:'Challenge them',checks:{freestyle:.7,stage:.3},trait:'outspoken',risk:'normal',win:{hype:5,respect:2},lose:{hype:2,respect:-2}},
+  dismiss:{label:'Brush it off',checks:{business:.6,versatility:.4},trait:'mysterious',risk:'normal',win:{hype:1,respect:1},lose:{hype:0,respect:-1}}
 };
 const RISK={safe:{base:.66,spread:.5},normal:{base:.46,spread:1},risky:{base:.3,spread:1.1}};
 
@@ -77,7 +83,7 @@ export const OUTLETS=[
     unlock:s=>{const song=lastRelease(s);return !song?'Release a song first':s.month-song.releasedMonth>2?'Only for songs released in the last 3 months':null;}},
   {id:'spill',name:'Spill Session',station:null,type:'Pop culture podcast',purpose:'Hype, fast',risk:'High',background:'assets/backgrounds/podcast-purple.webp',
     hosts:['tasha'],questions:4,audience:60000,weight:{hype:1.6,respect:.8},
-    unlock:s=>s.fans>=2000||s.hype>=40||(s.media?.traits.controversial??0)>=2?null:'Needs 2K fans, 40 hype, or a reputation'},
+    unlock:s=>s.fans>=2000||s.hype>=40||(s.media?.traits.controversial??0)>=2||R.maxLevel(s)>=3?null:'Needs 2K fans, 40 hype, a reputation or a public beef'},
   {id:'pulse',name:'Pulse 104 Mornings',station:'Pulse 104',type:'National radio',purpose:'Mainstream recognition',risk:'Medium',background:'assets/backgrounds/radio-national.webp',
     hosts:['dana'],questions:5,audience:400000,freestyle:true,weight:{hype:1.5,respect:1.5},unlock:s=>s.fans>=25000?null:'Needs 25K fans'}
 ];
@@ -116,7 +122,7 @@ export const QUESTIONS=[
     {approach:'bold',stance:['label','independent'],say:()=>'I own my masters. That\'s not for sale.'},
     {approach:'deflect',say:()=>'Whoever\'s calling already has my number.'}]},
   {id:'best',stages:ALL,ask:s=>`Who's the best rapper in ${city(s)} right now?`,options:[
-    {approach:'shots',say:()=>'Me. Then a big gap. Then whoever\'s next.'},
+    {approach:'shots',spark:'best',say:()=>'Me. Then a big gap. Then whoever\'s next.'},
     {approach:'credit',say:()=>'There\'s so much talent here right now. Rising tide lifts all boats.'},
     {approach:'deflect',say:()=>'Ask me again in a year.'}]},
   {id:'broke',stages:['underground','emerging'],when:s=>s.cash<500,ask:()=>'Real talk: is music paying the bills yet?',options:[
@@ -165,13 +171,16 @@ export const QUESTIONS=[
     {approach:'witty',say:()=>'Only if you\'re paying both of us, Danny.'},
     {approach:'deflect',say:()=>'I don\'t perform for ratings. Next question.'}]},
   {id:'overrated',outlets:['spill'],ask:()=>'Okay, spill. Which rapper is overrated?',options:[
-    {approach:'shots',say:()=>'Anybody who needs a ghostwriter to say "hello." They know who they are.'},
+    {approach:'shots',spark:'overrated',say:()=>'Anybody who needs a ghostwriter to say "hello." They know who they are.'},
     {approach:'deflect',say:()=>'I\'m not taking the bait today, Tasha.'},
     {approach:'witty',say:()=>'Me, probably. Don\'t tell anyone.'}]},
   {id:'difficult',outlets:['spill'],ask:()=>'There\'s a rumor you\'re difficult to work with. True?',options:[
     {approach:'polished',say:()=>'I\'m demanding about the work. Anyone I\'ve worked with will tell you it\'s never personal.'},
     {approach:'witty',say:()=>'Only before noon. And after noon.'},
-    {approach:'bold',say:()=>'I\'m difficult to beat. That\'s different.'}]}
+    {approach:'bold',say:()=>'I\'m difficult to beat. That\'s different.'}]},
+  // A rival said something. Asked on any show when there's a fresh development; the gossip shows ask about any hot beef.
+  {id:'rival',outlets:[],ask:(s,hostId)=>R.ask(s,s.pendingInterview.rival,hostId),options:['confront','diplomatic','challenge','dismiss']
+    .map(move=>({approach:move,rivalMove:move,say:s=>R.say(s.pendingInterview.rival,move)}))}
 ];
 const question=id=>QUESTIONS.find(q=>q.id===id);
 
@@ -196,8 +205,10 @@ export function startInterview(state,id,random=Math.random){
   const own=QUESTIONS.filter(q=>q.outlets?.includes(id)&&fits(q)).sort(()=>random()-.5)
     .sort((a,b)=>!!a.group-!!b.group).filter(q=>!q.group||(!groups.has(q.group)&&groups.add(q.group)));
   const open=QUESTIONS.filter(q=>!q.outlets&&fits(q)).sort(()=>random()-.5);
-  const ids=[...own,...open].slice(0,o.questions).map(q=>q.id);
-  state.pendingInterview={outlet:id,questions:ids,answers:[],freestyle:o.freestyle?'ahead':'none',month:state.month};
+  // A rival in the news takes the place of Danny's bait: he doesn't need to dig.
+  const rival=R.hotTopic(state,id);
+  const ids=[...own.filter(q=>!(rival&&q.group==='bait')),...(rival?[question('rival')]:[]),...open].slice(0,o.questions).map(q=>q.id);
+  state.pendingInterview={outlet:id,questions:ids,answers:[],freestyle:o.freestyle?'ahead':'none',month:state.month,rival};
   return state.pendingInterview;
 }
 
@@ -207,7 +218,7 @@ const host=(o,i)=>HOSTS[o.hosts[i%o.hosts.length]];
 export function current(state){
   const p=state.pendingInterview;if(!p||p.answers.length>=p.questions.length)return null;
   const o=outlet(p.outlet),q=question(p.questions[p.answers.length]),h=host(o,p.answers.length);
-  return {index:p.answers.length,total:p.questions.length,host:h,hostId:o.hosts[p.answers.length%o.hosts.length],text:q.ask(state),
+  return {index:p.answers.length,total:p.questions.length,host:h,hostId:o.hosts[p.answers.length%o.hosts.length],text:q.ask(state,o.hosts[p.answers.length%o.hosts.length]),
     options:q.options.map(opt=>{const a=APPROACHES[opt.approach];return {approach:opt.approach,label:a.label,say:opt.say(state),trait:a.trait,
       chance:chance(state,a,h),checks:Object.keys(a.checks).sort((x,y)=>a.checks[y]-a.checks[x]).map(id=>({id,rating:rating(state.build,id)}))};})};
 }
@@ -236,10 +247,11 @@ export function answer(state,i,random=Math.random){
   const reply=callout??(disliked?h.disliked:success?pick(h.good):pick(h.bad));
   const expression=callout?'skeptical':success?(disliked?'neutral':'pleased'):'skeptical';
   const result={question:q.text,host:q.hostId,approach:opt.approach,say:opt.say,success,hype:round1(hype),respect:round1(respect),trait,stance:base.stance??null,reply,expression,promo:!!a.promo&&success,authentic:base.stance&&media.stances[base.stance[0]]?.side===base.stance[1]};
+  if(base.rivalMove)result.rival=R.respond(state,p.rival,base.rivalMove,success,{audience:o.audience,outletName:o.name,said:opt.say});
   p.answers.push(result);
-  // Sparks: things said on air that a rival could take personally. The beef system will pick these up.
-  if(base.spark||(a.trait==='controversial'&&h.instigator)){
-    media.sparks.unshift({month:state.month,outlet:o.id,host:q.hostId,kind:base.spark??'shot',say:opt.say,landed:success});
+  // Sparks: things said on air that a rival could take personally. rivals.js reads them at the end of the month.
+  if(!base.rivalMove&&(base.spark||(a.trait==='controversial'&&h.instigator))){
+    media.sparks.unshift({month:state.month,outlet:o.id,outletName:o.name,audience:o.audience,host:q.hostId,kind:base.spark??'shot',say:opt.say,landed:success});
     media.sparks.length=Math.min(media.sparks.length,20);
   }
   return result;
@@ -289,6 +301,10 @@ const best=answers=>[...answers].sort((a,b)=>(b.success-a.success)||(b.hype+b.re
 function headlineFor(state,o,p,freestyle,viral){
   const name=state.build.name.trim()||'THE UNKNOWN';
   if(viral)return `${name}'s freestyle on ${o.name} is everywhere`;
+  const beef=p.answers.find(a=>a.rival);
+  if(beef){const r=beef.rival,n=r.name;
+    return {confront:beef.success?`${name} fires back at ${n}`:`${name} swings at ${n} and misses`,diplomatic:beef.success?`${name} takes the high road with ${n}`:`${name} tries to make peace with ${n}. Nobody's buying it`,
+      challenge:`${name} challenges ${n} to settle it live`,dismiss:beef.success?`${name} brushes off ${n}`:`${name} says they don't think about ${n}. They clearly do`}[r.move];}
   const shot=p.answers.find(a=>a.approach==='shots'&&a.success);
   if(shot)return `${name} isn't making friends: "${clip(shot.say)}"`;
   const callout=p.answers.find(a=>a.stance&&!a.trait);

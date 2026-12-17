@@ -21,9 +21,9 @@ test('hosts have portraits, outlets have rooms, and every check is a real attrib
   const ids=new Set(ATTRIBUTES.map(a=>a.id));
   for(const a of Object.values(I.APPROACHES)){for(const id of Object.keys(a.checks))assert.ok(ids.has(id),id);assert.ok(I.TRAITS[a.trait]);}
   for(const q of I.QUESTIONS){assert.ok(q.options.length>=3,q.id);for(const o of q.options)assert.ok(I.APPROACHES[o.approach],`${q.id}: ${o.approach}`);}
-  // Every attribute matters somewhere in an interview, apart from the freestyle-only ones.
+  // Every attribute matters somewhere in an interview, apart from Flow, which is all in the music.
   const used=new Set(Object.values(I.APPROACHES).flatMap(a=>Object.keys(a.checks)));
-  assert.deepEqual([...ids].filter(id=>!used.has(id)).sort(),['flow','freestyle']);
+  assert.deepEqual([...ids].filter(id=>!used.has(id)).sort(),['flow']);
 });
 test('a new artist can book local radio and the podcast, and the bigger shows unlock later',()=>{
   const s=career();
@@ -97,7 +97,7 @@ test('Danny is the instigator: one bait question per show, and what you say on a
   assert.equal(qs.filter(id=>id.startsWith('bait-')).length,1,'exactly one bait question');
   while(I.current(s)){const q=I.current(s),i=Math.max(0,q.options.findIndex(o=>o.approach==='shots'));I.answer(s,i,seq(.01));}
   assert.ok(s.media.sparks.length>=1);
-  assert.deepEqual(Object.keys(s.media.sparks[0]).sort(),['host','kind','landed','month','outlet','say']);
+  assert.deepEqual(Object.keys(s.media.sparks[0]).sort(),['audience','host','kind','landed','month','outlet','outletName','say']);
   assert.equal(s.media.sparks[0].host,'danny');
   // Other hosts don't turn a joke into a spark.
   const t=career('pen');I.startInterview(t,'corner',seq(.5));while(I.current(t))I.answer(t,t.pendingInterview.answers.length%2,seq(.01));

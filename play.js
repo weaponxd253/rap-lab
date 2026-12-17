@@ -6,6 +6,7 @@ import {lookFor,NPCS,EXPRESSIONS} from './looks.js';
 import * as C from './career.js';
 import * as G from './guide.js';
 import * as I from './interview.js';
+import * as R from './rivals.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
@@ -20,6 +21,7 @@ function save(){if(!touch(state))toast('Could not save. Browser storage may be f
 
 export async function openPlay(id){
   state=careers[id];active=true;
+  if(!state.rivals&&!state.ended){R.ensure(state);save();}
   const intro=introNext;introNext=false;
   closePanel();render();
   const introDone=intro?playIntro():null;
@@ -89,7 +91,7 @@ async function perform(){
 function goToShow(){
   document.body.classList.add('show-mode');document.activeElement?.blur();render();
   switchTo('freestyle',{build:state.build,once:true,venueLine:`LIVE AT THE UNDERGROUND · ${C.dateLabel(state).toUpperCase()}`,
-    onResult:r=>{if(!state?.pendingShow)return;C.finishShow(state,r);save();render();},
+    onResult:r=>{if(!state?.pendingShow)return;const {crowd}=C.finishShow(state,r);R.afterShow(state,crowd);save();render();},
     onDone:backHome});
 }
 function backHome(){document.body.classList.remove('show-mode');if(!active)return;switchTo('home',homeData('door'));render();whenHome().then(h=>h&&wait(2200).then(checkGuide));}
@@ -102,7 +104,7 @@ function endMonth(){
   if(busy||state.pendingShow||state.pendingInterview)return;
   closePanel();
   const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings};
-  C.endMonth(state);save();render();showReport(before);
+  R.monthly(state);C.endMonth(state);save();render();showReport(before);
 }
 function retire(){
   if(busy||state.pendingShow||!confirm('Retire now? Your legacy is scored and this career ends.'))return;
@@ -298,8 +300,7 @@ function render(){
     el('div',{},el('dt',{text:'Cash'}),el('dd',{class:state.cash<0?'down':null,text:money(state.cash)})),
     el('div',{},el('dt',{text:'Fans'}),el('dd',{text:fmt(state.fans)})),
     meter('Energy',state.energy),meter('Hype',state.hype),meter('Respect',state.respect));
-  const gig=!C.blocked(state,'perform'),waiting=(gig?1:0)+(G.unread(state)?1:0);
-  $('phone-badge').hidden=!waiting;$('phone-badge').textContent=String(waiting);
+  badge();
   $('hud-phone').disabled=busy;
   const step=G.current(state),goal=showing?null:step?.spot??null;
   const h=home();if(h&&h.goalId!==goal)h.setGoal(goal);
@@ -318,6 +319,11 @@ function render(){
   $('action-hint').textContent=state.actionsLeft?latest?.text??'':'No actions left this month. End the month to get paid.';
   $('action-hint').className='action-hint '+(state.actionsLeft?latest?.tone??'':'');
   if(panel)renderPanel();
+}
+// The phone's count: a gig to book, Tez, and anything new from your rivals.
+function badge(){
+  const waiting=(C.blocked(state,'perform')?0:1)+(G.unread(state)?1:0)+R.unseen(state);
+  $('phone-badge').hidden=!waiting;$('phone-badge').textContent=String(waiting);
 }
 // From the object bar: walk over, then open the object's panel. Without the scene, open it straight away.
 function useSpot(id){
@@ -351,7 +357,7 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
@@ -391,6 +397,18 @@ const PANELS={
           el('span',{class:'outlet-meta',text:`${o.purpose} · about ${fmt(o.audience)} listeners · ${o.risk} risk${o.freestyle?' · may ask for a freestyle':''}`})),
         choice('Book',why||cost('interview'),why,()=>bookInterview(o.id),'hot small'));
     }))),
+  rivals:()=>{
+    const cards=R.rivalries(state),others=R.scene(state),news=state.rivals?.news.slice(0,5)??[];
+    const out=frame('Rivalries','Not every rivalry turns personal. What you say, and what you don\'t, decides that.',
+      el('div',{class:'rival-cards'},...cards.map(rivalCard)),
+      others.length?el('h3',{class:'phone-h',text:'THE SCENE'}):null,
+      others.length?el('ul',{class:'rival-scene'},...others.map(r=>el('li',{},face(r.portraits,'neutral','message-face'),
+        el('div',{},el('strong',{text:r.name}),el('span',{text:`${r.archetype} · OVR ${r.overall} · ${fmt(r.fans)} fans`}))))):null,
+      news.length?el('h3',{class:'phone-h',text:'AROUND THE CITY'}):null,
+      news.length?el('ul',{class:'log'},...news.map(e=>el('li',{},el('span',{text:monthName(e.month)}),document.createTextNode(e.text)))):null);
+    R.markSeen(state);save();badge();
+    return out;
+  },
   phone:()=>{
     const gig=C.blocked(state,'perform'),first=!state.stats.shows;
     const news=state.log.filter(e=>e.tone!=='month').slice(0,6);
@@ -401,6 +419,8 @@ const PANELS={
           el('span',{class:'message-face','aria-hidden':'true',style:{backgroundImage:`url("${PRODUCER_LOOK.portraits}")`}}),
           el('strong',{text:`${G.PRODUCER.name} · ${G.PRODUCER.role}`}),el('span',{text:monthName(tez[0].month)})),
         ...tez.map((m,i)=>el('p',{class:i?'older':null,text:m.text}))):null,
+      dayOne(),
+      rivalRow(),
       el('article',{class:'message'},el('header',{},el('strong',{text:'The Underground'}),el('span',{text:C.dateLabel(state)})),
         el('p',{text:first?`Heard you've been writing. We've got an open slot this month if you want to try your bars on a real crowd. Expect around ${C.expectedCrowd(state)} people. Pays cash at the door.`
           :`Slot's open again this month. Around ${C.expectedCrowd(state)} people should come through. Same deal: cash at the door.`}),
@@ -410,6 +430,45 @@ const PANELS={
       el('ul',{class:'log'},...news.map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text)))));
   }
 };
+// Your day one's texts, and his one ask.
+function dayOne(){
+  const kade=R.rival(R.DAY_ONE),msgs=(state.rivals?.messages??[]).filter(m=>m.from===R.DAY_ONE).slice(0,3);if(!msgs.length)return null;
+  const ask=R.kadeAsk(state),card=el('article',{class:`message from-npc${msgs.some(m=>m.unread)?' unread':''}`},el('header',{},face(kade.portraits,R.card(state,R.DAY_ONE).expression,'message-face'),
+      el('strong',{text:`${kade.name} · ${state.rivals.rel[R.DAY_ONE].status==='friend'?'Day one':'Rival'}`}),el('span',{text:monthName(msgs[0].month)})),
+    ...msgs.map((m,i)=>el('p',{class:i?'older':null,text:m.text})),
+    ask?el('div',{class:'iv-actions'},choice('You\'re on','He opens your next show at the Underground.',null,()=>{R.answerKade(state,true);save();render();},'hot small'),
+      choice('Not right now','He won\'t take it well.',null,()=>{if(confirm('Tell Kade no? Your day one will remember it.')){R.answerKade(state,false);save();render();}},'small')):null);
+  R.readMessages(state);queueMicrotask(badge);
+  return card;
+}
+// One rival: where it stands, who the public is siding with, the latest, and what you can do about it.
+function rivalCard(c){
+  const meter=(label,v,cls='')=>el('div',{class:`rival-meter ${cls}`},el('span',{text:label}),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${v}%`}})),el('b',{text:String(v)}));
+  const first=c.name.split(' ').at(-1),friend=c.levelLabel==='Day one';
+  const actions=friend?null:el('div',{class:'rival-actions'},
+    choice('Address it in an interview',c.pending?'The next show you do will ask about it.':'The gossip shows will ask once it heats up.',null,()=>{panel='media';renderPanel();},'hot small'),
+    c.canIgnore?choice('Ignore it','Let it slide. Costs a little respect once it\'s public.',null,()=>{R.ignore(state,c.id);save();render();},'small'):null,
+    choice('Reach out',c.canReachOut?'A private call to settle it.':c.reachOutWhy,c.reachOutWhy,()=>{R.reachOut(state,c.id);save();render();},'small'));
+  return el('article',{class:`rival-card level-${c.level}${friend?' friend':''}`},
+    el('div',{class:'rival-portrait',role:'img','aria-label':c.name,style:{backgroundImage:`url("${c.portraits}")`,backgroundPosition:`${EXPRESSION_X[c.expression]} 0`}}),
+    el('div',{class:'rival-body'},
+      el('header',{},el('div',{},el('strong',{text:c.name}),el('span',{text:`${c.archetype} · ${c.personality}`})),el('em',{class:'rival-level',text:c.levelLabel})),
+      el('p',{class:'rival-numbers'},el('span',{text:`OVR ${c.overall}`}),el('span',{text:`${fmt(c.fans)} fans`})),
+      friend?el('p',{class:'muted',text:c.blurb}):el('div',{class:'rival-meters'},meter('Intensity',c.intensity,'heat'),meter('Attention',c.attention),meter('Mutual respect',c.mutual)),
+      friend?null:el('div',{class:'opinion'},el('div',{class:'opinion-bar','aria-label':`Public opinion: you ${c.opinion}%, ${c.name} ${100-c.opinion}%`},el('i',{style:{width:`${c.opinion}%`}})),
+        el('span',{text:`You ${c.opinion}%`}),el('span',{text:`${first} ${100-c.opinion}%`})),
+      c.latest?el('p',{class:`rival-latest ${c.latest.who}`},el('span',{text:`${monthName(c.latest.month)} · ${c.latest.who==='you'?'You':c.name}`}),document.createTextNode(c.latest.text)):null,
+      c.battle==='accepted'?el('p',{class:'muted',text:`${c.name} accepted your freestyle challenge. Battles arrive in a later update.`}):null,
+      actions));
+}
+// The rivalries at a glance, with the way into the full cards.
+function rivalRow(){
+  const list=R.rivalries(state).filter(c=>c.id!==R.DAY_ONE||c.levelLabel!=='Day one');
+  return el('article',{class:'message rivals-link'},el('header',{},el('strong',{text:'Rivalries'}),el('span',{text:list.length?`${list.length} active`:'None yet'})),
+    list.length?el('ul',{class:'rival-mini'},...list.slice(0,3).map(c=>el('li',{class:c.unseen?'new':null},face(c.portraits,c.expression,'message-face'),
+      el('strong',{text:c.name}),el('span',{text:c.unseen?'New':c.levelLabel})))):el('p',{class:'muted',text:'Nobody has a problem with you. Yet. What you say on air can change that.'}),
+    el('button',{type:'button',class:'link-button',text:'Open the rivalry cards',onclick:()=>{panel='rivals';renderPanel();}}));
+}
 // A face cut from a portrait strip.
 function face(url,expression,cls){return el('span',{class:cls,'aria-hidden':'true',style:{backgroundImage:`url("${url}")`,backgroundPosition:`${EXPRESSION_X[expression]??'0%'} 0`}});}
 // The biggest show that would have you on this month.

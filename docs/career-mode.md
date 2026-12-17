@@ -355,7 +355,9 @@ Each month, rivals also release music, gain or lose popularity, give interviews 
 
 ### Build slices
 
-1. **Rivals and the rivalry card** (`rivals.js`):
+Slice 1 is built. Bishop is in `rivals.js` but stays offstage until labels arrive. A freestyle challenge that a rival accepts is recorded on their card, and the battle itself comes with slice 3.
+
+1. **Rivals and the rivalry card** (`rivals.js`). **Built.**
    - the cast with ratings, fans, personalities and simple monthly careers
    - relationships with the meters and levels
    - sparks turned into rival reactions the next month

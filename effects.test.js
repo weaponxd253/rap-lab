@@ -16,5 +16,5 @@ test('planned actions only name real attributes',()=>{
   const ids=new Set(ATTRIBUTES.map(a=>a.id));
   for(const p of PLANNED)for(const id of Object.keys(p.recipe))assert.ok(ids.has(id),`${p.label}: ${id}`);
   assert.deepEqual(effects('business').later,['contract negotiations','running independent']);
-  assert.match(effects('wordplay').now.at(-1),/In interviews, helps you crack a joke and take a shot/);
+  assert.match(effects('wordplay').now.at(-1),/In interviews, helps you crack a joke, take a shot and confront them/);
 });
