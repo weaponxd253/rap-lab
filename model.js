@@ -8,6 +8,7 @@ export const ERAS = [
   {id:'2020s',label:'2020s',name:'Streaming',year:2026,range:'2020—29'},
   {id:'future',label:'Future',name:'Next wave',year:2036,range:'2030—∞'}
 ];
+export const SCENES=['New York','Los Angeles','Atlanta','Chicago','Houston','Detroit','London','Toronto','Global / Other'];
 export const ATTRIBUTES = [
   ['lyricism','Lyricism','LYR','✎','Meaning, imagery, and the weight of every bar.',['Nas',98],['Black Thought',97],['Kendrick Lamar',94]],
   ['flow','Flow','FLW','≋','Rhythm, pocket, and the way your words ride a beat.',['André 3000',98],['The Notorious B.I.G.',96],['Rakim',94]],
@@ -27,13 +28,31 @@ export function spent(build){return ATTRIBUTES.reduce((n,a)=>n+a.options[build.p
 export function overall(build){return Math.round(ATTRIBUTES.reduce((n,a)=>n+a.options[build.picks[a.id]].rating,0)/ATTRIBUTES.length);}
 export function canPick(build,id,index){const a=ATTRIBUTES.find(a=>a.id===id);return !!a?.options[index] && spent(build)-a.options[build.picks[id]].cost+a.options[index].cost<=BUDGET;}
 export function ranked(build){return [...ATTRIBUTES].sort((a,b)=>b.options[build.picks[b.id]].rating-a.options[build.picks[a.id]].rating);}
+// The 12 attributes in four groups of three. Each group has the archetype you get when it is your strongest.
+export const GROUPS=[
+  {id:'pen',label:'Pen Game',attributes:['lyricism','wordplay','storytelling'],archetype:'The Pen Architect',description:'Layered writing. Vivid stories. Bars that reward a second listen.'},
+  {id:'mic',label:'Mic Control',attributes:['flow','delivery','technical'],archetype:'The Technician',description:'Precision on the mic. Every syllable lands exactly where you put it.'},
+  {id:'artistry',label:'Artistry',attributes:['hitmaking','creativity','versatility'],archetype:'The Hitmaker',description:'An ear for hooks and new sounds. Your music reaches beyond the core.'},
+  {id:'industry',label:'Industry',attributes:['freestyle','stage','business'],archetype:'The Crowd Commander',description:'Live energy and a head for business. You turn every room into your stage.'}
+];
+export const ALL_ROUNDER={name:'The All-Rounder',description:'A balanced toolkit with room to move. Your versatility lets you carve a path of your own.'};
 export function archetype(build){
-  const scores=Object.fromEntries(ATTRIBUTES.map(a=>[a.id,a.options[build.picks[a.id]].rating]));
-  const groups=[['The Pen Architect',['lyricism','wordplay','storytelling'],'Layered writing. Vivid stories. Bars that reward a second listen.'],['The Crowd Commander',['delivery','stage','freestyle'],'Electric delivery and live energy. You turn every room into your stage.'],['The Hitmaker',['hitmaking','business','versatility'],'An ear for hooks and a head for the bigger picture. Your sound reaches beyond the core.'],['The Boundary Breaker',['creativity','flow','technical'],'Unexpected pockets and fearless ideas. Your next move is hard to predict.']];
-  const values=groups.map(g=>g[1].reduce((n,k)=>n+scores[k],0)/3);
-  if(Math.max(...values)-Math.min(...values)<5)return {name:'The All-Rounder',description:'A balanced toolkit with room to move. Your versatility lets you carve a path of your own.'};
-  const winner=groups[values.indexOf(Math.max(...values))];return {name:winner[0],description:winner[2]};
+  const rating=id=>ATTRIBUTES.find(a=>a.id===id).options[build.picks[id]].rating;
+  const values=GROUPS.map(g=>g.attributes.reduce((n,k)=>n+rating(k),0)/3);
+  if(Math.max(...values)-Math.min(...values)<5)return ALL_ROUNDER;
+  const winner=GROUPS[values.indexOf(Math.max(...values))];return {name:winner.archetype,description:winner.description,group:winner.id};
 }
+// Starting points for the creation flow. Option 1 is the top elite influence, 2 the second elite, 3 the signature one, 0 your own voice.
+const preset=(primary,secondary,signature)=>Object.fromEntries(ATTRIBUTES.map(a=>[a.id,primary.includes(a.id)?1:secondary.includes(a.id)?2:signature.includes(a.id)?3:0]));
+export const PRESETS=[
+  {id:'pen',label:'Pen Architect',picks:preset(['lyricism','wordplay','storytelling'],['technical','flow'],['creativity','delivery','freestyle','versatility']),career:'Lyrical songs win over critics. Respect comes fast; reach comes slowly.'},
+  {id:'mic',label:'Technician',picks:preset(['flow','delivery','technical'],['lyricism','wordplay'],['freestyle','stage','storytelling','versatility']),career:'Clean recordings that lift every song, and a strong freestyle.'},
+  {id:'artistry',label:'Hitmaker',picks:preset(['hitmaking','creativity','versatility'],['flow','delivery'],['business','stage','technical','wordplay']),career:'Commercial songs with the best odds of a breakout. Watch your respect.'},
+  {id:'industry',label:'Crowd Commander',picks:preset(['freestyle','stage','business'],['delivery','flow'],['wordplay','hitmaking','versatility','creativity']),career:'Shows are your engine: better crowds, bigger fees, easier freestyles.'},
+  {id:'all-rounder',label:'All-Rounder',picks:Object.fromEntries(ATTRIBUTES.map(a=>[a.id,3])),career:'A signature influence everywhere. No weak spots and no superpower.'},
+  {id:'custom',label:'Custom',picks:Object.fromEntries(ATTRIBUTES.map(a=>[a.id,0])),career:'Start from your own voice and spend all 36 points yourself.'}
+];
+export function applyPreset(build,id){const p=PRESETS.find(p=>p.id===id);return {...build,picks:{...p.picks}};}
 export function validBuild(value){return !!value && typeof value.name==='string' && value.name.length<=28 && typeof value.scene==='string' && ERAS.some(e=>e.id===value.era) && (value.look===undefined || (typeof value.look==='string' && value.look.length<=40)) && !!value.picks && ATTRIBUTES.every(a=>Number.isInteger(value.picks[a.id])&&!!a.options[value.picks[a.id]]) && spent(value)<=BUDGET;}
 export function randomBuild(random=Math.random){
   const build=freshBuild();

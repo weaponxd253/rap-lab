@@ -299,7 +299,7 @@ Ship it in slices, each playable on its own:
 
 Slice 1 is the one to get right: if writing a commercial song with a Hitmaker build doesn't feel different from writing one with a Pen Architect build, the later layers won't fix it.
 
-**Status:** slice 1 is built (`career.js`, `career.html`). It differs from the full design in a few ways, kept simple on purpose for now:
+**Status:** slice 1 is built (`career.js`, played from `index.html`). It differs from the full design in a few ways, kept simple on purpose for now:
 
 - There is no background choice yet. Every artist starts at 18 with $1,500, living at home ($150 a month).
 - Releases are singles only. Recording happens in the bedroom, which caps quality at 90% of a real studio's.
