@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111311"><meta name="description" content="Take your Rap Lab artist into the freestyle cypher.">
+  <title>Rap Lab — Freestyle booth</title>
+  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="stage.css">
+  <script type="importmap">{"imports":{"phaser":"./node_modules/phaser/dist/phaser.esm.min.js"}}</script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a href="index.html" class="brand" aria-label="Rap Lab home"><span class="brand-icon">r<span>l</span></span> RAP LAB<span class="brand-dot">®</span></a>
+    <div class="workspace-label">YOUR WORKSPACE</div>
+    <a class="nav-item" href="index.html"><span>◈</span> Artist builder <span class="nav-count">01</span></a>
+    <a class="nav-item active" href="stage.html" aria-current="page"><span>♧</span> Freestyle booth <span class="nav-count">β</span></a>
+    <div class="sidebar-note"><span class="note-dot"></span> OFF THE TOP.<p>Your Freestyle rating sets the tempo and how forgiving the beat is.</p></div>
+  </aside>
+  <div class="page">
+    <header class="topbar"><div>THE STUDIO <span>/</span> <strong>FREESTYLE BOOTH</strong></div><span class="version"><span></span> PROTOTYPE</span></header>
+    <main class="stage-main">
+      <section class="heading"><div><div class="eyebrow">CAREER MODE PREVIEW</div><h1>Off the <em>top.</em></h1><p>Your ratings set the beat. Your timing does the rest.</p></div></section>
+      <div class="stage-layout">
+        <div class="stage-frame"><div id="game" class="stage-game" role="application" aria-label="Freestyle minigame. Press Space or tap on the beat as each word reaches the ring." aria-describedby="stage-help"></div><p class="stage-loading" id="stage-loading">Loading the stage…</p></div>
+        <aside class="stage-panel">
+          <label class="stage-select">ARTIST<select id="artist-select"></select></label>
+          <div class="stage-artist"><div><div class="card-kicker" id="stage-meta"></div><h2 id="stage-name"></h2></div><div class="overall"><strong id="stage-ovr"></strong><span>OVR</span></div></div>
+          <h3 class="stage-subhead">WHAT YOUR RATINGS DO</h3>
+          <ul class="stage-ratings" id="stage-ratings"></ul>
+          <p class="stage-note" id="stage-help">Tap, click or press Space on the beat as each word crosses the ring. Score is 70% your timing and 30% the artist's Freestyle, Wordplay and Delivery.</p>
+          <div class="stage-result" id="stage-result" role="status" aria-live="polite"><p class="stage-note">Finish a round to see how it would play in career mode.</p></div>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="stage.js"></script>
+</body>
+</html>

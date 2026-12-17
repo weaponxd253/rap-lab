@@ -301,6 +301,14 @@ Slice 1 is the one to get right: if writing a commercial song with a Hitmaker bu
 
 ---
 
+## 13. Phaser and 2D art
+
+Use Phaser for scenes and minigames, and keep menu-heavy screens (contracts, dashboard, interviews, builder) as HTML. Career rules stay in plain modules with no Phaser code, so balance tests run under `npm test`. Load Phaser only in career mode.
+
+The freestyle booth (`stage.html`) is the first test run: a rhythm minigame whose tempo and timing window come from the Freestyle rating, and whose score blends timing (70%) with the freestyle recipe (30%). Next candidates: a live-show crowd meter (Stage presence), beef round replays, and a layered avatar that changes over a career.
+
+Before real art: pick one art style, keep original likenesses only, track each asset's source and license, and consider a bundler such as Vite once there are image and audio files.
+
 ## Open questions
 
 - **Turn length**: monthly (more control, more clicks) or quarterly (faster careers)?

@@ -1,0 +1,36 @@
+/* Freestyle booth page. Builds on styles.css. */
+.stage-main{padding-bottom:44px}
+.stage-layout{display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:32px;align-items:start}
+.stage-frame{position:relative;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:#111311}
+.stage-game{aspect-ratio:16/9;width:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.stage-game canvas{display:block}
+.stage-loading{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--muted);font-size:12px;letter-spacing:1.5px}
+.stage-panel{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:22px}
+.stage-select{display:block;font-size:9px;letter-spacing:1.7px;color:var(--muted)}
+.stage-select select{display:block;width:100%;margin-top:8px;padding:10px 12px;background:#111311;color:var(--text);border:1px solid var(--line);border-radius:5px}
+.stage-artist{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 0 4px}
+.stage-artist .card-kicker{font-size:8px}
+.stage-artist h2{font-family:'Barlow Condensed',Impact,sans-serif;font-size:30px;font-weight:700;margin:5px 0 0;line-height:1.03;overflow-wrap:anywhere}
+.stage-artist .overall span{font-size:7px}
+.stage-subhead{font-size:9px;letter-spacing:1.7px;color:var(--lime);font-weight:600;margin:24px 0 10px}
+.stage-ratings{list-style:none;margin:0;padding:0}
+.stage-ratings li{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.stage-ratings strong{font-family:'Barlow Condensed',Impact,sans-serif;font-size:26px;color:var(--lime)}
+.stage-ratings b{display:block;font-size:12px;font-weight:600}
+.stage-ratings small{display:block;font-size:11px;color:var(--muted);margin-top:3px;line-height:1.4}
+.stage-ratings em{font-style:normal;font-size:10px;color:var(--muted)}
+.stage-note{font-size:12px;line-height:1.6;color:var(--muted);margin:14px 0 0}
+.stage-result{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.stage-grade{display:flex;align-items:baseline;gap:12px}
+.stage-grade strong{font-family:'Barlow Condensed',Impact,sans-serif;font-size:52px;line-height:1;color:var(--lime)}
+.stage-grade span{font-size:10px;letter-spacing:1.6px}
+.stage-result dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:14px 0}
+.stage-result dl div{border-left:2px solid var(--line);padding-left:8px}
+.stage-result dt{font-size:10px;color:var(--muted)}
+.stage-result dd{margin:3px 0 0;font-size:15px;font-weight:600}
+.stage-outcome{display:flex;gap:18px;font-size:10px;letter-spacing:1.4px;color:var(--muted)}
+.stage-outcome b{font-size:18px;color:var(--lime);margin-left:4px}
+.stage-outcome b.down{color:var(--orange)}
+@media(max-width:1200px){.stage-layout{grid-template-columns:minmax(0,1fr) 290px;gap:22px}}
+@media(max-width:960px){.stage-layout{grid-template-columns:1fr}}
+@media(max-width:740px){.stage-main{padding:24px 18px 32px}}
