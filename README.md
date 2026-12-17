@@ -1,34 +1,52 @@
 # Rap Lab
 
-A standalone artist builder inspired by hip-hop influences. Run `npm start`, then open http://localhost:3000. No dependency installation is needed. Run `npm test` for model, freestyle and career checks.
+A hip-hop career game: create an artist, then take them from a bedroom studio to a legacy. Run `npm start`, then open http://localhost:3000. No dependency installation is needed. Run `npm test` for the model, freestyle, career and page checks.
 
-Choose a stage name, home scene, era, look, and influences across 12 attributes. Every build gets 36 points: foundation picks cost 1, signature picks cost 3, and elite picks cost 4. Replacing a pick refunds its cost. Overall is the rounded mean of the 12 ratings; archetypes follow groups of strengths. The era sets profile metadata; it does not restrict influences or change ratings in this version.
+## The game (`index.html`)
 
-Drafts autosave. Saved artists live in this browser's local storage, with load and delete controls under My artists. Export creates a JSON profile. There are no accounts or server-side storage. `docs/career-mode.md` has the full career design; step 1 is playable now.
+The game is one full-window page with four screens, switched by the URL hash:
 
-## Career mode (step 1)
+- **Menu** (`#`): Continue your most recent career, start a new one, load another career, or open the freestyle booth or the artist sandbox.
+- **Create** (`#new`): five steps with your character on screen the whole time. Progress saves as you go, so a reload picks up where you left off.
+  1. **Appearance**: hoodie, beanie or flannel. You can also load a saved artist here.
+  2. **Identity**: stage name, hometown and era. Each era card says how its market and virality work.
+  3. **Direction**: an archetype preset (Pen Architect, Technician, Hitmaker, Crowd Commander or All-Rounder) or Custom, which starts from your own voice.
+  4. **Artist DNA**: the 12 skills in four groups (Pen Game, Mic Control, Artistry and Industry). Every skill shows what it does in the game now, and which planned features will use it later.
+  5. **Career preview**: the final artist card and your ambition. **Begin career** saves the artist and fades into day one.
+- **Play** (`#career/<id>`): the bedroom with a top bar (cash, fans, energy, hype, respect) and an action bar. Songs and the log open in a side drawer. A show takes over the whole screen.
+- **Legacy**: the score when a career ends.
 
-`career.html`, reached from the builder's **Start career** button or the sidebar, takes an artist from age 18 in a bedroom studio to retirement. Pick an artist and an ambition, then spend up to 3 actions a month:
+Each skill group has the archetype you get when that group is strongest. `effects.js` writes the skill descriptions from the career and freestyle rules themselves, so they can't drift from what the game does.
+
+## Artist sandbox (`builder.html`)
+
+The original one-page builder, for building artists without playing. Every build gets 36 points: foundation picks cost 1, signature picks cost 3, and elite picks cost 4. Overall is the rounded mean of the 12 ratings. Drafts autosave, saved artists appear under My artists (and in the game's Appearance step), and Export creates a JSON profile. **Start career** sends the draft to the game's career preview. There are no accounts or server-side storage.
+
+## Career rules (step 1)
+
+A career starts at 18 in a bedroom studio. Each month you get up to 3 actions:
 
 - **Write** a commercial, lyrical or experimental song. Each type rolls a different set of ratings, so a hitmaker and a pen-first artist write very different catalogs.
 - **Record** a written song at home ($75). **Release** a recorded song as a single. Streams, new fans and critic scores depend on quality, hype, respect and era.
 - **Play a show**: the artist walks out the door to the venue and you play the freestyle minigame. Your grade sets the hype and respect change; the crowd size and the fee come from your fans, hype and Stage Presence and Business IQ ratings.
 - **Rest** to get energy back. **End month** pays streaming income, takes $150 for rent and bills, and shows a month report.
 
-Six months in a row below $0 ends the career. After three years you can retire whenever you like. The legacy score adds four pillars (reach, respect, wealth and longevity), weighted by your ambition. Each artist has one career, saved in this browser. `career.js` holds the rules, with no browser code; `career.test.js` includes balance checks that play whole careers on autopilot. `home-scene.js` is the bedroom scene and `career-page.js` is the page.
+Six months in a row below $0 ends the career. After three years you can retire whenever you like. The legacy score adds four pillars (reach, respect, wealth and longevity), weighted by your ambition. Each artist has one career, saved in this browser. `career.js` holds the rules, with no browser code; `career.test.js` includes balance checks that play whole careers on autopilot. `home-scene.js` is the bedroom scene and `play.js` runs the play screen. `docs/career-mode.md` has the full career design.
 
 ## Freestyle booth
 
-`stage.html`, in the sidebar, is the practice version of the freestyle minigame: a freestyle at the underground venue. The artist walks on stage to the mic, and the results show their portrait with an expression that matches the grade. Pick your current draft or a saved artist, then tap, click or press Space as each word crosses the ring on the beat. The artist's Freestyle rating sets the tempo and the timing window. The final score is 70% timing and 30% the Freestyle, Wordplay and Delivery ratings, so a 65-rated rookie tops out at an A, and only strong freestylers can reach S. The grade maps to the hype and respect changes from the design doc.
+`stage.html`, in the menu, is the practice version of the freestyle minigame: a freestyle at the underground venue. The artist walks on stage to the mic, and the results show their portrait with an expression that matches the grade. Pick your current draft or a saved artist, then tap, click or press Space as each word crosses the ring on the beat. The artist's Freestyle rating sets the tempo and the timing window. The final score is 70% timing and 30% the Freestyle, Wordplay and Delivery ratings, so a 65-rated rookie tops out at an A, and only strong freestylers can reach S. The grade maps to the hype and respect changes from the design doc.
 
 - `freestyle.js`: game rules, with no Phaser or browser code, tested in `freestyle.test.js`.
 - `stage-scene.js`: the Phaser scene, also used for career shows. The venue and character art comes from `assets/`. The crowd, notes and ring are still drawn in code as placeholders.
-- `looks.js`: the registry of character art. Each artist has a `look` (hoodie, beanie or flannel), chosen in the builder, which picks its sprite sheet and portraits. `ASSETS.md` has the art spec and the list of files.
+- `looks.js`: the registry of character art. Each artist has a `look` (hoodie, beanie or flannel), chosen when you create an artist, which picks its sprite sheet and portraits. `ASSETS.md` has the art spec and the list of files.
 - `beat.js`: a placeholder beat synthesized with Web Audio, so there are no audio files yet.
-- `stage.js` and `stage.html`: the page around the canvas. Phaser 4.3.0 is committed in `lib/` (MIT license alongside it) and loads through an import map, with no bundler, and only on the booth and career pages. To upgrade, replace `lib/phaser.esm.min.js` with the `dist/phaser.esm.min.js` file from the new release.
+- `stage.js` and `stage.html`: the page around the canvas. Phaser 4.3.0 is committed in `lib/` (MIT license alongside it) and loads through an import map, with no bundler, and only on the game and booth pages. To upgrade, replace `lib/phaser.esm.min.js` with the `dist/phaser.esm.min.js` file from the new release.
 
 ## GitHub Pages
 
 Everything is static with relative paths, so the site runs on GitHub Pages as-is. In the repository's Settings → Pages, deploy from a branch and pick the branch and `/ (root)`. `.nojekyll` tells Pages to serve the files without Jekyll processing.
 
-All ratings are subjective placeholder game-design values. The silhouette artwork is original CSS. Google Fonts enhance typography when available, with system font fallbacks.
+Pages lets browsers cache files for a few minutes, which can mix old and new files right after an update. To prevent that, every page loads its scripts and stylesheets with a content-hash version tag (`game.js?v=…`), through an import map. **After changing any `.js` or `.css` file, run `npm run stamp`.** `npm test` fails if a page is out of date.
+
+All ratings are subjective placeholder game-design values. Google Fonts enhance typography when available, with system font fallbacks.
