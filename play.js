@@ -13,6 +13,7 @@ import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESS
 import {careers,touch} from './storage.js';
 import {openLegacy} from './game.js';
 
+let dissTarget=null;
 let state=null,game=null,busy=false,introNext=false,active=false,panel=null,laptopTab='music',talkDone=null,ivStep=null,ivFreestyle=false;
 const PRODUCER_LOOK=NPCS.find(n=>n.id===G.PRODUCER.id);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -79,7 +80,8 @@ async function act(action,run,popText){
 }
 const writeSong=type=>act('write',()=>C.write(state,type),s=>`"${s.title.toUpperCase()}"`);
 const recordSong=id=>act('record',()=>C.record(state,id),s=>`QUALITY ${s.quality}`);
-const releaseSong=id=>act('release',()=>C.release(state,id),s=>s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} STREAMS`);
+const releaseSong=id=>act('release',()=>R.releaseDiss(state,id),s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} STREAMS`);
+const writeDiss=(id,strategy)=>act('write',()=>R.writeDiss(state,id,strategy),s=>`"${s.title.toUpperCase()}"`);
 const rest=()=>act('rest',()=>{const before=state.energy;C.rest(state);return state.energy-before;},n=>`+${n} ENERGY`);
 async function perform(){
   if(busy)return;
@@ -357,17 +359,28 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
 const PANELS={
   notebook:()=>frame('Notebook','Write a song. What you write depends on your skills.',
-    el('div',{class:'choices'},...Object.entries(C.SONG_TYPES).map(([id,t])=>choice(t.label,`${t.blurb} Your strength: ${C.strength(state.build,t.recipe)}. ${cost('write')}`,C.blocked(state,'write'),()=>writeSong(id))))),
+    el('div',{class:'choices'},...Object.entries(C.SONG_TYPES).map(([id,t])=>choice(t.label,`${t.blurb} Your strength: ${C.strength(state.build,t.recipe)}. ${cost('write')}`,C.blocked(state,'write'),()=>writeSong(id))),
+      choice('Diss track','Aimed at a rival. Pick who, and how you go at them.',C.blocked(state,'write'),()=>openDiss(null),'diss-choice'))),
+  diss:()=>{
+    const list=R.targets(state);dissTarget=list.some(t=>t.id===dissTarget)?dissTarget:R.suggestedTarget(state)??list[0]?.id;
+    const r=R.rival(dissTarget),why=C.blocked(state,'write');
+    return frame('Diss track','Who are you going at, and how? It\'s judged on the song, your credibility, your timing and who the public already likes.',
+      el('div',{class:'diss-targets',role:'radiogroup','aria-label':'Target'},...list.map(t=>el('button',{type:'button',role:'radio','aria-checked':String(t.id===dissTarget),class:`diss-target${t.incoming?' incoming':''}`,onclick:()=>{dissTarget=t.id;renderPanel();}},
+        face(t.portraits,t.incoming||t.intensity>=50?'skeptical':'neutral','message-face'),el('strong',{text:t.name}),el('span',{text:t.incoming?'Dissed you':t.level})))),
+      r?el('ul',{class:'diss-advice'},...R.dissAdvice(state,dissTarget).map(n=>el('li',{text:n}))):null,
+      el('div',{class:'choices'},...Object.entries(R.STRATEGIES).map(([id,st])=>choice(st.label,st.later?st.blurb:`${st.blurb} Your strength: ${C.strength(state.build,st.recipe)}. ${cost('write')}`,
+        st.later??why,()=>writeDiss(dissTarget,id),st.later?'':'hot'))));
+  },
   mic:()=>{
     const written=state.songs.filter(s=>s.status==='written');
     return frame('Mic',`Record a demo at home for $${C.HOME_RECORDING_COST}. Your recording strength: ${C.strength(state.build,C.RECORD_RECIPE)}.`,
-      written.length?el('div',{class:'choices'},...written.map(s=>choice(`Record "${s.title}"`,`${C.SONG_TYPES[s.type].label} · draft ${Math.round(s.pen*100)} · ${cost('record',`$${C.HOME_RECORDING_COST}`)}`,C.blocked(state,'record',s.id),()=>recordSong(s.id))))
+      written.length?el('div',{class:'choices'},...written.map(s=>choice(`Record "${s.title}"`,`${C.songType(s).label}${s.target?` at ${R.rival(s.target).name}`:''} · draft ${Math.round(s.pen*100)} · ${cost('record',`$${C.HOME_RECORDING_COST}`)}`,C.blocked(state,'record',s.id),()=>recordSong(s.id))))
         :el('p',{class:'muted',text:'Nothing to record yet. Write a song at the notebook first.'}));
   },
   laptop:()=>{
@@ -445,8 +458,10 @@ function dayOne(){
 function rivalCard(c){
   const meter=(label,v,cls='')=>el('div',{class:`rival-meter ${cls}`},el('span',{text:label}),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${v}%`}})),el('b',{text:String(v)}));
   const first=c.name.split(' ').at(-1),friend=c.levelLabel==='Day one';
-  const actions=friend?null:el('div',{class:'rival-actions'},
-    choice('Address it in an interview',c.pending?'The next show you do will ask about it.':'The gossip shows will ask once it heats up.',null,()=>{panel='media';renderPanel();},'hot small'),
+  const settled=c.status==='settled';
+  const actions=friend||settled?null:el('div',{class:'rival-actions'},
+    choice(c.incoming?'Answer with a diss':'Record a diss track',c.incoming?'Answer fast and the timing counts for you.':'Write it at the notebook, record it, release it.',C.blocked(state,'write'),()=>openDiss(c.id),'hot small'),
+    choice('Address it in an interview',c.pending?'The next show you do will ask about it.':'The gossip shows will ask once it heats up.',null,()=>{panel='media';renderPanel();},'small'),
     c.canIgnore?choice('Ignore it','Let it slide. Costs a little respect once it\'s public.',null,()=>{R.ignore(state,c.id);save();render();},'small'):null,
     choice('Reach out',c.canReachOut?'A private call to settle it.':c.reachOutWhy,c.reachOutWhy,()=>{R.reachOut(state,c.id);save();render();},'small'));
   return el('article',{class:`rival-card level-${c.level}${friend?' friend':''}`},
@@ -457,10 +472,15 @@ function rivalCard(c){
       friend?el('p',{class:'muted',text:c.blurb}):el('div',{class:'rival-meters'},meter('Intensity',c.intensity,'heat'),meter('Attention',c.attention),meter('Mutual respect',c.mutual)),
       friend?null:el('div',{class:'opinion'},el('div',{class:'opinion-bar','aria-label':`Public opinion: you ${c.opinion}%, ${c.name} ${100-c.opinion}%`},el('i',{style:{width:`${c.opinion}%`}})),
         el('span',{text:`You ${c.opinion}%`}),el('span',{text:`${first} ${100-c.opinion}%`})),
+      c.incoming?el('p',{class:'rival-incoming'},el('strong',{text:`"${c.incoming.title}"`}),document.createTextNode(` is out, and it's about you. Answer within ${Math.max(1,2-(state.month-c.incoming.month))} month${2-(state.month-c.incoming.month)>1?'s':''} or the round is theirs.`))
+        :c.open?el('p',{class:'muted',text:`"${c.open.title}" is out. Waiting on ${c.name}'s answer.`}):null,
+      c.record.you+c.record.them?el('div',{class:'rival-rounds'},el('strong',{text:`Rounds · You ${c.record.you}–${c.record.them} ${first}`}),
+        ...c.rounds.map(x=>el('span',{class:x.winner==='you'?'up':'down',text:`${x.winner==='you'?'✓':'✕'} ${[x.yourTitle&&`"${x.yourTitle}"`,x.title&&`"${x.title}"`].filter(Boolean).join(' vs ')||'—'}`}))):null,
       c.latest?el('p',{class:`rival-latest ${c.latest.who}`},el('span',{text:`${monthName(c.latest.month)} · ${c.latest.who==='you'?'You':c.name}`}),document.createTextNode(c.latest.text)):null,
       c.battle==='accepted'?el('p',{class:'muted',text:`${c.name} accepted your freestyle challenge. Battles arrive in a later update.`}):null,
       actions));
 }
+function openDiss(target){if(busy)return;dissTarget=target;if(!panel){openPanel('diss');return;}panel='diss';renderPanel();}
 // The rivalries at a glance, with the way into the full cards.
 function rivalRow(){
   const list=R.rivalries(state).filter(c=>c.id!==R.DAY_ONE||c.levelLabel!=='Day one');
@@ -496,11 +516,11 @@ const LAPTOP={
     const songs=[...state.songs].reverse();
     if(!songs.length)return el('p',{class:'muted',text:'No songs yet. Write one at the notebook, record it at the mic, then release it here.'});
     return el('ul',{class:'songs'},...songs.map(s=>{
-      const type=C.SONG_TYPES[s.type];
+      const type=C.songType(s);
       const action=s.status==='recorded'?choice('Release',cost('release'),C.blocked(state,'release',s.id),()=>releaseSong(s.id),'hot small'):s.status==='written'?el('span',{class:'song-tag',text:'Record it at the mic'}):null;
       const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],['Streams',s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
       return el('li',{class:`song ${s.status}`},
-        el('div',{class:'song-head'},el('div',{},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.breakout?' · breakout':''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status}`})),action),
+        el('div',{class:'song-head'},el('div',{},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status}`})),action),
         el('dl',{},...numbers.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:String(v)})))));
     }));
   },

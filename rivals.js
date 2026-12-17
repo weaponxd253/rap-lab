@@ -2,8 +2,9 @@
 // Beef starts from what you say on air (interview sparks), from rivals who need the attention, or from a friend
 // you let down. Each relationship has meters; both sides' choices move them. Pure functions on state.rivals.
 // docs/career-mode.md section 7 has the whole plan; diss tracks, battles and endings come in later slices.
-import {addLog,changeRespect} from './career.js';
+import {addLog,changeRespect,spend,draft,release} from './career.js';
 import {ATTRIBUTES} from './model.js';
+import {skill} from './freestyle.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=n=>Math.round(n);
@@ -31,7 +32,7 @@ const ratings=(base,top)=>Object.fromEntries(ATTRIBUTES.map(a=>[a.id,top[a.id]??
 export const ROSTER=[
   {id:'king-dre',name:'King Dre',archetype:'Established independent artist',personality:'grudge',portraits:'assets/npcs/rival-01/portraits.webp',
     blurb:'Eleven years independent, a catalogue the city knows by heart, and a long memory.',
-    fans:120000,growth:.008,releaseChance:.18,triggers:['fluke','best','shot'],
+    fans:120000,respect:70,disses:['Eleven Years','Long Memory','Bow Down'],growth:.008,releaseChance:.18,triggers:['fluke','best','shot'],
     ratings:ratings(76,{delivery:90,stage:88,business:84,flow:82,storytelling:80}),
     lines:{fluke:'Fluke? A fluke is one good month. I\'ve been doing this eleven years. Talk to me in eleven.',
       best:'Best in the city? {you} has a demo and a mic stand. I have a catalogue.',
@@ -40,7 +41,7 @@ export const ROSTER=[
     peace:'Alright. That\'s a grown answer. We good, for now.',battle:'I don\'t do circus acts on the radio.'},
   {id:'saint',name:'Saint',archetype:'The lyrical purist',personality:'purist',portraits:'assets/rivals/saint/portraits.webp',
     blurb:'Quiet, precise, and allergic to gimmicks. Critics love him; the charts barely know him.',
-    fans:45000,growth:.015,releaseChance:.12,triggers:['ghostwriter','overrated','best'],
+    fans:45000,respect:88,disses:['Footnotes','Proofread','Ghost Notes'],growth:.015,releaseChance:.12,triggers:['ghostwriter','overrated','best'],
     ratings:ratings(74,{lyricism:96,storytelling:94,wordplay:92,technical:88}),
     lines:{ghostwriter:'Don\'t talk about writers unless you\'re ready to show your notebook. I\'ll show mine.',
       overrated:'"Overrated" is what people say when they can\'t say what\'s actually wrong. Be specific, or be quiet.',
@@ -49,7 +50,7 @@ export const ROSTER=[
     peace:'Respect. That\'s how this should work.',battle:'Name the stage. I\'ll bring a pen.',battles:true},
   {id:'rico-v',name:'Rico V',archetype:'The commercial superstar',personality:'strategist',portraits:'assets/rivals/rico-v/portraits.webp',
     blurb:'Platinum plaques, a cream bomber and a calendar planned a year out. He answers on the charts.',
-    fans:2500000,growth:.004,releaseChance:.15,triggers:['best','overrated','shot'],
+    fans:2500000,respect:58,disses:['Look Me Up','Plaque Talk','Numbers Don\'t Lie'],growth:.004,releaseChance:.15,triggers:['best','overrated','shot'],
     ratings:ratings(78,{hitmaking:97,flow:90,business:90,versatility:86}),
     lines:{best:'Who? Check the numbers, then call me.',overrated:'Overrated with two platinum plaques. I\'ll take it.',
       shot:'I don\'t answer people I\'d have to look up.'},
@@ -57,14 +58,14 @@ export const ROSTER=[
     peace:'Classy. I can respect that.',battle:'I don\'t battle. I chart.'},
   {id:'young-kade',name:'Young Kade',archetype:'The day one',personality:'loyalist',portraits:'assets/rivals/young-kade/portraits.webp',
     blurb:'Your best friend since the block cyphers. He always said you\'d make it together.',
-    fans:150,growth:.03,releaseChance:.1,triggers:[],
+    fans:150,respect:25,disses:['Day Ones','Left Behind','I Held the Camera'],growth:.03,releaseChance:.1,triggers:[],
     ratings:ratings(68,{versatility:78,delivery:76,creativity:75,flow:72}),
     lines:{},
     fire:['You changed, man. Everybody can see it.','Funny how the ones who blow up forget who held the camera.'],
     peace:'Appreciate that, for real. Day ones.',battle:'You want to battle ME? After everything?'},
   {id:'nyx',name:'Nyx',archetype:'The battle rap specialist',personality:'purist',portraits:'assets/rivals/nyx/portraits.webp',
     blurb:'Undefeated in the city\'s battle league. Respects talent over popularity, and settles things on the mic.',
-    fans:30000,growth:.015,releaseChance:.08,triggers:['challenge','fluke','ghostwriter'],
+    fans:30000,respect:78,disses:['Paper Trail','No Notebook','Open Mic Casualty'],growth:.015,releaseChance:.08,triggers:['challenge','fluke','ghostwriter'],
     ratings:ratings(72,{freestyle:97,wordplay:96,lyricism:93,delivery:85}),
     lines:{challenge:'You want smoke on air? I\'m right here. Any beat, any booth, any time.',
       fluke:'A fluke can\'t freestyle. Prove you can and we\'ll talk.',
@@ -73,7 +74,7 @@ export const ROSTER=[
     peace:'Respect. Still want that battle though.',battle:'Bet. Name the date and the beat.',battles:true},
   {id:'crash',name:'Crash',archetype:'The controversy seeker',personality:'opportunist',portraits:'assets/rivals/crash/portraits.webp',
     blurb:'A viral sensation who picks a fight right before every release. Any attention is good attention.',
-    fans:400000,growth:.012,releaseChance:.3,triggers:['fluke','ghostwriter','challenge','shot','best','overrated'],
+    fans:400000,respect:30,disses:['Free Promo','Ratio','Part Two'],growth:.012,releaseChance:.3,triggers:['fluke','ghostwriter','challenge','shot','best','overrated'],
     ratings:ratings(70,{creativity:93,stage:91,hitmaking:90,flow:80}),
     lines:{shot:'Shoutout to whoever was talking about me on {outlet}. New single Friday.',
       fluke:'A fluke? Coming from a fluke? This is my favourite thing that\'s ever happened.',
@@ -84,7 +85,7 @@ export const ROSTER=[
   // Arrives with record labels: his rivalries are contracts and release dates, not interviews.
   {id:'bishop',name:'Bishop',archetype:'The industry mogul',personality:'strategist',portraits:'assets/rivals/bishop/portraits.webp',arrives:'labels',
     blurb:'Veteran rapper turned label executive. Rarely starts a public beef, and never loses a private one.',
-    fans:900000,growth:0,releaseChance:0,triggers:[],
+    fans:900000,respect:80,disses:[],growth:0,releaseChance:0,triggers:[],
     ratings:ratings(80,{business:98,storytelling:90,delivery:88}),lines:{},fire:[],peace:'',battle:''}
 ];
 export const rival=id=>ROSTER.find(r=>r.id===id);
@@ -101,7 +102,7 @@ export const MOVES={
 };
 // How hard each kind of remark hits.
 // fire: a rival keeping a beef going, smaller each time because the public has heard it before.
-const STING={fluke:18,ghostwriter:25,challenge:15,shot:20,best:15,overrated:22,publicity:14,fire:8};
+const STING={fluke:18,ghostwriter:25,challenge:15,shot:20,best:15,overrated:22,publicity:14,fire:8,diss:16};
 const KADE={
   hello:'Yo! Heard you finally set up the mic. Day ones, remember? When you blow up, I\'m on the first plane with you.',
   release:t=>`Played "${t}" for the whole block. They're asking who you are. Told them I knew first.`,
@@ -119,8 +120,8 @@ const pick=(list,random)=>list[Math.floor(random()*list.length)];
 // ---------- state ----------
 // Creates the cast and your day one on a new career, or on an older save the first time it loads.
 export function ensure(state){
-  if(state.rivals)return state.rivals;
-  const R=state.rivals={cast:{},rel:{},news:[],messages:[]};
+  if(state.rivals){state.rivals.endings??=[];return state.rivals;}
+  const R=state.rivals={cast:{},rel:{},news:[],messages:[],endings:[]};
   for(const r of CAST)R.cast[r.id]={fans:r.fans,releases:0};
   const kade=relation(state,DAY_ONE);kade.status='friend';kade.mutual=80;kade.flags={};
   message(state,DAY_ONE,KADE.hello);
@@ -151,7 +152,9 @@ export function opinion(state,id){
 export function card(state,id){
   const r=rival(id),rel=state.rivals.rel[id],p=personality(state,id),lv=level(rel);
   return {id,name:r.name,archetype:r.archetype,blurb:r.blurb,portraits:r.portraits,personality:p.label,personalityBlurb:p.blurb,
-    level:lv.n,levelLabel:rel.status==='friend'?'Day one':lv.label,overall:overall(r),fans:state.rivals.cast[id].fans,
+    level:lv.n,levelLabel:rel.status==='friend'?'Day one':rel.status==='settled'?rel.ending.label:lv.label,status:rel.status,
+    rounds:(rel.rounds??[]).slice(-3).reverse(),record:{you:(rel.rounds??[]).filter(x=>x.winner==='you').length,them:(rel.rounds??[]).filter(x=>x.winner==='them').length},
+    incoming:rel.incoming??null,open:rel.open??null,ending:rel.ending??null,canDiss:canTarget(state,id),overall:overall(r),fans:state.rivals.cast[id].fans,
     intensity:round(rel.intensity),attention:round(rel.attention),mutual:round(rel.mutual),opinion:opinion(state,id),
     latest:rel.history[0]??null,history:rel.history.slice(0,4),pending:rel.pending,battle:rel.battle??null,
     expression:rel.intensity>=50||rel.mutual<25?'skeptical':rel.mutual>=60&&rel.intensity<30?'pleased':'neutral',
@@ -180,7 +183,7 @@ export function readMessages(state){if(!state.rivals)return;for(const m of state
 // A rival goes at you. It becomes the latest development, and the next interview will ask about it.
 function goAt(state,id,kind,text,outlet){
   const rel=relation(state,id),r=rival(id);
-  if(rel.status==='friend'&&id!==DAY_ONE)rel.status='rival';
+  if(rel.status==='settled')rel.status='rival';   // it's back on
   change(rel,{intensity:STING[kind]??10,attention:20,mutual:-3});
   rel.pending={month:state.month,kind,text,outlet:outlet??null};rel.touched=state.month;rel.seen=false;
   history(state,id,'them',text);
@@ -221,6 +224,11 @@ export function hotTopic(state,outletId){
 export function ask(state,id,hostId){
   const r=rival(id),rel=state.rivals.rel[id],p=rel.pending;
   if(!p)return hostId==='danny'?`You and ${r.name}. Everybody wants to know. Is it real, or is it for the cameras?`:`What's really going on between you and ${r.name}?`;
+  if(p.kind==='diss'){
+    if(hostId==='danny')return `${r.name} just dropped "${p.title}", and it's about YOU. The phones are melting. What do you say?`;
+    if(hostId==='ray')return `${r.name} put out "${p.title}", and it's aimed at you. Now, I always say answer a record with a record. But talk to me.`;
+    return `${r.name} dropped "${p.title}", a diss track aimed at you. Have you heard it? What's your response?`;
+  }
   const quote=`"${p.text}"`;
   if(hostId==='danny')return `${r.name} went at you this week: ${quote} You gonna let that slide? Right here, right now.`;
   if(hostId==='tasha')return `Okay, the timeline is on FIRE. ${r.name} said ${quote} Babe, respond.`;
@@ -236,6 +244,7 @@ export function respond(state,id,move,success,{audience=10000,outletName=null,sa
   if(move==='dismiss'&&success&&p===PERSONALITIES.opportunist)d.intensity=-12;   // starve an opportunist of attention
   change(rel,{...d,attention:Math.min(25,audience/1000)});
   rel.pending=null;rel.seen=true;rel.touched=state.month;rel.awaiting={move,success,month:state.month};
+  if(rel.incoming)rel.incoming.addressed=true;
   history(state,id,'you',said?`On ${outletName??'air'}: "${said}"`:`Answered ${r.name} on ${outletName??'air'}.`);
   return {id,name:r.name,move,success};
 }
@@ -252,6 +261,7 @@ export function ignore(state,id){
 export function reachOutBlocked(state,id){
   const rel=state.rivals?.rel[id];if(!rel)return 'No rivalry';
   if(rel.status==='friend')return 'Already cool';
+  if(rel.status==='settled')return 'Already settled';
   if(rel.intensity<10)return 'Nothing to settle';
   if(rel.mutual<50)return 'Needs 50 mutual respect';
   if(rel.reached===state.month)return 'Already called this month';
@@ -263,7 +273,8 @@ export function reachOut(state,id,random=Math.random){
   const rel=state.rivals.rel[id],r=rival(id),p=personality(state,id);
   rel.reached=state.month;rel.touched=state.month;
   const ok=random()<clamp(p.accept*.6+rel.mutual/200,.05,.95);
-  if(ok){change(rel,{intensity:-20,mutual:8});rel.pending=null;history(state,id,'them',r.peace);addLog(state,`You called ${r.name}. They picked up: "${r.peace}"`,'good');}
+  if(ok){change(rel,{intensity:-20,mutual:8});rel.pending=null;history(state,id,'them',r.peace);addLog(state,`You called ${r.name}. They picked up: "${r.peace}"`,'good');
+    if(rel.rounds?.length&&rel.intensity<15)checkEnding(state,id,'reconciled');}
   else{change(rel,{intensity:3,mutual:-5});history(state,id,'them','Left you on read.');addLog(state,`You reached out to ${r.name}. Left on read.`,'bad');}
   return ok;
 }
@@ -310,6 +321,7 @@ export function monthly(state,random=Math.random){
     rel.awaiting=null;answerBack(state,id,a,random);
   }
   readSparks(state,random);
+  dissMonth(state,random);
   kadeMonth(state,random);
   for(const r of CAST){
     const c=R.cast[r.id],rel=R.rel[r.id],p=personality(state,r.id);
@@ -352,4 +364,175 @@ function answerBack(state,id,a,random){
     else{rel.battle='ducked';change(rel,{swing:6,intensity:-4});rel.seen=false;history(state,id,'them',r.battle);addLog(state,`${r.name} ducked your challenge: "${r.battle}"`,'good');}
   }
   else if(a.move==='dismiss'){if(p===PERSONALITIES.grudge||p===PERSONALITIES.instigator){if(random()<p.hits)back(pick(r.fire,random));}}
+}
+
+// ---------- diss tracks ----------
+// How you go at them. Each strategy writes against two attributes and changes what a win or a loss does.
+export const STRATEGIES={
+  lyrical:{label:'Lyrical destruction',recipe:{lyricism:.5,wordplay:.5},blurb:'Bars so dense they need a second listen. Wins respect.',respect:1.4},
+  catchy:{label:'Catchy public humiliation',recipe:{hitmaking:.5,flow:.5},blurb:'A hook the whole city sings at them. Wins streams.',streams:1.8},
+  personal:{label:'Personal storytelling',recipe:{storytelling:.5,delivery:.5},blurb:'Their secrets, told well. Hits hardest, burns bridges.',sting:1.6,mutual:-10},
+  technical:{label:'Technical superiority',recipe:{technical:.5,lyricism:.5},blurb:'Patterns they can\'t follow. Wins respect.',respect:1.2},
+  unconventional:{label:'Unconventional response',recipe:{creativity:.5,versatility:.5},blurb:'Something nobody expects. Could land anywhere.',variance:.22},
+  // From the design: performed, not recorded. It arrives with freestyle battles.
+  live:{label:'Live freestyle response',recipe:{freestyle:.5,stage:.5},blurb:'Answer it on stage, off the top.',later:'Arrives with freestyle battles'}
+};
+// How a rivalry can end. legacy: points on the respect pillar of your legacy.
+export const ENDINGS={
+  legendary:{label:'Legendary rivalry',legacy:6,tone:'good',text:n=>`No clear winner, but you and ${n} made history. People will argue about it for years.`},
+  lyrical:{label:'Lyrical victory',legacy:4,tone:'good',text:n=>`The city has spoken: you won the war with ${n} on the mic.`},
+  respect:{label:'Mutual respect',legacy:3,tone:'good',text:n=>`You and ${n} came out of it respecting each other.`},
+  reconciled:{label:'Reconciliation',legacy:2,tone:'good',text:n=>`You and ${n} squashed it. The city is a little disappointed.`},
+  commercial:{label:'Commercial victory',legacy:2,tone:'good',text:n=>`Your career simply outgrew ${n}. The beef didn't survive the numbers.`},
+  faded:{label:'Faded out',legacy:0,tone:'info',text:n=>`Nobody talks about you and ${n} anymore. It just stopped mattering.`},
+  defeat:{label:'Defeat',legacy:-4,tone:'bad',text:n=>`${n} won. The city decided, and it wasn't close.`}
+};
+const DISS_TITLE=['Open Letter to','Dear','Eulogy for','Receipts for','Memo to','Notes on'];
+export const canTarget=(state,id)=>!!rival(id)&&!rival(id).arrives&&state.rivals?.rel[id]?.status!=='friend';
+export function targets(state){return CAST.filter(r=>canTarget(state,r.id)).map(r=>({id:r.id,name:r.name,portraits:r.portraits,
+  level:state.rivals.rel[r.id]?level(state.rivals.rel[r.id]).label:'No beef yet',incoming:!!state.rivals.rel[r.id]?.incoming,intensity:state.rivals.rel[r.id]?.intensity??0}));}
+// The best target to suggest: someone who just dissed you, then the hottest beef.
+export function suggestedTarget(state){const t=targets(state);return (t.find(x=>x.incoming)??[...t].sort((a,b)=>b.intensity-a.intensity)[0])?.id??null;}
+const recipeSkill=(ratings,recipe)=>Object.entries(recipe).reduce((n,[id,w])=>n+w*skill(ratings[id]),0);
+// A rival's strongest way to answer you.
+export function rivalStrategy(id){const r=rival(id);return Object.entries(STRATEGIES).filter(([,s])=>!s.later).sort((a,b)=>recipeSkill(r.ratings,b[1].recipe)-recipeSkill(r.ratings,a[1].recipe))[0][0];}
+// Things worth knowing before you write: timing and size.
+export function dissAdvice(state,id){
+  const rel=state.rivals.rel[id],r=rival(id),theirs=state.rivals.cast[id].fans,notes=[];
+  if(rel?.incoming){const age=state.month-rel.incoming.month;notes.push(age<=1?`${r.name}'s "${rel.incoming.title}" is fresh. Answer fast and the timing counts for you.`:`${r.name}'s "${rel.incoming.title}" has been out ${age} months. Answer soon or it goes stale.`);}
+  else if(!rel||rel.intensity<10)notes.push(`Nobody's beefing yet. A diss starts it, on your terms.`);
+  if(theirs>state.fans*50)notes.push(`${r.name} has ${Math.round(theirs/Math.max(100,state.fans))}× your fans. They may never even hear it.`);
+  else if(state.fans>theirs*3)notes.push(`You're much bigger than ${r.name}. Lose this one and it's a national embarrassment.`);
+  notes.push(`${r.name} is strongest at ${STRATEGIES[rivalStrategy(id)].label.toLowerCase()}.`);
+  return notes;
+}
+// Write it: one action, rolled against the strategy.
+export function writeDiss(state,id,strategy,random=Math.random){
+  const st=STRATEGIES[strategy];if(!st||st.later)throw new Error(st?.later??'Pick a strategy');
+  if(!canTarget(state,id))throw new Error('Pick a target');
+  spend(state,'write');
+  const r=rival(id),song=draft(state,'diss',st.recipe,random,{variance:st.variance,target:id,strategy,title:`${DISS_TITLE[Math.floor(random()*DISS_TITLE.length)]} ${r.name.split(' ').at(-1)}`});
+  addLog(state,`Wrote "${song.title}", a diss aimed at ${r.name}. ${song.pen>.75?'This one is going to hurt.':song.pen>.5?'It\'s got teeth.':'It needs more venom.'}`,song.pen>.75?'good':'info');
+  return song;
+}
+// How good a diss is to the public: the song, the artist's credibility, and how fast it came.
+const credibility=n=>(n-50)*.2;
+// Release it. Their answer, or their silence, comes at the end of the month.
+export function releaseDiss(state,songId,random=Math.random){
+  const song=release(state,songId,random);if(song.type!=='diss')return song;
+  ensure(state);const id=song.target,r=rival(id),rel=relation(state,id),st=STRATEGIES[song.strategy];
+  if(rel.status==='settled')rel.status='rival';
+  // The rival's audience comes to hear it.
+  const curious=round(state.rivals.cast[id].fans*.03*seen(state,id)*(song.quality/70)**2*(st.streams??1));
+  song.discoveryStreams+=curious;song.monthlyStreams+=curious;
+  let timing=0;
+  if(rel.incoming){const age=state.month-rel.incoming.month;timing=age<=1?8:age<=2?3:-6;}
+  song.diss={score:round(song.quality+credibility(state.respect)+timing),timing};
+  change(rel,{intensity:12*(st.sting??1),attention:20,mutual:st.mutual??-4});
+  rel.touched=state.month;rel.seen=true;
+  history(state,id,'you',`Released "${song.title}" (${st.label.toLowerCase()}).`);
+  // Answering their diss settles that round now. Otherwise this one waits for theirs.
+  if(rel.incoming){const inc=rel.incoming;rel.incoming=null;rel.pending=null;round_(state,id,{by:'them',title:inc.title,theirs:inc.score,yours:song.diss.score,yourTitle:song.title,strategy:song.strategy},random);}
+  else rel.open={month:state.month,songId:song.id,title:song.title,score:song.diss.score,strategy:song.strategy};
+  return song;
+}
+// How likely a rival is to hear you at all, 0–1.
+function seen(state,id){const theirs=state.rivals.cast[id].fans;return clamp((state.fans+state.hype*100+500)/(theirs*.05),.02,1);}
+// Score a round: the songs, then who the public already likes. Applies the result and returns it.
+function round_(state,id,{by,title,theirs,yours,yourTitle,strategy},random){
+  const rel=state.rivals.rel[id],r=rival(id),st=STRATEGIES[strategy]??{};
+  const size=clamp(6*Math.log10((state.fans+100)/(state.rivals.cast[id].fans+100)),-10,10);
+  const margin=yours+size-theirs+(random()-.5)*18;
+  const winner=margin>=0?'you':'them',m=Math.abs(margin);
+  const swing=clamp(4+m*.3,4,15)*(winner==='you'?1:-1);
+  change(rel,{swing,intensity:10,attention:25});
+  // Losing to someone much smaller is a national embarrassment.
+  const embarrassing=winner==='them'&&state.fans>state.rivals.cast[id].fans*3;
+  const respect=winner==='you'?clamp(1.5+m/10,1.5,5)*(st.respect??1):-clamp(1.5+m/10,1.5,5)-(embarrassing?6:0);
+  changeRespect(state,respect);state.hype=clamp(state.hype+(winner==='you'?8:4),0,100);
+  if(r.personality==='purist'&&winner==='you')change(rel,{mutual:6});
+  const prize=round(Math.min(state.rivals.cast[id].fans,state.fans+1000)*.02*Math.min(3,m/10+.5));
+  if(winner==='you'){state.fans+=prize;state.rivals.cast[id].fans=Math.max(0,state.rivals.cast[id].fans-round(prize/2));}
+  else{state.rivals.cast[id].fans+=prize;state.fans=Math.max(0,state.fans-round(prize/3));}
+  const n=(rel.rounds??=[]).length+1;
+  rel.rounds.push({month:state.month,by,title,yourTitle,yours:round(yours),theirs:round(theirs),winner});
+  rel.lastRound=state.month;rel.seen=false;rel.touched=state.month;
+  const verdict=winner==='you'?(m>15?`it wasn't close. ${r.name} got bodied`:`the city gives it to you`):(m>15?`${r.name} cooked you`:`the city gives it to ${r.name}`);
+  addLog(state,`Round ${n} with ${r.name} ("${yourTitle}" vs "${title}"): ${verdict}.${embarrassing?' Losing to someone that much smaller is a national embarrassment.':''}`,winner==='you'?'good':'bad');
+  news(state,`${winner==='you'?you(state):r.name} took round ${n} of ${you(state)} vs ${r.name}.`);
+  return {winner,margin:round(margin),embarrassing};
+}
+// A rival's diss: written and recorded like yours, from their own ratings on their best strategy, plus the
+// production an established artist can pay for. Your bedroom demos don't get that.
+const RECORDING={flow:.35,delivery:.35,technical:.3};
+export function production(fans){return clamp(4*Math.log10(Math.max(1,fans)/1000),0,12);}
+function rivalDiss(state,id,random){
+  const r=rival(id),strategy=rivalStrategy(id);
+  const quality=clamp(100*(.6*recipeSkill(r.ratings,STRATEGIES[strategy].recipe)+.4*recipeSkill(r.ratings,RECORDING))+production(state.rivals.cast[id].fans)+(random()-.5)*14,20,99);
+  return {title:r.disses[Math.floor(random()*r.disses.length)],strategy,score:round(quality+credibility(r.respect))};
+}
+// End of month: rivals answer your disses, drop their own, and rivalries that have run their course end.
+function dissMonth(state,random){
+  for(const [id,rel] of Object.entries(state.rivals.rel)){
+    const r=rival(id);if(!r||r.arrives)continue;
+    const p=personality(state,id);
+    // Your diss is out. Do they answer?
+    if(rel.open){
+      const open=rel.open;rel.open=null;
+      if(random()>seen(state,id)){
+        // It never reached them.
+        if(open.score>=70)changeRespect(state,1);
+        rel.rounds??=[];history(state,id,'them','Never heard it.');
+        addLog(state,`${r.name} never even heard "${open.title}". ${open.score>=70?'The few who did respect the nerve.':'Maybe next time.'}`,'info');
+      }else if(random()<Math.max(p.hits,.25)){
+        const answer=rivalDiss(state,id,random);
+        history(state,id,'them',`Answered with "${answer.title}".`);
+        addLog(state,`${r.name} answered "${open.title}" with "${answer.title}".`,'bad');
+        round_(state,id,{by:'you',title:answer.title,theirs:answer.score,yours:open.score,yourTitle:open.title,strategy:open.strategy},random);
+      }else{
+        // Heard it and said nothing: the round is yours, by a little.
+        rel.rounds??=[];rel.rounds.push({month:state.month,by:'you',title:null,yourTitle:open.title,yours:open.score,theirs:null,winner:'you'});
+        change(rel,{swing:5});changeRespect(state,1.5);rel.lastRound=state.month;rel.seen=false;
+        history(state,id,'them',`No answer to "${open.title}".`);
+        addLog(state,`${r.name} hasn't answered "${open.title}". The streets are calling it a win.`,'good');
+      }
+    }
+    // Their diss went unanswered too long: the round is theirs.
+    if(rel.incoming&&state.month-rel.incoming.month>=2){
+      const inc=rel.incoming;rel.incoming=null;
+      (rel.rounds??=[]).push({month:state.month,by:'them',title:inc.title,yourTitle:null,yours:null,theirs:inc.score,winner:'them'});
+      change(rel,{swing:inc.addressed?-3:-7});changeRespect(state,inc.addressed?-1:-2.5);rel.lastRound=state.month;
+      addLog(state,`You never answered "${inc.title}". ${inc.addressed?'Talking about it on the radio only goes so far.':'The city gives the round to '+r.name+'.'}`,'bad');
+    }
+    // A hot beef gets a diss from their side, unless they've already won the public: nobody gains from punching down.
+    if(rel.status==='rival'&&!rel.open&&!rel.incoming&&rel.intensity>=50&&rel.touched!==state.month&&opinion(state,id)>25&&random()<.08+p.hits*.15){
+      const d=rivalDiss(state,id,random);
+      rel.incoming={month:state.month,...d};
+      goAt(state,id,'diss',`Dropped "${d.title}", a diss track aimed at you.`,null);
+      rel.pending.title=d.title;
+      news(state,`${r.name} dropped "${d.title}". It's about ${you(state)}.`);
+    }
+    rel.peak=Math.max(rel.peak??0,rel.intensity);
+    if(rel.status==='rival')checkEnding(state,id);
+  }
+}
+// Has this rivalry run its course? Only after at least one round.
+function checkEnding(state,id,forced=null){
+  const rel=state.rivals.rel[id],rounds=rel.rounds??[];if(!rounds.length&&!forced)return null;
+  const yours=rounds.filter(x=>x.winner==='you').length,theirs=rounds.length-yours,quiet=state.month-(rel.lastRound??0),op=opinion(state,id);
+  const kind=forced??(
+    rounds.length>=6&&yours>=2&&theirs>=2&&(rel.peak??0)>=90&&rel.intensity<40?'legendary':
+    quiet>=2&&rel.mutual>=70&&rel.intensity<25?'respect':
+    quiet>=3&&yours-theirs>=2&&op>=65?'lyrical':
+    quiet>=3&&theirs-yours>=2&&op<=35?'defeat':
+    quiet>=3&&state.fans>=state.rivals.cast[id].fans*3&&yours>=theirs?'commercial':
+    quiet>=6&&rel.intensity<10&&rel.attention<5?'faded':null);
+  if(!kind)return null;
+  const r=rival(id),e=ENDINGS[kind];
+  const entry={id,name:r.name,kind,label:e.label,legacy:e.legacy,month:state.month,record:`${yours}–${theirs}`};
+  state.rivals.endings.push(entry);
+  rel.status='settled';rel.ending=entry;rel.rounds=[];rel.open=null;rel.incoming=null;rel.pending=null;rel.seen=false;
+  history(state,id,'news',`${e.label}. ${e.text(r.name)}`);
+  addLog(state,`${e.label}: ${e.text(r.name)}`,e.tone);news(state,`${you(state)} vs ${r.name}: ${e.label.toLowerCase()}.`);
+  return entry;
 }

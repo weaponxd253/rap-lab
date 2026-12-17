@@ -533,3 +533,19 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint,body.inte
 @media (max-width:640px){.rival-card{grid-template-columns:72px 1fr}.rival-portrait{width:72px;height:72px}.rival-meters{grid-template-columns:1fr}}
 .iv-options:has(> :nth-child(4):last-child){grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
 @media (min-width:900px){.iv-options:has(> :nth-child(4):last-child){grid-template-columns:repeat(2,1fr)}}
+/* diss tracks */
+.diss-targets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.diss-target{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel2);border-radius:24px;padding:5px 12px 5px 5px;font-size:13px;text-align:left}
+.diss-target span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.diss-target[aria-checked=true]{border-color:var(--lime);background:var(--lime-dark)}
+.diss-target.incoming span{color:var(--orange)}
+.diss-advice{margin:0 0 14px;padding-left:18px;font-size:12px;color:var(--muted);line-height:1.6}
+.choice.diss-choice strong{color:var(--orange)}
+.rival-incoming{margin:0;font-size:12px;line-height:1.45;background:#2b1a12;border:1px solid #6b3a22;border-radius:6px;padding:7px 9px}
+.rival-incoming strong{color:var(--orange)}
+.rival-rounds{display:flex;flex-direction:column;gap:2px;font-size:11px}
+.rival-rounds strong{font-size:12px}
+.rival-rounds span.up{color:var(--lime)}
+.legacy-rivals{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.legacy-rivals li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:6px;font-size:13px}
+.legacy-rivals li span{color:var(--muted)}

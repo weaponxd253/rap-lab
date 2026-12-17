@@ -32,7 +32,10 @@ The game is one full-window page with four screens, switched by the URL hash:
   - **The rivalry cards** in the phone let you ignore a comment or reach out privately.
   - **Kade** asks to open your show once you're drawing crowds. Say no and your day one starts keeping score.
   
-  The rules are in `rivals.js`; diss tracks, battles and endings are next.
+  - **Diss tracks** are written at the notebook against a target with one of five strategies, then recorded and released like any song. Each release is a round: your song, your credibility, how fast you answered and who the public already likes, against the rival's answer. Their answer is recorded with their own ratings and the production their size buys. Superstars may never hear an unknown. Rivals drop their own disses on a hot beef, and leaving one unanswered gives them the round. Losing to someone much smaller is a national embarrassment.
+  - **Endings:** a rivalry can end as a lyrical victory, commercial victory, mutual respect, reconciliation, faded out, defeat or legendary rivalry. The ending shows on the legacy screen and moves your respect score.
+
+  The rules are in `rivals.js`. Freestyle battles are next.
 
   The **phone** in the top bar holds messages (the Underground offers a show slot each month) and recent news. **End month** is there too. The bar along the bottom walks you to each object, for keyboard and touch players. A show takes over the whole screen.
 - **Legacy**: the score when a career ends.

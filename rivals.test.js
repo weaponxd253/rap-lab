@@ -112,3 +112,73 @@ test('public opinion starts from the size of each side',()=>{
   const id=Object.keys(s.rivals.rel).find(k=>k!=='young-kade');
   const o=R.opinion(s,id);assert.ok(o>3&&o<50,`an unknown starts behind: ${o}`);
 });
+
+// ---------- diss tracks ----------
+function dissOut(s,id,strategy,random=()=>.5){
+  const song=R.writeDiss(s,id,strategy,random);s.cash+=1000;s.actionsLeft=3;s.energy=100;
+  C.record(s,song.id,random);s.actionsLeft=3;s.energy=100;
+  return R.releaseDiss(s,song.id,random);
+}
+test('a diss is written against a strategy and aimed at someone',()=>{
+  const s=career('pen');
+  assert.throws(()=>R.writeDiss(s,'young-kade','lyrical'),/target/,'not at your day one while he is a friend');
+  assert.throws(()=>R.writeDiss(s,'nyx','live'),/battles/);
+  const song=R.writeDiss(s,'nyx','lyrical',()=>.5);
+  assert.equal(song.type,'diss');assert.equal(song.target,'nyx');assert.match(song.title,/Nyx/);
+  assert.ok(song.pen>.8,'a pen artist writes lyrical disses well');
+  assert.equal(C.songType(song).label,'Diss track');
+  assert.ok(R.dissAdvice(s,'rico-v').some(n=>/never even hear/.test(n)));
+});
+test('a diss starts a rivalry, and the rival answers it or loses by silence',()=>{
+  const s=career('pen');s.fans=5000;
+  const song=dissOut(s,'nyx','lyrical');
+  const rel=s.rivals.rel.nyx;assert.ok(rel.open);assert.ok(song.diss.score>0);
+  R.monthly(s,()=>0);   // she hears it and answers
+  assert.equal(rel.open,null);assert.equal(rel.rounds.length,1);
+  assert.ok(['you','them'].includes(rel.rounds[0].winner));
+  assert.match(s.log.find(e=>/Round 1/.test(e.text)).text,/Nyx/);
+  const quiet=career('pen');quiet.fans=5000;dissOut(quiet,'saint','lyrical');
+  R.monthly(quiet,seq(0,.99,.99));   // heard it, chose silence
+  assert.equal(quiet.rivals.rel.saint.rounds[0].winner,'you');
+});
+test('a superstar never hears an unknown',()=>{
+  const s=career('pen');dissOut(s,'rico-v','lyrical');
+  R.monthly(s,()=>.99);
+  assert.equal(s.rivals.rel['rico-v'].rounds.length,0);assert.match(s.log.map(e=>e.text).join('\n'),/never even heard/);
+});
+test('their diss: answer fast and the timing helps; leave it and the round is theirs',()=>{
+  const make=()=>{const s=career('pen');s.fans=5000;const rel=R.relation(s,'king-dre');rel.intensity=60;rel.touched=-1;R.monthly(s,()=>0);return s;};
+  const s=make();const rel=s.rivals.rel['king-dre'];
+  assert.ok(rel.incoming,'King Dre drops a diss on a hot beef');
+  assert.match(I.startInterview(s,'corner',seq(.5))&&I.current(s).text,/King Dre/);
+  s.pendingInterview=null;
+  const song=dissOut(s,'king-dre','lyrical');
+  assert.equal(song.diss.timing,8);assert.equal(rel.incoming,null);assert.equal(rel.rounds.length,1);
+  const late=make();late.month+=2;R.monthly(late,()=>.99);
+  assert.equal(late.rivals.rel['king-dre'].rounds.at(-1).winner,'them');
+});
+test('losing to someone much smaller is a national embarrassment',()=>{
+  const s=career();s.fans=2e6;s.respect=60;
+  Object.assign(R.relation(s,'young-kade'),{status:'rival',mutual:30});
+  dissOut(s,'young-kade','lyrical',()=>.01);
+  const before=s.respect;
+  s.rivals.rel['young-kade'].open.score=0;
+  R.monthly(s,()=>0);
+  const last=s.rivals.rel['young-kade'].rounds.at(-1);
+  assert.equal(last.winner,'them');assert.ok(s.respect<before-6);
+  assert.match(s.log.map(e=>e.text).join('\n'),/national embarrassment/);
+});
+test('rivalries end, and the ending counts in your legacy',()=>{
+  const s=career('pen');s.fans=5000;
+  const rel=R.relation(s,'nyx');rel.rounds=[{winner:'you'},{winner:'you'},{winner:'you'}];rel.lastRound=0;rel.swing=40;rel.intensity=30;
+  const before=C.legacy(s).pillars.respect;
+  s.month=4;R.monthly(s,()=>.99);
+  assert.equal(rel.status,'settled');assert.equal(rel.ending.label,'Lyrical victory');assert.equal(R.card(s,'nyx').levelLabel,'Lyrical victory');
+  const L=C.legacy(s);assert.ok(L.pillars.respect>=before);assert.deepEqual(L.rivalries,[{name:'Nyx',label:'Lyrical victory',record:'3–0'}]);
+  spark(s,'challenge');R.monthly(s,()=>0);assert.equal(rel.status,'rival','it can start again');
+});
+test('reaching out after a real beef ends in reconciliation',()=>{
+  const s=career();const rel=R.relation(s,'saint');rel.rounds=[{winner:'them'}];rel.intensity=30;rel.mutual=90;
+  assert.equal(R.reachOut(s,'saint',()=>0),true);
+  assert.equal(rel.ending.kind,'reconciled');
+});

@@ -355,7 +355,7 @@ Each month, rivals also release music, gain or lose popularity, give interviews 
 
 ### Build slices
 
-Slice 1 is built. Bishop is in `rivals.js` but stays offstage until labels arrive. A freestyle challenge that a rival accepts is recorded on their card, and the battle itself comes with slice 3.
+Slices 1 and 2 are built. The live freestyle diss strategy is listed but arrives with battles in slice 3. Bishop is in `rivals.js` but stays offstage until labels arrive. A freestyle challenge that a rival accepts is recorded on their card, and the battle itself comes with slice 3.
 
 1. **Rivals and the rivalry card** (`rivals.js`). **Built.**
    - the cast with ratings, fans, personalities and simple monthly careers
@@ -365,7 +365,7 @@ Slice 1 is built. Bishop is in `rivals.js` but stays offstage until labels arriv
    - the rivalry card in the phone
    - ignore and reach out
    - Young Kade's opening, as your day one
-2. **Diss tracks:**
+2. **Diss tracks.** **Built.**
    - the song type and its strategies
    - rounds and verdicts
    - public opinion
