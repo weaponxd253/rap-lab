@@ -1,0 +1,310 @@
+# Career mode: design proposal
+
+Status: draft for discussion. Nothing here is built yet. All numbers are starting points, to be tuned with the balance simulations described in section 11.
+
+The builder already produces a 12-attribute rating sheet, an era, a home scene and an archetype. Career mode turns that sheet into a life story: the artist starts at 18 in the era's start year, and the ratings decide how well each career move goes.
+
+---
+
+## 1. What defines success
+
+Don't use one number. A rap career can succeed in very different ways: a platinum pop-rap star, a cult underground legend, a mogul who owns everything. If the only score is "fans" or "money", the best strategy is always the same, and the rating sheet stops mattering.
+
+Track **four legacy pillars** and combine them at retirement:
+
+| Pillar | Question it answers | Fed by |
+|---|---|---|
+| **Reach** | How many people know your music? | Peak fans, lifetime units, chart peaks, hit singles |
+| **Respect** | Does the culture rate you? | Critic scores, "classic" projects, beef wins, peer respect |
+| **Wealth** | Did you get paid, and do you own it? | Net worth, masters owned, businesses |
+| **Longevity** | Did you last? | Years active with releases, fan loyalty, comebacks |
+
+At the start the player picks an **Ambition**, which weights the pillars in the final Legacy score:
+
+| Ambition | Reach | Respect | Wealth | Longevity |
+|---|---|---|---|---|
+| Superstar | 50% | 15% | 20% | 15% |
+| Greatest of all time | 20% | 40% | 10% | 30% |
+| Mogul | 15% | 10% | 55% | 20% |
+| Underground king | 10% | 45% | 15% | 30% |
+| Balanced | 25% | 25% | 25% | 25% |
+
+The Ambition is also how the player answers "what am I trying to do?" without a hard win condition. Each pillar is scored 0–100 against fixed benchmarks, so a Legacy score means the same thing across careers.
+
+**Career endings:**
+- **Retire** whenever the player chooses (after year 3).
+- **Broke and unsigned**: cash below zero for 6 months with no deal on the table.
+- **Burnout**: energy at 0 for 3 months in a row forces a hiatus; a third burnout ends the career.
+- **Fell off**: not a loss. Fans fall, but a comeback is possible. Longevity rewards it.
+
+**Legacy tiers** for the final card: One-hit wonder, Local legend, Cult classic, Certified star, Hall of famer, Greatest of all time.
+
+---
+
+## 2. State variables
+
+Keep the visible set small. Six numbers on the main career screen are enough; the rest can live behind tabs.
+
+### Main screen
+
+| Variable | Range | What it does | What moves it |
+|---|---|---|---|
+| **Fans** | 0 – ∞ (shown as 1.2K, 3.4M) | Base audience for every release and show | Releases, shows, features, virality, beef |
+| **Hype** | 0–100 | Short-term momentum; multiplies release and show results | Releases, freestyles, beef, controversy; decays ~15% a month |
+| **Respect** | 0–100 | Critical standing; gates some deals, features and awards | Song quality, freestyles, beef outcomes; slow to move |
+| **Cash** | $ | Pays for studio time, marketing, lifestyle | Royalties, shows, advances, merch; minus monthly burn |
+| **Energy** | 0–100 | Limits actions each month; low energy lowers every roll | Actions spend it; resting and time restore it |
+| **Heat** | 0–100 | Controversy. Raises hype, scares labels and brands, triggers risky events | Beef, interviews, bad behaviour; decays slowly |
+
+### Supporting state
+
+- **Loyalty** (0–100): share of fans who show up for each release. High loyalty slows the decline when you fall off.
+- **Attributes**: the 12 ratings, which now grow and decline (section 9).
+- **Age** and **career year**.
+- **Catalog**: every song and project with type, quality, release date and units.
+- **Deal**: the current contract, if any, and the unrecouped balance.
+- **Connections** (0–100): industry network. Unlocks features, producers, radio slots and better offers.
+- **Rivals**: fictional artists with their own rating sheets (section 7).
+- **Regional fans**: fans split by scene. Home scene starts strong; touring spreads it.
+
+The central tension is **Reach vs Respect**. Commercial moves grow fans fast but wear down respect; lyrical moves build respect but grow fans slowly. Hype is the fuel that makes either pay off, and Heat is the shortcut to hype that costs you later.
+
+---
+
+## 3. Making the rating matrix matter
+
+This is the most important rule: **every action rolls against a recipe of attributes.** If an action doesn't use the ratings, it shouldn't exist.
+
+### The roll
+
+```
+skill(r)  = (r - 50) / 50          // 65 → 0.30, 94 → 0.88, 98 → 0.96
+score     = Σ weight_i × skill(rating_i)       // weights sum to 1
+result    = score + normal(0, 0.12) + modifiers  // energy, hype, era, background
+```
+
+A foundation pick (65) gives 0.30; an elite pick (98) gives 0.96, so specialization is felt in every roll. Noise keeps it from being deterministic: a strong rapper can still drop a dud.
+
+### Action recipes
+
+| Action | Attribute recipe | Main payoff |
+|---|---|---|
+| **Write: commercial song** | Hitmaking 40, Flow 20, Delivery 20, Versatility 20 | Fans, hype, virality chance |
+| **Write: lyrical song** | Lyricism 35, Wordplay 25, Storytelling 25, Technical 15 | Respect, loyalty |
+| **Write: experimental song** | Creativity 45, Versatility 30, Flow 25 | High variance; respect and hype |
+| **Record** (applies to any song) | Flow 35, Delivery 35, Technical 30 | Adds execution to song quality |
+| **Radio freestyle** | Freestyle 50, Wordplay 25, Delivery 25 | Hype and respect; a bad one becomes a meme |
+| **Radio interview** | Business 35, Stage 35, Delivery 30 | Hype, connections; dialogue choices can add heat |
+| **Live show / tour** | Stage 50, Delivery 30, Freestyle 20 | Cash, loyalty, regional fans |
+| **Diss track** | Lyricism 30, Wordplay 30, Delivery 20, Technical 20 | Beef verdict (section 7) |
+| **Feature / collab** | Versatility 50, Flow 25, Hitmaking 25 | Borrow another artist's fans |
+| **Negotiate a deal** | Business 100 | Better contract terms (section 5) |
+| **Run independent** | Business 60, Creativity 20, Hitmaking 20 | Marketing efficiency |
+
+Song quality (0–100) = 60% write roll + 40% record roll, scaled.
+
+### Why this works with a 36-point budget
+
+36 points buys at most 8 elite picks with the other 4 at foundation (8×4 + 4×1 = 36), or a wider spread of signature picks. No build can be elite at everything, so:
+- A **Hitmaker** build gets fans fast but struggles to earn respect.
+- A **Pen Architect** build earns respect early but has to find reach (features, a viral freestyle, a label).
+- A **Crowd Commander** build lives on touring income and loyalty.
+- Low **Business IQ** gets worse deals and loses more money independent, which makes it a real trade-off rather than a dump stat.
+
+The archetype from the builder becomes a natural career path, not just a label.
+
+---
+
+## 4. Releases
+
+A release is a single, a mixtape, an EP or an album. Units use one scale across eras: 1 unit = 1 album sale = 1,500 streams.
+
+```
+audience   = fans × loyalty/100 × (0.5 + hype/100) × reachMultiplier(deal, era)
+firstMonth = audience × (quality / 70)^2 × marketing
+breakout   = chance of skill(hitmaking)^2 × 0.15 × eraVirality → 3–10× new listeners
+newFans    = firstMonth × conversion(quality)                // 2–10%
+tail       = units decay ~35% a month, with a long tail for high-quality songs
+```
+
+**Respect change** = (critic score − expectation) / 10, where expectation rises with your respect. That creates the "sophomore slump" pressure: the better you're rated, the higher the bar.
+
+**Sell-out drift**: if more than 70% of your last 8 songs are commercial, respect drifts down each month, softened by Versatility. Lyrical-only careers get a small "underground ceiling" on fan growth, raised by Storytelling and features.
+
+**Release timing**: releasing again within 2 months splits the audience; waiting too long lets hype decay. That gives the player a rhythm to manage.
+
+---
+
+## 5. Contracts and labels
+
+Contracts are where the business side becomes a game. Every deal is a set of terms the player can read and negotiate:
+
+| Term | Range | Why it matters |
+|---|---|---|
+| Advance | $5K – $5M | Cash now, but it's a loan against your royalties |
+| Royalty rate | 12–25% (major), 30–50% (indie label) | Your share after recoupment |
+| Projects owed | 1–5 albums | How long you're locked in |
+| Masters | Label / shared / reverts after N years / yours | Big Wealth and Longevity effect |
+| Marketing budget | $ per release | Boosts reach |
+| Creative control | Low / medium / high | Low control: the label can force singles or shelve albums |
+| 360 cut | 0–30% of touring and merch | Takes from your show income |
+
+**Recoupment** is the trap that makes it interesting: your royalties first repay the advance, recording costs and part of marketing. A big advance can mean years of earning nothing on streams.
+
+**Offers** appear when you cross thresholds: hype ≥ 60 and fans ≥ 50K for indie labels; fans ≥ 500K or a breakout hit for majors; respect ≥ 70 opens "artist-friendly" deals. Competing offers give leverage.
+
+**Negotiation**: the player can counter on one term per round. Success chance = 0.3 + 0.5 × skill(business) + leverage (hype, competing offers). Each failed counter risks the offer being pulled. High Business IQ is the difference between a predatory deal and a good one.
+
+**Label behaviour**: a label can drop you after two underperforming releases, shelve an album under low creative control, or push you to the front under a big marketing budget.
+
+### Going independent
+
+- You keep 80–90% of revenue (a distributor takes the rest) and own your masters.
+- You pay for recording and marketing yourself.
+- Reach multiplier depends on era (section 8): very low in the 1980s–90s, workable in the 2010s, near-parity in the 2020s.
+- Business IQ scales marketing efficiency.
+- Leaving a label: wait out the term, buy out the contract, or get dropped. Masters only come with you if the contract says so.
+
+A strong mid-to-late career arc is "sign young for reach, go independent once you have the fans and the business sense."
+
+---
+
+## 6. Media: freestyles and interviews
+
+**Radio freestyle**: an invitation appears when hype or connections are high enough. It's a single roll with a big swing: a great one gives hype +20 and respect +5; a bad one gives hype +10 (people share it) but respect −8. Freestyle-heavy builds turn these into a reliable engine.
+
+**Radio interview**: 3 short dialogue prompts, each with a tone choice:
+- **Humble**: small, safe respect gain.
+- **Confident**: hype gain; the roll decides whether it lands as charisma or arrogance.
+- **Controversial**: big hype, adds heat, can start a beef.
+
+The interview recipe (Business, Stage, Delivery) sets how well each choice lands. Interviews are also where label disputes or rivals come up, so they connect the systems.
+
+---
+
+## 7. Beef
+
+Rivals are **fictional artists**, generated with the same 12-attribute sheet, an archetype, fans and respect. They live in the same world, release music and can be featured or fought.
+
+**How a beef runs:**
+1. **Spark**: a subliminal line, an interview comment, a stolen feature slot, or a random event.
+2. **Choice**: ignore (small respect loss, no risk), respond, or escalate.
+3. **Rounds**: each side drops a diss. Diss quality comes from the diss recipe plus a bonus for responding fast (Freestyle). The public verdict compares the two scores, weighted a little by each side's respect and fan count.
+4. **Outcome**: the winner gains big respect and hype; the loser loses respect. Heat rises every round for both.
+5. **End**: someone wins clearly, a truce is called, or it fizzles after 3 rounds.
+
+Picking a fight with a bigger artist is high risk, high reward. Being a winner of beefs feeds the Respect pillar.
+
+Keep escalation in the music and the business: cancelled shows, lost brand deals, a label getting nervous.
+
+---
+
+## 8. Background, scene and era
+
+### Background (chosen at career start)
+
+| Background | Starting effect | Ongoing effect |
+|---|---|---|
+| Battle circuit | Respect +15, Fans +2K | Freestyle grows faster; beef sparks more often |
+| Street certified | Respect +10, Heat +20, Cash low | Authenticity bonus on lyrical songs; more risky events |
+| Church choir | Loyalty +10 | Delivery and Hitmaking grow faster |
+| College kid | Cash +$20K, Respect −5 | Business grows faster |
+| Producer first | Creativity grows faster | Recording costs −50% |
+| Industry connected | Connections +30, Respect −10 | Earlier label offers; "industry plant" whispers cap respect early |
+
+### Scene
+
+Home scene gives a strong regional fanbase and a small bonus to songs that fit its sound. Touring other regions spreads fans. Later, scene could shape which rivals and labels you meet.
+
+### Era
+
+The era already sets the start year. In career mode it changes the rules:
+
+| Era | Distribution | Independent reach | Virality | Also |
+|---|---|---|---|---|
+| 1980s | Label or local only | 0.2× | Very low | Live shows and radio matter most |
+| 1990s | Label-driven, physical | 0.35× | Low | Respect weighted heavily; mixtape tapes build local hype |
+| 2000s | Peak physical, ringtones | 0.5× | Medium | Big advances; mixtape circuit |
+| 2010s | Blogs, mixtapes, streaming arrives | 0.8× | High | Free mixtapes build fans, earn nothing |
+| 2020s | Streaming, short-form video | 0.95× | Very high | Hitmaking gets a virality bonus; independence is viable |
+| Future | Open sandbox | 1.0× | Extreme | Fast fame and fast decline |
+
+The world ages with the player: a 1994 start reaches the streaming era by 2014, and the rules shift under you. Adapting (Versatility) becomes a skill.
+
+---
+
+## 9. Turns, growth and ageing
+
+**Turn**: one month. Each month the player picks up to 3 actions, limited by energy. Most months are one click, with a "skip to next event" button so a 20-year career stays quick.
+
+**Month resolution:**
+1. Resolve actions (rolls).
+2. Release performance and royalties.
+3. Monthly costs (lifestyle, team, debt).
+4. Hype and heat decay.
+5. One random event, if any (offer, invitation, beef spark, opportunity, setback).
+
+**Year end**: a recap with chart positions, fictional awards and rating changes.
+
+**Attribute growth**: using an attribute earns XP toward +1. Each attribute can grow up to its starting rating + 10, capped at 99. Growth is fastest before 26, flat until 34, then performance attributes (Stage, Freestyle, Flow, Delivery) slowly decline while Lyricism, Storytelling and Business keep growing. A veteran's sheet should look different from a rookie's.
+
+**Lifestyle**: the player sets a lifestyle level (modest, comfortable, flashy). Flashy costs a lot but adds hype; modest protects cash. It's an easy lever for money management.
+
+---
+
+## 10. The end card
+
+At retirement, show a career card that extends the builder's artist card:
+
+- Legacy score and tier, with the four pillar scores
+- Years active, albums, best-selling project, highest-charting single
+- Peak fans, lifetime units, certifications (gold, platinum)
+- Beef record (W–L)
+- Net worth and masters owned
+- A one-line career summary from the archetype and ambition, for example: "A pen-first artist who went independent in 2016 and never looked back."
+
+Saved careers go in a **Hall of fame** list, so players can compare runs with different builds.
+
+---
+
+## 11. Code structure
+
+Keep career logic as pure functions, like `model.js`, so it can be tested and simulated without a browser.
+
+- `career.js`: `startCareer(build, background, ambition)`, `takeTurn(state, actions, rng)` returning a new state and an event log, `legacy(state)`.
+- `career-data.js`: action recipes, backgrounds, era rules, labels, event tables.
+- Seeded RNG passed in, so careers replay exactly and tests are deterministic.
+- Save to local storage under a separate key, `raplab-career-v1`.
+
+**Balance tests answer the "does the matrix matter?" question.** Run, say, 500 simulated 15-year careers per archetype with a simple policy and assert things like:
+- Hitmaker builds average more peak fans than Pen Architect builds.
+- Pen Architect builds average more respect.
+- Higher Business IQ gives higher net worth with the same policy.
+- No single build wins every Ambition.
+
+If a change breaks those, the rating sheet has stopped mattering, and the tests say so.
+
+---
+
+## 12. Build order
+
+Ship it in slices, each playable on its own:
+
+1. **Core loop**: monthly turns; actions are write, record, release, perform, rest; state is fans, hype, respect, cash, energy; recipes drive song quality; retire and get a Legacy score. Plus the balance simulation tests.
+2. **Contracts and independence**: offers, terms, recoupment, negotiation, getting dropped.
+3. **Media**: radio freestyles and interviews.
+4. **Rivals and beef**: generated rivals, features, diss rounds, heat.
+5. **Background, era rules, growth and ageing**.
+6. **End card and Hall of fame**.
+
+Slice 1 is the one to get right: if writing a commercial song with a Hitmaker build doesn't feel different from writing one with a Pen Architect build, the later layers won't fix it.
+
+---
+
+## Open questions
+
+- **Turn length**: monthly (more control, more clicks) or quarterly (faster careers)?
+- **Real names**: influences use real artists today. Should rivals, labels, radio hosts and awards stay fictional? (Recommended: yes.)
+- **Tone**: how far should heat and street events go? Keeping consequences in the music and business is the safer default.
+- **Saves**: one active career, or one per saved artist?
+- **Replaying**: can a retired artist start a new career with their grown ratings?
