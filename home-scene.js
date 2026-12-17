@@ -1,53 +1,141 @@
-// The artist's home base: the bedroom studio. Purely visual; career rules live in career.js.
+// The artist's home base: the bedroom studio, as a small walkable hub.
+// Walk with WASD or the arrow keys, or click the floor. Objects are hotspots: click one, or stand by it and press E.
+// Purely visual: the scene tells the page which hotspot was chosen, and career rules live in career.js.
 import * as Phaser from 'phaser';
 import {lookFor} from './looks.js';
 import {preloadLook,prepareLook,spriteKey,frameIndex,walkKey,feetOrigin} from './look-art.js';
 
 export const W=1672,H=941;
-// Where the artist stands for each activity: feet position and which way they face on arrival.
-const SPOTS={
-  idle:{x:780,y:760,face:'down'},
-  desk:{x:1140,y:690,face:'up'},
-  mic:{x:1330,y:700,face:'right'},
-  bed:{x:470,y:690,face:'left'},
-  door:{x:W+140,y:780,face:'right'}
-};
-const ACTION_SPOT={write:'desk',record:'mic',rest:'bed',release:'idle',perform:'door'};
+// The open floor in front of the furniture, where feet can go.
+export const FLOOR={left:100,right:1600,top:700,bottom:915};
+// rect: the object in the art [x, y, width, height]. stand: where the artist stands to use it, and which way they face.
+export const HOTSPOTS=[
+  {id:'bed',label:'Bed',verb:'Rest',rect:[40,430,345,225],stand:{x:430,y:720,face:'left'}},
+  {id:'wardrobe',label:'Wardrobe',verb:'Outfits',rect:[485,330,215,300],stand:{x:595,y:715,face:'up'}},
+  {id:'notebook',label:'Notebook',verb:'Write',rect:[960,440,110,85],stand:{x:1015,y:715,face:'up'}},
+  {id:'laptop',label:'Laptop',verb:'Music and stats',rect:[1072,395,123,100],stand:{x:1135,y:715,face:'up'}},
+  {id:'mic',label:'Mic',verb:'Record',rect:[1362,318,140,372],stand:{x:1330,y:735,face:'right'}},
+  {id:'exit',label:'Door',verb:'Head out',rect:[1590,640,82,290],stand:{x:1590,y:800,face:'right'}}
+];
+const IDLE={x:780,y:770,face:'down'},OFFSTAGE={x:W+140,y:800};
+const ACTION_SPOT={write:'notebook',record:'mic',release:'laptop',rest:'bed',perform:'exit'};
+const NEAR=95,SPEED=400; // pixels, pixels a second
 const FONT='"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
-const SPEED=420; // pixels a second
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Characters further from the camera draw a little smaller.
 const depthScale=y=>.8+(y-600)*.0012;
+const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+// Keys belong to the page while the player types or uses a panel.
+const inPanel=el=>!!el?.closest?.('input,select,textarea,dialog,.spot-panel');
 
 export class HomeScene extends Phaser.Scene{
   constructor(){super('home');}
-  init(data){this.build=data.build;this.look=lookFor(this.build);this.startSpot=data.spot||'idle';}
+  init(data){this.build=data.build;this.look=lookFor(this.build);this.startSpot=data.spot||'idle';this.controls=true;this.walking=null;this.near=null;this.hovered=null;this.facing='down';}
   preload(){this.load.image('bg-bedroom','assets/backgrounds/bedroom.webp');preloadLook(this,this.look);}
   create(){
     prepareLook(this,this.look);
-    this.add.image(0,0,'bg-bedroom').setOrigin(0);
-    const spot=SPOTS[this.startSpot==='door'?'idle':this.startSpot];
-    this.artist=this.add.sprite(spot.x,spot.y,spriteKey(this.look),frameIndex(spot.face)).setOrigin(.5,feetOrigin(this.look)).setScale(depthScale(spot.y));
-    if(this.startSpot==='door')this.enterFromDoor();else this.breathe();
+    this.add.image(0,0,'bg-bedroom').setOrigin(0).setInteractive().on('pointerdown',p=>this.clickFloor(p));
+    this.drawExit();
+    this.outline=this.add.graphics().setDepth(5);
+    this.label=this.add.text(0,0,'',{fontFamily:FONT,fontSize:'30px',fontStyle:'700',color:'#0b0c0b',backgroundColor:'#d8f780',padding:{x:14,y:6}}).setOrigin(.5,1).setDepth(30).setVisible(false);
+    for(const h of HOTSPOTS){
+      const [x,y,w,hh]=h.rect;
+      this.add.zone(x,y,w,hh).setOrigin(0).setInteractive({useHandCursor:true})
+        .on('pointerover',()=>{this.hovered=h;this.refreshHighlight();})
+        .on('pointerout',()=>{if(this.hovered===h){this.hovered=null;this.refreshHighlight();}})
+        .on('pointerdown',(p,lx,ly,e)=>{e?.stopPropagation?.();if(this.controls)this.use(h.id);});
+    }
+    const start=this.startSpot==='door'?OFFSTAGE:IDLE;
+    this.artist=this.add.sprite(start.x,start.y,spriteKey(this.look),frameIndex('down')).setOrigin(.5,feetOrigin(this.look)).setScale(depthScale(start.y)).setDepth(10);
+    this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT',false);
+    const onKey=e=>{
+      if(!this.controls||e.repeat||inPanel(e.target)||!this.near)return;
+      // Enter and Space still press a focused button; E always uses the nearby object.
+      if(e.code==='KeyE'||(['Enter','Space'].includes(e.code)&&!e.target?.closest?.('button,a'))){e.preventDefault();this.use(this.near.id);}
+    };
+    this.input.keyboard.on('keydown',onKey);
+    this.events.once('shutdown',()=>{this.input.keyboard.off('keydown',onKey);this.stopWalk();});
+    if(this.startSpot==='door')this.walkTo(IDLE.x,IDLE.y,IDLE.face);else this.breathe();
+  }
+  drawExit(){
+    // Light spilling in from the hallway, so the way out reads at a glance.
+    const g=this.add.graphics().setDepth(2);
+    for(let i=0;i<14;i++){g.fillStyle(0xffd59a,.035*(14-i)/14);g.fillRect(W-12-i*7,600,12+i*7,330);}
+    this.add.text(W-30,606,'EXIT ›',{fontFamily:FONT,fontSize:'26px',fontStyle:'700',color:'#d8f780',stroke:'#0b0c0b',strokeThickness:6}).setOrigin(1,0).setDepth(3);
+  }
+
+  // ---------- movement ----------
+  update(time,delta){
+    if(!this.artist)return;
+    const k=this.keys,a=this.artist;
+    let dx=0,dy=0;
+    if(this.controls&&!inPanel(document.activeElement)){
+      dx=(k.D.isDown||k.RIGHT.isDown?1:0)-(k.A.isDown||k.LEFT.isDown?1:0);
+      dy=(k.S.isDown||k.DOWN.isDown?1:0)-(k.W.isDown||k.UP.isDown?1:0);
+    }
+    if(dx||dy){
+      if(this.walking)this.stopWalk();
+      const len=Math.hypot(dx,dy),step=SPEED*delta/1000;
+      a.x=clamp(a.x+dx/len*step,FLOOR.left,FLOOR.right);a.y=clamp(a.y+dy/len*step,FLOOR.top,FLOOR.bottom);
+      a.setScale(depthScale(a.y));
+      const dir=Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+      if(a.anims.currentAnim?.key!==walkKey(this.look,dir)||!a.anims.isPlaying){this.tweens.killTweensOf(a);a.play(walkKey(this.look,dir));}
+      this.facing=dir;this.keyWalking=true;
+    }else if(this.keyWalking){this.keyWalking=false;a.stop();a.setFrame(frameIndex(this.facing));this.breathe();}
+    this.updateNear();
+  }
+  updateNear(){
+    const a=this.artist;let best=null,bestD=NEAR;
+    for(const h of HOTSPOTS){const d=Math.hypot(h.stand.x-a.x,(h.stand.y-a.y)*.6);if(d<bestD){best=h;bestD=d;}}
+    if(best!==this.near){this.near=best;this.refreshHighlight();this.events.emit('near',best?.id??null);}
+  }
+  refreshHighlight(){
+    const h=this.controls?(this.hovered??this.near):null;
+    this.outline.clear();this.tweens.killTweensOf(this.outline);
+    if(!h){this.label.setVisible(false);return;}
+    const [x,y,w,hh]=h.rect;
+    this.outline.lineStyle(4,0xd8f780,.9).strokeRoundedRect(x-6,y-6,w+12,hh+12,12);
+    this.outline.setAlpha(1);if(!reducedMotion)this.tweens.add({targets:this.outline,alpha:{from:1,to:.35},duration:700,yoyo:true,repeat:-1});
+    const key=h===this.near&&!this.sys.game.device.input.touch?'  [E]':'';
+    this.label.setText(`${h.label.toUpperCase()} · ${h.verb.toUpperCase()}${key}`).setPosition(clamp(x+w/2,170,W-170),Math.max(48,y-14)).setVisible(true);
+  }
+  clickFloor(p){
+    if(!this.controls)return;
+    this.walkTo(clamp(p.worldX,FLOOR.left,FLOOR.right),clamp(p.worldY,FLOOR.top,FLOOR.bottom));
+  }
+  stopWalk(){this.tweens.killTweensOf(this.artist);this.walking?.resolve(false);this.walking=null;}
+  // Walk to a point, then face `face`. Resolves true on arrival, false if interrupted.
+  walkTo(x,y,face){
+    const a=this.artist;this.stopWalk();this.tweens.killTweensOf(a);
+    const dx=x-a.x,dy=y-a.y,distance=Math.hypot(dx,dy);
+    const arrive=()=>{a.stop();this.facing=face??this.facing;a.setFrame(frameIndex(this.facing));this.breathe();};
+    if(reducedMotion||distance<4){a.setPosition(x,y).setScale(depthScale(y));arrive();return Promise.resolve(true);}
+    this.facing=Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+    a.play(walkKey(this.look,this.facing));
+    return new Promise(resolve=>{
+      this.walking={resolve};
+      this.tweens.add({targets:a,x,y,scale:depthScale(y),duration:distance/SPEED*1000,onComplete:()=>{this.walking=null;arrive();resolve(true);}});
+    });
   }
   breathe(){
-    this.tweens.killTweensOf(this.artist);const base=this.artist.scaleY;
-    if(!reducedMotion)this.tweens.add({targets:this.artist,scaleY:{from:base,to:base*1.012},duration:1400,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+    const a=this.artist;this.tweens.killTweensOf(a);a.setScale(depthScale(a.y));const base=a.scaleY;
+    if(!reducedMotion)this.tweens.add({targets:a,scaleY:{from:base,to:base*1.012},duration:1400,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
   }
-  // Walk to a spot, then face the way the spot says. Resolves when they arrive.
-  goTo(name){
-    const spot=SPOTS[name],a=this.artist;
-    this.tweens.killTweensOf(a);a.setScale(depthScale(a.y));
-    const dx=spot.x-a.x,dy=spot.y-a.y,distance=Math.hypot(dx,dy);
-    if(reducedMotion||distance<4){a.setPosition(spot.x,spot.y).setScale(depthScale(spot.y)).setFrame(frameIndex(spot.face));this.breathe();return Promise.resolve();}
-    a.play(walkKey(this.look,Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')));
-    return new Promise(resolve=>this.tweens.add({targets:a,x:spot.x,y:spot.y,scale:depthScale(spot.y),duration:distance/SPEED*1000,onComplete:()=>{a.stop();a.setFrame(frameIndex(spot.face));this.breathe();resolve();}}));
+
+  // ---------- hotspots ----------
+  goToHotspot(id){const h=HOTSPOTS.find(h=>h.id===id);return this.walkTo(h.stand.x,h.stand.y,h.stand.face);}
+  // The player chose a hotspot: walk there, then tell the page (through the game's event bus).
+  async use(id){if(await this.goToHotspot(id))this.game.events.emit('home-hotspot',id);}
+  // Turn player control on or off, e.g. while a panel is open.
+  setControls(on){this.controls=on;if(!on){this.hovered=null;if(this.keyWalking){this.keyWalking=false;this.artist.stop();this.artist.setFrame(frameIndex(this.facing));}}this.refreshHighlight();}
+  // Animate the artist doing an action: walk to the right object (out the door for a show).
+  async act(action){
+    await this.goToHotspot(ACTION_SPOT[action]??'laptop');
+    if(action==='perform')await this.walkTo(OFFSTAGE.x,OFFSTAGE.y,'right');
   }
-  enterFromDoor(){this.artist.setPosition(SPOTS.door.x,SPOTS.door.y);return this.goTo('idle');}
-  act(action){return this.goTo(ACTION_SPOT[action]??'idle');}
   // A short floating message above the artist's head.
   pop(text,color='#d8f780'){
-    const t=this.add.text(this.artist.x,this.artist.y-this.artist.displayHeight*.95,text,{fontFamily:FONT,fontSize:'38px',fontStyle:'700',color,stroke:'#0b0c0b',strokeThickness:8,align:'center'}).setOrigin(.5).setDepth(20);
+    const a=this.artist,t=this.add.text(a.x,a.y-a.displayHeight*.95,text,{fontFamily:FONT,fontSize:'38px',fontStyle:'700',color,stroke:'#0b0c0b',strokeThickness:8,align:'center'}).setOrigin(.5).setDepth(20);
     this.tweens.add({targets:t,y:t.y-70,alpha:{from:1,to:0},delay:900,duration:900,onComplete:()=>t.destroy()});
   }
 }

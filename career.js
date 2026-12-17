@@ -119,12 +119,16 @@ export function release(state,songId,random=Math.random){
   addLog(state,song.breakout?`"${song.title}" is blowing up. It's everywhere.`:`Released "${song.title}". Critics: ${song.critic}. Respect ${respectChange>=0?'+':''}${respectChange.toFixed(1)}.`,song.breakout||respectChange>2?'good':respectChange<-2?'bad':'info');
   return song;
 }
+// How many people come to a show at the underground venue right now.
+export function expectedCrowd(state){return Math.round(Math.min(VENUE_CAPACITY,30+state.fans*.03+state.hype*2));}
+// How strong the artist is at a recipe, 0–100, before the dice. The average of what a roll gives.
+export function strength(build,recipe){return Math.round(100*Math.max(0,Math.min(1,Object.entries(recipe).reduce((n,[id,w])=>n+w*skill(rating(build,id)),0))));}
 // A show is two steps: start it (spends the action), then apply the freestyle result from the minigame.
 export function startShow(state){spend(state,'perform');state.pendingShow=true;}
 export function finishShow(state,result,random=Math.random){
   if(!state.pendingShow)throw new Error('No show in progress');
   state.pendingShow=false;state.stats.shows++;
-  const crowd=Math.round(Math.min(VENUE_CAPACITY,30+state.fans*.03+state.hype*2)),show=roll(state.build,SHOW_RECIPE,random);
+  const crowd=expectedCrowd(state),show=roll(state.build,SHOW_RECIPE,random);
   const fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
   const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show));
   state.cash+=fee;state.stats.earnings+=fee;state.fans+=newFans;
