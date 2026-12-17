@@ -8,7 +8,7 @@ All rooms are 1672×941 and drawn front-on. Scenes use them at 1:1, so character
 
 | File | Room | Planned use | In use |
 |---|---|---|---|
-| `backgrounds/bedroom.webp` | Bedroom studio | Starting home base, studio tier 1 | No |
+| `backgrounds/bedroom.webp` | Bedroom studio | Starting home base, studio tier 1 | Yes, career home |
 | `backgrounds/home-studio.webp` | Basement studio | Studio tier 2 | No |
 | `backgrounds/pro-studio.webp` | Pro studio with plaques | Studio tier 3 | No |
 | `backgrounds/radio-room.webp` | Radio interview room | Radio freestyles and interviews | No |

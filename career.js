@@ -1,0 +1,192 @@
+// Career mode rules, step 1: monthly turns, songs, shows and a legacy score at retirement.
+// Pure functions on a plain JSON state, so careers can be saved, tested and simulated without a browser.
+import {ERAS} from './model.js';
+import {skill,rating,recipeScore,GRADES,PLAY_WEIGHT,RATING_WEIGHT} from './freestyle.js';
+
+export const ACTIONS_PER_MONTH=3;
+export const RETIRE_AFTER_MONTHS=36;
+export const START_CASH=1500;
+export const LIVING_COST=150;  // still living at home
+export const HOME_RECORDING_COST=75;
+export const HOME_STUDIO_QUALITY=.9;   // bedroom recordings top out below a real studio
+export const PAYOUT_PER_STREAM=.0035;  // independent, after the distributor's cut
+export const VENUE_CAPACITY=400;
+export const BROKE_MONTHS_LIMIT=6;
+export const ENERGY={write:20,record:20,release:10,perform:30,rest:-45};
+
+// Attribute recipes from docs/career-mode.md.
+export const SONG_TYPES={
+  commercial:{label:'Commercial',recipe:{hitmaking:.4,flow:.2,delivery:.2,versatility:.2},critic:-6,breakout:1.6,loyalty:0,blurb:'Hooks first. Built for reach.'},
+  lyrical:{label:'Lyrical',recipe:{lyricism:.35,wordplay:.25,storytelling:.25,technical:.15},critic:8,breakout:.4,loyalty:2,blurb:'Bars first. Built for respect.'},
+  experimental:{label:'Experimental',recipe:{creativity:.45,versatility:.3,flow:.25},critic:4,breakout:1,loyalty:1,blurb:'A swing. Could land anywhere.',variance:.2}
+};
+export const RECORD_RECIPE={flow:.35,delivery:.35,technical:.3};
+export const SHOW_RECIPE={stage:.5,delivery:.3,freestyle:.2};
+// How far an independent release travels, and how easily it goes viral, by era.
+// market: how many potential listeners there are, so growth slows as you approach it.
+export const ERA_RULES={'1980s':{reach:.5,virality:.3,market:20e6},'1990s':{reach:.6,virality:.5,market:40e6},'2000s':{reach:.7,virality:.7,market:60e6},'2010s':{reach:.9,virality:1.1,market:120e6},'2020s':{reach:1,virality:1.4,market:250e6},future:{reach:1.1,virality:1.8,market:400e6}};
+export const AMBITIONS={
+  balanced:{label:'Balanced',weights:{reach:.25,respect:.25,wealth:.25,longevity:.25},blurb:'A bit of everything.'},
+  superstar:{label:'Superstar',weights:{reach:.5,respect:.15,wealth:.2,longevity:.15},blurb:'Everyone knows your name.'},
+  goat:{label:'Greatest of all time',weights:{reach:.2,respect:.4,wealth:.1,longevity:.3},blurb:'The culture ranks you first.'},
+  mogul:{label:'Mogul',weights:{reach:.15,respect:.1,wealth:.55,longevity:.2},blurb:'Get paid, and own it.'},
+  underground:{label:'Underground king',weights:{reach:.1,respect:.45,wealth:.15,longevity:.3},blurb:'Respected, loyal, uncompromised.'}
+};
+export const TIERS=[[85,'Greatest of all time'],[70,'Hall of famer'],[55,'Certified star'],[40,'Cult classic'],[25,'Local legend'],[10,'One-hit wonder'],[0,'Never broke through']];
+
+const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+function normal(random){let u=0,v=0;while(!u)u=random();while(!v)v=random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function roll(build,recipe,random,variance=.12){
+  const score=Object.entries(recipe).reduce((n,[id,w])=>n+w*skill(rating(build,id)),0);
+  return clamp(score+normal(random)*variance,0,1);
+}
+const TITLE_A=['Midnight','Concrete','Velvet','Paper','Golden','Northside','Broken','Quiet','Electric','Rooftop','Last','Cold','Borrowed','Neon','Heavy'];
+const TITLE_B=['Ledger','Signals','Prayers','Weather','Gospel','Static','Letters','Crowns','Summer','Promises','Mirrors','Avenue','Chapter','Engines','Season'];
+function title(random){return `${TITLE_A[Math.floor(random()*TITLE_A.length)]} ${TITLE_B[Math.floor(random()*TITLE_B.length)]}`;}
+
+export function startCareer(build,{ambition='balanced',artistId='draft'}={}){
+  const era=ERAS.find(e=>e.id===build.era)??ERAS[4];
+  const state={version:1,artistId,build:structuredClone(build),ambition:AMBITIONS[ambition]?ambition:'balanced',startYear:era.year,month:0,
+    fans:0,hype:5,respect:10,loyalty:40,cash:START_CASH,energy:100,actionsLeft:ACTIONS_PER_MONTH,monthsBroke:0,nextSongId:1,
+    songs:[],log:[],pendingShow:false,ended:null,legacy:null,
+    stats:{peakFans:0,peakRespect:10,lifetimeStreams:0,earnings:0,releases:0,shows:0,breakouts:0,releaseYears:[],bestGrade:null}};
+  addLog(state,`Day one. ${build.name.trim()||'THE UNKNOWN'} sets up in a bedroom studio in ${build.scene}, ${era.year}.`,'info');
+  return state;
+}
+export function dateLabel(state){const d=new Date(Date.UTC(state.startYear,state.month,1));return d.toLocaleString('en-US',{month:'short',year:'numeric',timeZone:'UTC'});}
+export function age(state){return 18+Math.floor(state.month/12);}
+// Respect is hard to earn at the top: gains shrink as it rises. Losses land in full.
+function changeRespect(state,n){state.respect=clamp(state.respect+(n>0?n*(1-state.respect/110):n),0,100);}
+function addLog(state,text,tone='info'){state.log.unshift({month:state.month,text,tone});state.log.length=Math.min(state.log.length,80);}
+
+// Why an action can't be taken right now, or null if it can.
+export function blocked(state,action,songId){
+  if(state.ended)return 'This career has ended.';
+  if(state.pendingShow)return 'Finish the show first.';
+  if(state.actionsLeft<=0)return 'No actions left this month.';
+  if(action!=='rest'&&state.energy<ENERGY[action])return 'Not enough energy. Rest first.';
+  if(action==='rest'&&state.energy>=100)return 'Already fully rested.';
+  if(action==='record'||action==='release'){
+    const song=state.songs.find(s=>s.id===songId);
+    if(!song)return 'Pick a song.';
+    if(action==='record'&&song.status!=='written')return 'Already recorded.';
+    if(action==='record'&&state.cash<HOME_RECORDING_COST)return `Recording costs $${HOME_RECORDING_COST}.`;
+    if(action==='release'&&song.status!=='recorded')return 'Record it first.';
+  }
+  return null;
+}
+function spend(state,action){
+  const reason=blocked(state,action,arguments[2]);if(reason)throw new Error(reason);
+  state.actionsLeft--;state.energy=clamp(state.energy-ENERGY[action],0,100);
+}
+
+export function write(state,type,random=Math.random){
+  const t=SONG_TYPES[type];if(!t)throw new Error('Unknown song type');
+  spend(state,'write');
+  const pen=roll(state.build,t.recipe,random,t.variance);
+  const song={id:state.nextSongId++,title:title(random),type,pen,quality:null,critic:null,status:'written',writtenMonth:state.month,monthlyStreams:0,totalStreams:0,decay:0,breakout:false};
+  state.songs.push(song);
+  addLog(state,`Wrote "${song.title}" (${t.label.toLowerCase()}). ${pen>.75?'This one feels special.':pen>.5?'Solid draft.':'Rough, but it is a start.'}`,pen>.75?'good':'info');
+  return song;
+}
+export function record(state,songId,random=Math.random){
+  spend(state,'record',songId);
+  const song=state.songs.find(s=>s.id===songId),take=roll(state.build,RECORD_RECIPE,random);
+  state.cash-=HOME_RECORDING_COST;
+  song.quality=Math.round(100*(.6*song.pen+.4*take)*HOME_STUDIO_QUALITY);song.status='recorded';
+  addLog(state,`Recorded "${song.title}" at home. Quality ${song.quality}.`,song.quality>=70?'good':'info');
+  return song;
+}
+export function release(state,songId,random=Math.random){
+  spend(state,'release',songId);
+  const song=state.songs.find(s=>s.id===songId),t=SONG_TYPES[song.type],era=ERA_RULES[state.build.era]??ERA_RULES['2020s'],q=song.quality;
+  // Critics compare the song with what they now expect from you.
+  song.critic=Math.round(clamp(q+t.critic+normal(random)*6,0,100));
+  const expectation=35+state.respect*.5,respectChange=clamp((song.critic-expectation)/8,-6,8);
+  changeRespect(state,respectChange);
+  // First-month streams come from two places. Fans stream it, but only new listeners can become new fans.
+  const quality=(q/70)**2;
+  const fanStreams=state.fans*state.loyalty/100*(.5+state.hype/100)*3*quality;
+  // New listeners: local and playlist reach, plus word of mouth from your fans.
+  let discovery=(2000*(1+state.hype/25)*era.reach+state.fans*.25*(1+state.hype/50))*quality;
+  // A breakout puts the song in front of a huge new audience. Hitmaking drives the odds.
+  const breakoutChance=skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(q/80);
+  if(random()<breakoutChance){discovery+=1e5*10**random()*era.virality*quality;song.breakout=true;state.stats.breakouts++;state.hype=clamp(state.hype+20,0,100);}
+  state.hype=clamp(state.hype+q/100*15,0,100);state.loyalty=clamp(state.loyalty+t.loyalty,0,100);
+  song.fanStreams=Math.round(fanStreams);song.discoveryStreams=Math.round(discovery);song.monthlyStreams=song.fanStreams+song.discoveryStreams;
+  song.decay=.55+.3*q/100;song.status='released';song.releasedMonth=state.month;
+  state.stats.releases++;const year=Math.floor(state.month/12);if(!state.stats.releaseYears.includes(year))state.stats.releaseYears.push(year);
+  addLog(state,song.breakout?`"${song.title}" is blowing up. It's everywhere.`:`Released "${song.title}". Critics: ${song.critic}. Respect ${respectChange>=0?'+':''}${respectChange.toFixed(1)}.`,song.breakout||respectChange>2?'good':respectChange<-2?'bad':'info');
+  return song;
+}
+// A show is two steps: start it (spends the action), then apply the freestyle result from the minigame.
+export function startShow(state){spend(state,'perform');state.pendingShow=true;}
+export function finishShow(state,result,random=Math.random){
+  if(!state.pendingShow)throw new Error('No show in progress');
+  state.pendingShow=false;state.stats.shows++;
+  const crowd=Math.round(Math.min(VENUE_CAPACITY,30+state.fans*.03+state.hype*2)),show=roll(state.build,SHOW_RECIPE,random);
+  const fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
+  const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show));
+  state.cash+=fee;state.stats.earnings+=fee;state.fans+=newFans;
+  state.hype=clamp(state.hype+result.hype,0,100);changeRespect(state,result.respect);
+  state.loyalty=clamp(state.loyalty+(result.performance>=.62?2:-1),0,100);
+  const rank=g=>GRADES.findIndex(x=>x.grade===g);
+  if(!state.stats.bestGrade||rank(result.grade)<rank(state.stats.bestGrade))state.stats.bestGrade=result.grade;
+  addLog(state,`Show at the underground: ${crowd} people, grade ${result.grade}. +${newFans} fans, $${fee}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
+  return {crowd,fee,newFans};
+}
+export function cancelShow(state){if(state.pendingShow){state.pendingShow=false;addLog(state,'You left before the show. The slot is gone.','bad');}}
+export function rest(state){spend(state,'rest');addLog(state,'Took time to rest and reset.','info');}
+
+export function endMonth(state){
+  if(state.ended)return;
+  cancelShow(state);
+  let streams=0,newListeners=0;
+  for(const s of state.songs){
+    if(s.status!=='released'||s.monthlyStreams<1)continue;
+    streams+=s.monthlyStreams;s.totalStreams+=s.monthlyStreams;newListeners+=s.discoveryStreams*(.004+.02*s.quality/100);
+    s.fanStreams=Math.round(s.fanStreams*s.decay);s.discoveryStreams=Math.round(s.discoveryStreams*s.decay);s.monthlyStreams=s.fanStreams+s.discoveryStreams;
+  }
+  const market=(ERA_RULES[state.build.era]??ERA_RULES['2020s']).market,newFans=newListeners*(1-Math.min(1,state.fans/market))**2;
+  const income=Math.round(streams*PAYOUT_PER_STREAM);
+  state.fans+=Math.round(newFans);state.cash+=income-LIVING_COST;state.stats.earnings+=income;state.stats.lifetimeStreams+=streams;
+  const lastRelease=Math.max(-99,...state.songs.filter(s=>s.status==='released').map(s=>s.releasedMonth));
+  if(state.month-lastRelease>3)state.fans=Math.round(state.fans*(.97+.02*state.loyalty/100));
+  // Too many commercial releases in a row wears down respect, less so for versatile artists.
+  const recent=state.songs.filter(s=>s.status==='released').slice(-8);
+  if(recent.length>=5&&recent.filter(s=>s.type==='commercial').length/recent.length>.7)state.respect=clamp(state.respect-(1-skill(rating(state.build,'versatility'))*.8),0,100);
+  state.hype=Math.round(state.hype*.85*10)/10;state.energy=clamp(state.energy+30,0,100);
+  state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);state.stats.peakRespect=Math.max(state.stats.peakRespect,state.respect);
+  state.monthsBroke=state.cash<0?state.monthsBroke+1:0;
+  addLog(state,`${dateLabel(state)} wrap-up: ${streams.toLocaleString('en-US')} streams, $${income} in, $${LIVING_COST} rent and bills.`,'month');
+  state.month++;state.actionsLeft=ACTIONS_PER_MONTH;
+  if(state.month%12===0)addLog(state,`Birthday. You're ${age(state)}.`,'info');
+  if(state.monthsBroke>=BROKE_MONTHS_LIMIT){state.ended='broke';state.legacy=legacy(state);addLog(state,'Broke for six months straight. The career is over.','bad');}
+  else if(state.monthsBroke===3)addLog(state,'Three months in the red. Three more and it is over.','bad');
+}
+export function canRetire(state){return !state.ended&&state.month>=RETIRE_AFTER_MONTHS;}
+export function retire(state){if(!canRetire(state))throw new Error(`You can retire after ${RETIRE_AFTER_MONTHS/12} years.`);state.ended='retired';state.legacy=legacy(state);addLog(state,'You stepped away from the mic.','info');return state.legacy;}
+
+// Four pillars, each 0–100 against fixed benchmarks, weighted by the ambition.
+export function legacy(state){
+  const log10=n=>Math.log10(Math.max(1,n));
+  const top=state.songs.filter(s=>s.critic!==null).map(s=>s.critic).sort((a,b)=>b-a).slice(0,5);
+  const pillars={
+    // 100 fans scores 0 and 50M scores 100; 100K streams 0 and 10B 100.
+    reach:clamp(.7*100*(log10(state.stats.peakFans)-2)/5.7+.3*100*(log10(state.stats.lifetimeStreams)-5)/5,0,100),
+    respect:clamp(.6*state.stats.peakRespect+.4*(top.length?top.reduce((a,b)=>a+b,0)/5:0),0,100),
+    // $1K scores 0 and $50M scores 100.
+    wealth:clamp(100*(log10(state.stats.earnings)-3)/4.7,0,100),
+    // Twenty years with releases, a loyal base, and still being relevant at the end.
+    longevity:clamp(.6*Math.min(100,state.stats.releaseYears.length*5)+.2*state.loyalty+.2*100*state.fans/Math.max(1,state.stats.peakFans),0,100)
+  };
+  for(const k in pillars)pillars[k]=Math.round(pillars[k]);
+  const weights=AMBITIONS[state.ambition].weights,score=Math.round(Object.entries(weights).reduce((n,[k,w])=>n+w*pillars[k],0));
+  return {pillars,score,tier:TIERS.find(([min])=>score>=min)[1],years:Math.floor(state.month/12),months:state.month};
+}
+
+// For simulations and tests: a freestyle result for a player who hits `accuracy` of the notes.
+export function simulatedFreestyle(build,accuracy){
+  const performance=PLAY_WEIGHT*accuracy+RATING_WEIGHT*recipeScore(build);
+  return {performance,...GRADES.find(g=>performance>=g.min)};
+}
