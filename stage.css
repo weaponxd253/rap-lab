@@ -2,7 +2,7 @@
 .stage-main{padding-bottom:44px}
 .stage-layout{display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:32px;align-items:start}
 .stage-frame{position:relative;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:#111311}
-.stage-game{aspect-ratio:16/9;width:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.stage-game{aspect-ratio:1672/941;width:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .stage-game canvas{display:block}
 .stage-loading{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--muted);font-size:12px;letter-spacing:1.5px}
 .stage-panel{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:22px}
