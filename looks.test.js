@@ -23,9 +23,11 @@ test('every character has art in the shared format',()=>{
   }
   const ids=[...LOOKS,...NPCS].map(l=>l.id);assert.equal(new Set(ids).size,ids.length);
 });
-test('builds carry a look, and older saves without one still load',()=>{
+test('builds carry a look, and older or retired looks still load',()=>{
   assert.equal(freshBuild().look,DEFAULT_LOOK);
   const old=freshBuild();delete old.look;assert.equal(validBuild(old),true);assert.equal(lookFor(old).id,DEFAULT_LOOK);
-  assert.equal(validBuild({...freshBuild(),look:'missing'}),false);
+  const retired={...freshBuild(),look:'look-01'};assert.equal(validBuild(retired),true);assert.equal(lookFor(retired).id,DEFAULT_LOOK);
+  assert.equal(validBuild({...freshBuild(),look:42}),false);
 });
 test('grades map to portrait expressions',()=>{assert.deepEqual(['S','A','B','C','D'].map(expressionForGrade),['pleased','pleased','neutral','skeptical','skeptical']);});
+test('playable looks have a foot line inside the frame',()=>{for(const l of [...LOOKS,...NPCS])assert.ok(l.feetY>300&&l.feetY<SPRITE.frameHeight,l.id);assert.equal(LOOKS.length,3);});

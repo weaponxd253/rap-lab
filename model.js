@@ -34,12 +34,13 @@ export function archetype(build){
   if(Math.max(...values)-Math.min(...values)<5)return {name:'The All-Rounder',description:'A balanced toolkit with room to move. Your versatility lets you carve a path of your own.'};
   const winner=groups[values.indexOf(Math.max(...values))];return {name:winner[0],description:winner[2]};
 }
-export function validBuild(value){return !!value && typeof value.name==='string' && value.name.length<=28 && typeof value.scene==='string' && ERAS.some(e=>e.id===value.era) && (value.look===undefined || LOOKS.some(l=>l.id===value.look)) && !!value.picks && ATTRIBUTES.every(a=>Number.isInteger(value.picks[a.id])&&!!a.options[value.picks[a.id]]) && spent(value)<=BUDGET;}
+export function validBuild(value){return !!value && typeof value.name==='string' && value.name.length<=28 && typeof value.scene==='string' && ERAS.some(e=>e.id===value.era) && (value.look===undefined || (typeof value.look==='string' && value.look.length<=40)) && !!value.picks && ATTRIBUTES.every(a=>Number.isInteger(value.picks[a.id])&&!!a.options[value.picks[a.id]]) && spent(value)<=BUDGET;}
 export function randomBuild(random=Math.random){
   const build=freshBuild();
   build.name=['MIDNIGHT THEORY','NOVA VERSE','SAINT STATIC','ECHO PARK','KID MOSAIC','THE ABSTRACT'][Math.floor(random()*6)];
   build.scene=['New York','Los Angeles','Atlanta','Chicago','Houston','Detroit','London','Toronto'][Math.floor(random()*8)];
   build.era=ERAS[Math.floor(random()*ERAS.length)].id;
+  build.look=LOOKS[Math.floor(random()*LOOKS.length)].id;
   for(let n=0;n<100;n++){
     const a=ATTRIBUTES[Math.floor(random()*ATTRIBUTES.length)];const index=1+Math.floor(random()*3);
     if(canPick(build,a.id,index))build.picks[a.id]=index;

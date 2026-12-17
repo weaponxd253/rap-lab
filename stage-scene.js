@@ -70,7 +70,7 @@ export class FreestyleScene extends Phaser.Scene{
   drawVenue(){
     this.add.image(0,0,'bg-venue').setOrigin(0);
     this.pool=this.add.image(MIC_X,FEET_Y+8,'glow').setDisplaySize(560,110).setBlendMode(Phaser.BlendModes.ADD).setAlpha(.25);
-    this.artist=this.add.sprite(WALK_FROM,FEET_Y,this.spriteKey(),this.frame('right')).setOrigin(.5,SPRITE.feetY/SPRITE.frameHeight);
+    this.artist=this.add.sprite(WALK_FROM,FEET_Y,this.spriteKey(),this.frame('right')).setOrigin(.5,(this.look.feetY??SPRITE.feetY)/SPRITE.frameHeight);
     this.add.image(800,300,'venue-mic').setOrigin(0); // mic stand cut from the background, drawn in front of the artist
     this.crowd=[];
     for(let i=0;i<14;i++){
