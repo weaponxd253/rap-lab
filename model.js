@@ -1,3 +1,4 @@
+import {LOOKS,DEFAULT_LOOK} from './looks.js';
 export const BUDGET = 36;
 export const ERAS = [
   {id:'1980s',label:'1980s',name:'Pioneers',year:1984,range:'1980—89'},
@@ -21,7 +22,7 @@ export const ATTRIBUTES = [
   ['business','Business IQ','BIZ','▥','Ownership, negotiation, and building beyond the music.',['Jay-Z',98],['50 Cent',96],['Master P',94]],
   ['versatility','Versatility','VRS','◇','Switch styles and sounds while keeping your identity.',['Kendrick Lamar',98],['Drake',96],['J. Cole',94]]
 ].map(([id,label,short,icon,description,...artists])=>({id,label,short,icon,description,options:[{artist:'Your own voice',rating:65,cost:1,tier:'Foundation'},...artists.map(([artist,rating],i)=>({artist,rating,cost:i===2?3:4,tier:i===2?'Signature':'Elite'}))]}));
-export function freshBuild(){return {name:'THE UNKNOWN',scene:'New York',era:'2020s',picks:Object.fromEntries(ATTRIBUTES.map(a=>[a.id,0]))};}
+export function freshBuild(){return {name:'THE UNKNOWN',scene:'New York',era:'2020s',look:DEFAULT_LOOK,picks:Object.fromEntries(ATTRIBUTES.map(a=>[a.id,0]))};}
 export function spent(build){return ATTRIBUTES.reduce((n,a)=>n+a.options[build.picks[a.id]].cost,0);}
 export function overall(build){return Math.round(ATTRIBUTES.reduce((n,a)=>n+a.options[build.picks[a.id]].rating,0)/ATTRIBUTES.length);}
 export function canPick(build,id,index){const a=ATTRIBUTES.find(a=>a.id===id);return !!a?.options[index] && spent(build)-a.options[build.picks[id]].cost+a.options[index].cost<=BUDGET;}
@@ -33,7 +34,7 @@ export function archetype(build){
   if(Math.max(...values)-Math.min(...values)<5)return {name:'The All-Rounder',description:'A balanced toolkit with room to move. Your versatility lets you carve a path of your own.'};
   const winner=groups[values.indexOf(Math.max(...values))];return {name:winner[0],description:winner[2]};
 }
-export function validBuild(value){return !!value && typeof value.name==='string' && value.name.length<=28 && typeof value.scene==='string' && ERAS.some(e=>e.id===value.era) && !!value.picks && ATTRIBUTES.every(a=>Number.isInteger(value.picks[a.id])&&!!a.options[value.picks[a.id]]) && spent(value)<=BUDGET;}
+export function validBuild(value){return !!value && typeof value.name==='string' && value.name.length<=28 && typeof value.scene==='string' && ERAS.some(e=>e.id===value.era) && (value.look===undefined || LOOKS.some(l=>l.id===value.look)) && !!value.picks && ATTRIBUTES.every(a=>Number.isInteger(value.picks[a.id])&&!!a.options[value.picks[a.id]]) && spent(value)<=BUDGET;}
 export function randomBuild(random=Math.random){
   const build=freshBuild();
   build.name=['MIDNIGHT THEORY','NOVA VERSE','SAINT STATIC','ECHO PARK','KID MOSAIC','THE ABSTRACT'][Math.floor(random()*6)];

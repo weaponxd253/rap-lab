@@ -1,0 +1,233 @@
+// Phaser scene for the freestyle minigame, set in the underground venue.
+// Game rules live in freestyle.js; this file only loads art, draws and handles input.
+import * as Phaser from 'phaser';
+import {createRound,press,expire,finishRound,roundLength,secondsPerBeat,rating} from './freestyle.js';
+import {scheduleBeat} from './beat.js';
+import {SPRITE,EXPRESSIONS,lookFor,expressionForGrade} from './looks.js';
+
+// Logical size matches the background art, so rooms and characters draw at 1:1.
+export const W=1672,H=941;
+const FEET_Y=538,MIC_X=840,WALK_FROM=430,HIT_X=210,LANE_Y=892,SPEED=560;
+const C={line:0x2c302b,muted:0x8d948b,text:0xf1f1e8,lime:0xd8f780,orange:0xec8853,dark:0x0b0c0b};
+const FONT='"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
+const css=n=>'#'+n.toString(16).padStart(6,'0');
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let audioCtx;
+
+export class FreestyleScene extends Phaser.Scene{
+  constructor(){super('freestyle');}
+  init(data){
+    this.build=data.build;this.look=lookFor(this.build);this.onResult=data.onResult||(()=>{});this.onStart=data.onStart||(()=>{});
+    this.state='entering';this.noteObjects=[];this.energy=.3;
+  }
+  preload(){
+    const loading=this.add.text(W/2,H/2,'LOADING THE VENUE…',{fontFamily:FONT,fontSize:'32px',fontStyle:'700',color:css(C.muted)}).setOrigin(.5).setLetterSpacing(3);
+    this.load.on('progress',p=>loading.setText(`LOADING THE VENUE… ${Math.round(p*100)}%`));
+    this.load.on('complete',()=>loading.destroy());
+    this.load.image('bg-venue','assets/backgrounds/venue.webp');
+    this.load.image('venue-mic','assets/backgrounds/venue-mic.webp');
+    this.load.spritesheet(this.spriteKey(),this.look.sprite,{frameWidth:SPRITE.frameWidth,frameHeight:SPRITE.frameHeight});
+    this.load.image(this.portraitKey(),this.look.portraits);
+  }
+  spriteKey(){return `${this.look.id}-sprite`;}
+  portraitKey(){return `${this.look.id}-portraits`;}
+  frame(direction,step=0){return SPRITE.rows[direction]*SPRITE.columns+step;}
+
+  create(){
+    this.makeTextures();this.makeLookFrames();this.drawVenue();this.drawHud();this.walkIn();
+    this.keyHandler=e=>{
+      if(e.repeat||!['Space','Enter'].includes(e.code)||e.target.closest?.('select,input,button,a,textarea'))return;
+      e.preventDefault();this.hit(e.timeStamp);
+    };
+    window.addEventListener('keydown',this.keyHandler);
+    this.input.on('pointerdown',pointer=>this.hit(pointer.event?.timeStamp??performance.now()));
+    this.events.once('shutdown',()=>{this.stopBeat?.();window.removeEventListener('keydown',this.keyHandler);});
+  }
+
+  // ---------- art ----------
+  makeTextures(){
+    if(this.textures.exists('note'))return;
+    const draw=(key,w,h,paint)=>{const g=this.add.graphics();paint(g);g.generateTexture(key,w,h);g.destroy();};
+    const person=(g,top)=>{g.fillStyle(C.dark);g.fillCircle(70,top+46,34);g.fillRoundedRect(10,top+86,120,74,{tl:52,tr:52,bl:0,br:0});g.lineStyle(3,0x3a2f45);g.strokeCircle(70,top+46,34);};
+    draw('crowd',140,160,g=>person(g,0));
+    draw('crowd-hands',140,220,g=>{g.lineStyle(20,C.dark);g.lineBetween(32,150,16,40);g.lineBetween(108,150,124,40);g.fillStyle(C.dark);g.fillCircle(16,36,13);g.fillCircle(124,36,13);person(g,60);});
+    draw('note',76,76,g=>{g.fillStyle(0x111311);g.fillCircle(38,38,32);g.lineStyle(5,C.lime);g.strokeCircle(38,38,32);});
+    draw('note-rhyme',76,76,g=>{g.fillStyle(C.orange);g.fillCircle(38,38,32);g.lineStyle(5,0xffd2b5);g.strokeCircle(38,38,32);});
+    draw('ring',110,110,g=>{g.lineStyle(6,C.lime);g.strokeCircle(55,55,45);g.lineStyle(2,C.lime,.4);g.strokeCircle(55,55,51);});
+    draw('spark',12,12,g=>{g.fillStyle(C.lime);g.fillCircle(6,6,6);});
+    const glow=this.textures.createCanvas('glow',256,256),ctx=glow.getContext(),grad=ctx.createRadialGradient(128,128,0,128,128,128);
+    grad.addColorStop(0,'rgba(255,220,160,1)');grad.addColorStop(1,'rgba(255,220,160,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,256,256);glow.refresh();
+  }
+  // Portrait strips hold three expressions side by side; name them as frames, and set up walk animations.
+  makeLookFrames(){
+    const tex=this.textures.get(this.portraitKey());
+    if(!tex.has('neutral')){const src=tex.source[0],w=Math.floor(src.width/EXPRESSIONS.length);EXPRESSIONS.forEach((e,i)=>tex.add(e,0,i*w,0,w,src.height));}
+    for(const direction of Object.keys(SPRITE.rows)){
+      const key=`${this.look.id}-walk-${direction}`,start=this.frame(direction);
+      if(!this.anims.exists(key))this.anims.create({key,frames:this.anims.generateFrameNumbers(this.spriteKey(),{start,end:start+SPRITE.columns-1}),frameRate:7,repeat:-1});
+    }
+  }
+  drawVenue(){
+    this.add.image(0,0,'bg-venue').setOrigin(0);
+    this.pool=this.add.image(MIC_X,FEET_Y+8,'glow').setDisplaySize(560,110).setBlendMode(Phaser.BlendModes.ADD).setAlpha(.25);
+    this.artist=this.add.sprite(WALK_FROM,FEET_Y,this.spriteKey(),this.frame('right')).setOrigin(.5,SPRITE.feetY/SPRITE.frameHeight);
+    this.add.image(800,300,'venue-mic').setOrigin(0); // mic stand cut from the background, drawn in front of the artist
+    this.crowd=[];
+    for(let i=0;i<14;i++){
+      const x=50+i*122+Phaser.Math.Between(-24,24),y=866+Phaser.Math.Between(0,22);
+      this.crowd.push(this.add.image(x,y,'crowd').setOrigin(.5,1).setScale(Phaser.Math.FloatBetween(.78,.98)).setData('baseY',y));
+    }
+    const lane=this.add.graphics();lane.fillStyle(C.dark,.94);lane.fillRoundedRect(30,852,W-60,80,14);lane.lineStyle(2,C.line);lane.strokeRoundedRect(30,852,W-60,80,14);
+    this.ring=this.add.image(HIT_X,LANE_Y,'ring');
+    this.sparks=this.add.particles(0,0,'spark',{speed:{min:140,max:420},lifespan:480,scale:{start:1,end:0},emitting:false,blendMode:'ADD'}).setDepth(20);
+  }
+  walkIn(){
+    this.artist.setPosition(WALK_FROM,FEET_Y).setAlpha(0);
+    if(reducedMotion){this.artist.setPosition(MIC_X,FEET_Y).setAlpha(1).setFrame(this.frame('down'));this.arrived();return;}
+    this.artist.play(`${this.look.id}-walk-right`);
+    this.tweens.add({targets:this.artist,alpha:1,duration:250});
+    this.tweens.add({targets:this.artist,x:MIC_X,duration:(MIC_X-WALK_FROM)/260*1000,onComplete:()=>{this.artist.stop();this.artist.setFrame(this.frame('down'));this.arrived();}});
+  }
+  arrived(){if(this.state==='entering'){this.state='ready';this.showIntro();}this.breathe();}
+  breathe(){if(!reducedMotion)this.tweens.add({targets:this.artist,scaleY:{from:1,to:1.012},duration:1400,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});}
+
+  drawHud(){
+    const style=(size,color=C.text)=>({fontFamily:FONT,fontSize:size,fontStyle:'700',color:css(color)});
+    const plate=(x,y,w,h)=>this.add.rectangle(x,y,w,h,C.dark,.62).setOrigin(0).setStrokeStyle(1,C.line);
+    const name=this.add.text(W/2,48,(this.build.name.trim()||'THE UNKNOWN').toUpperCase(),style('46px',C.lime)).setOrigin(.5).setLetterSpacing(2).setDepth(11);
+    const sub=this.add.text(W/2,88,'LIVE AT THE UNDERGROUND',style('18px',C.muted)).setOrigin(.5).setLetterSpacing(4).setDepth(11);
+    plate(W/2-Math.max(name.width,sub.width)/2-40,16,Math.max(name.width,sub.width)+80,98).setDepth(10);
+    this.hudPlates=[plate(24,24,250,56),plate(W-324,24,300,96)];
+    this.barText=this.add.text(44,52,'',style('30px',C.muted)).setOrigin(0,.5).setLetterSpacing(2);
+    this.comboText=this.add.text(W-44,50,'',style('38px',C.lime)).setOrigin(1,.5).setLetterSpacing(2);
+    this.accText=this.add.text(W-44,92,'',style('24px',C.muted)).setOrigin(1,.5).setLetterSpacing(2);
+    this.setHudVisible(false);
+    this.caption=this.add.text(W/2,800,'',{...style('36px'),stroke:css(C.dark),strokeThickness:8}).setOrigin(.5).setDepth(15);
+    this.feedback=this.add.text(HIT_X,800,'',{...style('42px'),stroke:css(C.dark),strokeThickness:8}).setOrigin(.5).setDepth(16).setAlpha(0);
+    this.countText=this.add.text(W/2,690,'',{...style('170px',C.lime),stroke:css(C.dark),strokeThickness:14}).setOrigin(.5).setDepth(30).setAlpha(0);
+    this.overlay=this.add.container(0,0).setDepth(100).setVisible(false);
+  }
+  setHudVisible(visible){for(const o of [...this.hudPlates,this.barText,this.comboText,this.accText])o.setVisible(visible);}
+
+  // An overlay with the artist's portrait on the left and lines of text on the right.
+  setOverlay(expression,lines){
+    this.overlay.list.forEach(o=>this.tweens.killTweensOf(o));this.overlay.removeAll(true);
+    this.overlay.add(this.add.rectangle(0,0,W,H,0x000000,.74).setOrigin(0));
+    this.overlay.add(this.add.image(470,470,this.portraitKey(),expression).setDisplaySize(440,440));
+    for(const [y,text,size,color,extra] of lines)this.overlay.add(this.add.text(1120,y,text,{fontFamily:FONT,fontSize:size,fontStyle:'700',color:css(color),align:'center',wordWrap:{width:860},...extra}).setOrigin(.5));
+    const prompt=this.overlay.list.at(-1);this.tweens.add({targets:prompt,alpha:.35,duration:700,yoyo:true,repeat:-1});
+    this.overlay.setAlpha(0).setVisible(true);this.tweens.add({targets:this.overlay,alpha:1,duration:250});
+  }
+  showIntro(){
+    const s=createRound(this.build).settings,r=rating(this.build,'freestyle');
+    this.setOverlay('neutral',[
+      [270,'STEP IN THE CYPHER','84px',C.lime],
+      [390,'Hit each word as it crosses the ring, right on the beat.\nOrange words are rhymes and count extra.','32px',C.text,{lineSpacing:8}],
+      [490,`${s.bpm} BPM  ·  ±${s.goodMs} MS TIMING WINDOW  ·  FROM FREESTYLE ${r}`,'26px',C.muted,{letterSpacing:2}],
+      [640,'TAP, CLICK OR PRESS SPACE TO START','34px',C.text,{letterSpacing:3}]
+    ]);
+  }
+
+  // ---------- round flow ----------
+  hit(timeStamp){
+    if(this.state==='playing')return this.judge(timeStamp);
+    if(this.state==='done'&&performance.now()-this.endedAt<700)return;
+    this.start();
+  }
+  start(){
+    audioCtx??=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();
+    this.stopBeat?.();this.noteObjects.forEach(o=>o.destroy());
+    if(this.state==='entering'){this.tweens.killTweensOf(this.artist);this.artist.stop();this.artist.setPosition(MIC_X,FEET_Y).setAlpha(1);}
+    this.tweens.killTweensOf(this.artist);this.artist.setFrame(this.frame('down')).setScale(1).setY(FEET_Y);
+    this.round=createRound(this.build);this.spb=secondsPerBeat(this.round.settings);this.endAt=roundLength(this.round);
+    this.startAt=audioCtx.currentTime+.3;this.stopBeat=scheduleBeat(audioCtx,this.round.settings,this.startAt);
+    this.noteObjects=this.round.notes.map(n=>{
+      const word=this.add.text(0,-52,n.word.toUpperCase(),{fontFamily:FONT,fontSize:n.rhyme?'32px':'26px',fontStyle:'700',color:css(n.rhyme?C.orange:C.text),stroke:css(C.dark),strokeThickness:6}).setOrigin(.5);
+      return this.add.container(W+100,LANE_Y,[this.add.image(0,0,n.rhyme?'note-rhyme':'note'),word]).setDepth(10).setVisible(false);
+    });
+    this.lastBeat=-1;this.energy=.3;this.words=[];this.wordsBar=null;this.caption.setText('');this.overlay.setVisible(false);this.setHudVisible(true);
+    this.state='playing';this.onStart();
+  }
+  // Song time as heard through the speakers, for a performance.now()-based timestamp.
+  songTime(timeStamp=performance.now()){
+    const out=audioCtx.getOutputTimestamp?.();
+    const heard=out&&out.performanceTime>0&&out.contextTime>0
+      ?out.contextTime+(timeStamp-out.performanceTime)/1000
+      :audioCtx.currentTime-(audioCtx.outputLatency||audioCtx.baseLatency||0)-(performance.now()-timeStamp)/1000;
+    return heard-this.startAt;
+  }
+  judge(timeStamp){
+    const result=press(this.round,this.songTime(timeStamp));
+    if(result.grade==='stray'){this.flash('OFF BEAT',C.orange);this.bumpEnergy(-.1);return;}
+    const obj=this.noteObjects[this.round.notes.indexOf(result.note)];
+    this.tweens.add({targets:obj,scale:1.6,alpha:0,duration:180,onComplete:()=>obj.setVisible(false)});
+    this.tweens.add({targets:this.ring,scale:{from:1.35,to:1},duration:160});
+    if(result.grade==='perfect'){this.flash('PERFECT',C.lime);this.bumpEnergy(.12);if(!reducedMotion)this.sparks.explode(16,HIT_X,LANE_Y);}
+    else{this.flash(result.offsetMs<0?'GOOD · EARLY':'GOOD · LATE',C.text);this.bumpEnergy(.06);}
+    this.addWord(result.note);
+  }
+  update(){
+    if(this.state!=='playing')return;
+    const t=this.songTime(),s=this.round.settings;
+    this.round.notes.forEach((n,i)=>{
+      const obj=this.noteObjects[i];if(n.result&&n.result!=='miss')return;
+      const x=HIT_X+(n.time-t)*SPEED;obj.setPosition(x,LANE_Y).setVisible(x<W+60&&x>-60);
+    });
+    for(const n of expire(this.round,t)){this.noteObjects[this.round.notes.indexOf(n)].setAlpha(.25);this.flash('MISS',C.muted);this.bumpEnergy(-.15);this.addWord(n);}
+    const beat=Math.floor(t/this.spb);
+    if(beat!==this.lastBeat&&beat>=0){this.lastBeat=beat;this.onBeat(beat);}
+    const bar=Math.min(s.bars,Math.max(0,Math.floor(beat/4)-s.countInBeats/4+1));
+    this.barText.setText(bar?`BAR ${bar} / ${s.bars}`:'COUNT IN');
+    const judged=this.round.notes.filter(n=>n.result);
+    this.comboText.setText(this.round.combo>1?`COMBO ${this.round.combo}`:'');
+    this.accText.setText(judged.length?`HIT ${Math.round(100*judged.filter(n=>n.result!=='miss').length/judged.length)}%`:'');
+    if(t>this.endAt)this.finish();
+  }
+  onBeat(beat){
+    const {countInBeats}=this.round.settings;
+    if(beat<countInBeats){this.countText.setText(String(countInBeats-beat)).setAlpha(1).setScale(1.2);this.tweens.add({targets:this.countText,alpha:0,scale:1,duration:this.spb*900});}
+    this.tweens.add({targets:this.artist,scaleY:{from:reducedMotion?.99:.97,to:1},duration:150,ease:'Quad.easeOut'});
+    this.tweens.add({targets:this.pool,alpha:{from:.25+this.energy*.35,to:.15},duration:this.spb*900});
+    const lift=(reducedMotion?3:6)+this.energy*(reducedMotion?4:26);
+    for(const person of this.crowd){
+      person.setTexture(this.energy>.7&&Math.random()<this.energy-.45?'crowd-hands':'crowd');
+      this.tweens.add({targets:person,y:person.getData('baseY')-lift*Phaser.Math.FloatBetween(.6,1),duration:120,yoyo:true,ease:'Quad.easeOut'});
+    }
+  }
+  addWord(note){
+    if(this.wordsBar!==note.bar){this.wordsBar=note.bar;this.words=[];}
+    this.words.push(note.result==='miss'?'…':note.word);this.caption.setText(this.words.join(' '));
+  }
+  flash(text,color){
+    this.tweens.killTweensOf(this.feedback);
+    this.feedback.setText(text).setColor(css(color)).setAlpha(1).setScale(1.25);
+    this.tweens.add({targets:this.feedback,scale:1,duration:120});
+    this.tweens.add({targets:this.feedback,alpha:0,delay:260,duration:260});
+  }
+  bumpEnergy(n){this.energy=Phaser.Math.Clamp(this.energy+n,0,1);}
+  // The artist reacts on stage, then the results overlay shows the matching portrait.
+  react(expression,done){
+    if(reducedMotion)return done();
+    if(expression==='pleased')this.tweens.add({targets:this.artist,y:FEET_Y-26,duration:160,yoyo:true,repeat:1,ease:'Quad.easeOut',onComplete:done});
+    else if(expression==='skeptical'){this.artist.setFrame(this.frame('left'));this.time.delayedCall(700,()=>{this.artist.setFrame(this.frame('down'));done();});}
+    else this.tweens.add({targets:this.artist,scaleY:{from:.95,to:1},duration:220,onComplete:done});
+  }
+  finish(){
+    this.state='done';this.endedAt=performance.now();this.caption.setText('');this.feedback.setAlpha(0);this.setHudVisible(false);
+    const r=finishRound(this.round,this.build),sign=n=>(n>=0?'+':'')+n,expression=expressionForGrade(r.grade);
+    const tendency=Math.abs(r.meanOffsetMs)<12?'right in the pocket':`${Math.abs(r.meanOffsetMs)} ms ${r.meanOffsetMs<0?'early':'late'} on average`;
+    this.onResult(r);
+    this.react(expression,()=>{
+      if(this.state!=='done')return;
+      this.breathe();
+      this.setOverlay(expression,[
+        [230,r.grade,'200px',r.grade==='D'?C.orange:C.lime],
+        [380,`PERFORMANCE ${Math.round(r.performance*100)}`,'34px',C.text,{letterSpacing:3}],
+        [452,`${r.perfect} perfect  ·  ${r.good} good  ·  ${r.miss} missed  ·  ${r.strays} off beat\nMax combo ${r.maxCombo}  ·  Timing: ${tendency}`,'27px',C.muted,{lineSpacing:8}],
+        [548,`HYPE ${sign(r.hype)}      RESPECT ${sign(r.respect)}`,'40px',r.respect<0?C.orange:C.lime,{letterSpacing:3}],
+        [620,r.caption,'30px',C.text],
+        [740,'TAP OR PRESS SPACE TO RUN IT BACK','32px',C.text,{letterSpacing:3}]
+      ]);
+    });
+  }
+}
