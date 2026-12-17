@@ -14,6 +14,7 @@ export const LOOKS=[
 export const NPCS=[
   {id:'interviewer',name:'Radio host',sprite:'assets/npcs/interviewer/sprite.webp',portraits:'assets/npcs/interviewer/portraits.webp',feetY:366},
   {id:'rival-01',name:'Rival',sprite:'assets/npcs/rival-01/sprite.webp',portraits:'assets/npcs/rival-01/portraits.webp',feetY:372},
+  {id:'producer',name:'Tez Morrow',sprite:'assets/npcs/producer/sprite.webp',portraits:'assets/npcs/producer/portraits.webp',feetY:371},
   {id:'leather-jacket',name:'Leather jacket',sprite:'assets/npcs/leather-jacket/sprite.webp',portraits:'assets/npcs/leather-jacket/portraits.webp',feetY:359}
 ];
 export const DEFAULT_LOOK=LOOKS[0].id;

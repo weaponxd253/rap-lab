@@ -315,6 +315,8 @@ Use Phaser for scenes and minigames, and keep menu-heavy screens (contracts, das
 
 The freestyle booth (`stage.html`) is the first test run: a rhythm minigame whose tempo and timing window come from the Freestyle rating, and whose score blends timing (70%) with the freestyle recipe (30%). Next candidates: a live-show crowd meter (Stage presence), beef round replays, and a layered avatar that changes over a career.
 
+The apartment hub (`home-scene.js`) follows the same split. Phaser handles walking on the floor area and the object hotspots (bed, wardrobe, notebook, laptop, mic, door). Each object opens an HTML panel, and the panel calls the career rules. New rooms should follow the same pattern: a background, a floor rectangle, hotspots with a stand point, and a panel for each hotspot. The door's city map is where they connect.
+
 Before real art: pick one art style, keep original likenesses only, track each asset's source and license, and consider a bundler such as Vite once there are image and audio files.
 
 ## Open questions

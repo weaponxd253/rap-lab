@@ -92,3 +92,14 @@ test('balance: no build wins every ambition',()=>{
 test('balance: never performing goes broke',()=>{
   assert.equal(average([],s=>s.ended==='broke'?1:0,{months:60,shows:0,types:['commercial']}),1);
 });
+
+test('strength is the average roll and grows with the ratings in the recipe',()=>{
+  const rookie=freshBuild(),pen=freshBuild();for(const id of ['lyricism','wordplay','storytelling','technical'])pen.picks[id]=1;
+  assert.equal(C.strength(rookie,C.SONG_TYPES.lyrical.recipe),30);
+  assert.ok(C.strength(pen,C.SONG_TYPES.lyrical.recipe)>90);
+  assert.equal(C.strength(pen,C.SONG_TYPES.commercial.recipe),30);
+});
+test('the expected crowd is what the show actually draws',()=>{
+  const s=C.startCareer(freshBuild());s.fans=4000;s.hype=30;const crowd=C.expectedCrowd(s);
+  C.startShow(s);assert.equal(C.finishShow(s,C.simulatedFreestyle(s.build,.8)).crowd,crowd);
+});

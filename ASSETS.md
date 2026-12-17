@@ -15,7 +15,7 @@ All rooms are 1672×941 and drawn front-on. Scenes use them at 1:1, so character
 | `backgrounds/label-office.webp` | Label executive office | Contract offers and negotiation | No |
 | `backgrounds/venue.webp` | Underground venue | Freestyle booth, shows, beef | Yes |
 | `backgrounds/venue-mic.webp` | Mic stand cut from `venue.webp` | Drawn in front of the artist at (800, 300) | Yes |
-| `backgrounds/city-map.webp` | City map | Clickable hub | No |
+| `backgrounds/city-map.webp` | City map | Clickable hub | Yes: the opening titles, the door's "Where to?" map and the legacy screen |
 
 ## Characters
 
@@ -27,6 +27,7 @@ Player looks are in `assets/looks/<id>/`, other characters in `assets/npcs/<id>/
 | `looks/beanie` | Player look: beanie | Yes |
 | `looks/flannel` | Player look: flannel | Yes |
 | `npcs/interviewer` | Radio host | No |
+| `npcs/producer` | Tez Morrow, the local producer who guides a new career | Yes: messages, and a visit after your first demo |
 | `npcs/rival-01` | Rival | No |
 | `npcs/leather-jacket` | The first player look, now retired from play. Saves that used it (`look-01`) load as the default look | No |
 

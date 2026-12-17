@@ -13,7 +13,16 @@ The game is one full-window page with four screens, switched by the URL hash:
   3. **Direction**: an archetype preset (Pen Architect, Technician, Hitmaker, Crowd Commander or All-Rounder) or Custom, which starts from your own voice.
   4. **Artist DNA**: the 12 skills in four groups (Pen Game, Mic Control, Artistry and Industry). Every skill shows what it does in the game now, and which planned features will use it later.
   5. **Career preview**: the final artist card and your ambition. **Begin career** saves the artist and fades into day one.
-- **Play** (`#career/<id>`): the bedroom with a top bar (cash, fans, energy, hype, respect) and an action bar. Songs and the log open in a side drawer. A show takes over the whole screen.
+- **Opening**: a new career opens on titles over the city (the year, your city, your name) that you can skip with the button, Esc or Enter. Then the artist walks into the apartment and Tez Morrow, a producer two floors down, gets in touch. Tez leads four objectives: write a song, record a demo, release it and play your first show. The current one shows in the corner, with an arrow over its object. Tez answers each step, and comes round in person to hear your first demo. "I know what I'm doing" on his first message turns the tips off. The rules for this are in `guide.js`.
+- **Play** (`#career/<id>`): your apartment is the hub. Walk with WASD or the arrow keys, or click or tap the floor. Click an object, or stand next to it and press E, to open its panel:
+  - **Notebook**: write a commercial, lyrical or experimental song. Each type shows your strength at it.
+  - **Mic**: record a written song ($75).
+  - **Laptop**: release recorded songs, see your career numbers, read the log, and retire once you can.
+  - **Bed**: rest, or sleep through to next month.
+  - **Wardrobe**: outfits are coming in a later update.
+  - **Door**: a city map. The Underground is open for shows; the radio station, record label, pro studio and arena are marked for later.
+
+  The **phone** in the top bar holds messages (the Underground offers a show slot each month) and recent news. **End month** is there too. The bar along the bottom walks you to each object, for keyboard and touch players. A show takes over the whole screen.
 - **Legacy**: the score when a career ends.
 
 Each skill group has the archetype you get when that group is strongest. `effects.js` writes the skill descriptions from the career and freestyle rules themselves, so they can't drift from what the game does.
@@ -31,7 +40,7 @@ A career starts at 18 in a bedroom studio. Each month you get up to 3 actions:
 - **Play a show**: the artist walks out the door to the venue and you play the freestyle minigame. Your grade sets the hype and respect change; the crowd size and the fee come from your fans, hype and Stage Presence and Business IQ ratings.
 - **Rest** to get energy back. **End month** pays streaming income, takes $150 for rent and bills, and shows a month report.
 
-Six months in a row below $0 ends the career. After three years you can retire whenever you like. The legacy score adds four pillars (reach, respect, wealth and longevity), weighted by your ambition. Each artist has one career, saved in this browser. `career.js` holds the rules, with no browser code; `career.test.js` includes balance checks that play whole careers on autopilot. `home-scene.js` is the bedroom scene and `play.js` runs the play screen. `docs/career-mode.md` has the full career design.
+Six months in a row below $0 ends the career. After three years you can retire whenever you like. The legacy score adds four pillars (reach, respect, wealth and longevity), weighted by your ambition. Each artist has one career, saved in this browser. `career.js` holds the rules, with no browser code; `career.test.js` includes balance checks that play whole careers on autopilot. `home-scene.js` is the walkable apartment (floor area and object hotspots) and `play.js` runs the play screen and its panels. `docs/career-mode.md` has the full career design.
 
 ## Freestyle booth
 
