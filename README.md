@@ -13,6 +13,7 @@ The game is one full-window page with four screens, switched by the URL hash:
   3. **Direction**: an archetype preset (Pen Architect, Technician, Hitmaker, Crowd Commander or All-Rounder) or Custom, which starts from your own voice.
   4. **Artist DNA**: the 12 skills in four groups (Pen Game, Mic Control, Artistry and Industry). Every skill shows what it does in the game now, and which planned features will use it later.
   5. **Career preview**: the final artist card and your ambition. **Begin career** saves the artist and fades into day one.
+- **Opening**: a new career opens on titles over the city (the year, your city, your name) that you can skip with the button, Esc or Enter. Then the artist walks into the apartment and Tez Morrow, a producer two floors down, gets in touch. Tez leads four objectives: write a song, record a demo, release it and play your first show. The current one shows in the corner, with an arrow over its object. Tez answers each step, and comes round in person to hear your first demo. "I know what I'm doing" on his first message turns the tips off. The rules for this are in `guide.js`.
 - **Play** (`#career/<id>`): your apartment is the hub. Walk with WASD or the arrow keys, or click or tap the floor. Click an object, or stand next to it and press E, to open its panel:
   - **Notebook**: write a commercial, lyrical or experimental song. Each type shows your strength at it.
   - **Mic**: record a written song ($75).

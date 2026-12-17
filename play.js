@@ -2,15 +2,18 @@
 // The bedroom and venue scenes only draw; the rules live in career.js.
 import * as Phaser from 'phaser';
 import {ERAS} from './model.js';
-import {lookFor} from './looks.js';
+import {lookFor,NPCS,EXPRESSIONS} from './looks.js';
 import * as C from './career.js';
+import * as G from './guide.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
-import {$,el,fmt,money,signed,artistName,toast,EXPRESSION_X} from './ui.js';
+import {$,el,fmt,money,signed,artistName,toast,reducedMotion,EXPRESSION_X} from './ui.js';
 import {careers,touch} from './storage.js';
 import {openLegacy} from './game.js';
 
-let state=null,game=null,busy=false,introNext=false,active=false,panel=null,laptopTab='music';
+let state=null,game=null,busy=false,introNext=false,active=false,panel=null,laptopTab='music',talkDone=null;
+const PRODUCER_LOOK=NPCS.find(n=>n.id===G.PRODUCER.id);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
 export function requestIntro(){introNext=true;}
 function save(){if(!touch(state))toast('Could not save. Browser storage may be full or blocked.');}
 
@@ -18,6 +21,7 @@ export async function openPlay(id){
   state=careers[id];active=true;
   const intro=introNext;introNext=false;
   closePanel();render();
+  const introDone=intro?playIntro():null;
   if(!game){
     // Canvas text needs the web font loaded first; fall back after a short wait if it is unavailable.
     await Promise.race([document.fonts.load('700 20px "Barlow Condensed"'),new Promise(r=>setTimeout(r,1500))]).catch(()=>{});
@@ -28,13 +32,26 @@ export async function openPlay(id){
   }else requestAnimationFrame(()=>game.scale.refresh());
   if(!active)return;
   if(state.pendingShow)goToShow();
-  else{switchTo('home',{build:state.build,spot:intro?'door':'idle'});if(intro)caption('DAY ONE',`${state.build.scene} · ${C.dateLabel(state)}`);}
+  else if(intro){
+    // The room loads behind the intro; the artist walks in once it lifts.
+    switchTo('home',homeData('outside'));
+    await introDone;const h=await whenHome();if(!active||!h)return;
+    caption('DAY ONE',`${place()} · ${C.dateLabel(state)}`);
+    h.setControls(false);await h.enter();h.setControls(true);
+    await wait(900);showUnread();
+  }else{switchTo('home',homeData('idle'));whenHome().then(()=>showUnread());}
 }
+// What the bedroom scene needs: the artist, where they start, the current objective and anyone who may visit.
+function homeData(spot){return {build:state.build,spot,goal:G.current(state)?.spot??null,guests:state.guide&&!state.guide.skipped?[PRODUCER_LOOK]:[]};}
+// Resolves with the bedroom scene once it has drawn, or null if it never does.
+async function whenHome(){for(let i=0;i<150;i++){const h=home();if(h)return h;if(!active)return null;await wait(40);}return null;}
+const place=()=>state.build.scene.includes('/')?'The city':state.build.scene;
 export function closePlay(){
   active=false;
   if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
   document.body.classList.remove('show-mode');closePanel();
   if($('report').open)$('report').close();
+  $('intro').hidden=true;endTalk('closed');
 }
 function switchTo(key,data){
   for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
@@ -54,7 +71,7 @@ async function act(action,run,popText){
   closePanel();save();busy=true;render();
   const h=home();
   if(h){h.setControls(false);await h.act(action);const text=popText?.(result);if(text&&home())h.pop(text);h.setControls(true);}
-  busy=false;if(active)render();
+  busy=false;if(active){render();checkGuide();}
 }
 const writeSong=type=>act('write',()=>C.write(state,type),s=>`"${s.title.toUpperCase()}"`);
 const recordSong=id=>act('record',()=>C.record(state,id),s=>`QUALITY ${s.quality}`);
@@ -73,10 +90,10 @@ function goToShow(){
     onResult:r=>{if(!state?.pendingShow)return;C.finishShow(state,r);save();render();},
     onDone:backHome});
 }
-function backHome(){document.body.classList.remove('show-mode');if(!active)return;switchTo('home',{build:state.build,spot:'door'});render();}
+function backHome(){document.body.classList.remove('show-mode');if(!active)return;switchTo('home',homeData('door'));render();whenHome().then(h=>h&&wait(2200).then(checkGuide));}
 $('leave-show').onclick=()=>{if(state.pendingShow){C.cancelShow(state);save();}backHome();};
 $('play-menu').onclick=()=>{location.hash='';};
-$('hud-phone').onclick=()=>panel==='phone'?closePanel():openPanel('phone');
+$('hud-phone').onclick=()=>{if(busy)return;panel==='phone'?closePanel():openPanel('phone');};
 $('hud-end').onclick=()=>endMonth();
 
 function endMonth(){
@@ -88,6 +105,73 @@ function endMonth(){
 function retire(){
   if(busy||state.pendingShow||!confirm('Retire now? Your legacy is scored and this career ends.'))return;
   C.retire(state);save();openLegacy(state);
+}
+
+// ---------- the first steps: Tez and the objectives ----------
+function checkGuide(){
+  if(!active||!state.guide)return;
+  if(G.advance(state))save();
+  render();showUnread();
+}
+const REPLY={hello:'Bet. I\'m on it',write:'On my way to the mic',record:'Say less',release:'Let\'s go',show:'Appreciate you, Tez'};
+// Show Tez's unread message: a call or text, or in person when he comes round to hear the demo.
+async function showUnread(){
+  const m=G.unread(state);
+  if(!m||!active||busy||state.pendingShow||document.body.classList.contains('show-mode'))return;
+  busy=true;closePanel();render();
+  let h=home();h?.setControls(false);
+  if(m.visit&&h){await wait(500);await h.visit(PRODUCER_LOOK);}
+  else{$('hud-phone').classList.add('ring');await wait(reducedMotion()?0:1100);$('hud-phone').classList.remove('ring');}
+  if(!active){busy=false;return;}
+  const answer=await talk(m,{via:m.visit?'At your door':state.startYear<2000?'On the phone':'Text message',skippable:m.key==='hello'});
+  if(answer==='closed')return;
+  if(answer==='skip'){G.skip(state);toast('Tips off. You\'re on your own. Tez is still in your phone.');}else G.markRead(state);
+  save();
+  h=home();if(m.visit&&h)await h.leaveVisit();
+  busy=false;h?.setControls(true);render();
+}
+// The dialogue box: Tez's portrait, his words typed out, and a reply. Resolves 'ok', 'skip' or 'closed'.
+function talk(m,{via,skippable}){
+  const box=$('talk'),text=$('talk-text');
+  $('talk-portrait').style.backgroundImage=`url("${PRODUCER_LOOK.portraits}")`;
+  $('talk-portrait').style.backgroundPosition=`${EXPRESSION_X[EXPRESSIONS.includes(m.expression)?m.expression:'neutral']} 0`;
+  $('talk-portrait').setAttribute('aria-label',`${G.PRODUCER.name}, ${m.expression}`);
+  $('talk-name').textContent=G.PRODUCER.name;$('talk-via').textContent=via;
+  const full=m.text.join('\n\n');let shown=reducedMotion()?full.length:0,timer=null;
+  const draw=()=>{text.textContent=full.slice(0,shown);text.classList.toggle('typing',shown<full.length);};
+  const finishTyping=()=>{clearInterval(timer);shown=full.length;draw();};
+  return new Promise(resolve=>{
+    talkDone=answer=>{clearInterval(timer);box.hidden=true;talkDone=null;removeEventListener('keydown',onKey,true);resolve(answer);};
+    const reply=el('button',{class:'cta',type:'button',text:REPLY[m.key]??'Okay',onclick:()=>shown<full.length?finishTyping():talkDone('ok')});
+    $('talk-actions').replaceChildren(...[reply,skippable&&el('button',{class:'ghost-button',type:'button',text:'I know what I\'m doing',onclick:()=>talkDone('skip')})].filter(Boolean));
+    // Keys finish the typing first, then answer. They never reach the room behind.
+    const onKey=e=>{if(['Enter',' ','Escape','e','E'].includes(e.key)&&!e.target.closest?.('#talk-actions')){e.preventDefault();e.stopPropagation();reply.click();}};
+    addEventListener('keydown',onKey,true);
+    box.hidden=false;draw();reply.focus({preventScroll:true});
+    if(shown<full.length)timer=setInterval(()=>{shown=Math.min(full.length,shown+2);draw();if(shown>=full.length)clearInterval(timer);},22);
+    box.onclick=e=>{if(!e.target.closest('button')&&shown<full.length)finishTyping();};
+  });
+}
+function endTalk(answer){if(talkDone){talkDone(answer);busy=false;}}
+// The opening titles over the city: the year, the city and the artist. Skippable; resolves once they have faded.
+function playIntro(){
+  const o=$('intro'),b=state.build;
+  $('intro-era').textContent='CHAPTER ONE';
+  $('intro-year').textContent=String(state.startYear);
+  $('intro-scene').textContent=place().toUpperCase();
+  $('intro-line').textContent=`${artistName(b)}, ${C.age(state)}. A notebook full of bars, a mic in the bedroom and ${money(state.cash)} to your name.`;
+  o.classList.remove('out','run');o.hidden=false;void o.offsetWidth;o.classList.add('run');
+  return new Promise(resolve=>{
+    let done=false;
+    const finish=async()=>{
+      if(done)return;done=true;clearTimeout(timer);removeEventListener('keydown',onKey,true);
+      o.classList.add('out');await wait(reducedMotion()?0:800);o.hidden=true;o.classList.remove('run','out');resolve();
+    };
+    const onKey=e=>{if(!o.hidden&&['Escape','Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();finish();}};
+    const timer=setTimeout(finish,reducedMotion()?2600:7200);
+    addEventListener('keydown',onKey,true);$('intro-skip').onclick=finish;
+    $('intro-skip').focus({preventScroll:true});
+  });
 }
 
 // ---------- HUD and the object bar ----------
@@ -104,13 +188,19 @@ function render(){
     el('div',{},el('dt',{text:'Cash'}),el('dd',{class:state.cash<0?'down':null,text:money(state.cash)})),
     el('div',{},el('dt',{text:'Fans'}),el('dd',{text:fmt(state.fans)})),
     meter('Energy',state.energy),meter('Hype',state.hype),meter('Respect',state.respect));
-  const gig=!C.blocked(state,'perform');
-  $('phone-badge').hidden=!gig;$('phone-badge').textContent='1';
+  const gig=!C.blocked(state,'perform'),waiting=(gig?1:0)+(G.unread(state)?1:0);
+  $('phone-badge').hidden=!waiting;$('phone-badge').textContent=String(waiting);
+  $('hud-phone').disabled=busy;
+  const step=G.current(state),goal=showing?null:step?.spot??null;
+  const h=home();if(h&&h.goalId!==goal)h.setGoal(goal);
+  const o=$('objective');o.hidden=!step||showing;
+  if(step){const p=G.progress(state);o.replaceChildren(el('button',{type:'button',disabled:busy,onclick:()=>useSpot(step.spot)},
+    el('span',{class:'eyebrow',text:`OBJECTIVE ${p.step+1} OF ${p.total}`}),el('strong',{text:step.goal}),el('span',{class:'objective-detail',text:step.detail(state)})));}
   $('hud-end').disabled=busy||state.pendingShow;$('hud-end').classList.toggle('primary',!state.actionsLeft);
   $('leave-show').hidden=!showing;
   const focused=document.activeElement?.closest?.('.hot-item')?.dataset.spot;
   const count={mic:state.songs.filter(s=>s.status==='written').length,laptop:state.songs.filter(s=>s.status==='recorded').length};
-  $('hotbar').replaceChildren(...HOTSPOTS.map(h=>el('button',{type:'button',class:'hot-item','data-spot':h.id,disabled:busy,onclick:()=>useSpot(h.id)},
+  $('hotbar').replaceChildren(...HOTSPOTS.map(h=>el('button',{type:'button',class:`hot-item${h.id===goal?' goal':''}`,'data-spot':h.id,disabled:busy,onclick:()=>useSpot(h.id)},
     el('span',{class:'hot-icon','aria-hidden':'true',text:ICONS[h.id]}),el('strong',{text:h.label}),el('small',{text:h.verb}),
     count[h.id]?el('b',{class:'hot-badge','aria-label':`${count[h.id]} waiting`,text:String(count[h.id])}):null)));
   if(focused)document.querySelector(`.hot-item[data-spot="${focused}"]`)?.focus({preventScroll:true});
@@ -183,8 +273,13 @@ const PANELS={
   phone:()=>{
     const gig=C.blocked(state,'perform'),first=!state.stats.shows;
     const news=state.log.filter(e=>e.tone!=='month').slice(0,6);
+    const tez=(state.messages??[]).filter(m=>m.from===G.PRODUCER.id).slice(0,3);
     return frame('Phone',null,
       el('h3',{class:'phone-h',text:'MESSAGES'}),
+      tez.length?el('article',{class:'message from-npc'},el('header',{},
+          el('span',{class:'message-face','aria-hidden':'true',style:{backgroundImage:`url("${PRODUCER_LOOK.portraits}")`}}),
+          el('strong',{text:`${G.PRODUCER.name} · ${G.PRODUCER.role}`}),el('span',{text:monthName(tez[0].month)})),
+        ...tez.map((m,i)=>el('p',{class:i?'older':null,text:m.text}))):null,
       el('article',{class:'message'},el('header',{},el('strong',{text:'The Underground'}),el('span',{text:C.dateLabel(state)})),
         el('p',{text:first?`Heard you've been writing. We've got an open slot this month if you want to try your bars on a real crowd. Expect around ${C.expectedCrowd(state)} people. Pays cash at the door.`
           :`Slot's open again this month. Around ${C.expectedCrowd(state)} people should come through. Same deal: cash at the door.`}),

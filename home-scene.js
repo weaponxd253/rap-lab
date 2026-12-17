@@ -30,13 +30,16 @@ const inPanel=el=>!!el?.closest?.('input,select,textarea,dialog,.spot-panel');
 
 export class HomeScene extends Phaser.Scene{
   constructor(){super('home');}
-  init(data){this.build=data.build;this.look=lookFor(this.build);this.startSpot=data.spot||'idle';this.controls=true;this.walking=null;this.near=null;this.hovered=null;this.facing='down';}
-  preload(){this.load.image('bg-bedroom','assets/backgrounds/bedroom.webp');preloadLook(this,this.look);}
+  init(data){this.build=data.build;this.look=lookFor(this.build);this.startSpot=data.spot||'idle';this.guests=data.guests??[];this.goalId=data.goal??null;this.guest=null;if(this.startSpot==='outside')this.controls=false;this.controls=true;this.walking=null;this.near=null;this.hovered=null;this.facing='down';}
+  preload(){this.load.image('bg-bedroom','assets/backgrounds/bedroom.webp');preloadLook(this,this.look);for(const g of this.guests)preloadLook(this,g);}
   create(){
-    prepareLook(this,this.look);
+    prepareLook(this,this.look);for(const g of this.guests)prepareLook(this,g);
     this.add.image(0,0,'bg-bedroom').setOrigin(0).setInteractive().on('pointerdown',p=>this.clickFloor(p));
     this.drawExit();
     this.outline=this.add.graphics().setDepth(5);
+    // The current objective: a lime arrow bobbing over the object.
+    this.goal=this.add.graphics().setDepth(29).fillStyle(0xd8f780,1).fillTriangle(-22,-30,22,-30,0,0).lineStyle(4,0x0b0c0b,1).strokeTriangle(-22,-30,22,-30,0,0).setVisible(false);
+    this.setGoal(this.goalId);
     this.label=this.add.text(0,0,'',{fontFamily:FONT,fontSize:'30px',fontStyle:'700',color:'#0b0c0b',backgroundColor:'#d8f780',padding:{x:14,y:6}}).setOrigin(.5,1).setDepth(30).setVisible(false);
     for(const h of HOTSPOTS){
       const [x,y,w,hh]=h.rect;
@@ -45,7 +48,8 @@ export class HomeScene extends Phaser.Scene{
         .on('pointerout',()=>{if(this.hovered===h){this.hovered=null;this.refreshHighlight();}})
         .on('pointerdown',(p,lx,ly,e)=>{e?.stopPropagation?.();if(this.controls)this.use(h.id);});
     }
-    const start=this.startSpot==='door'?OFFSTAGE:IDLE;
+    // door: walk in now. outside: wait off screen until enter() is called.
+    const start=['door','outside'].includes(this.startSpot)?OFFSTAGE:IDLE;
     this.artist=this.add.sprite(start.x,start.y,spriteKey(this.look),frameIndex('down')).setOrigin(.5,feetOrigin(this.look)).setScale(depthScale(start.y)).setDepth(10);
     this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT',false);
     const onKey=e=>{
@@ -83,6 +87,7 @@ export class HomeScene extends Phaser.Scene{
       this.facing=dir;this.keyWalking=true;
     }else if(this.keyWalking){this.keyWalking=false;a.stop();a.setFrame(frameIndex(this.facing));this.breathe();}
     this.updateNear();
+    if(this.guest)this.sortDepth();
   }
   updateNear(){
     const a=this.artist;let best=null,bestD=NEAR;
@@ -123,6 +128,7 @@ export class HomeScene extends Phaser.Scene{
   }
 
   // ---------- hotspots ----------
+  enter(){return this.walkTo(IDLE.x,IDLE.y,IDLE.face);}
   goToHotspot(id){const h=HOTSPOTS.find(h=>h.id===id);return this.walkTo(h.stand.x,h.stand.y,h.stand.face);}
   // The player chose a hotspot: walk there, then tell the page (through the game's event bus).
   async use(id){if(await this.goToHotspot(id))this.game.events.emit('home-hotspot',id);}
@@ -133,6 +139,40 @@ export class HomeScene extends Phaser.Scene{
     await this.goToHotspot(ACTION_SPOT[action]??'laptop');
     if(action==='perform')await this.walkTo(OFFSTAGE.x,OFFSTAGE.y,'right');
   }
+  setGoal(id){
+    this.goalId=id;const h=HOTSPOTS.find(h=>h.id===id);
+    this.tweens.killTweensOf(this.goal);
+    if(!h){this.goal.setVisible(false);return;}
+    const [x,y,w]=h.rect,top=Math.max(70,y-(id==='exit'?60:70));
+    this.goal.setPosition(x+w/2,top).setVisible(true);
+    if(!reducedMotion)this.tweens.add({targets:this.goal,y:top-16,duration:600,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+  }
+
+  // ---------- visitors ----------
+  // Someone comes in through the door and stops beside the artist, facing them.
+  async visit(look){
+    if(this.guest)return;
+    const a=this.artist,side=a.x-170<FLOOR.left?1:-1,x=a.x+side*170,y=clamp(a.y+30,FLOOR.top,FLOOR.bottom);
+    this.guest=this.add.sprite(OFFSTAGE.x,OFFSTAGE.y,spriteKey(look),frameIndex('left')).setOrigin(.5,feetOrigin(look)).setScale(depthScale(OFFSTAGE.y));
+    this.guestLook=look;this.sortDepth();
+    this.facing=side<0?'left':'right';a.setFrame(frameIndex(this.facing));
+    await this.moveGuest(x,y,side<0?'right':'left');
+  }
+  async leaveVisit(){
+    if(!this.guest)return;
+    await this.moveGuest(OFFSTAGE.x,OFFSTAGE.y,'right');
+    this.guest?.destroy();this.guest=null;
+  }
+  moveGuest(x,y,face){
+    const g=this.guest,look=this.guestLook,dx=x-g.x,dy=y-g.y,distance=Math.hypot(dx,dy);
+    const done=()=>{g.stop();g.setFrame(frameIndex(face));};
+    if(reducedMotion||distance<4){g.setPosition(x,y).setScale(depthScale(y));done();return Promise.resolve();}
+    g.play(walkKey(look,Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')));
+    return new Promise(r=>this.tweens.add({targets:g,x,y,scale:depthScale(y),duration:distance/SPEED*1000,onUpdate:()=>this.sortDepth(),onComplete:()=>{done();r();}}));
+  }
+  // Whoever stands nearer the camera draws in front.
+  sortDepth(){this.artist.setDepth(10+this.artist.y/1000);this.guest?.setDepth(10+this.guest.y/1000);}
+
   // A short floating message above the artist's head.
   pop(text,color='#d8f780'){
     const a=this.artist,t=this.add.text(a.x,a.y-a.displayHeight*.95,text,{fontFamily:FONT,fontSize:'38px',fontStyle:'700',color,stroke:'#0b0c0b',strokeThickness:8,align:'center'}).setOrigin(.5).setDepth(20);

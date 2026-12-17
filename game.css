@@ -288,6 +288,49 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint{display:n
 .message header span{color:var(--muted)}
 .message p{font-size:13px;line-height:1.5;margin:6px 0 10px}
 
+/* ---------- first steps: objective, dialogue, intro ---------- */
+.objective{position:absolute;top:14px;left:14px;z-index:4;max-width:min(320px,calc(100% - 28px))}
+.objective button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;background:#0b0c0bd9;border:1px solid #5d7043;border-left:3px solid var(--lime);border-radius:8px;padding:10px 14px;backdrop-filter:blur(4px);animation:panel-in-left .3s ease-out}
+.objective button:hover:not(:disabled){border-color:var(--lime)}
+.objective strong{font-family:var(--display);font-size:22px;line-height:1.05}
+.objective-detail{font-size:11px;color:var(--muted);line-height:1.4}
+@keyframes panel-in-left{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+.hot-item.goal{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime) inset}
+.hud-phone.ring{animation:ring .14s linear 6;border-color:var(--lime)}
+@keyframes ring{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.talk{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:8;width:min(760px,calc(100% - 24px));display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:end;background:#111311f5;border:1px solid #3a4234;border-top:3px solid var(--lime);border-radius:12px;padding:16px 20px 16px 16px;box-shadow:0 20px 60px #000c;animation:panel-in .25s ease-out}
+.talk-portrait{width:150px;aspect-ratio:1;background-size:300% 100%;background-repeat:no-repeat;background-color:#1a1d19;border-radius:8px;margin-top:-56px;border:1px solid #3a4234}
+.talk header{display:flex;align-items:baseline;gap:10px}
+.talk header strong{font-family:var(--display);font-size:24px;color:var(--lime)}
+.talk header span{font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted)}
+.talk p{margin:6px 0 12px;font-size:14px;line-height:1.55;white-space:pre-line;min-height:4.6em}
+.talk p.typing::after{content:'▍';color:var(--lime);animation:blink .8s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.talk-actions{display:flex;gap:8px;flex-wrap:wrap}
+.talk-actions .cta{padding:10px 18px}
+.message.from-npc header{align-items:center;gap:8px;justify-content:flex-start}
+.message.from-npc header span:last-child{margin-left:auto}
+.message-face{width:30px;height:30px;flex:none;border-radius:50%;background-size:300% 100%;background-position:0 0;background-color:#1a1d19}
+.message p.older{color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+.intro{position:absolute;inset:0;z-index:40;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .8s}
+.intro.out{opacity:0}
+.intro-city{position:absolute;inset:-4%;background:url(assets/backgrounds/city-map.webp) center/cover;opacity:0;filter:saturate(.8)}
+.intro-city::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,#0b0c0b55 0%,#0b0c0bdd 75%)}
+.intro.run .intro-city{animation:intro-city 7.4s ease-out forwards}
+@keyframes intro-city{0%{opacity:0;transform:scale(1.12) translateY(2%)}20%{opacity:1}100%{opacity:1;transform:scale(1) translateY(0)}}
+.intro-text{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px;text-shadow:0 4px 24px #000}
+.intro-text>*{opacity:0}
+.intro-era{font-size:11px;letter-spacing:4px;color:var(--lime);font-weight:600}
+.intro-year{font-family:var(--display);font-size:clamp(90px,16vw,200px);line-height:.9;letter-spacing:6px;color:var(--text)}
+.intro-scene{font-family:var(--display);font-size:clamp(22px,3vw,38px);letter-spacing:12px;color:var(--lime);margin-right:-12px}
+.intro-line{max-width:640px;text-wrap:balance;margin:22px 0 0;font-size:15px;line-height:1.6;color:#c3c9be}
+.intro.run .intro-era{animation:intro-in .8s .6s ease-out forwards}
+.intro.run .intro-year{animation:intro-in 1.2s 1s ease-out forwards}
+.intro.run .intro-scene{animation:intro-in 1s 2.1s ease-out forwards}
+.intro.run .intro-line{animation:intro-in 1s 3.4s ease-out forwards}
+@keyframes intro-in{from{opacity:0;transform:translateY(14px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+.intro-skip{position:absolute;right:20px;bottom:20px;background:#0b0c0b99;color:var(--muted)}
+
 /* ---------- legacy ---------- */
 .legacy{background:#0b0c0b url(assets/backgrounds/city-map.webp) center/cover}
 .legacy::before{content:'';position:fixed;inset:0;background:#0b0c0be8}
@@ -352,7 +395,17 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint{display:n
   .hotbar{flex-wrap:wrap}
   .hot-item{flex:1 1 30%;min-width:0;max-width:none}
 }
+@media(max-width:640px){
+  .talk{grid-template-columns:1fr;padding:14px}
+  .talk-portrait{width:84px;margin-top:-50px}
+  .talk p{font-size:13px;min-height:0}
+  .objective strong{font-size:18px}
+}
 @media(max-height:500px){
+  .talk{grid-template-columns:auto 1fr;bottom:8px;padding:10px 14px 10px 10px}
+  .talk-portrait{width:80px;margin-top:0}
+  .talk p{font-size:12px;min-height:0;margin:4px 0 8px}
+  .objective{top:8px;left:8px}.objective-detail{display:none}.objective strong{font-size:17px}
   .action-hint,.hud-who span,.hud-when span{display:none}
   .hud{padding:4px 10px}
   .hotbar{padding:6px 10px}
