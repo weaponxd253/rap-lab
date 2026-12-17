@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111311"><meta name="description" content="Build your own hip-hop artist. Draft influences, shape your sound, and create your artist card.">
+  <title>Rap Lab — Build your artist</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a href="#" class="brand" aria-label="Rap Lab home"><span class="brand-icon">r<span>l</span></span> RAP LAB<span class="brand-dot">®</span></a>
+    <div class="workspace-label">YOUR WORKSPACE</div>
+    <a class="nav-item active" href="#builder"><span>◈</span> Artist builder <span class="nav-count">01</span></a>
+    <button class="nav-item" id="collection-nav"><span>▤</span> My artists <span class="nav-count" id="saved-count">0</span></button>
+    <div class="sidebar-note"><span class="note-dot"></span> THE NEXT LEGEND IS YOU.<p>Every great artist starts with an influence. Find yours.</p><div class="mini-wave" aria-hidden="true">▂ ▅ ▃ █ ▆ ▂ ▅ ▇ ▃ ▆ ▂ ▄ ▇ ▅ ▂</div></div>
+    <div class="sidebar-bottom"><span class="avatar-small">Y</span><div>Your studio<small>LOCAL SESSION</small></div><span class="online-dot"></span></div>
+  </aside>
+  <div class="page">
+    <header class="topbar"><div>THE STUDIO <span>/</span> <strong>ARTIST BUILDER</strong></div><span class="version"><span></span> BUILDER VOL. 01</span></header>
+    <main id="builder">
+      <section class="heading"><div><div class="eyebrow">NO TWO LEGENDS SOUND THE SAME</div><h1>Greatness starts <em>here.</em></h1><p>Borrow from the greats. Build something that’s yours.</p></div><button class="button secondary" id="randomize"><span>⤨</span> Surprise me</button></section>
+      <div class="builder-layout">
+        <div class="builder-main">
+          <section class="identity panel"><div class="section-heading"><h2><span class="step">01</span> The identity</h2><span class="section-caption">MAKE A NAME FOR YOURSELF</span></div>
+            <div class="identity-fields"><label>ARTIST NAME<input id="artist-name" maxlength="28" placeholder="Enter your stage name" value="THE UNKNOWN" autocomplete="off"></label><label>HOME SCENE<select id="scene"><option>New York</option><option>Los Angeles</option><option>Atlanta</option><option>Chicago</option><option>Houston</option><option>Detroit</option><option>London</option><option>Toronto</option><option>Global / Other</option></select></label></div>
+            <div class="era-label"><span>YOUR ERA</span><span>A starting point for your story</span></div><div class="era-options" id="eras"></div>
+          </section>
+          <section class="influences"><div class="section-heading"><h2><span class="step">02</span> The DNA</h2><span class="section-caption">12 ATTRIBUTES. ENDLESS POSSIBILITIES.</span></div><div class="dna-intro"><p>Choose an influence for each attribute.<br><span>Go elite where it matters. Find your balance.</span></p><div class="budget"><span>DRAFT POINTS LEFT</span><strong id="points-left">24 <small>/ 36</small></strong></div></div>
+            <div class="legend"><span><i class="dot elite"></i> Elite <b>4 pts</b></span><span><i class="dot signature"></i> Signature <b>3 pts</b></span><span><i class="dot rising"></i> Foundation <b>1 pt</b></span><span class="legend-tip">Click an attribute to explore</span></div>
+            <div class="attribute-grid" id="attributes"></div>
+            <div class="ratings-note">ⓘ Ratings are original, subjective game-design values — made for the debate.</div>
+          </section>
+        </div>
+        <aside class="preview-column"><div class="preview-heading"><span>YOUR ARTIST, REIMAGINED</span><span class="live"><i></i> LIVE</span></div><section class="artist-card" id="artist-card"><div class="card-top"><span>RL / ARTIST SERIES</span><span id="card-era">2020—29</span></div><div class="card-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><span class="art-star">✳</span><div class="silhouette"><div class="head"></div><div class="neck"></div><div class="shoulders"></div><div class="hood"></div></div><div class="art-word">NEXT<br>UP.</div><span class="art-caption">ORIGINAL SOUND. UNLIMITED POTENTIAL.</span></div><div class="card-details"><div class="card-identity"><div><div class="card-kicker" id="card-scene">NEW YORK • CLASS OF 2026</div><h2 id="card-name">THE UNKNOWN</h2></div><div class="overall"><strong id="overall">65</strong><span>OVR</span></div></div><div class="archetype" id="archetype">◇ THE ALL-ROUNDER</div><div class="card-stats" id="card-stats"></div><div class="card-footer"><span>BUILT DIFFERENT.</span><span>001 / ∞</span></div></div></section>
+          <section class="sound-summary"><div class="eyebrow">YOUR SOUND, DECODED</div><h3 id="sound-title">A blank page. A world of potential.</h3><p id="sound-description">Your influences will shape your strengths. Start drafting to find your signature.</p><div id="strength-tags" class="strength-tags"></div></section>
+          <button class="button primary" id="save">Save artist <span>↗</span></button><button class="export-button" id="export">↓ Export artist profile</button><p class="save-note">Saved in this browser. Your next legend is one draft away.</p>
+        </aside>
+      </div>
+      <footer class="main-footer"><span>RESPECT THE INFLUENCE. CREATE YOUR LEGACY.</span><span>RAP LAB © 2026</span></footer>
+    </main>
+  </div>
+  <dialog id="influence-dialog"><div class="dialog-header"><div><div class="eyebrow">CHOOSE YOUR INFLUENCE</div><h2 id="dialog-title"></h2></div><button class="icon-button" id="close-dialog" aria-label="Close influence selector">×</button></div><p id="dialog-description"></p><div id="influence-options"></div><p class="dialog-footnote">Each pick replaces your current influence. Stay within 36 draft points.</p></dialog>
+  <dialog id="collection-dialog"><div class="dialog-header"><div><div class="eyebrow">YOUR LOCAL COLLECTION</div><h2>My artists</h2></div><button class="icon-button" id="close-collection" aria-label="Close saved artists">×</button></div><div id="collection-list"></div></dialog>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
