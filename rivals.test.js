@@ -224,3 +224,37 @@ test('walking off forfeits, and a live diss goes out as a round',()=>{
   const out=R.finishBattle(s,{...play(s.build,.9),hype:15},()=>.5);
   assert.equal(out.kind,'live');assert.ok(s.rivals.rel.crash.open,'Crash answers at the end of the month');
 });
+
+// ---------- the living industry ----------
+test('rivals feud with each other, trade rounds and end it',()=>{
+  const s=career();
+  R.monthly(s,()=>.001);   // every roll hits: the first pair starts a feud
+  const f=R.feuds(s)[0];assert.ok(f);assert.deepEqual([f.a,f.b],['saint','rico-v']);
+  assert.match(s.rivals.news[0].text+s.rivals.news.map(n=>n.text).join(' '),/jingles/);
+  for(let i=0;i<4;i++){s.month++;R.monthly(s,seq(.001,.5,.5,.5,.5,.5,.5,.5));}
+  assert.ok(f.rounds>=2,'they keep trading');
+  f.intensity=5;s.month++;R.monthly(s,()=>.99);
+  assert.ok(f.ending,'a cold feud ends');assert.equal(R.feudOf(s,'saint'),null);
+});
+test('a public loss can change a rival',()=>{
+  const s=career();R.monthly(s,()=>.001);const f=R.feuds(s)[0];
+  f.score={saint:0,'rico-v':3};f.intensity=5;s.month++;R.monthly(s,()=>.99);
+  assert.equal(f.ending,'won');assert.equal(s.rivals.cast.saint.personality,'grudge');
+});
+test('interviews ask you to pick a side, and picking one makes an enemy',()=>{
+  const s=career('pen');R.monthly(s,()=>.001);const f=R.feuds(s)[0];f.intensity=50;
+  assert.equal(R.hotFeud(s).key,f.key);
+  I.startInterview(s,'corner',seq(.5));
+  const qi=s.pendingInterview.questions.indexOf('feud');assert.ok(qi>=0);
+  while(s.pendingInterview.answers.length<qi)I.answer(s,0,()=>.5);
+  const q=I.current(s);
+  assert.deepEqual(q.options.map(o=>o.label),['Side with Saint','Side with Rico V','Play peacemaker','Keep it close']);
+  I.answer(s,0,()=>.01);
+  assert.ok(s.rivals.rel.saint.mutual>35);assert.ok(s.rivals.rel['rico-v'].intensity>0);assert.equal(s.rivals.rel['rico-v'].awaiting.move,'confront');
+  assert.equal(R.hotFeud(s),null,'asked once per feud');
+});
+test('a good word can end someone else\'s war',()=>{
+  const s=career();R.monthly(s,()=>.001);const f=R.feuds(s)[0];f.intensity=30;
+  R.takeSide(s,f.key,'mediate',true);
+  assert.equal(f.ending,'squashed');assert.ok(f.broker);assert.match(s.rivals.news[0].text,/brokered/);
+});

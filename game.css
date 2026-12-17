@@ -559,3 +559,15 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint,body.inte
 .battle-line{font-size:13px;line-height:1.5;color:var(--muted);border-left:2px solid var(--orange);padding-left:10px}
 .battle-line b{color:var(--text)}
 @media (max-width:480px){.battle-face{width:96px;height:96px}}
+/* the living industry */
+.feuds{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-direction:column;gap:8px}
+.feuds li{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px 12px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.feuds li .track{grid-column:1/-1}
+.feuds li .track i{background:var(--orange)}
+.feuds em{font-style:normal;font-family:var(--display);font-size:22px;color:var(--orange)}
+.feud-side{display:flex;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}
+.feuds li .feud-side:last-of-type{justify-content:flex-end}
+.feud-side small{flex-basis:100%;font-size:10px;color:var(--lime)}
+.feud-tag{color:var(--orange)!important;font-size:11px}
+.news-list{list-style:none;padding:0;margin:6px 0 8px;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.45}
+.news-list li{border-left:2px solid var(--line);padding-left:8px}

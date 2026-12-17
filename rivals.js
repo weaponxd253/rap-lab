@@ -123,8 +123,8 @@ const pick=(list,random)=>list[Math.floor(random()*list.length)];
 // ---------- state ----------
 // Creates the cast and your day one on a new career, or on an older save the first time it loads.
 export function ensure(state){
-  if(state.rivals){state.rivals.endings??=[];return state.rivals;}
-  const R=state.rivals={cast:{},rel:{},news:[],messages:[],endings:[]};
+  if(state.rivals){state.rivals.endings??=[];state.rivals.feuds??=[];return state.rivals;}
+  const R=state.rivals={cast:{},rel:{},news:[],messages:[],endings:[],feuds:[]};
   for(const r of CAST)R.cast[r.id]={fans:r.fans,releases:0};
   const kade=relation(state,DAY_ONE);kade.status='friend';kade.mutual=80;kade.flags={};
   message(state,DAY_ONE,KADE.hello);
@@ -135,7 +135,8 @@ export function relation(state,id){
   const R=state.rivals;
   return R.rel[id]??={status:'rival',intensity:0,attention:0,mutual:35,swing:0,history:[],pending:null,awaiting:null,touched:null,seen:true,since:state.month};
 }
-const personality=(state,id)=>PERSONALITIES[state.rivals.rel[id]?.personality??rival(id).personality];
+// A rival's personality can shift: toward you (rel), or from what happens to them in the industry (cast).
+const personality=(state,id)=>PERSONALITIES[state.rivals.rel[id]?.personality??state.rivals.cast[id]?.personality??rival(id).personality];
 function history(state,id,who,text){const rel=relation(state,id);rel.history.unshift({month:state.month,who,text});rel.history.length=Math.min(rel.history.length,12);}
 function news(state,text){state.rivals.news.unshift({month:state.month,text});state.rivals.news.length=Math.min(state.rivals.news.length,30);}
 function message(state,from,text,choice=null){state.rivals.messages.unshift({from,month:state.month,text,unread:true,choice});state.rivals.messages.length=Math.min(state.rivals.messages.length,20);}
@@ -157,7 +158,7 @@ export function card(state,id){
   return {id,name:r.name,archetype:r.archetype,blurb:r.blurb,portraits:r.portraits,personality:p.label,personalityBlurb:p.blurb,
     level:lv.n,levelLabel:rel.status==='friend'?'Day one':rel.status==='settled'?rel.ending.label:lv.label,status:rel.status,
     rounds:(rel.rounds??[]).slice(-3).reverse(),record:{you:(rel.rounds??[]).filter(x=>x.winner==='you').length,them:(rel.rounds??[]).filter(x=>x.winner==='them').length},
-    incoming:rel.incoming??null,open:rel.open??null,canBattle:battleBlocked(state,id)===null,ending:rel.ending??null,canDiss:canTarget(state,id),overall:overall(r),fans:state.rivals.cast[id].fans,
+    incoming:rel.incoming??null,open:rel.open??null,canBattle:battleBlocked(state,id)===null,feud:feudWith(state,id),ending:rel.ending??null,canDiss:canTarget(state,id),overall:overall(r),fans:state.rivals.cast[id].fans,
     intensity:round(rel.intensity),attention:round(rel.attention),mutual:round(rel.mutual),opinion:opinion(state,id),
     latest:rel.history[0]??null,history:rel.history.slice(0,4),pending:rel.pending,battle:rel.battle??null,
     expression:rel.intensity>=50||rel.mutual<25?'skeptical':rel.mutual>=60&&rel.intensity<30?'pleased':'neutral',
@@ -171,7 +172,8 @@ export function rivalries(state){
 // The rest of the scene: rivals you haven't crossed yet.
 export function scene(state){
   if(!state.rivals)return [];
-  return CAST.filter(r=>!state.rivals.rel[r.id]).map(r=>({id:r.id,name:r.name,archetype:r.archetype,blurb:r.blurb,portraits:r.portraits,overall:overall(r),fans:state.rivals.cast[r.id].fans}));
+  return CAST.filter(r=>!state.rivals.rel[r.id]).map(r=>({id:r.id,name:r.name,archetype:r.archetype,blurb:r.blurb,portraits:r.portraits,overall:overall(r),fans:state.rivals.cast[r.id].fans,
+    personality:personality(state,r.id).label,feud:feudWith(state,r.id)}));
 }
 export function maxLevel(state){return state.rivals?Math.max(0,...Object.values(state.rivals.rel).map(r=>level(r).n)):0;}
 // How many developments you haven't looked at, for the phone badge.
@@ -326,6 +328,7 @@ export function monthly(state,random=Math.random){
   readSparks(state,random);
   dissMonth(state,random);
   battleMonth(state,random);
+  industryMonth(state,random);
   kadeMonth(state,random);
   for(const r of CAST){
     const c=R.cast[r.id],rel=R.rel[r.id],p=personality(state,r.id);
@@ -627,4 +630,129 @@ function battleMonth(state,random){
       history(state,r.id,'them',r.offer);addLog(state,`${r.name} challenged you to a battle: "${r.offer}"`,'bad');
     }
   }
+}
+
+// ---------- the living industry ----------
+// Rivals beef with each other too. tension: how likely a pair is to start something in a given month.
+// lines: what the first one says to start it. {a} and {b} are their names.
+export const PAIRS=[
+  {a:'saint',b:'rico-v',tension:.06,line:'{a} on {b}: "Writing jingles isn\'t writing songs."'},
+  {a:'crash',b:'saint',tension:.05,line:'{a} on {b}: "Nobody under forty has finished one of his albums."'},
+  {a:'nyx',b:'crash',tension:.05,line:'{a} on {b}: "Put him in a cypher and watch him call his manager."'},
+  {a:'king-dre',b:'rico-v',tension:.04,line:'{a} on {b}: "I was independent when he was still asking permission."'},
+  {a:'crash',b:'rico-v',tension:.04,line:'{a} on {b}: "Rico V makes music for dentist offices."'},
+  {a:'nyx',b:'king-dre',tension:.03,line:'{a} on {b}: "Eleven years and never stepped in a battle ring. Interesting."'},
+  {a:'crash',b:'king-dre',tension:.03,line:'{a} on {b}: "King of what, exactly?"'}
+];
+// Things that happen in their careers, for the news feed.
+const HEADLINES={
+  'king-dre':['King Dre sold out a hometown show in minutes.','King Dre announced his twelfth independent album.','King Dre turned down another label deal. On the record.'],
+  saint:['Saint\'s new album is the best-reviewed record of the year so far.','Saint gave a lecture on rhyme schemes. It sold out.','Saint went three months without posting. Fans are worried.'],
+  'rico-v':['Rico V\'s single went platinum in three weeks.','Rico V signed a sneaker deal worth more than most careers.','Rico V is headlining a festival overseas.'],
+  nyx:['Nyx defended her battle league title. Still undefeated.','Nyx\'s battle against a veteran passed a million views.','Nyx says she\'s "bored" of the local league.'],
+  crash:['Crash went viral again, this time for a stunt at a mall.','Crash got kicked off a live stream. His streams doubled.','Crash says he\'s "retiring". Again.'],
+  'young-kade':['Young Kade dropped a freestyle video from the block.','Young Kade opened for a touring act downtown.','Young Kade\'s mixtape is getting passed around the city.']
+};
+const feudKey=(a,b)=>[a,b].sort().join('|');
+const fill2=(t,a,b)=>t.replaceAll('{a}',rival(a).name).replaceAll('{b}',rival(b).name);
+// Who this rival is at war with, as text, or null.
+function feudWith(state,id){const f=feudOf(state,id);if(!f)return null;const o=f.a===id?f.b:f.a;return `Feuding with ${rival(o).name} (${f.score[id]}–${f.score[o]})`;}
+export function feuds(state){return (state.rivals?.feuds??[]).filter(f=>!f.ending);}
+export function feudOf(state,id){return feuds(state).find(f=>f.a===id||f.b===id)??null;}
+// The hottest rival-against-rival beef the media wants your take on, if you haven't given it yet.
+export function hotFeud(state){return feuds(state).filter(f=>f.intensity>=35&&!f.asked).sort((x,y)=>y.intensity-x.intensity)[0]??null;}
+function startFeud(state,pair){
+  const f={a:pair.a,b:pair.b,key:feudKey(pair.a,pair.b),intensity:45,score:{[pair.a]:0,[pair.b]:0},month:state.month,last:state.month,rounds:0,asked:false,ending:null};
+  state.rivals.feuds.push(f);state.rivals.feuds=state.rivals.feuds.slice(-12);
+  news(state,fill2(pair.line,pair.a,pair.b));
+  return f;
+}
+// A round between two rivals: each side's diss, plus who the public already likes.
+function feudRound(state,f,random){
+  const da=rivalDiss(state,f.a,random),db=rivalDiss(state,f.b,random);
+  const fa=state.rivals.cast[f.a].fans,fb=state.rivals.cast[f.b].fans;
+  const backing=4*((f.support?.[f.a]??0)-(f.support?.[f.b]??0));
+  const margin=da.score-db.score+clamp(4*Math.log10((fa+100)/(fb+100)),-8,8)+backing+(random()-.5)*14;
+  const [w,l,title]=margin>=0?[f.a,f.b,da.title]:[f.b,f.a,db.title];
+  f.score[w]++;f.rounds++;f.last=state.month;f.intensity=clamp(f.intensity+10*(1-f.intensity/120),0,100);
+  const moved=round(Math.min(state.rivals.cast[w].fans,state.rivals.cast[l].fans)*.03);
+  state.rivals.cast[w].fans+=moved;state.rivals.cast[l].fans=Math.max(0,state.rivals.cast[l].fans-round(moved/2));
+  news(state,`${rival(w).name}'s "${title}" ${f.rounds===1?'fires the first shot at':'answers'} ${rival(l).name}. The city gives the round to ${rival(w).name}.`);
+}
+function endFeud(state,f,kind,winner=null){
+  f.ending=kind;f.ended=state.month;
+  const A=rival(f.a).name,B=rival(f.b).name;
+  if(kind==='won'){const l=winner===f.a?f.b:f.a;
+    news(state,`${rival(winner).name} won the war with ${rival(l).name}, ${f.score[winner]}–${f.score[l]}.`);
+    // A loss that public changes some people.
+    const p=personality(state,l);
+    if([PERSONALITIES.purist,PERSONALITIES.strategist,PERSONALITIES.professional].includes(p)&&l!==DAY_ONE){state.rivals.cast[l].personality='grudge';news(state,`${rival(l).name} hasn't let the loss to ${rival(winner).name} go. People say they've changed.`);}
+  }else if(kind==='squashed'){
+    news(state,`${A} and ${B} squashed it${f.broker?`, and ${you(state)} brokered the peace`:''}.`);
+    for(const id of [f.a,f.b])if(personality(state,id)===PERSONALITIES.grudge&&!state.rivals.rel[id]?.personality){state.rivals.cast[id].personality='professional';news(state,`${rival(id).name} seems calmer since making peace.`);}
+  }else news(state,`Nobody talks about ${A} versus ${B} anymore.`);
+}
+function industryMonth(state,random){
+  const R=state.rivals;
+  // Ongoing feuds: another round, or they cool off and end.
+  for(const f of feuds(state)){
+    if(random()<.2+f.intensity/100*.6)feudRound(state,f,random);
+    else f.intensity=clamp(f.intensity-6,0,100);
+    f.intensity=clamp(f.intensity-3,0,100);   // every month takes a little heat out
+    if(f.intensity<12||state.month-f.month>=18){
+      const d=f.score[f.a]-f.score[f.b];
+      endFeud(state,f,Math.abs(d)>=2?'won':f.score[f.a]&&f.score[f.b]?'squashed':'faded',d>0?f.a:f.b);
+    }
+  }
+  // New feuds, at most two at a time, and never the same pair twice in a row.
+  if(feuds(state).length<2)for(const pair of PAIRS){
+    const busy=feudOf(state,pair.a)||feudOf(state,pair.b),recent=R.feuds.some(f=>f.key===feudKey(pair.a,pair.b)&&state.month-(f.ended??f.month)<12);
+    if(!busy&&!recent&&random()<pair.tension){startFeud(state,pair);break;}
+  }
+  // What else happened around the city.
+  for(const r of CAST)if(HEADLINES[r.id]&&random()<.06)news(state,pick(HEADLINES[r.id],random));
+}
+// Your take on their feud, from an interview. side: a rival's id, 'mediate' or 'out'.
+export function takeSide(state,key,move,success,{audience=10000,outletName=null}={}){
+  const f=feuds(state).find(x=>x.key===key);if(!f)return null;
+  f.asked=true;
+  if(move==='out')return {move,key};
+  if(move==='mediate'){
+    if(success){f.intensity=clamp(f.intensity-25,0,100);for(const id of [f.a,f.b])change(relation(state,id),{mutual:5});
+      if(f.intensity<15){f.broker=true;endFeud(state,f,'squashed');changeRespect(state,3);addLog(state,`You talked ${rival(f.a).name} and ${rival(f.b).name} down on ${outletName??'air'}. They squashed it.`,'good');}
+      else addLog(state,`Your call for peace between ${rival(f.a).name} and ${rival(f.b).name} cooled things down.`,'good');}
+    return {move,key,success};
+  }
+  // Picking a side: a friend in one, maybe a rival in the other.
+  const side=move,other=side===f.a?f.b:f.a,attention=Math.min(20,audience/1000);
+  change(relation(state,side),{mutual:success?12:5,attention});
+  const o=relation(state,other);change(o,{mutual:success?-10:-6,intensity:success?12:8,attention});o.touched=state.month;
+  if(o.status==='friend'&&other!==DAY_ONE)o.status='rival';
+  if(success){f.support??={};f.support[side]=(f.support[side]??0)+1;}   // your voice counts for something in their next round
+  history(state,side,'you',`Took ${rival(side).name}'s side against ${rival(other).name} on ${outletName??'air'}.`);
+  history(state,other,'you',`Sided with ${rival(side).name} on ${outletName??'air'}.`);
+  // The other side may answer it next month.
+  o.awaiting={move:'confront',success,month:state.month};
+  return {move,key,side,other,success};
+}
+// For the interview: names, the question and your answers.
+export function feudNames(state,key){const [x,y]=key.split('|'),f=state.rivals.feuds.find(f=>f.key===key&&!f.ending)??{a:x,b:y};return {aId:f.a,bId:f.b,a:rival(f.a).name,b:rival(f.b).name};}
+export function feudAsk(state,key,hostId){
+  const n=feudNames(state,key),f=feuds(state).find(x=>x.key===key),score=f?` It's ${f.score[f.a]}–${f.score[f.b]} right now.`:'';
+  if(hostId==='danny')return `${n.a} and ${n.b} are at WAR.${score} I need to know. Whose side are you on?`;
+  if(hostId==='tasha')return `Okay, ${n.a} versus ${n.b}. The whole timeline is choosing sides, babe. Who are you riding with?`;
+  if(hostId==='ray')return `${n.a} and ${n.b} have been going back and forth. This city has lost good people to beef. Where do you stand?`;
+  return `Everybody's talking about ${n.a} versus ${n.b}. What's your take?`;
+}
+export function feudSay(state,key,move){
+  const n=feudNames(state,key);
+  return {a:`${n.a} is right, and everybody knows it. ${n.b} started something they can't finish.`,
+    b:`I'm with ${n.b}. ${n.a} has been coasting on reputation for too long.`,
+    mediate:`They're both great. They should be on a song together, not at each other's throats. Call me, both of you.`,
+    out:`Not my beef. I've got my own music to worry about.`}[move];
+}
+// For the screens: each ongoing feud, both sides.
+export function feudCards(state){
+  return feuds(state).map(f=>({key:f.key,intensity:round(f.intensity),rounds:f.rounds,
+    sides:[f.a,f.b].map(id=>({id,name:rival(id).name,portraits:rival(id).portraits,score:f.score[id],backed:f.support?.[id]??0}))}));
 }

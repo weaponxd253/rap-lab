@@ -457,12 +457,16 @@ const PANELS={
         choice('Book',why||cost('interview'),why,()=>bookInterview(o.id),'hot small'));
     }))),
   rivals:()=>{
-    const cards=R.rivalries(state),others=R.scene(state),news=state.rivals?.news.slice(0,5)??[];
+    const cards=R.rivalries(state),others=R.scene(state),news=state.rivals?.news.slice(0,8)??[],wars=R.feudCards(state);
     const out=frame('Rivalries','Not every rivalry turns personal. What you say, and what you don\'t, decides that.',
       el('div',{class:'rival-cards'},...cards.map(rivalCard)),
+      wars.length?el('h3',{class:'phone-h',text:'FEUDS AROUND THE CITY'}):null,
+      wars.length?el('ul',{class:'feuds'},...wars.map(f=>el('li',{},
+        ...f.sides.flatMap((x,i)=>[i?el('em',{text:`${f.sides[0].score}–${f.sides[1].score}`}):null,el('span',{class:'feud-side'},face(x.portraits,'skeptical','message-face'),el('strong',{text:x.name}),x.backed?el('small',{text:'you backed them'}):null)]).filter(Boolean),
+        el('div',{class:'track','aria-label':`Intensity ${f.intensity}`},el('i',{style:{width:`${f.intensity}%`}}))))):null,
       others.length?el('h3',{class:'phone-h',text:'THE SCENE'}):null,
       others.length?el('ul',{class:'rival-scene'},...others.map(r=>el('li',{},face(r.portraits,'neutral','message-face'),
-        el('div',{},el('strong',{text:r.name}),el('span',{text:`${r.archetype} · OVR ${r.overall} · ${fmt(r.fans)} fans`}))))):null,
+        el('div',{},el('strong',{text:r.name}),el('span',{text:`${r.archetype} · ${r.personality} · OVR ${r.overall} · ${fmt(r.fans)} fans`}),r.feud?el('span',{class:'feud-tag',text:r.feud}):null)))):null,
       news.length?el('h3',{class:'phone-h',text:'AROUND THE CITY'}):null,
       news.length?el('ul',{class:'log'},...news.map(e=>el('li',{},el('span',{text:monthName(e.month)}),document.createTextNode(e.text)))):null);
     R.markSeen(state);save();badge();
@@ -480,6 +484,7 @@ const PANELS={
         ...tez.map((m,i)=>el('p',{class:i?'older':null,text:m.text}))):null,
       dayOne(),
       rivalRow(),
+      cityNews(),
       el('article',{class:'message'},el('header',{},el('strong',{text:'The Underground'}),el('span',{text:C.dateLabel(state)})),
         el('p',{text:first?`Heard you've been writing. We've got an open slot this month if you want to try your bars on a real crowd. Expect around ${C.expectedCrowd(state)} people. Pays cash at the door.`
           :`Slot's open again this month. Around ${C.expectedCrowd(state)} people should come through. Same deal: cash at the door.`}),
@@ -514,7 +519,7 @@ function rivalCard(c){
     el('div',{class:'rival-portrait',role:'img','aria-label':c.name,style:{backgroundImage:`url("${c.portraits}")`,backgroundPosition:`${EXPRESSION_X[c.expression]} 0`}}),
     el('div',{class:'rival-body'},
       el('header',{},el('div',{},el('strong',{text:c.name}),el('span',{text:`${c.archetype} · ${c.personality}`})),el('em',{class:'rival-level',text:c.levelLabel})),
-      el('p',{class:'rival-numbers'},el('span',{text:`OVR ${c.overall}`}),el('span',{text:`${fmt(c.fans)} fans`})),
+      el('p',{class:'rival-numbers'},el('span',{text:`OVR ${c.overall}`}),el('span',{text:`${fmt(c.fans)} fans`}),c.feud?el('span',{class:'feud-tag',text:c.feud}):null),
       friend?el('p',{class:'muted',text:c.blurb}):el('div',{class:'rival-meters'},meter('Intensity',c.intensity,'heat'),meter('Attention',c.attention),meter('Mutual respect',c.mutual)),
       friend?null:el('div',{class:'opinion'},el('div',{class:'opinion-bar','aria-label':`Public opinion: you ${c.opinion}%, ${c.name} ${100-c.opinion}%`},el('i',{style:{width:`${c.opinion}%`}})),
         el('span',{text:`You ${c.opinion}%`}),el('span',{text:`${first} ${100-c.opinion}%`})),
@@ -529,6 +534,13 @@ function rivalCard(c){
       actions));
 }
 function openDiss(target){if(busy)return;dissTarget=target;if(!panel){openPanel('diss');return;}panel='diss';renderPanel();}
+// The three latest headlines from around the city.
+function cityNews(){
+  const news=state.rivals?.news.slice(0,3)??[];if(!news.length)return null;
+  return el('article',{class:'message city-news'},el('header',{},el('strong',{text:'City news'}),el('span',{text:monthName(news[0].month)})),
+    el('ul',{class:'news-list'},...news.map(n=>el('li',{text:n.text}))),
+    el('button',{type:'button',class:'link-button',text:'More on the rivalry cards',onclick:()=>{panel='rivals';renderPanel();}}));
+}
 // The rivalries at a glance, with the way into the full cards.
 function rivalRow(){
   const list=R.rivalries(state).filter(c=>c.id!==R.DAY_ONE||c.levelLabel!=='Day one');
@@ -600,6 +612,7 @@ function showReport(before){
     ['Fans',`${fmt(state.fans)} (${signed(state.fans-before.fans,fmt)})`],['Cash',money(state.cash),state.cash<0?'down':''],
     ['Hype',`${Math.round(state.hype)} (${signed(state.hype-before.hype)})`],['Respect',`${Math.round(state.respect)} (${signed(state.respect-before.respect)})`]];
   const events=state.log.filter(e=>e.month===before.month&&e.tone!=='month').reverse();
+  const city=(state.rivals?.news??[]).filter(n=>n.month===before.month).slice(0,3);
   const notes=[];
   if(state.ended==='broke')notes.push('Six months in the red. The career is over.');
   else if(state.monthsBroke)notes.push(`You're in the red. ${C.BROKE_MONTHS_LIMIT-state.monthsBroke} more months like this and it's over. Shows pay cash.`);
@@ -609,6 +622,8 @@ function showReport(before){
     el('div',{class:'eyebrow',text:'MONTH REPORT'}),el('h2',{text:before.label}),
     el('dl',{class:'stat-grid'},...rows.map(([k,v,cls])=>el('div',{},el('dt',{text:k}),el('dd',{class:cls||null,text:v})))),
     events.length?el('ul',{class:'log'},...events.map(e=>el('li',{class:e.tone,text:e.text}))):el('p',{class:'muted',text:'A quiet month.'}),
+    city.length?el('h3',{class:'phone-h',text:'AROUND THE CITY'}):null,
+    city.length?el('ul',{class:'news-list'},...city.map(n=>el('li',{text:n.text}))):null,
     ...notes.map(n=>el('p',{class:'warn',text:n})),
     el('button',{class:'cta',value:'ok',text:state.ended?'See your legacy':`On to ${C.dateLabel(state)}`})));
   d.onclose=()=>{if(state.ended&&active)openLegacy(state);};

@@ -31,6 +31,9 @@ export const APPROACHES={
   confront:{label:'Confront them',checks:{lyricism:.6,wordplay:.4},trait:'controversial',risk:'normal',win:{hype:6,respect:2},lose:{hype:3,respect:-3}},
   diplomatic:{label:'Take the high road',checks:{business:.7,delivery:.3},trait:'professional',risk:'safe',win:{hype:1,respect:3},lose:{hype:-1,respect:0}},
   challenge:{label:'Challenge them',checks:{freestyle:.7,stage:.3},trait:'outspoken',risk:'normal',win:{hype:5,respect:2},lose:{hype:2,respect:-2}},
+  // Someone else's beef: back one side, or try to end it.
+  side:{label:'Pick a side',checks:{delivery:.5,stage:.5},trait:'outspoken',risk:'normal',win:{hype:4,respect:1},lose:{hype:2,respect:-2}},
+  mediate:{label:'Play peacemaker',checks:{business:.5,storytelling:.5},trait:'humble',risk:'normal',win:{hype:1,respect:3},lose:{hype:0,respect:0}},
   dismiss:{label:'Brush it off',checks:{business:.6,versatility:.4},trait:'mysterious',risk:'normal',win:{hype:1,respect:1},lose:{hype:0,respect:-1}}
 };
 const RISK={safe:{base:.66,spread:.5},normal:{base:.46,spread:1},risky:{base:.3,spread:1.1}};
@@ -180,7 +183,13 @@ export const QUESTIONS=[
     {approach:'bold',say:()=>'I\'m difficult to beat. That\'s different.'}]},
   // A rival said something. Asked on any show when there's a fresh development; the gossip shows ask about any hot beef.
   {id:'rival',outlets:[],ask:(s,hostId)=>R.ask(s,s.pendingInterview.rival,hostId),options:['confront','diplomatic','challenge','dismiss']
-    .map(move=>({approach:move,rivalMove:move,say:s=>R.say(s.pendingInterview.rival,move)}))}
+    .map(move=>({approach:move,rivalMove:move,say:s=>R.say(s.pendingInterview.rival,move)}))},
+  // Two rivals are at war and the host wants your take.
+  {id:'feud',outlets:[],ask:(s,hostId)=>R.feudAsk(s,s.pendingInterview.feud,hostId),options:[
+    {approach:'side',feudMove:'a',label:s=>`Side with ${R.feudNames(s,s.pendingInterview.feud).a}`,say:s=>R.feudSay(s,s.pendingInterview.feud,'a')},
+    {approach:'side',feudMove:'b',label:s=>`Side with ${R.feudNames(s,s.pendingInterview.feud).b}`,say:s=>R.feudSay(s,s.pendingInterview.feud,'b')},
+    {approach:'mediate',feudMove:'mediate',say:s=>R.feudSay(s,s.pendingInterview.feud,'mediate')},
+    {approach:'deflect',feudMove:'out',say:s=>R.feudSay(s,s.pendingInterview.feud,'out')}]}
 ];
 const question=id=>QUESTIONS.find(q=>q.id===id);
 
@@ -206,9 +215,10 @@ export function startInterview(state,id,random=Math.random){
     .sort((a,b)=>!!a.group-!!b.group).filter(q=>!q.group||(!groups.has(q.group)&&groups.add(q.group)));
   const open=QUESTIONS.filter(q=>!q.outlets&&fits(q)).sort(()=>random()-.5);
   // A rival in the news takes the place of Danny's bait: he doesn't need to dig.
-  const rival=R.hotTopic(state,id);
-  const ids=[...own.filter(q=>!(rival&&q.group==='bait')),...(rival?[question('rival')]:[]),...open].slice(0,o.questions).map(q=>q.id);
-  state.pendingInterview={outlet:id,questions:ids,answers:[],freestyle:o.freestyle?'ahead':'none',month:state.month,rival};
+  const rival=R.hotTopic(state,id),feud=R.hotFeud(state)?.key??null;
+  const topical=[...(rival?[question('rival')]:[]),...(feud?[question('feud')]:[])];
+  const ids=[...own.filter(q=>!(rival&&q.group==='bait')),...topical,...open].slice(0,o.questions).map(q=>q.id);
+  state.pendingInterview={outlet:id,questions:ids,answers:[],freestyle:o.freestyle?'ahead':'none',month:state.month,rival,feud:ids.includes('feud')?feud:null};
   return state.pendingInterview;
 }
 
@@ -219,7 +229,7 @@ export function current(state){
   const p=state.pendingInterview;if(!p||p.answers.length>=p.questions.length)return null;
   const o=outlet(p.outlet),q=question(p.questions[p.answers.length]),h=host(o,p.answers.length);
   return {index:p.answers.length,total:p.questions.length,host:h,hostId:o.hosts[p.answers.length%o.hosts.length],text:q.ask(state,o.hosts[p.answers.length%o.hosts.length]),
-    options:q.options.map(opt=>{const a=APPROACHES[opt.approach];return {approach:opt.approach,label:a.label,say:opt.say(state),trait:a.trait,
+    options:q.options.map(opt=>{const a=APPROACHES[opt.approach];return {approach:opt.approach,label:opt.label?.(state)??a.label,say:opt.say(state),trait:a.trait,
       chance:chance(state,a,h),checks:Object.keys(a.checks).sort((x,y)=>a.checks[y]-a.checks[x]).map(id=>({id,rating:rating(state.build,id)}))};})};
 }
 // The odds an answer lands: your attributes against the approach, plus whether the host likes it.
@@ -247,10 +257,11 @@ export function answer(state,i,random=Math.random){
   const reply=callout??(disliked?h.disliked:success?pick(h.good):pick(h.bad));
   const expression=callout?'skeptical':success?(disliked?'neutral':'pleased'):'skeptical';
   const result={question:q.text,host:q.hostId,approach:opt.approach,say:opt.say,success,hype:round1(hype),respect:round1(respect),trait,stance:base.stance??null,reply,expression,promo:!!a.promo&&success,authentic:base.stance&&media.stances[base.stance[0]]?.side===base.stance[1]};
+  if(base.feudMove){const f=R.feudNames(state,p.feud);result.feud=R.takeSide(state,p.feud,base.feudMove==='a'?f.aId:base.feudMove==='b'?f.bId:base.feudMove,success,{audience:o.audience,outletName:o.name});}
   if(base.rivalMove)result.rival=R.respond(state,p.rival,base.rivalMove,success,{audience:o.audience,outletName:o.name,said:opt.say});
   p.answers.push(result);
   // Sparks: things said on air that a rival could take personally. rivals.js reads them at the end of the month.
-  if(!base.rivalMove&&(base.spark||(a.trait==='controversial'&&h.instigator))){
+  if(!base.rivalMove&&!base.feudMove&&(base.spark||(a.trait==='controversial'&&h.instigator))){
     media.sparks.unshift({month:state.month,outlet:o.id,outletName:o.name,audience:o.audience,host:q.hostId,kind:base.spark??'shot',say:opt.say,landed:success});
     media.sparks.length=Math.min(media.sparks.length,20);
   }
@@ -305,6 +316,9 @@ function headlineFor(state,o,p,freestyle,viral){
   if(beef){const r=beef.rival,n=r.name;
     return {confront:beef.success?`${name} fires back at ${n}`:`${name} swings at ${n} and misses`,diplomatic:beef.success?`${name} takes the high road with ${n}`:`${name} tries to make peace with ${n}. Nobody's buying it`,
       challenge:`${name} challenges ${n} to settle it live`,dismiss:beef.success?`${name} brushes off ${n}`:`${name} says they don't think about ${n}. They clearly do`}[r.move];}
+  const take=p.answers.find(a=>a.feud&&a.feud.move!=='out'&&a.success);
+  if(take){const n=R.feudNames(state,take.feud.key);
+    return take.feud.move==='mediate'?`${name} plays peacemaker between ${n.a} and ${n.b}`:`${name} picks a side: "${clip(take.say)}"`;}
   const shot=p.answers.find(a=>a.approach==='shots'&&a.success);
   if(shot)return `${name} isn't making friends: "${clip(shot.say)}"`;
   const callout=p.answers.find(a=>a.stance&&!a.trait);
