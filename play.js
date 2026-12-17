@@ -37,6 +37,7 @@ export async function openPlay(id){
   if(!active)return;
   if(state.pendingShow)goToShow();
   else if(state.pendingInterview)enterInterview();
+  else if(state.pendingBattle)goToBattle();
   else if(intro){
     // The room loads behind the intro; the artist walks in once it lifts.
     switchTo('home',homeData('outside'));
@@ -97,13 +98,57 @@ function goToShow(){
     onDone:backHome});
 }
 function backHome(){document.body.classList.remove('show-mode');if(!active)return;switchTo('home',homeData('door'));render();whenHome().then(h=>h&&wait(2200).then(checkGuide));}
-$('leave-show').onclick=()=>{if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
+$('leave-show').onclick=()=>{if(state.pendingBattle){if(!confirm('Walk off before your verse? That counts as a loss, and the crowd will remember.'))return;R.forfeitBattle(state);save();battleResult=null;backHome();return;}if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
+// ---------- battles ----------
+// Head out, hear the rival's opening line, then take the beat. The verdict comes after your verse.
+let battleResult=null;
+async function startBattle(id,venue,kind='battle'){
+  if(busy)return;
+  try{R.startBattle(state,id,venue,kind);}catch(e){toast(e.message);return;}
+  closePanel();save();busy=true;render();
+  const h=home();if(h){h.setControls(false);await h.act('perform');}
+  const r=R.rival(id);
+  if(active&&kind==='battle'){
+    const answer=await talk({key:'battle',expression:'neutral',text:[r.taunt??`Let's see what you've got.`]},{via:R.BATTLE_VENUES[venue].label,who:r,reply:'Run the beat'});
+    if(answer==='closed'){busy=false;return;}
+  }
+  busy=false;if(active)goToBattle();
+}
+function goToBattle(){
+  const b=state.pendingBattle,r=R.rival(b.rival),venue=R.BATTLE_VENUES[b.venue],o=venue.outlet&&I.outlet(venue.outlet);
+  battleResult=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
+  switchTo('freestyle',{build:state.build,once:true,venueLine:`${venue.line} · ${b.kind==='live'?'GOING AT':'VS'} ${r.name.toUpperCase()}`,
+    doneLine:'TAP OR PRESS SPACE FOR THE VERDICT',
+    room:o?{key:`room-${o.id}`,url:o.background,...ROOM_SPOTS[o.id]}:undefined,
+    onResult:res=>{if(!state?.pendingBattle)return;battleResult=R.finishBattle(state,res);save();render();},
+    onDone:()=>{const out=battleResult;battleResult=null;if(out)showBattle(out);else backHome();}});
+}
+// The verdict: both verses, who the crowd went with, and what the rival said.
+function showBattle(out){
+  const d=$('report'),r=R.rival(out.id),won=out.verdict?out.verdict.winner==='you':out.winner==='you';
+  const rows=out.kind==='battle'?[['You',`${out.grade} · ${Math.round(out.performance*100)}`],[r.name,`${out.theirGrade} · ${Math.round(out.theirPerformance*100)}`]]:[['Your live response',out.grade]];
+  const verdict=out.kind==='battle'?(won?(out.margin>15?`You bodied ${r.name}. It wasn't close.`:`The crowd gives it to you.`):(Math.abs(out.margin)>15?`${r.name} cooked you.`:`The crowd gives it to ${r.name}.`))
+    :out.verdict?(won?`That answered "${R.card(state,out.id).rounds[0]?.title??'their diss'}". The round is yours.`:`It wasn't enough. ${r.name} takes the round.`):`${r.name} will hear about it. Their answer comes at the end of the month.`;
+  d.replaceChildren(el('form',{method:'dialog',class:'battle-result'},
+    el('div',{class:'eyebrow',text:out.kind==='battle'?`BATTLE · ${out.venue.toUpperCase()}`:`LIVE RESPONSE · ${out.venue.toUpperCase()}`}),
+    el('div',{class:'battle-faces'},
+      el('div',{class:'battle-face',style:{backgroundImage:`url("${lookFor(state.build).portraits}")`,backgroundPosition:`${EXPRESSION_X[won?'pleased':out.verdict||out.kind==='battle'?'skeptical':'neutral']} 0`}}),
+      el('strong',{text:'VS'}),
+      el('div',{class:'battle-face',style:{backgroundImage:`url("${r.portraits}")`,backgroundPosition:`${EXPRESSION_X[won?'skeptical':out.verdict||out.kind==='battle'?'pleased':'neutral']} 0`}})),
+    el('h2',{text:verdict}),
+    el('dl',{class:'stat-grid'},...rows.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
+    out.line?el('p',{class:'battle-line'},el('b',{text:`${r.name}: `}),document.createTextNode(`“${out.line}”`)):null,
+    el('button',{class:'cta',value:'ok',text:'Head home'})));
+  d.onclose=()=>{d.onclose=null;backHome();};
+  d.showModal();
+}
+
 $('play-menu').onclick=()=>{location.hash='';};
 $('hud-phone').onclick=()=>{if(busy)return;panel==='phone'?closePanel():openPanel('phone');};
 $('hud-end').onclick=()=>endMonth();
 
 function endMonth(){
-  if(busy||state.pendingShow||state.pendingInterview)return;
+  if(busy||state.pendingShow||state.pendingInterview||state.pendingBattle)return;
   closePanel();
   const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings};
   R.monthly(state);C.endMonth(state);save();render();showReport(before);
@@ -231,7 +276,7 @@ const REPLY={hello:'Bet. I\'m on it',write:'On my way to the mic',record:'Say le
 // Show Tez's unread message: a call or text, or in person when he comes round to hear the demo.
 async function showUnread(){
   const m=G.unread(state);
-  if(!m||!active||busy||state.pendingShow||state.pendingInterview||document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode'))return;
+  if(!m||!active||busy||state.pendingShow||state.pendingInterview||state.pendingBattle||document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode'))return;
   busy=true;closePanel();render();
   let h=home();h?.setControls(false);
   if(m.visit&&h){await wait(500);await h.visit(PRODUCER_LOOK);}
@@ -245,18 +290,19 @@ async function showUnread(){
   busy=false;h?.setControls(true);render();
 }
 // The dialogue box: Tez's portrait, his words typed out, and a reply. Resolves 'ok', 'skip' or 'closed'.
-function talk(m,{via,skippable}){
+function talk(m,{via,skippable,who=null,reply:replyText=null}){
+  const speaker=who??{name:G.PRODUCER.name,portraits:PRODUCER_LOOK.portraits};
   const box=$('talk'),text=$('talk-text');
-  $('talk-portrait').style.backgroundImage=`url("${PRODUCER_LOOK.portraits}")`;
+  $('talk-portrait').style.backgroundImage=`url("${speaker.portraits}")`;
   $('talk-portrait').style.backgroundPosition=`${EXPRESSION_X[EXPRESSIONS.includes(m.expression)?m.expression:'neutral']} 0`;
-  $('talk-portrait').setAttribute('aria-label',`${G.PRODUCER.name}, ${m.expression}`);
-  $('talk-name').textContent=G.PRODUCER.name;$('talk-via').textContent=via;
+  $('talk-portrait').setAttribute('aria-label',`${speaker.name}, ${m.expression}`);
+  $('talk-name').textContent=speaker.name;$('talk-via').textContent=via;
   const full=m.text.join('\n\n');let shown=reducedMotion()?full.length:0,timer=null;
   const draw=()=>{text.textContent=full.slice(0,shown);text.classList.toggle('typing',shown<full.length);};
   const finishTyping=()=>{clearInterval(timer);shown=full.length;draw();};
   return new Promise(resolve=>{
     talkDone=answer=>{clearInterval(timer);box.hidden=true;talkDone=null;removeEventListener('keydown',onKey,true);resolve(answer);};
-    const reply=el('button',{class:'cta',type:'button',text:REPLY[m.key]??'Okay',onclick:()=>shown<full.length?finishTyping():talkDone('ok')});
+    const reply=el('button',{class:'cta',type:'button',text:replyText??REPLY[m.key]??'Okay',onclick:()=>shown<full.length?finishTyping():talkDone('ok')});
     $('talk-actions').replaceChildren(...[reply,skippable&&el('button',{class:'ghost-button',type:'button',text:'I know what I\'m doing',onclick:()=>talkDone('skip')})].filter(Boolean));
     // Keys finish the typing first, then answer. They never reach the room behind.
     const onKey=e=>{if(['Enter',' ','Escape','e','E'].includes(e.key)&&!e.target.closest?.('#talk-actions')){e.preventDefault();e.stopPropagation();reply.click();}};
@@ -296,7 +342,7 @@ function render(){
   $('hud-name').textContent=artistName(b);
   $('hud-meta').textContent=`${b.scene} · ${era?.label??''} · age ${C.age(state)}`;
   $('hud-date').textContent=C.dateLabel(state);
-  $('hud-actions').textContent=state.pendingShow?'On stage':state.pendingInterview?'On air':`${state.actionsLeft} of ${C.ACTIONS_PER_MONTH} actions left`;
+  $('hud-actions').textContent=state.pendingShow||state.pendingBattle?'On stage':state.pendingInterview?'On air':`${state.actionsLeft} of ${C.ACTIONS_PER_MONTH} actions left`;
   const meter=(label,v)=>el('div',{class:'hud-meter'},el('dt',{text:label}),el('dd',{},el('div',{class:'track',role:'meter','aria-label':label,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(v))},el('i',{style:{width:`${Math.max(0,Math.min(100,v))}%`}})),el('b',{text:String(Math.round(v))})));
   $('hud-stats').replaceChildren(
     el('div',{},el('dt',{text:'Cash'}),el('dd',{class:state.cash<0?'down':null,text:money(state.cash)})),
@@ -309,8 +355,8 @@ function render(){
   const o=$('objective');o.hidden=!step||showing;
   if(step){const p=G.progress(state);o.replaceChildren(el('button',{type:'button',disabled:busy,onclick:()=>useSpot(step.spot)},
     el('span',{class:'eyebrow',text:`OBJECTIVE ${p.step+1} OF ${p.total}`}),el('strong',{text:step.goal}),el('span',{class:'objective-detail',text:step.detail(state)})));}
-  $('hud-end').disabled=busy||state.pendingShow||!!state.pendingInterview;$('hud-end').classList.toggle('primary',!state.actionsLeft);
-  $('leave-show').hidden=!document.body.classList.contains('show-mode');$('leave-show').textContent=ivFreestyle?'Stop the beat':'Leave the venue';
+  $('hud-end').disabled=busy||state.pendingShow||!!state.pendingInterview||!!state.pendingBattle;$('hud-end').classList.toggle('primary',!state.actionsLeft);
+  $('leave-show').hidden=!document.body.classList.contains('show-mode');$('leave-show').textContent=ivFreestyle?'Stop the beat':state.pendingBattle?'Walk off':'Leave the venue';
   const focused=document.activeElement?.closest?.('.hot-item')?.dataset.spot;
   const count={mic:state.songs.filter(s=>s.status==='written').length,laptop:state.songs.filter(s=>s.status==='recorded').length};
   $('hotbar').replaceChildren(...HOTSPOTS.map(h=>el('button',{type:'button',class:`hot-item${h.id===goal?' goal':''}`,'data-spot':h.id,disabled:busy,onclick:()=>useSpot(h.id)},
@@ -336,7 +382,7 @@ function useSpot(id){
 
 // ---------- panels ----------
 function openPanel(id){
-  if(!active||busy||state.pendingShow||state.pendingInterview)return;
+  if(!active||busy||state.pendingShow||state.pendingInterview||state.pendingBattle)return;
   panel=id;home()?.setControls(false);renderPanel();
   $('panel').querySelector('.panel-close')?.focus({preventScroll:true});
 }
@@ -374,8 +420,8 @@ const PANELS={
       el('div',{class:'diss-targets',role:'radiogroup','aria-label':'Target'},...list.map(t=>el('button',{type:'button',role:'radio','aria-checked':String(t.id===dissTarget),class:`diss-target${t.incoming?' incoming':''}`,onclick:()=>{dissTarget=t.id;renderPanel();}},
         face(t.portraits,t.incoming||t.intensity>=50?'skeptical':'neutral','message-face'),el('strong',{text:t.name}),el('span',{text:t.incoming?'Dissed you':t.level})))),
       r?el('ul',{class:'diss-advice'},...R.dissAdvice(state,dissTarget).map(n=>el('li',{text:n}))):null,
-      el('div',{class:'choices'},...Object.entries(R.STRATEGIES).map(([id,st])=>choice(st.label,st.later?st.blurb:`${st.blurb} Your strength: ${C.strength(state.build,st.recipe)}. ${cost('write')}`,
-        st.later??why,()=>writeDiss(dissTarget,id),st.later?'':'hot'))));
+      el('div',{class:'choices'},...Object.entries(R.STRATEGIES).map(([id,st])=>choice(st.label,`${st.blurb} Your strength: ${C.strength(state.build,st.recipe)}. ${cost(st.live?'perform':'write')}`,
+        st.live?C.blocked(state,'perform'):why,()=>st.live?startBattle(dissTarget,'underground','live'):writeDiss(dissTarget,id),'hot'))));
   },
   mic:()=>{
     const written=state.songs.filter(s=>s.status==='written');
@@ -477,7 +523,9 @@ function rivalCard(c){
       c.record.you+c.record.them?el('div',{class:'rival-rounds'},el('strong',{text:`Rounds · You ${c.record.you}–${c.record.them} ${first}`}),
         ...c.rounds.map(x=>el('span',{class:x.winner==='you'?'up':'down',text:`${x.winner==='you'?'✓':'✕'} ${[x.yourTitle&&`"${x.yourTitle}"`,x.title&&`"${x.title}"`].filter(Boolean).join(' vs ')||'—'}`}))):null,
       c.latest?el('p',{class:`rival-latest ${c.latest.who}`},el('span',{text:`${monthName(c.latest.month)} · ${c.latest.who==='you'?'You':c.name}`}),document.createTextNode(c.latest.text)):null,
-      c.battle==='accepted'?el('p',{class:'muted',text:`${c.name} accepted your freestyle challenge. Battles arrive in a later update.`}):null,
+      c.canBattle?el('div',{class:'rival-battle'},el('strong',{text:c.battle==='offered'?`${c.name} challenged you to a battle.`:`${c.name} accepted your challenge. The battle is on.`}),
+        el('div',{class:'rival-actions'},...Object.entries(R.BATTLE_VENUES).map(([v,venue])=>choice(`Battle ${v==='onair'?'on air':'at the Underground'}`,`${venue.label}${v==='onair'?' · bigger audience, bigger swing':''} · ${cost('perform')}`,C.blocked(state,'perform'),()=>startBattle(c.id,v),'hot small')),
+          c.battle==='offered'?choice('Decline','Costs respect. People will say you ducked.',null,()=>{if(confirm(`Turn down ${c.name}?`)){R.declineBattle(state,c.id);save();render();}},'small'):null)):null,
       actions));
 }
 function openDiss(target){if(busy)return;dissTarget=target;if(!panel){openPanel('diss');return;}panel='diss';renderPanel();}

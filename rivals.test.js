@@ -122,7 +122,7 @@ function dissOut(s,id,strategy,random=()=>.5){
 test('a diss is written against a strategy and aimed at someone',()=>{
   const s=career('pen');
   assert.throws(()=>R.writeDiss(s,'young-kade','lyrical'),/target/,'not at your day one while he is a friend');
-  assert.throws(()=>R.writeDiss(s,'nyx','live'),/battles/);
+  assert.throws(()=>R.writeDiss(s,'nyx','live'),/performed/);
   const song=R.writeDiss(s,'nyx','lyrical',()=>.5);
   assert.equal(song.type,'diss');assert.equal(song.target,'nyx');assert.match(song.title,/Nyx/);
   assert.ok(song.pen>.8,'a pen artist writes lyrical disses well');
@@ -181,4 +181,46 @@ test('reaching out after a real beef ends in reconciliation',()=>{
   const s=career();const rel=R.relation(s,'saint');rel.rounds=[{winner:'them'}];rel.intensity=30;rel.mutual=90;
   assert.equal(R.reachOut(s,'saint',()=>0),true);
   assert.equal(rel.ending.kind,'reconciled');
+});
+
+// ---------- battles ----------
+const play=(build,accuracy)=>C.simulatedFreestyle(build,accuracy);
+test('Nyx is the battle specialist; a rival who can\'t freestyle is beatable',()=>{
+  const avg=id=>{let n=0;for(let i=0;i<200;i++)n+=R.rivalPerformance(id).performance;return n/200;};
+  assert.ok(avg('nyx')>.85,`Nyx averages an S or close: ${avg('nyx')}`);
+  assert.ok(avg('saint')<avg('nyx')-.1);
+});
+test('you challenge, they accept, you battle: it counts as a round',()=>{
+  const s=career();s.fans=3000;
+  assert.match(R.battleBlocked(s,'nyx'),/No battle/);
+  R.relation(s,'nyx').battle='accepted';
+  R.startBattle(s,'nyx','underground');
+  assert.equal(C.blocked(s,'write'),'Finish the battle first.');
+  const out=R.finishBattle(s,{...play(s.build,1),hype:20},()=>.5);
+  assert.equal(s.pendingBattle,null);assert.equal(s.rivals.rel.nyx.battle,null);
+  assert.equal(s.rivals.rel.nyx.rounds.length,1);assert.equal(out.winner,s.rivals.rel.nyx.rounds[0].winner);
+  assert.ok(out.theirGrade&&out.line);
+  assert.match(s.log.find(e=>/Round 1/.test(e.text)).text,/battle at the Underground/);
+});
+test('a perfect verse beats Saint; a bad one loses to Nyx',()=>{
+  const s=career('industry');s.fans=3000;
+  R.relation(s,'saint').battle='accepted';R.startBattle(s,'saint','onair');
+  assert.equal(R.finishBattle(s,{...play(s.build,1),hype:20},()=>.5).winner,'you');
+  R.relation(s,'nyx').battle='accepted';s.actionsLeft=3;s.energy=100;R.startBattle(s,'nyx');
+  assert.equal(R.finishBattle(s,{...play(s.build,.3),hype:6},()=>.5).winner,'them');
+});
+test('Nyx throws down challenges; ignoring one counts as ducking',()=>{
+  const s=career();s.fans=3000;const rel=R.relation(s,'nyx');rel.intensity=40;rel.touched=-1;
+  R.monthly(s,()=>.01);assert.equal(rel.battle,'offered');
+  const before=s.respect;s.month+=2;R.monthly(s,()=>.99);
+  assert.equal(rel.battle,null);assert.ok(s.respect<before);
+  rel.battle='offered';R.declineBattle(s,'nyx');assert.equal(rel.battle,null);
+});
+test('walking off forfeits, and a live diss goes out as a round',()=>{
+  const s=career();s.fans=3000;R.relation(s,'nyx').battle='accepted';R.startBattle(s,'nyx');
+  R.forfeitBattle(s);assert.equal(s.rivals.rel.nyx.rounds.at(-1).winner,'them');
+  s.actionsLeft=3;s.energy=100;
+  R.startBattle(s,'crash','underground','live');
+  const out=R.finishBattle(s,{...play(s.build,.9),hype:15},()=>.5);
+  assert.equal(out.kind,'live');assert.ok(s.rivals.rel.crash.open,'Crash answers at the end of the month');
 });

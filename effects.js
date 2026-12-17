@@ -27,7 +27,7 @@ export function effects(id){
   if(RECORD_RECIPE[id])weighted.push([RECORD_RECIPE[id],`${pct(RECORD_RECIPE[id])} of recording quality`]);
   if(SHOW_RECIPE[id])weighted.push([SHOW_RECIPE[id],`${pct(SHOW_RECIPE[id])} of how well your shows go`]);
   if(FREESTYLE_RECIPE[id])weighted.push([FREESTYLE_RECIPE[id]*RATING_WEIGHT,`${pct(FREESTYLE_RECIPE[id]*RATING_WEIGHT)} of every freestyle grade`]);
-  for(const s of Object.values(STRATEGIES))if(s.recipe[id]&&!s.later)weighted.push([s.recipe[id]*.6,`${pct(s.recipe[id])} of a ${s.label.toLowerCase()} diss`]);
+  for(const s of Object.values(STRATEGIES))if(s.recipe[id])weighted.push([s.recipe[id]*.6,`${pct(s.recipe[id])} of a ${s.label.toLowerCase()} diss`]);
   const interview=approachesUsing(id);
   const now=[...(SPECIAL[id]?[SPECIAL[id]]:[]),...weighted.sort((a,b)=>b[0]-a[0]).map(([,text])=>text),
     ...(interview.length?[`In interviews, helps you ${list(interview)}`]:[])];

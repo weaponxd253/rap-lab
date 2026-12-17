@@ -549,3 +549,13 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint,body.inte
 .legacy-rivals{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
 .legacy-rivals li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:6px;font-size:13px}
 .legacy-rivals li span{color:var(--muted)}
+/* battles */
+.rival-battle{display:flex;flex-direction:column;gap:6px;background:var(--lime-dark);border:1px solid #5d7043;border-radius:8px;padding:8px 10px}
+.rival-battle>strong{font-size:12px;color:var(--lime)}
+.battle-faces{display:flex;align-items:center;justify-content:center;gap:18px;margin:12px 0}
+.battle-faces strong{font-family:var(--display);font-size:34px;color:var(--orange)}
+.battle-face{width:130px;height:130px;border-radius:10px;background-size:300% 100%;background-color:#111311;border:2px solid var(--line)}
+.battle-result h2{text-align:center;margin:6px 0 14px}
+.battle-line{font-size:13px;line-height:1.5;color:var(--muted);border-left:2px solid var(--orange);padding-left:10px}
+.battle-line b{color:var(--text)}
+@media (max-width:480px){.battle-face{width:96px;height:96px}}

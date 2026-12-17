@@ -355,7 +355,7 @@ Each month, rivals also release music, gain or lose popularity, give interviews 
 
 ### Build slices
 
-Slices 1 and 2 are built. The live freestyle diss strategy is listed but arrives with battles in slice 3. Bishop is in `rivals.js` but stays offstage until labels arrive. A freestyle challenge that a rival accepts is recorded on their card, and the battle itself comes with slice 3.
+Slices 1 to 3 are built. On-air battles happen on The Corner; other rooms can host them once their art has freestyle positions. Bishop is in `rivals.js` but stays offstage until labels arrive. A freestyle challenge that a rival accepts is recorded on their card, and the battle itself comes with slice 3.
 
 1. **Rivals and the rivalry card** (`rivals.js`). **Built.**
    - the cast with ratings, fans, personalities and simple monthly careers
@@ -371,7 +371,7 @@ Slices 1 and 2 are built. The live freestyle diss strategy is listed but arrives
    - public opinion
    - endings
    - legacy entries
-3. **Battles:** freestyle battles against a rival, with Nyx as the specialist, at the Underground and on air.
+3. **Battles.** **Built.** Freestyle battles against a rival, with Nyx as the specialist, at the Underground and on air.
 4. **Living industry:** rivals feuding with each other, the news feed, taking sides, and personalities shifting (a betrayed Loyalist becomes a Grudge Holder).
 5. **With labels:**
    - Bishop arrives

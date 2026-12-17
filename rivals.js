@@ -4,7 +4,7 @@
 // docs/career-mode.md section 7 has the whole plan; diss tracks, battles and endings come in later slices.
 import {addLog,changeRespect,spend,draft,release} from './career.js';
 import {ATTRIBUTES} from './model.js';
-import {skill} from './freestyle.js';
+import {skill,RECIPE as FREESTYLE_RECIPE,PLAY_WEIGHT,RATING_WEIGHT,GRADES} from './freestyle.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=n=>Math.round(n);
@@ -47,7 +47,8 @@ export const ROSTER=[
       overrated:'"Overrated" is what people say when they can\'t say what\'s actually wrong. Be specific, or be quiet.',
       best:'The best rapper in the city wouldn\'t need to say it on {outlet}.'},
     fire:['That was a lot of words with very little in them.','Put the bars where your mouth is.'],
-    peace:'Respect. That\'s how this should work.',battle:'Name the stage. I\'ll bring a pen.',battles:true},
+    peace:'Respect. That\'s how this should work.',battle:'Name the stage. I\'ll bring a pen.',battles:true,challenges:.08,
+    taunt:'I don\'t usually do this. But you asked for it.',won:'Bars over noise. Always.',lost:'Respect. You earned that one.'},
   {id:'rico-v',name:'Rico V',archetype:'The commercial superstar',personality:'strategist',portraits:'assets/rivals/rico-v/portraits.webp',
     blurb:'Platinum plaques, a cream bomber and a calendar planned a year out. He answers on the charts.',
     fans:2500000,respect:58,disses:['Look Me Up','Plaque Talk','Numbers Don\'t Lie'],growth:.004,releaseChance:.15,triggers:['best','overrated','shot'],
@@ -71,7 +72,9 @@ export const ROSTER=[
       fluke:'A fluke can\'t freestyle. Prove you can and we\'ll talk.',
       ghostwriter:'Funny thing to bring up when you\'ve never rapped without paper.'},
     fire:['Say it to my face with a beat behind it.','I don\'t do subliminals. I said your name: {you}.'],
-    peace:'Respect. Still want that battle though.',battle:'Bet. Name the date and the beat.',battles:true},
+    peace:'Respect. Still want that battle though.',battle:'Bet. Name the date and the beat.',battles:true,challenges:.3,
+    taunt:'Undefeated in this city. Let\'s see if paper can save you up here.',won:'Told you. Paper can\'t save you up here.',lost:'…Okay. Okay. Run it back sometime. I mean it.',
+    offer:'You talk a lot for someone who\'s never battled. Underground, or on air. Your pick.'},
   {id:'crash',name:'Crash',archetype:'The controversy seeker',personality:'opportunist',portraits:'assets/rivals/crash/portraits.webp',
     blurb:'A viral sensation who picks a fight right before every release. Any attention is good attention.',
     fans:400000,respect:30,disses:['Free Promo','Ratio','Part Two'],growth:.012,releaseChance:.3,triggers:['fluke','ghostwriter','challenge','shot','best','overrated'],
@@ -154,7 +157,7 @@ export function card(state,id){
   return {id,name:r.name,archetype:r.archetype,blurb:r.blurb,portraits:r.portraits,personality:p.label,personalityBlurb:p.blurb,
     level:lv.n,levelLabel:rel.status==='friend'?'Day one':rel.status==='settled'?rel.ending.label:lv.label,status:rel.status,
     rounds:(rel.rounds??[]).slice(-3).reverse(),record:{you:(rel.rounds??[]).filter(x=>x.winner==='you').length,them:(rel.rounds??[]).filter(x=>x.winner==='them').length},
-    incoming:rel.incoming??null,open:rel.open??null,ending:rel.ending??null,canDiss:canTarget(state,id),overall:overall(r),fans:state.rivals.cast[id].fans,
+    incoming:rel.incoming??null,open:rel.open??null,canBattle:battleBlocked(state,id)===null,ending:rel.ending??null,canDiss:canTarget(state,id),overall:overall(r),fans:state.rivals.cast[id].fans,
     intensity:round(rel.intensity),attention:round(rel.attention),mutual:round(rel.mutual),opinion:opinion(state,id),
     latest:rel.history[0]??null,history:rel.history.slice(0,4),pending:rel.pending,battle:rel.battle??null,
     expression:rel.intensity>=50||rel.mutual<25?'skeptical':rel.mutual>=60&&rel.intensity<30?'pleased':'neutral',
@@ -322,6 +325,7 @@ export function monthly(state,random=Math.random){
   }
   readSparks(state,random);
   dissMonth(state,random);
+  battleMonth(state,random);
   kadeMonth(state,random);
   for(const r of CAST){
     const c=R.cast[r.id],rel=R.rel[r.id],p=personality(state,r.id);
@@ -360,7 +364,7 @@ function answerBack(state,id,a,random){
   if(a.move==='confront'){if(random()<p.hits)back(pick(r.fire,random));else{news(state,`${r.name} hasn't said a word. Somehow that's louder.`);rel.seen=false;}}
   else if(a.move==='diplomatic'){if(random()<p.accept*(a.success?1:.5))calm(r.peace);else if(random()<p.hits)back(`Now they want peace? Funny how that works.`);}
   else if(a.move==='challenge'){
-    if(r.battles){rel.battle='accepted';change(rel,{mutual:8});rel.seen=false;history(state,id,'them',r.battle);addLog(state,`${r.name} accepted your challenge: "${r.battle}"`,'good');}
+    if(r.battles){rel.battle='accepted';rel.battleMonth=state.month;change(rel,{mutual:8});rel.seen=false;history(state,id,'them',r.battle);addLog(state,`${r.name} accepted your challenge: "${r.battle}"`,'good');}
     else{rel.battle='ducked';change(rel,{swing:6,intensity:-4});rel.seen=false;history(state,id,'them',r.battle);addLog(state,`${r.name} ducked your challenge: "${r.battle}"`,'good');}
   }
   else if(a.move==='dismiss'){if(p===PERSONALITIES.grudge||p===PERSONALITIES.instigator){if(random()<p.hits)back(pick(r.fire,random));}}
@@ -375,7 +379,7 @@ export const STRATEGIES={
   technical:{label:'Technical superiority',recipe:{technical:.5,lyricism:.5},blurb:'Patterns they can\'t follow. Wins respect.',respect:1.2},
   unconventional:{label:'Unconventional response',recipe:{creativity:.5,versatility:.5},blurb:'Something nobody expects. Could land anywhere.',variance:.22},
   // From the design: performed, not recorded. It arrives with freestyle battles.
-  live:{label:'Live freestyle response',recipe:{freestyle:.5,stage:.5},blurb:'Answer it on stage, off the top.',later:'Arrives with freestyle battles'}
+  live:{label:'Live freestyle response',recipe:{freestyle:.5,stage:.5},blurb:'Answer it on stage at the Underground, off the top. Nothing to record.',live:true}
 };
 // How a rivalry can end. legacy: points on the respect pillar of your legacy.
 export const ENDINGS={
@@ -395,7 +399,7 @@ export function targets(state){return CAST.filter(r=>canTarget(state,r.id)).map(
 export function suggestedTarget(state){const t=targets(state);return (t.find(x=>x.incoming)??[...t].sort((a,b)=>b.intensity-a.intensity)[0])?.id??null;}
 const recipeSkill=(ratings,recipe)=>Object.entries(recipe).reduce((n,[id,w])=>n+w*skill(ratings[id]),0);
 // A rival's strongest way to answer you.
-export function rivalStrategy(id){const r=rival(id);return Object.entries(STRATEGIES).filter(([,s])=>!s.later).sort((a,b)=>recipeSkill(r.ratings,b[1].recipe)-recipeSkill(r.ratings,a[1].recipe))[0][0];}
+export function rivalStrategy(id){const r=rival(id);return Object.entries(STRATEGIES).filter(([,s])=>!s.live).sort((a,b)=>recipeSkill(r.ratings,b[1].recipe)-recipeSkill(r.ratings,a[1].recipe))[0][0];}
 // Things worth knowing before you write: timing and size.
 export function dissAdvice(state,id){
   const rel=state.rivals.rel[id],r=rival(id),theirs=state.rivals.cast[id].fans,notes=[];
@@ -408,7 +412,7 @@ export function dissAdvice(state,id){
 }
 // Write it: one action, rolled against the strategy.
 export function writeDiss(state,id,strategy,random=Math.random){
-  const st=STRATEGIES[strategy];if(!st||st.later)throw new Error(st?.later??'Pick a strategy');
+  const st=STRATEGIES[strategy];if(!st||st.live)throw new Error(st?'A live response is performed, not written':'Pick a strategy');
   if(!canTarget(state,id))throw new Error('Pick a target');
   spend(state,'write');
   const r=rival(id),song=draft(state,'diss',st.recipe,random,{variance:st.variance,target:id,strategy,title:`${DISS_TITLE[Math.floor(random()*DISS_TITLE.length)]} ${r.name.split(' ').at(-1)}`});
@@ -439,12 +443,12 @@ export function releaseDiss(state,songId,random=Math.random){
 // How likely a rival is to hear you at all, 0–1.
 function seen(state,id){const theirs=state.rivals.cast[id].fans;return clamp((state.fans+state.hype*100+500)/(theirs*.05),.02,1);}
 // Score a round: the songs, then who the public already likes. Applies the result and returns it.
-function round_(state,id,{by,title,theirs,yours,yourTitle,strategy},random){
+function round_(state,id,{by,title,theirs,yours,yourTitle,strategy,label=null,reach=1},random){
   const rel=state.rivals.rel[id],r=rival(id),st=STRATEGIES[strategy]??{};
   const size=clamp(6*Math.log10((state.fans+100)/(state.rivals.cast[id].fans+100)),-10,10);
   const margin=yours+size-theirs+(random()-.5)*18;
   const winner=margin>=0?'you':'them',m=Math.abs(margin);
-  const swing=clamp(4+m*.3,4,15)*(winner==='you'?1:-1);
+  const swing=clamp(4+m*.3,4,15)*(winner==='you'?1:-1)*reach;
   change(rel,{swing,intensity:10,attention:25});
   // Losing to someone much smaller is a national embarrassment.
   const embarrassing=winner==='them'&&state.fans>state.rivals.cast[id].fans*3;
@@ -458,7 +462,7 @@ function round_(state,id,{by,title,theirs,yours,yourTitle,strategy},random){
   rel.rounds.push({month:state.month,by,title,yourTitle,yours:round(yours),theirs:round(theirs),winner});
   rel.lastRound=state.month;rel.seen=false;rel.touched=state.month;
   const verdict=winner==='you'?(m>15?`it wasn't close. ${r.name} got bodied`:`the city gives it to you`):(m>15?`${r.name} cooked you`:`the city gives it to ${r.name}`);
-  addLog(state,`Round ${n} with ${r.name} ("${yourTitle}" vs "${title}"): ${verdict}.${embarrassing?' Losing to someone that much smaller is a national embarrassment.':''}`,winner==='you'?'good':'bad');
+  addLog(state,`Round ${n} with ${r.name} (${label??`"${yourTitle}" vs "${title}"`}): ${verdict}.${embarrassing?' Losing to someone that much smaller is a national embarrassment.':''}`,winner==='you'?'good':'bad');
   news(state,`${winner==='you'?you(state):r.name} took round ${n} of ${you(state)} vs ${r.name}.`);
   return {winner,margin:round(margin),embarrassing};
 }
@@ -535,4 +539,92 @@ function checkEnding(state,id,forced=null){
   history(state,id,'news',`${e.label}. ${e.text(r.name)}`);
   addLog(state,`${e.label}: ${e.text(r.name)}`,e.tone);news(state,`${you(state)} vs ${r.name}: ${e.label.toLowerCase()}.`);
   return entry;
+}
+
+// ---------- freestyle battles ----------
+// Where a battle can happen. on air reaches more people and amplifies the result.
+export const BATTLE_VENUES={
+  underground:{label:'the Underground',line:'BATTLE AT THE UNDERGROUND',reach:1},
+  onair:{label:'The Corner, live on WLAB 89.3',line:'LIVE ON WLAB 89.3 · THE CORNER',reach:1.6,outlet:'corner'}
+};
+// Why you can't battle this rival right now, or null.
+export function battleBlocked(state,id){
+  const rel=state.rivals?.rel[id];
+  if(!rel||!['accepted','offered'].includes(rel.battle))return 'No battle on the table';
+  return null;
+}
+// How a rival performs: their Freestyle sets how cleanly they ride the beat, the same recipe as yours scores the rest.
+export function rivalPerformance(id,random=Math.random){
+  const r=rival(id),acc=clamp(.55+.4*skill(r.ratings.freestyle)+(random()-.5)*.2,0,1);
+  const rated=Object.entries(FREESTYLE_RECIPE).reduce((n,[a,w])=>n+w*skill(r.ratings[a]),0);
+  const performance=PLAY_WEIGHT*acc+RATING_WEIGHT*rated;
+  return {performance,grade:GRADES.find(g=>performance>=g.min).grade};
+}
+// Step onto the stage: one action, like a show. kind 'battle' (head to head) or 'live' (a live diss, the sixth strategy).
+export function startBattle(state,id,venue='underground',kind='battle'){
+  if(!BATTLE_VENUES[venue])throw new Error('Unknown venue');
+  if(kind==='battle'){const why=battleBlocked(state,id);if(why)throw new Error(why);}
+  else if(!canTarget(state,id))throw new Error('Pick a target');
+  spend(state,'perform');
+  state.pendingBattle={rival:id,venue,kind,month:state.month};
+  return state.pendingBattle;
+}
+const gradeRank=g=>GRADES.findIndex(x=>x.grade===g);
+// Your verse is in. Score it against theirs, or for a live diss, put it out as a round.
+export function finishBattle(state,result,random=Math.random){
+  const b=state.pendingBattle;if(!b)throw new Error('No battle in progress');
+  state.pendingBattle=null;ensure(state);
+  const id=b.rival,r=rival(id),rel=relation(state,id),v=BATTLE_VENUES[b.venue];
+  if(rel.status==='settled')rel.status='rival';
+  state.stats.battles=(state.stats.battles??0)+1;
+  if(!state.stats.bestGrade||gradeRank(result.grade)<gradeRank(state.stats.bestGrade))state.stats.bestGrade=result.grade;
+  state.hype=clamp(state.hype+result.hype*.5*v.reach,0,100);
+  const yours=round(result.performance*100+credibility(state.respect));
+  if(b.kind==='live'){
+    // A live diss: like releasing one, but off the top.
+    let timing=0;if(rel.incoming){const age=state.month-rel.incoming.month;timing=age<=1?8:age<=2?3:-6;}
+    change(rel,{intensity:12,attention:20,mutual:-4});rel.touched=state.month;
+    history(state,id,'you',`Went at ${r.name} live at ${v.label}. Grade ${result.grade}.`);
+    let verdict=null;
+    if(rel.incoming){const inc=rel.incoming;rel.incoming=null;rel.pending=null;verdict=round_(state,id,{by:'them',title:inc.title,theirs:inc.score,yours:yours+timing,yourTitle:'a live response',strategy:'live'},random);}
+    else rel.open={month:state.month,title:`a live response at ${v.label}`,score:yours+timing,strategy:'live'};
+    addLog(state,`You went at ${r.name} live at ${v.label}. Grade ${result.grade}.`,gradeRank(result.grade)<=1?'good':'info');
+    return {kind:'live',id,name:r.name,venue:v.label,grade:result.grade,verdict};
+  }
+  const them=rivalPerformance(id,random);
+  rel.battle=null;rel.pending=null;
+  history(state,id,'news',`Battled at ${v.label}: you ${result.grade}, ${r.name} ${them.grade}.`);
+  const out=round_(state,id,{by:'battle',title:`${r.name}'s verse`,theirs:round(them.performance*100+credibility(r.respect)),yours,yourTitle:'your verse',strategy:'live',label:`battle at ${v.label}`,reach:v.reach},random);
+  const line=out.winner==='you'?(r.lost??'Respect.'):(r.won??'Better luck next time.');
+  history(state,id,'them',line);
+  if(r.battles&&out.winner==='you')change(relation(state,id),{mutual:8});   // battlers respect whoever beats them
+  return {kind:'battle',id,name:r.name,venue:v.label,grade:result.grade,performance:result.performance,theirGrade:them.grade,theirPerformance:them.performance,...out,line};
+}
+// Leaving the stage early: the crowd saw you run.
+export function forfeitBattle(state){
+  const b=state.pendingBattle;if(!b)return;state.pendingBattle=null;
+  const r=rival(b.rival),rel=relation(state,b.rival);
+  changeRespect(state,-4);change(rel,{swing:-10});
+  if(b.kind==='battle'){rel.battle=null;(rel.rounds??=[]).push({month:state.month,by:'battle',title:`${r.name}'s verse`,yourTitle:null,yours:null,theirs:null,winner:'them'});rel.lastRound=state.month;}
+  history(state,b.rival,'you','Walked off before the beat dropped.');
+  addLog(state,`You walked off stage before your battle with ${r.name}. The crowd won't forget it.`,'bad');
+}
+// They challenged you: accept to put it on the calendar, or decline and take the hit.
+export function declineBattle(state,id){
+  const rel=state.rivals.rel[id];if(rel?.battle!=='offered')throw new Error('No challenge to decline');
+  rel.battle=null;changeRespect(state,-2);change(rel,{swing:-5});
+  history(state,id,'you','Declined the battle.');addLog(state,`You turned down ${rival(id).name}'s battle challenge. People noticed.`,'bad');
+}
+// Battlers throw down challenges of their own; an offer nobody takes up goes stale.
+function battleMonth(state,random){
+  for(const r of CAST){
+    const rel=state.rivals.rel[r.id];if(!rel||!r.battles)continue;
+    if(rel.battle==='offered'&&state.month-(rel.battleMonth??state.month)>=2){
+      rel.battle=null;changeRespect(state,-2);change(rel,{swing:-5});history(state,r.id,'you','Never answered the challenge.');
+      addLog(state,`${r.name}'s challenge went unanswered. Around here, that counts as ducking.`,'bad');continue;}
+    if(rel.status==='rival'&&!rel.battle&&rel.intensity>=25&&r.offer!==undefined&&random()<r.challenges){
+      rel.battle='offered';rel.battleMonth=state.month;rel.seen=false;rel.touched=state.month;
+      history(state,r.id,'them',r.offer);addLog(state,`${r.name} challenged you to a battle: "${r.offer}"`,'bad');
+    }
+  }
 }

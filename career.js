@@ -67,6 +67,7 @@ export function blocked(state,action,songId){
   if(state.ended)return 'This career has ended.';
   if(state.pendingShow)return 'Finish the show first.';
   if(state.pendingInterview)return 'Finish the interview first.';
+  if(state.pendingBattle)return 'Finish the battle first.';
   if(state.actionsLeft<=0)return 'No actions left this month.';
   if(action!=='rest'&&state.energy<ENERGY[action])return 'Not enough energy. Rest first.';
   if(action==='rest'&&state.energy>=100)return 'Already fully rested.';

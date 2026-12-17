@@ -19,7 +19,7 @@ export class FreestyleScene extends Phaser.Scene{
   constructor(){super('freestyle');}
   init(data){
     this.build=data.build;this.look=lookFor(this.build);this.onResult=data.onResult||(()=>{});this.onStart=data.onStart||(()=>{});
-    this.once=!!data.once;this.onDone=data.onDone||(()=>{});this.venueLine=data.venueLine||'LIVE AT THE UNDERGROUND';
+    this.once=!!data.once;this.onDone=data.onDone||(()=>{});this.venueLine=data.venueLine||'LIVE AT THE UNDERGROUND';this.doneLine=data.doneLine||null;
     // room: freestyle somewhere other than the venue, e.g. on air at a radio station. {key, url, feetY, micX}
     this.room=data.room??null;this.bgKey=this.room?.key??'bg-venue';
     this.feetY=this.room?.feetY??FEET_Y;this.micX=this.room?.micX??MIC_X;this.walkFrom=this.room?.walkFrom??WALK_FROM;
@@ -224,7 +224,7 @@ export class FreestyleScene extends Phaser.Scene{
         [452,`${r.perfect} perfect  ·  ${r.good} good  ·  ${r.miss} missed  ·  ${r.strays} off beat\nMax combo ${r.maxCombo}  ·  Timing: ${tendency}`,'27px',C.muted,{lineSpacing:8}],
         [548,`HYPE ${sign(r.hype)}      RESPECT ${sign(r.respect)}`,'40px',r.respect<0?C.orange:C.lime,{letterSpacing:3}],
         [620,r.caption,'30px',C.text],
-        [740,this.once?'TAP OR PRESS SPACE TO HEAD HOME':'TAP OR PRESS SPACE TO RUN IT BACK','32px',C.text,{letterSpacing:3}]
+        [740,this.doneLine??(this.once?'TAP OR PRESS SPACE TO HEAD HOME':'TAP OR PRESS SPACE TO RUN IT BACK'),'32px',C.text,{letterSpacing:3}]
       ]);
     });
   }
