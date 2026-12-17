@@ -1,6 +1,6 @@
 # Rap Lab
 
-A standalone artist builder inspired by hip-hop influences. Run `npm install` once, then `npm start`, and open http://localhost:3000. Run `npm test` for model checks.
+A standalone artist builder inspired by hip-hop influences. Run `npm start`, then open http://localhost:3000. No dependency installation is needed. Run `npm test` for model checks.
 
 Choose a stage name, home scene, era, and influences across 12 attributes. Every build gets 36 points: foundation picks cost 1, signature picks cost 3, and elite picks cost 4. Replacing a pick refunds its cost. Overall is the rounded mean of the 12 ratings; archetypes follow groups of strengths. The era sets profile metadata; it does not restrict influences or change ratings in this version.
 
@@ -13,6 +13,10 @@ Drafts autosave. Saved artists live in this browser's local storage, with load a
 - `freestyle.js`: game rules, with no Phaser or browser code, tested in `freestyle.test.js`.
 - `stage-scene.js`: the Phaser scene. All art is drawn in code as placeholder textures.
 - `beat.js`: a placeholder beat synthesized with Web Audio, so there are no audio files yet.
-- `stage.js` and `stage.html`: the page around the canvas. Phaser loads from `node_modules` through an import map, with no bundler, and only on this page.
+- `stage.js` and `stage.html`: the page around the canvas. Phaser 4.3.0 is committed in `lib/` (MIT license alongside it) and loads through an import map, with no bundler, and only on this page. To upgrade, replace `lib/phaser.esm.min.js` with the `dist/phaser.esm.min.js` file from the new release.
+
+## GitHub Pages
+
+Everything is static with relative paths, so the site runs on GitHub Pages as-is. In the repository's Settings → Pages, deploy from a branch and pick the branch and `/ (root)`. `.nojekyll` tells Pages to serve the files without Jekyll processing.
 
 All ratings are subjective placeholder game-design values. The silhouette artwork is original CSS. Google Fonts enhance typography when available, with system font fallbacks.
