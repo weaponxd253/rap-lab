@@ -32,7 +32,7 @@ Player looks are in `assets/looks/<id>/`, other characters in `assets/npcs/<id>/
 | `looks/flannel` | Player look: flannel | Yes |
 | `npcs/interviewer` | Danny Vance, host of The Drop and the city's instigator (portraits in use, sprite not yet) | Yes |
 | `npcs/producer` | Tez Morrow, the local producer who guides a new career | Yes: messages, and a visit after your first demo |
-| `npcs/rival-01` | Rival | No |
+| `npcs/rival-01` | Rival, proposed as King Dre (has a sprite sheet) | No |
 | `npcs/leather-jacket` | The first player look, now retired from play. Saves that used it (`look-01`) load as the default look | No |
 
 Cleanup done on import:
@@ -51,6 +51,19 @@ Interview hosts only need a portrait strip (same format as below), in `assets/ho
 | `hosts/kai` | Kai Reyes | Off the Record |
 | `hosts/tasha` | Tasha Monroe | Spill Session |
 | `hosts/dana` | Dana Ruiz | Pulse 104 Mornings |
+
+## Rivals
+
+Portrait strips in `assets/rivals/<id>/portraits.webp` (neutral, positive, negative). Not in use yet; docs/career-mode.md section 7 plans them.
+
+| Folder | Rival |
+|---|---|
+| `rivals/saint` | Saint, the lyrical purist |
+| `rivals/rico-v` | Rico V, the commercial superstar |
+| `rivals/young-kade` | Young Kade, the day one |
+| `rivals/nyx` | Nyx, the battle rap specialist |
+| `rivals/crash` | Crash, the controversy seeker |
+| `rivals/bishop` | Bishop, the industry mogul |
 
 ### Art spec for new characters
 
