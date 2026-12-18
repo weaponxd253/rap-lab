@@ -274,7 +274,7 @@ Independent stays a real path:
 | Business | All on you; Julian Hale can take it on for a cut | Handled |
 | Schedule | Yours | Obligations |
 
-Distribution deals sit between the two. In the endgame you start your own imprint, sign rappers (Kade, a new face, even a former rival) and negotiate from the other side of the desk, as Bishop does.
+Distribution deals sit between the two. Slice 5 below has the numbers. In the endgame you start your own imprint, sign rappers (Kade, a new face, even a former rival) and negotiate from the other side of the desk, as Bishop does.
 
 ### Build slices
 
@@ -339,11 +339,27 @@ Distribution deals sit between the two. In the endgame you start your own imprin
    - **Kade's deal.** A day one you let down signs with Neon District once he has 1,500 fans (or, by chance, after a year and a half) and tells you he didn't need you.
 
    In simulated ten-year careers, Bishop becomes a mentor in about one signed career in seven, three or so rivals are signed at any time, and signed and independent careers still end in the same range.
-5. **Independent and mogul.**
+5. **Independent and mogul** (`indie.js`, `imprint.js`). **Built.**
    - Julian Hale
    - paid marketing and pro studio time for independent artists
    - masters as catalogue value
    - your own imprint and signing artists
+
+   How it plays now:
+   - **Prices grow with you.** Studio time and campaigns cost their base price up to 100K fans, then more as you grow (about 16 times the campaign price at 10M fans), because a fixed price would make them nearly free for a star. Business IQ takes up to 30% off.
+   - **Pro studio time.** Independents can record any written song in the pro studio from the mic or the city map's Pro studio pin: $1,500 a song at first, quality up to 92 instead of the bedroom's 90. A label's studio still reaches 96, since a day you book isn't months with the label's engineers. Signed to a label with its own studio, the label books it.
+   - **Campaigns.** The laptop's music tab sells a campaign for your next release: a street team (+4% new listeners, $5K), a playlist push (+10%, $25K) or a full campaign (+18%, $100K), plus a little hype. One campaign covers every track of an album. Cancelling before the release refunds 80%. On a label deal (other than distribution), the label markets for you.
+   - **Julian Hale** texts once you have 3,000 fans and no label, and again a year after you turn him down or let him go. He takes 15% of streaming and show money. In return he books rooms up to 1,200 people and fills them 25% better, pitches every release to playlists (+5% new listeners), and runs your business at an 85 Business IQ: cheaper studio time and campaigns, and real odds when you sign artists. Signing a label deal (other than distribution) makes him step aside.
+   - **Masters as catalogue value.** The laptop's career tab shows what the masters you own are worth ($0.003 a stream), which counts toward the Wealth pillar of the legacy.
+   - **Your own label.** Once you have 250,000 fans, 50 respect, $100,000 and no label deal (distribution is fine), the labels panel lets you start your own label and name it. Every six months you get a new list of up to four people to sign:
+     - your day one, if he's still your friend or respects you
+     - up to two former rivals with no label, once the beef has ended or they respect you (King Dre only as a near-partner, at 70 mutual respect)
+     - new faces, drawn with the looks you didn't pick
+   - **Signing.** Each artist asks for an advance (from their fans and talent) and a royalty (15% for Kade, 20% for a new face, 30% for a former rival). You can lowball, meet their ask, or go big. Your respect, fans and Business IQ shift the odds by up to 30 points either way. So does a rival's respect for you, Kade's friendship, and Bishop: +10 as your mentor, −15 if he's against you. Without a good Business IQ (or Julian) you see "Likely", "Even odds" or "Unlikely" instead of a number. A refusal keeps that person off your list for six months. Lowballing your day one hurts him.
+   - **The roster** holds up to five artists. Each month they grow on talent and your co-sign, a quarter of the time they release a single, and the label keeps everything their royalty doesn't cover. Their royalty pays back their advance first, and each artist costs $800 a month to run. You own their masters, so their streams add to your label's value and to your Wealth pillar. After three years, an artist who has grown 50% and is paid at least their asking royalty re-signs 70% of the time, at 3 points more. You can drop anyone; dropping your day one turns him into a grudge-holding rival.
+   - **The industry notices.** The news reports your label and its signings. Bishop calls to congratulate a protégé, or takes it as competition if he's already against you. Rivals on your label are off-limits for other labels, can't be dissed, and keep any beef in-house.
+
+   In simulated ten-year careers that use everything (Julian, booked sessions, a campaign whenever cash allows, a label at the first chance with every good prospect signed), independents end with about twice the fans of a plain independent career (three times for some builds) and 3–4 more legacy points. Their own labels sign six or seven artists and earn $130K–$1.7M, with masters worth $260K–$2M. Turned up any higher, the boosts compounded through word of mouth into five-times careers.
 
 **Balance tests** (`labels.test.js`, in the style of `career.test.js`):
 

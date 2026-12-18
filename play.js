@@ -11,6 +11,8 @@ import * as L from './labels.js';
 import * as K from './contracts.js';
 import * as D from './deals.js';
 import * as X from './roster.js';
+import * as N from './indie.js';
+import * as P from './imprint.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
@@ -86,6 +88,7 @@ async function act(action,run,popText){
 }
 const writeSong=type=>act('write',()=>C.write(state,type),s=>`"${s.title.toUpperCase()}"`);
 const recordSong=id=>act('record',()=>C.record(state,id),s=>`QUALITY ${s.quality}`);
+const recordSession=id=>act('record',()=>C.record(state,id,Math.random,{booked:true}),s=>`PRO STUDIO · QUALITY ${s.quality}`);
 const releaseSong=id=>act('release',()=>R.releaseDiss(state,id),s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} STREAMS`);
 const releaseAlbum=(ids,title)=>act('release',()=>C.releaseAlbum(state,ids,Math.random,title),a=>`"${a.title.toUpperCase()}" IS OUT`);
 const writeDiss=(id,strategy)=>act('write',()=>R.writeDiss(state,id,strategy),s=>`"${s.title.toUpperCase()}"`);
@@ -328,8 +331,8 @@ $('hud-end').onclick=()=>endMonth();
 function endMonth(){
   if(busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase)return;
   closePanel();
-  const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings,recouped:state.deal?.recouped??null,satisfaction:state.deal?.satisfaction??null,deal:state.deal?.label??null};
-  R.monthly(state);X.monthly(state);D.monthly(state);L.monthly(state);C.endMonth(state);save();render();showReport(before);
+  const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings,recouped:state.deal?.recouped??null,satisfaction:state.deal?.satisfaction??null,deal:state.deal?.label??null,managerEarned:state.manager?.earned??null};
+  R.monthly(state);X.monthly(state);N.monthly(state);P.monthly(state);D.monthly(state);L.monthly(state);C.endMonth(state);save();render();showReport(before);
 }
 function retire(){
   if(busy||state.pendingShow||!confirm('Retire now? Your legacy is scored and this career ends.'))return;
@@ -548,7 +551,7 @@ function render(){
 }
 // The phone's count: a gig to book, Tez, and anything new from your rivals.
 function badge(){
-  const waiting=(C.blocked(state,'perform')?0:1)+(G.unread(state)?1:0)+R.unseen(state)+L.unread(state)+(state.deal?.meeting&&!state.deal.meetingSeen?1:0);
+  const waiting=(C.blocked(state,'perform')?0:1)+(G.unread(state)?1:0)+R.unseen(state)+L.unread(state)+N.unread(state)+(state.deal?.meeting&&!state.deal.meetingSeen?1:0);
   $('phone-badge').hidden=!waiting;$('phone-badge').textContent=String(waiting);
 }
 // From the object bar: walk over, then open the object's panel. Without the scene, open it straight away.
@@ -605,7 +608,10 @@ const PANELS={
     const written=state.songs.filter(s=>s.status==='written');
     const pro=state.deal?.studio==='pro',price=pro?`label pays (+${money(state.deal.recording)} owed)`:`$${C.HOME_RECORDING_COST}`;
     return frame('Mic',`${pro?`Record in ${L.label(state.deal.label).short}'s studio. No bedroom limits, and the label covers it: it goes on what you owe.`:`Record a demo at home for $${C.HOME_RECORDING_COST}.`} Your recording strength: ${C.strength(state.build,C.RECORD_RECIPE)}.`,
-      written.length?el('div',{class:'choices'},...written.map(s=>choice(`Record "${s.title}"`,`${C.songType(s).label}${s.target?` at ${R.rival(s.target).name}`:''} · draft ${Math.round(s.pen*100)} · ${cost('record',price)}`,C.blocked(state,'record',s.id),()=>recordSong(s.id))))
+      !pro&&written.length?el('p',{class:'muted',text:`Or book the pro studio for ${money(C.proSessionCost(state))} a song: a real room, quality up to ${Math.round(C.SESSION_QUALITY*100)} instead of ${Math.round(C.HOME_STUDIO_QUALITY*100)}.${state.manager?' Julian gets you the friends rate.':''}`}):null,
+      written.length?el('div',{class:'choices'},...written.flatMap(s=>{const what=`${C.songType(s).label}${s.target?` at ${R.rival(s.target).name}`:''} · draft ${Math.round(s.pen*100)}`;
+          return [choice(`Record "${s.title}"${pro?'':' at home'}`,`${what} · ${cost('record',price)}`,C.blocked(state,'record',s.id),()=>recordSong(s.id)),
+            pro?null:choice(`Record "${s.title}" in the pro studio`,`${what} · ${cost('record',money(C.proSessionCost(state)))}`,C.sessionBlocked(state,s.id),()=>recordSession(s.id),'hot')];}))
         :el('p',{class:'muted',text:'Nothing to record yet. Write a song at the notebook first.'}));
   },
   laptop:()=>{
@@ -669,6 +675,7 @@ const PANELS={
     const list=L.cards(state);
     const out=frame('Record labels','Five labels, five ideas of what an artist should be. The biggest deal isn\'t always the best one.',
       dealCard(),
+      imprintBlock(),
       el('div',{class:'label-cards'},...list.map(labelCard)));
     L.readMessages(state);save();queueMicrotask(badge);
     return out;
@@ -707,6 +714,7 @@ const PANELS={
           el('strong',{text:`${G.PRODUCER.name} · ${G.PRODUCER.role}`}),el('span',{text:monthName(tez[0].month)})),
         ...tez.map((m,i)=>el('p',{class:i?'older':null,text:m.text}))):null,
       dayOne(),
+      julianThread(),
       rivalRow(),
       dealCard(),
       scoutThread(),
@@ -724,7 +732,7 @@ const PANELS={
 function dayOne(){
   const kade=R.rival(R.DAY_ONE),msgs=(state.rivals?.messages??[]).filter(m=>m.from===R.DAY_ONE).slice(0,3);if(!msgs.length)return null;
   const ask=R.kadeAsk(state),card=el('article',{class:`message from-npc${msgs.some(m=>m.unread)?' unread':''}`},el('header',{},face(kade.portraits,R.card(state,R.DAY_ONE).expression,'message-face'),
-      el('strong',{text:`${kade.name} · ${state.rivals.rel[R.DAY_ONE].status==='friend'?'Day one':'Rival'}`}),el('span',{text:monthName(msgs[0].month)})),
+      el('strong',{text:`${kade.name} · ${{friend:'Day one',artist:'Your artist'}[state.rivals.rel[R.DAY_ONE].status]??'Rival'}`}),el('span',{text:monthName(msgs[0].month)})),
     ...msgs.map((m,i)=>el('p',{class:i?'older':null,text:m.text})),
     ask?el('div',{class:'iv-actions'},choice('You\'re on','He opens your next show at the Underground.',null,()=>{R.answerKade(state,true);save();render();},'hot small'),
       choice('Not right now','He won\'t take it well.',null,()=>{if(confirm('Tell Kade no? Your day one will remember it.')){R.answerKade(state,false);save();render();}},'small')):null);
@@ -826,6 +834,56 @@ function labelmatesBlock(){
     ...v.labelmates.map(m=>el('span',{class:'label-roster'},face(m.portraits,m.intensity>=30?'skeptical':'neutral','message-face'),document.createTextNode(`${m.name} · ${m.level}`))),
     el('small',{class:v.priority?'down':'up',text:v.priority?`The label is backing ${v.priority}: your marketing push is down by a third until you outsell them.`:'The label is backing you: full marketing on every release.'}));
 }
+// Julian Hale: the offer to manage you, and once he does, what he's earned.
+function julianThread(){
+  const msgs=(state.indie?.messages??[]).slice(0,3);if(!msgs.length)return null;
+  const j=N.managerCard(state);
+  const out=el('article',{class:`message from-npc${msgs.some(m=>m.unread)?' unread':''}`},
+    el('header',{},face(j.portraits,j.hired?'pleased':'neutral','message-face'),el('strong',{text:`${j.name} · ${j.hired?'Your manager':j.role}`}),el('span',{text:monthName(msgs[0].month)})),
+    ...msgs.map((m,i)=>el('p',{class:i?'older':null,text:m.text})),
+    j.offer?el('ul',{class:'news-list'},...j.perks.map(p=>el('li',{class:'up',text:p}))):null,
+    j.offer?el('div',{class:'iv-actions'},choice('Hire Julian',`He takes ${j.cut*100}% of streaming and show money.`,null,()=>{try{N.hire(state);save();render();}catch(e){toast(e.message);}},'hot small'),
+      choice('Not now','He\'ll ask again in a year.',null,()=>{N.decline(state);save();render();},'small')):null,
+    j.hired?el('p',{class:'muted',text:`Managing you since ${monthName(j.since)}. Paid ${money(j.earned)} so far. Your business runs at an 85 Business IQ.`}):null,
+    j.hired?el('div',{class:'iv-actions'},choice('Let him go','Run your own business again.',null,()=>{if(confirm('Let Julian go?')){N.fire(state);save();render();}},'small')):null);
+  N.readMessages(state);queueMicrotask(badge);
+  return out;
+}
+// Independent: pay to push your next release.
+function campaignBlock(){
+  if(!N.independent(state))return null;
+  const c=state.campaign;
+  if(c){const k=N.CAMPAIGNS[c.id];return el('div',{class:'campaign booked'},el('div',{},el('strong',{text:`${k.label} booked`}),el('span',{text:`Your next release gets +${Math.round(k.push*100)}% new listeners. Paid ${money(c.cost)}.`})),
+    choice('Cancel',`${money(Math.round(c.cost*.8))} back`,null,()=>{N.cancelCampaign(state);save();render();renderPanel();},'small'));}
+  return el('div',{class:'campaign'},el('div',{},el('strong',{text:'Market your next release'}),el('span',{text:'Independent means you pay for it. Prices grow with your audience; Business IQ gets you up to 30% off.'})),
+    el('div',{class:'campaign-options'},...N.campaigns(state).map(k=>choice(k.label,`${money(k.cost)} · +${k.percent}% new listeners · ${k.blurb}`,k.blocked,()=>{try{N.buyCampaign(state,k.id);save();render();renderPanel();}catch(e){toast(e.message);}},'small'))));
+}
+// Your own label: what it takes to start one, then the roster and who you could sign.
+function imprintBlock(){
+  const v=P.view(state);
+  if(!v.founded){
+    if(state.fans<v.needs.fans/5)return null;
+    const need=[[`${fmt(v.needs.fans)} fans`,state.fans>=v.needs.fans],[`${v.needs.respect} respect`,state.respect>=v.needs.respect],[`${money(v.cost)} to start it`,state.cash>=v.cost],['No label deal (distribution is fine)',!state.deal||state.deal.type==='distribution']];
+    return el('article',{class:'imprint'},el('header',{},el('strong',{text:'Your own label'}),el('span',{text:'The endgame'})),
+      el('p',{class:'muted',text:'Start an imprint, sign artists and own their masters. You negotiate from the other side of the desk now.'}),
+      el('ul',{class:'news-list'},...need.map(([t,ok])=>el('li',{class:ok?'up':'down',text:`${ok?'✓':'·'} ${t}`}))),
+      el('label',{class:'album-title'},el('span',{text:'Label name'}),el('input',{type:'text',maxlength:'40',id:'imprint-name',placeholder:`${(state.build.name.trim()||'Unknown').split(' ')[0]} Records`})),
+      choice('Start your label',v.blocked??`${money(v.cost)}. Then scout your first artists.`,v.blocked,()=>{try{P.found(state,$('imprint-name').value);save();render();renderPanel();}catch(e){toast(e.message);}},'hot'));
+  }
+  const sharp=C.bizSkill(state)>=.6,odds=c=>sharp?`${Math.round(c*100)}%`:c>=.75?'Likely':c>=.45?'Even odds':'Unlikely';
+  const kind=p=>p.kind==='kade'?'Your day one':p.kind==='rival'?'Former rival':`New face · ${p.sound}`;
+  return el('article',{class:'imprint'},el('header',{},el('strong',{text:v.name}),el('span',{text:`Since ${monthName(v.since)}`})),
+    el('dl',{class:'stat-grid four'},...[['Artists',`${v.roster.length} / 5`],['Masters owned',money(v.value)],['Net so far',money(v.earned)],['Last month',money(v.lastNet)]].map(([k,x])=>el('div',{},el('dt',{text:k}),el('dd',{text:x})))),
+    v.roster.length?el('ul',{class:'imprint-roster'},...v.roster.map(a=>el('li',{},face(a.portraits,'pleased','message-face'),
+      el('div',{},el('strong',{text:a.name}),el('span',{text:`${fmt(a.fans)} fans · talent ${a.talent} · ${a.royalty}% royalty · ${a.recouped?'recouped':`${money(a.balance)} to recoup`} · ${a.left} months left`})),
+      choice('Drop',a.rival?'They\'ll remember it.':'Let them go.',null,()=>{if(confirm(`Drop ${a.name}?`)){P.drop(state,a.id);save();render();renderPanel();}},'small')))):el('p',{class:'muted',text:'Nobody signed yet.'}),
+    el('h3',{class:'phone-h',text:`WHO YOU COULD SIGN · NEW LIST IN ${Math.max(0,v.nextScout)} MONTH${v.nextScout===1?'':'S'}`}),
+    v.prospects.length?el('div',{class:'prospects'},...v.prospects.map(p=>el('div',{class:'prospect'},
+      el('header',{},face(p.portraits,'neutral','message-face'),el('div',{},el('strong',{text:p.name}),el('span',{text:`${kind(p)} · talent ${p.talent} · ${fmt(p.fans)} fans`}))),
+      el('p',{class:'muted',text:`${p.blurb} Asking ${money(p.ask.advance)} and ${p.ask.royalty}%.`}),
+      el('div',{class:'prospect-offers'},...p.offers.map(o=>choice(o.label,`${money(o.advance)} · ${o.royalty}% · ${odds(o.chance)}`,o.blocked,()=>{try{const r=P.offer(state,p.id,o.id);toast(r.signed?`${r.name} signed with ${v.name}.`:`${r.name} passed.`);save();render();renderPanel();}catch(e){toast(e.message);}},o.id==='generous'?'hot small':'small')))))):el('p',{class:'muted',text:'Nobody on the list right now.'}),
+    sharp?null:el('p',{class:'muted',text:'A higher Business IQ, or Julian, would tell you their real odds.'}));
+}
 // Theo's texts about who's watching.
 function scoutThread(){
   const msgs=(state.labels?.messages??[]).slice(0,3),c=L.cards(state),watching=c.filter(x=>x.stage!=='unknown');
@@ -854,7 +912,7 @@ function invite(){
 const PLACES=[
   {label:'The Underground',x:'51%',y:'80%',open:true,detail:()=>`Shows · about ${C.expectedCrowd(state)} people`,blocked:()=>C.blocked(state,'perform'),go:()=>perform()},
   {label:'Radio and podcasts',x:'26%',y:'40%',open:true,detail:()=>{const n=I.OUTLETS.filter(o=>!I.outletBlocked(state,o.id)).length;return n?`Interviews · ${n} open`:'Interviews · none open';},
-    blocked:()=>null,go:()=>{panel='media';renderPanel();}},{label:'Record label',x:'41%',y:'17%',open:true,detail:()=>{const c=L.cards(state),n=c.filter(x=>x.stage!=='unknown').length,o=c.filter(x=>x.offer).length;return o?`Labels · ${o} offer${o>1?'s':''} waiting`:n?`Labels · ${n} watching`:'Labels · nobody watching yet';},blocked:()=>null,go:()=>{panel='labels';renderPanel();}},{label:'Pro studio',x:'15%',y:'76%'},{label:'The Arena',x:'82%',y:'42%'}
+    blocked:()=>null,go:()=>{panel='media';renderPanel();}},{label:'Record label',x:'41%',y:'17%',open:true,detail:()=>{const c=L.cards(state),n=c.filter(x=>x.stage!=='unknown').length,o=c.filter(x=>x.offer).length;return o?`Labels · ${o} offer${o>1?'s':''} waiting`:n?`Labels · ${n} watching`:'Labels · nobody watching yet';},blocked:()=>null,go:()=>{panel='labels';renderPanel();}},{label:'Pro studio',x:'15%',y:'76%',open:true,detail:()=>C.labelStudio(state)?'Your label books it':`Sessions · ${money(C.proSessionCost(state))} a song`,blocked:()=>null,go:()=>{panel='mic';renderPanel();}},{label:'The Arena',x:'82%',y:'42%'}
 ];
 const LAPTOP={
   music:()=>{
@@ -864,12 +922,12 @@ const LAPTOP={
     const album=el('div',{class:'album-cta'},el('div',{},el('strong',{text:'Put out an album'}),
       el('span',{text:ready>=C.ALBUM_MIN?`${ready} recorded songs ready. Pick ${C.ALBUM_MIN}–${C.ALBUM_MAX}.${owed?` ${L.label(state.deal.label).short} wants one in ${owed.left} month${owed.left===1?'':'s'}.`:''}`:`You need ${C.ALBUM_MIN} recorded, unreleased songs. You have ${ready}.${owed?` ${L.label(state.deal.label).short} wants one in ${owed.left} month${owed.left===1?'':'s'}.`:''}`})),
       choice('Build the album',cost('release'),ready<C.ALBUM_MIN?`Record ${C.ALBUM_MIN-ready} more`:C.blocked(state,'release'),()=>{albumPick=null;panel='album';renderPanel();},'hot small'));
-    return el('div',{},album,el('ul',{class:'songs'},...songs.map(s=>{
+    return el('div',{},album,campaignBlock(),el('ul',{class:'songs'},...songs.map(s=>{
       const type=C.songType(s);
       const action=s.status==='recorded'?choice('Release',cost('release'),C.blocked(state,'release',s.id),()=>releaseSong(s.id),'hot small'):s.status==='written'?el('span',{class:'song-tag',text:'Record it at the mic'}):null;
       const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],['Streams',s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
       return el('li',{class:`song ${s.status}`},
-        el('div',{class:'song-head'},el('div',{},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status}`})),action),
+        el('div',{class:'song-head'},el('div',{},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${N.CAMPAIGNS[s.campaign]?.label.toLowerCase()??'campaign'}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status}`})),action),
         el('dl',{},...numbers.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:String(v)})))));
     })));
   },
@@ -877,7 +935,8 @@ const LAPTOP={
     const st=state.stats,streaming=state.songs.reduce((n,s)=>n+(s.status==='released'?s.monthlyStreams:0),0);
     return el('div',{},el('dl',{class:'stat-grid four'},...[['Fans',fmt(state.fans)],['Cash',money(state.cash)],['Streams this month',fmt(streaming)],['Payout this month',money(streaming*(state.deal?C.GROSS_PER_STREAM*state.deal.royalty/100:C.PAYOUT_PER_STREAM))],
         ['Lifetime streams',fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
-        ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—']].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
+        ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
+        ['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[['Paid to Julian',money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
       C.canRetire(state)?choice('Retire','Score your legacy and end this career.',null,retire):null);
   },
@@ -896,9 +955,10 @@ const LAPTOP={
 
 // ---------- month report ----------
 function showReport(before){
-  const d=$('report'),income=state.stats.earnings-before.earnings,streams=state.stats.lifetimeStreams-before.streams;
+  // Your label's money has its own row, so take it out of streaming income.
+  const d=$('report'),income=state.stats.earnings-before.earnings-(state.imprint&&state.imprint.founded<=before.month?Math.max(0,state.imprint.lastNet??0):0),streams=state.stats.lifetimeStreams-before.streams;
   const recouped=before.recouped===null?0:(state.deal?state.deal.recouped:state.pastDeals?.at(-1)?.recouped??before.recouped)-before.recouped;
-  const rows=[['Streams',fmt(streams)],['Streaming income',money(income)],...(recouped?[['Paid back to the label',money(recouped)]]:[]),...(state.deal&&before.satisfaction!==null&&state.deal.label===before.deal?[[`${L.label(state.deal.label).exec.name}'s satisfaction`,`${Math.round(state.deal.satisfaction)} (${signed(state.deal.satisfaction-before.satisfaction)})`,state.deal.satisfaction<35?'down':'']]:[]),['Rent and bills','−$'+C.LIVING_COST],
+  const rows=[['Streams',fmt(streams)],['Streaming income',money(income)],...(recouped?[['Paid back to the label',money(recouped)]]:[]),...(state.deal&&before.satisfaction!==null&&state.deal.label===before.deal?[[`${L.label(state.deal.label).exec.name}'s satisfaction`,`${Math.round(state.deal.satisfaction)} (${signed(state.deal.satisfaction-before.satisfaction)})`,state.deal.satisfaction<35?'down':'']]:[]),...(state.manager&&before.managerEarned!==null&&state.manager.earned>before.managerEarned?[['Julian\'s cut','−'+money(state.manager.earned-before.managerEarned)]]:[]),...(state.imprint?.lastNet!==undefined&&state.imprint.founded<before.month+1?[[state.imprint.name,money(state.imprint.lastNet),state.imprint.lastNet<0?'down':'']]:[]),['Rent and bills','−$'+C.LIVING_COST],
     ['Fans',`${fmt(state.fans)} (${signed(state.fans-before.fans,fmt)})`],['Cash',money(state.cash),state.cash<0?'down':''],
     ['Hype',`${Math.round(state.hype)} (${signed(state.hype-before.hype)})`],['Respect',`${Math.round(state.respect)} (${signed(state.respect-before.respect)})`]];
   const events=state.log.filter(e=>e.month===before.month&&e.tone!=='month').reverse();

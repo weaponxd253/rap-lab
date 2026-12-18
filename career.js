@@ -10,10 +10,14 @@ export const LIVING_COST=150;  // still living at home
 export const HOME_RECORDING_COST=75;
 export const HOME_STUDIO_QUALITY=.9;   // bedroom recordings top out below a real studio
 export const PRO_STUDIO_QUALITY=.96;   // a label's studio: better, still not magic
+export const SESSION_QUALITY=.92;      // a day you book yourself: a real room, without the label's months and engineers
 export const PAYOUT_PER_STREAM=.0035;  // independent, after the distributor's cut
 export const GROSS_PER_STREAM=.004;    // what a stream earns before anyone's cut; a deal's royalty is a share of this
 export const MASTERS_VALUE_PER_STREAM=.003;  // catalogue value of a stream on a master you own, for the legacy
 export const VENUE_CAPACITY=400;
+export const BOOKED_CAPACITY=1200;    // the rooms a manager can book
+export const PRO_SESSION_COST=1500;    // a day in the pro studio, before Business IQ
+export const MANAGER_CUT=.15;          // Julian's share of streaming and show money
 export const BROKE_MONTHS_LIMIT=6;
 export const ENERGY={write:20,record:20,release:10,perform:30,interview:15,rest:-45};
 
@@ -65,6 +69,16 @@ export function age(state){return 18+Math.floor(state.month/12);}
 export function changeRespect(state,n){state.respect=clamp(state.respect+(n>0?n*(1-state.respect/110):n),0,100);}
 export function addLog(state,text,tone='info'){state.log.unshift({month:state.month,text,tone});state.log.length=Math.min(state.log.length,80);}
 
+// How good you are at business: your Business IQ, or a manager's if you have one and he's better.
+export function bizSkill(state){return Math.max(skill(rating(state.build,'business')),state.manager?.7:0);}
+// Business IQ (or Julian) gets a better price on studio time and marketing: up to 30% off.
+export const discounted=(state,n,step=50)=>Math.round(n*(1-.3*bizSkill(state))/step)*step;
+// Prices grow with you: a bigger artist needs a bigger studio, a bigger campaign. 1× up to 100K fans, about 16× at 10M.
+export const stature=state=>Math.max(1,(state.fans/1e5)**.6);
+export const proSessionCost=state=>discounted(state,PRO_SESSION_COST*stature(state)**.8);
+// The label's studio, or one you can book yourself.
+export const labelStudio=state=>state.deal?.studio==='pro';
+
 // Why an action can't be taken right now, or null if it can.
 export function blocked(state,action,songId){
   if(state.ended)return 'This career has ended.';
@@ -103,13 +117,21 @@ export function draft(state,type,recipe,random=Math.random,{variance,...extra}={
   state.songs.push(song);
   return song;
 }
-export function record(state,songId,random=Math.random){
-  spend(state,'record',songId);
-  const song=state.songs.find(s=>s.id===songId),take=roll(state.build,RECORD_RECIPE,random),deal=state.deal,pro=deal?.studio==='pro';
-  // Signed: the label books the pro studio and adds the cost to what you owe. Otherwise it's the bedroom, on you.
-  if(pro)deal.balance+=deal.recording;else state.cash-=HOME_RECORDING_COST;
-  song.quality=Math.round(100*(.6*song.pen+.4*take)*(pro?PRO_STUDIO_QUALITY:HOME_STUDIO_QUALITY));song.status='recorded';
-  addLog(state,`Recorded "${song.title}" ${pro?'in the label\'s studio':'at home'}. Quality ${song.quality}.`,song.quality>=70?'good':'info');
+// Why you can't book the pro studio yourself for this song, or null.
+export function sessionBlocked(state,songId){
+  if(labelStudio(state))return 'Your label books the studio.';
+  const why=blocked(state,'record',songId);if(why&&!/^Recording costs/.test(why))return why;
+  const cost=proSessionCost(state);return state.cash<cost?`A session costs $${cost.toLocaleString('en-US')}.`:null;
+}
+// booked: you pay for a pro session yourself (independent). Signed to a label with its own studio, it's always the pro studio.
+export function record(state,songId,random=Math.random,{booked=false}={}){
+  if(booked){const why=sessionBlocked(state,songId);if(why)throw new Error(why);state.actionsLeft--;state.energy=clamp(state.energy-ENERGY.record,0,100);}
+  else spend(state,'record',songId);
+  const song=state.songs.find(s=>s.id===songId),take=roll(state.build,RECORD_RECIPE,random),deal=state.deal,label=labelStudio(state),pro=label||booked;
+  // Signed: the label books the pro studio and adds the cost to what you owe. Independent: the bedroom, or a session you pay for.
+  if(label)deal.balance+=deal.recording;else if(booked){const cost=proSessionCost(state);state.cash-=cost;(state.stats.studio??=0);state.stats.studio+=cost;}else state.cash-=HOME_RECORDING_COST;
+  song.quality=Math.round(100*(.6*song.pen+.4*take)*(label?PRO_STUDIO_QUALITY:booked?SESSION_QUALITY:HOME_STUDIO_QUALITY));song.status='recorded';if(booked)song.studio='pro';
+  addLog(state,`Recorded "${song.title}" ${label?'in the label\'s studio':booked?'in the pro studio':'at home'}. Quality ${song.quality}.`,song.quality>=70?'good':'info');
   return song;
 }
 export function release(state,songId,random=Math.random){
@@ -119,7 +141,7 @@ export function release(state,songId,random=Math.random){
   song.critic=Math.round(clamp(song.quality+t.critic+normal(random)*6,0,100));
   const expectation=35+state.respect*.5,respectChange=clamp((song.critic-expectation)/8,-6,8);
   changeRespect(state,respectChange);
-  recoupPush(state,launch(state,song,random));
+  recoupPush(state,launch(state,song,random));useCampaign(state,song.title);
   state.hype=clamp(state.hype+song.quality/100*15,0,100);state.loyalty=clamp(state.loyalty+t.loyalty,0,100);
   if(state.deal?.commit.unit==='single')state.deal.delivered++;
   countRelease(state);
@@ -128,6 +150,8 @@ export function release(state,songId,random=Math.random){
 }
 // With recoupable marketing in the contract, half of each push goes on what you owe.
 function recoupPush(state,push){const d=state.deal;if(push&&d?.marketing&&d.traps.includes('recoupMarketing'))d.balance+=Math.round(d.marketing/2);}
+// A paid campaign is spent on the next release (every track of an album).
+function useCampaign(state,title){const c=state.campaign;if(!c||(state.deal&&state.deal.type!=='distribution'))return;state.campaign=null;state.hype=clamp(state.hype+(c.hype??0),0,100);(state.campaigns??=[]).unshift({month:state.month,id:c.id,cost:c.cost,title});state.campaigns.length=Math.min(state.campaigns.length,12);}
 function countRelease(state){state.stats.releases++;const year=Math.floor(state.month/12);if(!state.stats.releaseYears.includes(year))state.stats.releaseYears.push(year);}
 // A song's first month out: fan streams, new listeners, the label's push and a chance to break out.
 // share scales both for tracks on an album, which split attention; breakout:false skips the roll.
@@ -141,6 +165,8 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
   const deal=state.deal,push=deal?marketingPush(deal,song):0;
   if(deal){discovery*=1+push;song.masters=deal.masters;song.label=deal.label;}
+  // Independent (or distributed): a campaign you paid for, and a manager pitching playlists.
+  if(!deal||deal.type==='distribution'){discovery*=1+(state.campaign?.push??0)+(state.manager?.05:0);if(state.campaign)song.campaign=state.campaign.id;}
   // A breakout puts the song in front of a huge new audience. Hitmaking drives the odds.
   const breakoutChance=breakout?skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(q/80):0;
   if(random()<breakoutChance){discovery+=1e5*10**random()*era.virality*quality;song.breakout=true;state.stats.breakouts++;state.hype=clamp(state.hype+20,0,100);}
@@ -189,7 +215,7 @@ export function releaseAlbum(state,songIds,random=Math.random,title=null){
   state.hype=clamp(state.hype+critic/100*25,0,100);state.loyalty=clamp(state.loyalty+3,0,100);
   const album={id,title:title??ALBUM_WORDS[Math.floor(random()*ALBUM_WORDS.length)],songIds:[...songIds],month:state.month,critic,tracks:songs.length,label:state.deal?.label??null,
     streams:songs.reduce((n,s)=>n+s.monthlyStreams,0)};
-  state.albums.push(album);
+  state.albums.push(album);useCampaign(state,album.title);
   if(state.deal?.commit.unit==='album')state.deal.delivered++;
   countRelease(state);
   addLog(state,`Released the album "${album.title}" (${album.tracks} tracks). Critics: ${critic}. Respect ${respectChange>=0?'+':''}${respectChange.toFixed(1)}.`,respectChange>2||songs.some(s=>s.breakout)?'good':respectChange<-2?'bad':'info');
@@ -205,10 +231,12 @@ export function marketingPush(deal,song){
 // What streams pay you this month: everything after the distributor independent, or your royalty under a deal, which first pays back what you owe.
 export function payout(state,streams){
   const deal=state.deal;
-  if(!deal)return {income:Math.round(streams*PAYOUT_PER_STREAM),recouped:0};
+  // A manager takes his cut of independent and distributed money.
+  const manage=r=>{if(!state.manager||(deal&&deal.type!=='distribution'))return r;const cut=Math.round(r.income*MANAGER_CUT);state.manager.earned+=cut;return {...r,income:r.income-cut,cut};};
+  if(!deal)return manage({income:Math.round(streams*PAYOUT_PER_STREAM),recouped:0});
   const share=streams*GROSS_PER_STREAM*deal.royalty/100,recouped=Math.min(deal.balance,share);
   deal.balance=Math.round(deal.balance-recouped);deal.recouped+=Math.round(recouped);deal.earned+=Math.round(share-recouped);
-  return {income:Math.round(share-recouped),recouped:Math.round(recouped)};
+  return manage({income:Math.round(share-recouped),recouped:Math.round(recouped)});
 }
 // The term runs out, or everything owed is delivered. An unrecouped deal with a label-only option gets extended once.
 function dealMonth(state){
@@ -229,7 +257,8 @@ export function endDeal(state,reason){
   state.deal=null;
 }
 // How many people come to a show at the underground venue right now.
-export function expectedCrowd(state){return Math.round(Math.min(VENUE_CAPACITY,30+state.fans*.03+state.hype*2));}
+// A manager books bigger rooms, and fills them.
+export function expectedCrowd(state){const m=!!state.manager;return Math.round(Math.min(m?BOOKED_CAPACITY:VENUE_CAPACITY,(30+state.fans*.03+state.hype*2)*(m?1.25:1)));}
 // How strong the artist is at a recipe, 0–100, before the dice. The average of what a roll gives.
 export function strength(build,recipe){return Math.round(100*Math.max(0,Math.min(1,Object.entries(recipe).reduce((n,[id,w])=>n+w*skill(rating(build,id)),0))));}
 // A show is two steps: start it (spends the action), then apply the freestyle result from the minigame.
@@ -240,13 +269,14 @@ export function finishShow(state,result,random=Math.random){
   const crowd=expectedCrowd(state),show=roll(state.build,SHOW_RECIPE,random);
   const fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
   const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show));
-  state.cash+=fee;state.stats.earnings+=fee;state.fans+=newFans;
+  const cut=state.manager?Math.round(fee*MANAGER_CUT):0;if(cut)state.manager.earned+=cut;
+  state.cash+=fee-cut;state.stats.earnings+=fee-cut;state.fans+=newFans;
   state.hype=clamp(state.hype+result.hype,0,100);changeRespect(state,result.respect);
   state.loyalty=clamp(state.loyalty+(result.performance>=.62?2:-1),0,100);
   const rank=g=>GRADES.findIndex(x=>x.grade===g);
   if(!state.stats.bestGrade||rank(result.grade)<rank(state.stats.bestGrade))state.stats.bestGrade=result.grade;
   addLog(state,`Show at the underground: ${crowd} people, grade ${result.grade}. +${newFans} fans, $${fee}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
-  return {crowd,fee,newFans};
+  return {crowd,fee:fee-cut,cut,newFans};
 }
 export function cancelShow(state){if(state.pendingShow){state.pendingShow=false;addLog(state,'You left before the show. The slot is gone.','bad');}}
 export function rest(state){spend(state,'rest');addLog(state,'Took time to rest and reset.','info');}
@@ -294,7 +324,8 @@ export function legacy(state){
     reach:clamp(.7*100*(log10(state.stats.peakFans)-2)/5.7+.3*100*(log10(state.stats.lifetimeStreams)-5)/5,0,100),
     respect:clamp(.6*state.stats.peakRespect+.4*(top.length?top.reduce((a,b)=>a+b,0)/5:0),0,100),
     // $1K scores 0 and $50M scores 100.
-    wealth:clamp(100*(log10(state.stats.earnings+catalogue(state))-3)/4.7,0,100),
+    // Your own label counts: the masters of the artists you signed.
+    wealth:clamp(100*(log10(state.stats.earnings+catalogue(state)+(state.imprint?.value??0))-3)/4.7,0,100),
     // Twenty years with releases, a loyal base, and still being relevant at the end.
     longevity:clamp(.6*Math.min(100,state.stats.releaseYears.length*5)+.2*state.loyalty+.2*100*state.fans/Math.max(1,state.stats.peakFans),0,100)
   };

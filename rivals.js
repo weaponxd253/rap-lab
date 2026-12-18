@@ -110,7 +110,7 @@ export const MOVES={
 // fire: a rival keeping a beef going, smaller each time because the public has heard it before.
 // Deals: the wrong signing, a rival taking your deal, and crossing Bishop.
 const STING={fluke:18,ghostwriter:25,challenge:15,shot:20,best:15,overrated:22,publicity:14,fire:8,diss:16,
-  sellout:14,gloat:12,rejected:14,walked:18,broken:24,dropped:10,criticized:12};
+  sellout:14,gloat:12,rejected:14,walked:18,broken:24,dropped:10,criticized:12,competing:12};
 const KADE={
   hello:'Yo! Heard you finally set up the mic. Day ones, remember? When you blow up, I\'m on the first plane with you.',
   release:t=>`Played "${t}" for the whole block. They're asking who you are. Told them I knew first.`,
@@ -161,8 +161,8 @@ export function opinion(state,id){
 export function card(state,id){
   const r=rival(id),rel=state.rivals.rel[id],p=personality(state,id),lv=level(rel);
   return {id,name:r.name,archetype:r.archetype,blurb:r.blurb,portraits:r.portraits,personality:p.label,personalityBlurb:p.blurb,
-    level:lv.n,levelLabel:rel.status==='friend'?'Day one':rel.status==='mentor'?'Mentor':rel.status==='settled'?rel.ending.label:lv.label,status:rel.status,
-    labelName:state.rivals.cast[id]?.label?labelInfo(state.rivals.cast[id].label).short:null,labelmate:!!state.deal&&state.rivals.cast[id]?.label===state.deal.label,
+    level:lv.n,levelLabel:rel.status==='friend'?'Day one':rel.status==='mentor'?'Mentor':rel.status==='artist'?'Your artist':rel.status==='settled'?rel.ending.label:lv.label,status:rel.status,
+    labelName:state.rivals.cast[id]?.imprint?state.imprint?.name??null:state.rivals.cast[id]?.label?labelInfo(state.rivals.cast[id].label).short:null,labelmate:!!state.deal&&state.rivals.cast[id]?.label===state.deal.label,
     rounds:(rel.rounds??[]).slice(-3).reverse(),record:{you:(rel.rounds??[]).filter(x=>x.winner==='you').length,them:(rel.rounds??[]).filter(x=>x.winner==='them').length},
     incoming:rel.incoming??null,open:rel.open??null,canBattle:battleBlocked(state,id)===null,feud:feudWith(state,id),ending:rel.ending??null,canDiss:canTarget(state,id),overall:overall(r),fans:state.rivals.cast[id].fans,
     intensity:round(rel.intensity),attention:round(rel.attention),mutual:round(rel.mutual),opinion:opinion(state,id),
@@ -194,6 +194,7 @@ export function readMessages(state){if(!state.rivals)return;for(const m of state
 // A rival goes at you. It becomes the latest development, and the next interview will ask about it.
 export function goAt(state,id,kind,text,outlet){
   const rel=relation(state,id),r=rival(id);
+  if(rel.status==='artist')return;   // signed to your label: they keep it in-house
   if(rel.status==='settled')rel.status='rival';   // it's back on
   change(rel,{intensity:STING[kind]??10,attention:20,mutual:-3});
   rel.pending={month:state.month,kind,text,outlet:outlet??null};rel.touched=state.month;rel.seen=false;
@@ -271,7 +272,7 @@ export function ignore(state,id){
 }
 export function reachOutBlocked(state,id){
   const rel=state.rivals?.rel[id];if(!rel)return 'No rivalry';
-  if(rel.status==='friend'||rel.status==='mentor')return 'Already cool';
+  if(rel.status==='friend'||rel.status==='mentor'||rel.status==='artist')return 'Already cool';
   if(rel.status==='settled')return 'Already settled';
   if(rel.intensity<10)return 'Nothing to settle';
   if(rel.mutual<50)return 'Needs 50 mutual respect';
@@ -401,7 +402,7 @@ export const ENDINGS={
   defeat:{label:'Defeat',legacy:-4,tone:'bad',text:n=>`${n} won. The city decided, and it wasn't close.`}
 };
 const DISS_TITLE=['Open Letter to','Dear','Eulogy for','Receipts for','Memo to','Notes on'];
-export const canTarget=(state,id)=>!!rival(id)&&!rival(id).arrives&&state.rivals?.rel[id]?.status!=='friend';
+export const canTarget=(state,id)=>!!rival(id)&&!rival(id).arrives&&!['friend','artist'].includes(state.rivals?.rel[id]?.status);
 export function targets(state){return CAST.filter(r=>canTarget(state,r.id)).map(r=>({id:r.id,name:r.name,portraits:r.portraits,
   level:state.rivals.rel[r.id]?level(state.rivals.rel[r.id]).label:'No beef yet',incoming:!!state.rivals.rel[r.id]?.incoming,intensity:state.rivals.rel[r.id]?.intensity??0}));}
 // The best target to suggest: someone who just dissed you, then the hottest beef.

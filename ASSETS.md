@@ -72,7 +72,7 @@ Portrait strips in `assets/rivals/<id>/portraits.webp` (neutral, positive, negat
 
 ## Label executives and industry
 
-Portrait strips in `assets/execs/<id>/portraits.webp` (neutral, pleased, skeptical). Listed in `labels.js`; `labels.test.js` checks each file exists. The four label heads appear on label cards, showcases and offers, and Theo Banks texts you. Andrea Wells reviews contracts at the negotiating table. Julian Hale waits for slice 5. Bishop uses his rival strip.
+Portrait strips in `assets/execs/<id>/portraits.webp` (neutral, pleased, skeptical). Listed in `labels.js`; `labels.test.js` checks each file exists. The four label heads appear on label cards, showcases and offers, and Theo Banks texts you. Andrea Wells reviews contracts at the negotiating table. Julian Hale texts independents and manages them (slice 5). New faces you can sign to your own label reuse the looks the player didn't pick and the leather-jacket NPC. Bishop uses his rival strip.
 
 | Folder | Character | Role |
 |---|---|---|

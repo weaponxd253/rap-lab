@@ -570,6 +570,27 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint,body.inte
 .feud-side small{flex-basis:100%;font-size:10px;color:var(--lime)}
 .feud-tag{color:var(--orange)!important;font-size:11px}
 .label-tag{font-size:11px;color:var(--muted)}
+.campaign{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px}
+.campaign>div:first-child{display:flex;flex-direction:column;flex:1 1 220px;font-size:12px}
+.campaign>div:first-child span{color:var(--muted)}
+.campaign.booked{border-color:#5d7043;background:var(--lime-dark)}
+.campaign-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:1 1 100%}
+.imprint{border:1px solid #5d7043;border-radius:12px;padding:14px;margin:0 0 14px;background:linear-gradient(180deg,var(--lime-dark),transparent 70%);display:flex;flex-direction:column;gap:10px}
+.imprint>header{display:flex;justify-content:space-between;align-items:baseline}
+.imprint>header strong{font-family:var(--display,inherit);font-size:20px}
+.imprint>header span{color:var(--muted);font-size:12px}
+.imprint-roster{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.imprint-roster li{display:flex;align-items:center;gap:10px}
+.imprint-roster li>div{display:flex;flex-direction:column;flex:1;font-size:12px}
+.imprint-roster li>div span{color:var(--muted)}
+.prospects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.prospect{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.prospect header{display:flex;gap:8px;align-items:center}
+.prospect header div{display:flex;flex-direction:column;font-size:12px}
+.prospect header span{color:var(--muted)}
+.prospect p{margin:0;font-size:12px}
+.prospect-offers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+@media (max-width:720px){.prospects,.campaign-options{grid-template-columns:1fr}}
 .label-tag.mate{color:var(--lime)!important}
 .deal-mates{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12px}
 .deal-mates strong{flex:1 0 100%;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}

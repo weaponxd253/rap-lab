@@ -30,7 +30,8 @@ const CROSSED={
   walked:['You walked out of my building. People heard about it before you got to the elevator.'],
   broken:['Nobody walks out on a Concrete Crown contract and keeps their name clean.'],
   dropped:['I gave you every chance. Remember that when people ask.'],
-  criticized:['Talk to me like that again and you can talk to me through a lawyer.']
+  criticized:['Talk to me like that again and you can talk to me through a lawyer.'],
+  competing:['So you want to be me now. Let\'s see who artists call first.']
 };
 
 // ---------- state ----------
@@ -136,7 +137,7 @@ export function passedOver(state,labelId,how='rejected',random=Math.random){
 }
 // A free rival signs with a label. gloat: they took a deal you were offered.
 function signRival(state,labelId,random,gloat=false){
-  const free=CAST.filter(r=>FITS[r.id]?.includes(labelId)&&!state.rivals.cast[r.id].label&&state.rivals.rel[r.id]?.status!=='friend');
+  const free=CAST.filter(r=>FITS[r.id]?.includes(labelId)&&!state.rivals.cast[r.id].label&&!state.rivals.cast[r.id].imprint&&state.rivals.rel[r.id]?.status!=='friend');
   if(!free.length)return null;
   const r=pick(free,random),c=state.rivals.cast[r.id],l=label(labelId);
   c.label=labelId;c.signed=state.month;
@@ -164,7 +165,7 @@ export function monthly(state,random=Math.random){
   if(m-R.roster.lastMove>=4){
     for(const r of CAST){
       const c=R.cast[r.id];if(!FITS[r.id])continue;
-      if(!c.label&&random()<.012){signRival(state,FITS[r.id][0],random);R.roster.lastMove=m;break;}
+      if(!c.label&&!c.imprint&&random()<.012){signRival(state,FITS[r.id][0],random);R.roster.lastMove=m;break;}
       if(c.label&&m-(c.signed??-48)>=36&&random()<.01){
         const l=label(c.label),cut=random()<.4;
         if(state.deal?.label===c.label&&R.rel[r.id])R.rel[r.id].labelmate=null;
@@ -231,7 +232,7 @@ function feudLabels(state){
 // A day one you left behind finds his own way in.
 function kadeDeal(state,random){
   const rel=state.rivals.rel[DAY_ONE],c=state.rivals.cast[DAY_ONE];
-  if(!rel||rel.status==='friend'||c.label||c.kadeTried)return;
+  if(!rel||rel.status==='friend'||rel.status==='artist'||c.label||c.imprint||c.kadeTried)return;
   if(c.fans>=1500||state.month-rel.since>=18&&random()<.05){
     c.kadeTried=true;
     const id=signRival(state,'neon',random,false);
