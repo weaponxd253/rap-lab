@@ -16,11 +16,11 @@ All rooms are 1672×941 and drawn front-on. Scenes use them at 1:1, so character
 | `backgrounds/podcast-red.webp` | Red leather podcast set | Off the Record (underground podcast) | Yes |
 | `backgrounds/podcast-purple.webp` | Purple velvet podcast set | Spill Session (pop culture podcast) | Yes |
 | `backgrounds/radio-national.webp` | National radio studio | Pulse 104 Mornings and its freestyle | Yes |
-| `backgrounds/label-office.webp` | Label executive office | Foundation Records' office | No |
+| `backgrounds/label-office.webp` | Label executive office | Foundation Records' office | Yes: Foundation showcases |
 | `backgrounds/label-boardroom.webp` | Skyline boardroom with platinum plaques | Sterling Music Group's office | No |
-| `backgrounds/label-loft.webp` | Brick loft office with vinyl | Concrete Crown Records (Bishop) | No |
-| `backgrounds/label-creative.webp` | Office with whiteboard and purple posters | Crossline Entertainment | No |
-| `backgrounds/label-lobby.webp` | Label lobby with reception desk | The "Record label" city pin, and Neon District Music | No |
+| `backgrounds/label-loft.webp` | Brick loft office with vinyl | Concrete Crown Records (Bishop) | Yes: Concrete Crown showcases |
+| `backgrounds/label-creative.webp` | Office with whiteboard and purple posters | Crossline Entertainment | Yes: Crossline showcases |
+| `backgrounds/label-lobby.webp` | Label lobby with reception desk | The "Record label" city pin, and Neon District Music | Yes: Sterling and Neon District showcases |
 | `backgrounds/label-meeting.webp` | Small meeting room, contracts on the table | Contract review with the lawyer | No |
 | `backgrounds/venue.webp` | Underground venue | Freestyle booth, shows, beef | Yes |
 | `backgrounds/venue-mic.webp` | Mic stand cut from `venue.webp` | Drawn in front of the artist at (800, 300) | Yes |
@@ -72,7 +72,7 @@ Portrait strips in `assets/rivals/<id>/portraits.webp` (neutral, positive, negat
 
 ## Label executives and industry
 
-Portrait strips in `assets/execs/<id>/portraits.webp` (neutral, pleased, skeptical). Not in use yet; docs/career-mode.md section 5 plans them. Bishop uses his rival strip.
+Portrait strips in `assets/execs/<id>/portraits.webp` (neutral, pleased, skeptical). Listed in `labels.js`; `labels.test.js` checks each file exists. The four label heads appear on label cards, showcases and offers, and Theo Banks texts you. Andrea Wells and Julian Hale wait for later slices. Bishop uses his rival strip.
 
 | Folder | Character | Role |
 |---|---|---|
@@ -86,7 +86,7 @@ Portrait strips in `assets/execs/<id>/portraits.webp` (neutral, pleased, skeptic
 
 ## Label logos
 
-Transparent WebP in `assets/labels/`, cropped to the artwork. Crossline's wordmark is black, so show logos on a light tile.
+Transparent WebP in `assets/labels/`, cropped to the artwork, shown on the label cards and offers. Crossline's wordmark is black, so show logos on a light tile.
 
 | File | Label |
 |---|---|

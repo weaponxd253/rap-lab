@@ -278,13 +278,14 @@ Distribution deals sit between the two. In the endgame you start your own imprin
 
 ### Build slices
 
-1. **Labels and scouting** (`labels.js`).
+1. **Labels and scouting** (`labels.js`). **Built.**
    - the five labels and their recipes
    - monthly interest and the scouting texts from Theo
-   - the Labels panel in the phone
-   - a "Record label" pin on the city map that opens the lobby
+   - the Labels panel, reached from the phone and the "Record label" pin on the city map
    - showcases with the freestyle minigame
    - offers waiting in the phone, shown but not yet signable
+
+   How it plays now: interest drifts 15% of the way to its target each month, and moments add on top. The marks are 25 (Theo texts), 50 (a showcase invite, or 45 with a Freestyle rating of 80 or more) and 70 (an offer, which needs a showcase first unless Sterling's interest is 85 or more). Invites and offers last two months. Showcase grades move interest by S +16, A +11, B +5, C −6, D −14, and a bad one or walking out closes the door for six months. Showcases happen in the lobby (Sterling and Neon District), the loft (Concrete Crown), the creative office (Crossline) and the office (Foundation). The boardroom and the meeting room wait for negotiation. In simulated careers with a full build, the label that fits best notices you in about 5 months, invites you in about 10 and offers in 1½–2 years; Sterling usually takes 3–7 years unless you're a hitmaker. A build that spent no points gets nothing.
 2. **Contracts and negotiation.**
    - single, distribution and traditional deals
    - the six terms, ceilings, acceptance chance, patience, hidden terms

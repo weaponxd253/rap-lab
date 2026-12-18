@@ -9,6 +9,7 @@ import {go} from './game.js';
 import {requestIntro} from './play.js';
 import * as G from './guide.js';
 import * as R from './rivals.js';
+import * as L from './labels.js';
 
 // Plain-language summary of each era's rules in career.js (reach, virality and market size).
 const ERA_NOTES={
@@ -191,7 +192,7 @@ async function begin(){
   if(old&&!old.ended&&!confirm(`${artistName(old.build)} already has a career in progress (${C.dateLabel(old)}). Starting over replaces it. Continue?`))return;
   const id=saveArtist(b,d.sourceId);
   if(!id){toast('Could not save. Browser storage may be full or blocked.');return;}
-  careers[id]=G.startGuide(C.startCareer(b,{ambition:d.ambition,artistId:id}));R.ensure(careers[id]);touch(careers[id]);
+  careers[id]=G.startGuide(C.startCareer(b,{ambition:d.ambition,artistId:id}));R.ensure(careers[id]);L.ensure(careers[id]);touch(careers[id]);
   remove(KEYS.create);requestIntro();
   await fadeThrough(()=>go(`#career/${id}`),250);
 }

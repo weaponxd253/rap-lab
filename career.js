@@ -68,6 +68,7 @@ export function blocked(state,action,songId){
   if(state.pendingShow)return 'Finish the show first.';
   if(state.pendingInterview)return 'Finish the interview first.';
   if(state.pendingBattle)return 'Finish the battle first.';
+  if(state.pendingShowcase)return 'Finish the showcase first.';
   if(state.actionsLeft<=0)return 'No actions left this month.';
   if(action!=='rest'&&state.energy<ENERGY[action])return 'Not enough energy. Rest first.';
   if(action==='rest'&&state.energy>=100)return 'Already fully rested.';
@@ -137,7 +138,7 @@ export function strength(build,recipe){return Math.round(100*Math.max(0,Math.min
 export function startShow(state){spend(state,'perform');state.pendingShow=true;}
 export function finishShow(state,result,random=Math.random){
   if(!state.pendingShow)throw new Error('No show in progress');
-  state.pendingShow=false;state.stats.shows++;
+  state.pendingShow=false;state.stats.shows++;state.lastShow={month:state.month,grade:result.grade};
   const crowd=expectedCrowd(state),show=roll(state.build,SHOW_RECIPE,random);
   const fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
   const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show));

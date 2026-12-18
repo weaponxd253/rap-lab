@@ -571,3 +571,33 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint,body.inte
 .feud-tag{color:var(--orange)!important;font-size:11px}
 .news-list{list-style:none;padding:0;margin:6px 0 8px;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.45}
 .news-list li{border-left:2px solid var(--line);padding-left:8px}
+/* record labels */
+.label-cards{display:flex;flex-direction:column;gap:12px}
+.label-card{display:grid;grid-template-columns:118px 1fr;gap:14px;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:12px;border-left:3px solid var(--line)}
+.label-card.stage-watching{border-left-color:#c8b25a}
+.label-card.stage-invited,.label-card.stage-offered{border-left-color:var(--lime)}
+.stage-invited .rival-level,.stage-offered .rival-level{color:var(--lime);border-color:#5d7043}
+.label-logo{width:118px;height:118px;border-radius:8px;background:#ece9e1;display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;align-self:start}
+.label-logo img{max-width:100%;max-height:100%;object-fit:contain}
+.label-logo b{font-family:var(--display);color:#2a2722;font-size:19px;line-height:1.05;text-align:center;letter-spacing:1px;border-top:3px solid #2a2722;border-bottom:3px solid #2a2722;padding:6px 0}
+.label-body{display:flex;flex-direction:column;gap:7px;min-width:0}
+.label-body header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.label-body header strong{display:block;font-family:var(--display);font-size:24px;line-height:1}
+.label-body header span{font-size:11px;color:var(--muted)}
+.label-exec{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;font-size:12px}
+.label-roster{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;border:1px solid var(--line);border-radius:20px;padding:2px 9px 2px 2px}
+.label-roster .message-face{width:22px;height:22px}
+.label-wants{margin:0;font-size:12px;line-height:1.45;color:var(--muted)}
+.label-wants b{color:var(--text);font-weight:600}
+.label-advice{margin:0;font-size:12px;line-height:1.45;border-left:2px solid #c8b25a;padding-left:9px}
+.label-card .choice{align-self:flex-start;min-width:240px}
+.offer-exec{display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:center;margin-bottom:10px}
+.offer-exec .label-logo{width:auto;height:54px;justify-content:flex-start;padding:6px 10px;margin-bottom:8px;display:inline-flex}
+.offer-exec .label-logo b{font-size:14px}
+.offer-exec strong{display:block;font-size:14px}
+.offer-terms{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 16px;margin:12px 0}
+.offer-terms div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:6px;font-size:13px}
+.offer-terms dt{color:var(--muted)}.offer-terms dd{margin:0;font-weight:600;text-align:right}
+.offer-benefits{font-size:12px;color:var(--muted)}
+.offer-benefits span{color:var(--text)}
+@media (max-width:640px){.label-card{grid-template-columns:72px 1fr}.label-logo{width:72px;height:72px;padding:6px}.label-logo b{font-size:12px}.offer-terms{grid-template-columns:1fr}.offer-exec{grid-template-columns:90px 1fr}.offer-exec .battle-face{width:90px;height:90px}}

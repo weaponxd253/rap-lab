@@ -41,6 +41,8 @@ The game is one full-window page with four screens, switched by the URL hash:
 
   The rules are in `rivals.js`. What's left of the beef plan waits for record labels: Bishop, label, producer and sponsor reactions, and labelmate rivalries.
 
+  **Record labels**: five fictional labels want different artists. Sterling Music Group is the major; Concrete Crown Records is Bishop's; Crossline Entertainment signs creative, versatile artists; Neon District Music chases hype; Foundation Records signs the lyricists. Each label scores your ratings against its own recipe and reads your fans, hype, respect, recent songs and press. Big moments, such as a viral interview, a breakout single or a diss track win, land straight away. Theo Banks, an A&R scout, texts you when a label starts watching. At 50 interest a label invites you to a showcase, a freestyle in its office, and the grade moves its interest a lot either way. At 70, after a showcase, it makes an offer: a single, distribution or traditional deal with an advance, royalty, albums owed, masters, marketing and creative control. Offers can't be negotiated or signed yet; that comes next. The door's map has a Record label pin. The rules are in `labels.js`, and docs/career-mode.md section 5 has the full plan.
+
   The **phone** in the top bar holds messages (the Underground offers a show slot each month) and recent news. **End month** is there too. The bar along the bottom walks you to each object, for keyboard and touch players. A show takes over the whole screen.
 - **Legacy**: the score when a career ends.
 

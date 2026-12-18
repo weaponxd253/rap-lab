@@ -7,6 +7,7 @@ import * as C from './career.js';
 import * as G from './guide.js';
 import * as I from './interview.js';
 import * as R from './rivals.js';
+import * as L from './labels.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
@@ -22,7 +23,7 @@ function save(){if(!touch(state))toast('Could not save. Browser storage may be f
 
 export async function openPlay(id){
   state=careers[id];active=true;
-  if(!state.rivals&&!state.ended){R.ensure(state);save();}
+  if(!state.ended&&(!state.rivals||!state.labels)){R.ensure(state);L.ensure(state);save();}
   const intro=introNext;introNext=false;
   closePanel();render();
   const introDone=intro?playIntro():null;
@@ -38,6 +39,7 @@ export async function openPlay(id){
   if(state.pendingShow)goToShow();
   else if(state.pendingInterview)enterInterview();
   else if(state.pendingBattle)goToBattle();
+  else if(state.pendingShowcase)goToShowcase();
   else if(intro){
     // The room loads behind the intro; the artist walks in once it lifts.
     switchTo('home',homeData('outside'));
@@ -98,7 +100,7 @@ function goToShow(){
     onDone:backHome});
 }
 function backHome(){document.body.classList.remove('show-mode');if(!active)return;switchTo('home',homeData('door'));render();whenHome().then(h=>h&&wait(2200).then(checkGuide));}
-$('leave-show').onclick=()=>{if(state.pendingBattle){if(!confirm('Walk off before your verse? That counts as a loss, and the crowd will remember.'))return;R.forfeitBattle(state);save();battleResult=null;backHome();return;}if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
+$('leave-show').onclick=()=>{if(state.pendingShowcase){if(!confirm('Walk out of the showcase? The label will remember it.'))return;L.skipShowcase(state);save();showcaseResult=null;backHome();return;}if(state.pendingBattle){if(!confirm('Walk off before your verse? That counts as a loss, and the crowd will remember.'))return;R.forfeitBattle(state);save();battleResult=null;backHome();return;}if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
 // ---------- battles ----------
 // Head out, hear the rival's opening line, then take the beat. The verdict comes after your verse.
 let battleResult=null;
@@ -143,15 +145,52 @@ function showBattle(out){
   d.showModal();
 }
 
+// ---------- label showcases ----------
+// The executive's invite, the freestyle in their office, then how the room took it.
+let showcaseResult=null,offerView=null;
+async function startShowcase(id){
+  if(busy)return;
+  try{L.startShowcase(state,id);}catch(e){toast(e.message);return;}
+  closePanel();save();busy=true;render();
+  const h=home();if(h){h.setControls(false);await h.act('perform');}
+  const l=L.label(id);
+  if(active){
+    const answer=await talk({key:'showcase',expression:'neutral',text:[l.invite[0]]},{via:`${l.name} · ${l.exec.title}`,who:l.exec,reply:'Run the beat'});
+    if(answer==='closed'){busy=false;return;}
+  }
+  busy=false;if(active)goToShowcase();
+}
+function goToShowcase(){
+  const l=L.label(state.pendingShowcase.label),room=L.ROOMS[l.room];
+  showcaseResult=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
+  switchTo('freestyle',{build:state.build,once:true,venueLine:`SHOWCASE · ${l.name.toUpperCase()} · ${l.exec.name.toUpperCase()} IS WATCHING`,
+    doneLine:'TAP OR PRESS SPACE FOR THEIR VERDICT',room:{key:`room-label-${l.room}`,...room},
+    onResult:res=>{if(!state?.pendingShowcase)return;showcaseResult=L.finishShowcase(state,res);save();render();},
+    onDone:()=>{const out=showcaseResult;showcaseResult=null;if(out)showShowcase(out);else backHome();}});
+}
+function showShowcase(out){
+  const d=$('report'),l=L.label(out.id);
+  d.replaceChildren(el('form',{method:'dialog',class:'battle-result'},
+    el('div',{class:'eyebrow',text:`SHOWCASE · ${l.name.toUpperCase()}`}),
+    el('div',{class:'battle-faces'},el('div',{class:'battle-face',style:{backgroundImage:`url("${l.exec.portraits}")`,backgroundPosition:`${EXPRESSION_X[out.expression]} 0`}})),
+    el('h2',{text:out.swing>=10?`${l.exec.name} is sold.`:out.swing>=0?`${l.exec.name} wants to see more.`:`${l.exec.name} wasn't feeling it.`}),
+    el('dl',{class:'stat-grid'},...[['Grade',out.grade],['Interest',`${out.before} → ${out.after}`]].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{class:out.swing<0&&k==='Interest'?'down':null,text:v})))),
+    el('p',{class:'battle-line'},el('b',{text:`${l.exec.name}: `}),document.createTextNode(`“${out.line}”`)),
+    el('p',{class:'muted',text:out.swing<0?'They won\'t invite you back for a while.':out.after>=L.STAGES.offer?'An offer could come at the end of the month.':`They make offers at ${L.STAGES.offer} interest.`}),
+    el('button',{class:'cta',value:'ok',text:'Head home'})));
+  d.onclose=()=>{d.onclose=null;backHome();};
+  d.showModal();
+}
+
 $('play-menu').onclick=()=>{location.hash='';};
 $('hud-phone').onclick=()=>{if(busy)return;panel==='phone'?closePanel():openPanel('phone');};
 $('hud-end').onclick=()=>endMonth();
 
 function endMonth(){
-  if(busy||state.pendingShow||state.pendingInterview||state.pendingBattle)return;
+  if(busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase)return;
   closePanel();
   const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings};
-  R.monthly(state);C.endMonth(state);save();render();showReport(before);
+  R.monthly(state);L.monthly(state);C.endMonth(state);save();render();showReport(before);
 }
 function retire(){
   if(busy||state.pendingShow||!confirm('Retire now? Your legacy is scored and this career ends.'))return;
@@ -276,7 +315,7 @@ const REPLY={hello:'Bet. I\'m on it',write:'On my way to the mic',record:'Say le
 // Show Tez's unread message: a call or text, or in person when he comes round to hear the demo.
 async function showUnread(){
   const m=G.unread(state);
-  if(!m||!active||busy||state.pendingShow||state.pendingInterview||state.pendingBattle||document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode'))return;
+  if(!m||!active||busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase||document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode'))return;
   busy=true;closePanel();render();
   let h=home();h?.setControls(false);
   if(m.visit&&h){await wait(500);await h.visit(PRODUCER_LOOK);}
@@ -342,7 +381,7 @@ function render(){
   $('hud-name').textContent=artistName(b);
   $('hud-meta').textContent=`${b.scene} · ${era?.label??''} · age ${C.age(state)}`;
   $('hud-date').textContent=C.dateLabel(state);
-  $('hud-actions').textContent=state.pendingShow||state.pendingBattle?'On stage':state.pendingInterview?'On air':`${state.actionsLeft} of ${C.ACTIONS_PER_MONTH} actions left`;
+  $('hud-actions').textContent=state.pendingShow||state.pendingBattle||state.pendingShowcase?'On stage':state.pendingInterview?'On air':`${state.actionsLeft} of ${C.ACTIONS_PER_MONTH} actions left`;
   const meter=(label,v)=>el('div',{class:'hud-meter'},el('dt',{text:label}),el('dd',{},el('div',{class:'track',role:'meter','aria-label':label,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(v))},el('i',{style:{width:`${Math.max(0,Math.min(100,v))}%`}})),el('b',{text:String(Math.round(v))})));
   $('hud-stats').replaceChildren(
     el('div',{},el('dt',{text:'Cash'}),el('dd',{class:state.cash<0?'down':null,text:money(state.cash)})),
@@ -355,8 +394,8 @@ function render(){
   const o=$('objective');o.hidden=!step||showing;
   if(step){const p=G.progress(state);o.replaceChildren(el('button',{type:'button',disabled:busy,onclick:()=>useSpot(step.spot)},
     el('span',{class:'eyebrow',text:`OBJECTIVE ${p.step+1} OF ${p.total}`}),el('strong',{text:step.goal}),el('span',{class:'objective-detail',text:step.detail(state)})));}
-  $('hud-end').disabled=busy||state.pendingShow||!!state.pendingInterview||!!state.pendingBattle;$('hud-end').classList.toggle('primary',!state.actionsLeft);
-  $('leave-show').hidden=!document.body.classList.contains('show-mode');$('leave-show').textContent=ivFreestyle?'Stop the beat':state.pendingBattle?'Walk off':'Leave the venue';
+  $('hud-end').disabled=busy||state.pendingShow||!!state.pendingInterview||!!state.pendingBattle||!!state.pendingShowcase;$('hud-end').classList.toggle('primary',!state.actionsLeft);
+  $('leave-show').hidden=!document.body.classList.contains('show-mode');$('leave-show').textContent=ivFreestyle?'Stop the beat':state.pendingShowcase?'Walk out':state.pendingBattle?'Walk off':'Leave the venue';
   const focused=document.activeElement?.closest?.('.hot-item')?.dataset.spot;
   const count={mic:state.songs.filter(s=>s.status==='written').length,laptop:state.songs.filter(s=>s.status==='recorded').length};
   $('hotbar').replaceChildren(...HOTSPOTS.map(h=>el('button',{type:'button',class:`hot-item${h.id===goal?' goal':''}`,'data-spot':h.id,disabled:busy,onclick:()=>useSpot(h.id)},
@@ -370,7 +409,7 @@ function render(){
 }
 // The phone's count: a gig to book, Tez, and anything new from your rivals.
 function badge(){
-  const waiting=(C.blocked(state,'perform')?0:1)+(G.unread(state)?1:0)+R.unseen(state);
+  const waiting=(C.blocked(state,'perform')?0:1)+(G.unread(state)?1:0)+R.unseen(state)+L.unread(state);
   $('phone-badge').hidden=!waiting;$('phone-badge').textContent=String(waiting);
 }
 // From the object bar: walk over, then open the object's panel. Without the scene, open it straight away.
@@ -382,7 +421,7 @@ function useSpot(id){
 
 // ---------- panels ----------
 function openPanel(id){
-  if(!active||busy||state.pendingShow||state.pendingInterview||state.pendingBattle)return;
+  if(!active||busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase)return;
   panel=id;home()?.setControls(false);renderPanel();
   $('panel').querySelector('.panel-close')?.focus({preventScroll:true});
 }
@@ -405,7 +444,7 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
@@ -472,6 +511,34 @@ const PANELS={
     R.markSeen(state);save();badge();
     return out;
   },
+  labels:()=>{
+    const list=L.cards(state);
+    const out=frame('Record labels','Five labels, five ideas of what an artist should be. The biggest deal isn\'t always the best one.',
+      el('div',{class:'label-cards'},...list.map(labelCard)));
+    L.readMessages(state);save();queueMicrotask(badge);
+    return out;
+  },
+  offer:()=>{
+    const o=state.labels?.offers.find(x=>x.id===offerView);
+    if(!o){offerView=null;panel='labels';return PANELS.labels();}
+    const l=L.label(o.label),t=o.terms,left=o.expires-state.month;
+    const row=(k,v)=>el('div',{},el('dt',{text:k}),el('dd',{text:v}));
+    const unit=t.commit.unit==='album'?'album':'single';
+    return frame(`${l.short} · offer`,`${L.DEAL_TYPES[o.type].label}. Good for ${left} more month${left===1?'':'s'}.`,
+      el('div',{class:'offer'},
+        el('div',{class:'offer-exec'},el('div',{class:'battle-face',role:'img','aria-label':l.exec.name,style:{backgroundImage:`url("${l.exec.portraits}")`,backgroundPosition:`${EXPRESSION_X.pleased} 0`}}),
+          el('div',{},logo(l),el('strong',{text:`${l.exec.name} · ${l.exec.title}`}),el('p',{class:'battle-line',text:`“${l.pitch}”`}))),
+        el('p',{class:'muted',text:L.DEAL_TYPES[o.type].blurb}),
+        el('dl',{class:'offer-terms'},
+          row('Advance',t.advance?money(t.advance):'None'),row('Royalty',`${t.royalty}%`),
+          row(`${unit[0].toUpperCase()+unit.slice(1)}s owed`,String(t.commit.n)),
+          row('Masters',{label:'The label owns them',shared:'Shared',artist:'You own them'}[t.masters]),
+          row('Marketing budget',t.marketing?money(t.marketing):'None'),row('Creative control',t.control[0].toUpperCase()+t.control.slice(1)),
+          row('Length',`${t.months} months`),row('Recoupable','The advance and recording costs')),
+        el('p',{class:'offer-benefits'},el('span',{text:'Included: '}),document.createTextNode(o.benefits.join(' · '))),
+        el('p',{class:'warn',text:'Negotiating and signing come in the next update. For now, offers show you what the industry thinks you\'re worth.'}),
+        el('button',{type:'button',class:'link-button',text:'Back to the labels',onclick:()=>{offerView=null;panel='labels';renderPanel();}})));
+  },
   phone:()=>{
     const gig=C.blocked(state,'perform'),first=!state.stats.shows;
     const news=state.log.filter(e=>e.tone!=='month').slice(0,6);
@@ -484,6 +551,7 @@ const PANELS={
         ...tez.map((m,i)=>el('p',{class:i?'older':null,text:m.text}))):null,
       dayOne(),
       rivalRow(),
+      scoutThread(),
       cityNews(),
       el('article',{class:'message'},el('header',{},el('strong',{text:'The Underground'}),el('span',{text:C.dateLabel(state)})),
         el('p',{text:first?`Heard you've been writing. We've got an open slot this month if you want to try your bars on a real crowd. Expect around ${C.expectedCrowd(state)} people. Pays cash at the door.`
@@ -549,6 +617,32 @@ function rivalRow(){
       el('strong',{text:c.name}),el('span',{text:c.unseen?'New':c.levelLabel})))):el('p',{class:'muted',text:'Nobody has a problem with you. Yet. What you say on air can change that.'}),
     el('button',{type:'button',class:'link-button',text:'Open the rivalry cards',onclick:()=>{panel='rivals';renderPanel();}}));
 }
+// A label's logo on a light tile, or its name where there is no logo yet.
+function logo(l){return el('span',{class:'label-logo','aria-hidden':'true'},l.logo?el('img',{src:l.logo,alt:''}):el('b',{text:l.name.toUpperCase()}));}
+// One label: who runs it, what it wants, how interested it is, and the way in.
+function labelCard(c){
+  const action=c.offer?choice('See the offer',c.offer.summary,null,()=>{offerView=c.offer.id;panel='offer';renderPanel();},'hot small')
+    :c.invite?choice(`Showcase for ${c.exec.name}`,`Freestyle in their office. Invite open for ${c.inviteLeft} more month${c.inviteLeft===1?'':'s'} · ${cost('perform')}`,L.showcaseBlocked(state,c.id),()=>startShowcase(c.id),'hot small'):null;
+  return el('article',{class:`label-card stage-${c.stage}`},
+    logo(c),
+    el('div',{class:'label-body'},
+      el('header',{},el('div',{},el('strong',{text:c.name}),el('span',{text:c.kind})),el('em',{class:'rival-level',text:c.stageLabel})),
+      el('p',{class:'label-exec'},face(c.exec.portraits,c.stage==='offered'?'pleased':'neutral','message-face'),el('span',{text:`${c.exec.name} · ${c.exec.title}`}),
+        ...c.roster.map(id=>{const r=R.rival(id);return el('span',{class:'label-roster',title:`${r.name} is signed here`},face(r.portraits,'neutral','message-face'),document.createTextNode(r.name));})),
+      el('p',{class:'label-wants'},el('b',{text:'Wants: '}),document.createTextNode(c.wants)),
+      el('p',{class:'label-wants'},el('b',{text:'Offers: '}),document.createTextNode(c.offers)),
+      el('div',{class:'rival-meter'},el('span',{text:'Interest in you'}),el('div',{class:'track',role:'meter','aria-label':`${c.short} interest`,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(c.interest)},el('i',{style:{width:`${c.interest}%`}})),el('b',{text:String(c.interest)})),
+      c.advice?el('p',{class:'label-advice'},el('b',{text:'Theo: '}),document.createTextNode(c.advice)):null,
+      action));
+}
+// Theo's texts about who's watching.
+function scoutThread(){
+  const msgs=(state.labels?.messages??[]).slice(0,3),c=L.cards(state),watching=c.filter(x=>x.stage!=='unknown');
+  return el('article',{class:`message from-npc labels-link${msgs.some(m=>m.unread)?' unread':''}`},
+    el('header',{},face(L.SCOUT.portraits,msgs.length?'pleased':'neutral','message-face'),el('strong',{text:msgs.length?`${L.SCOUT.name} · ${L.SCOUT.role}`:'Record labels'}),el('span',{text:msgs.length?monthName(msgs[0].month):watching.length?`${watching.length} watching`:'Nobody yet'})),
+    ...(msgs.length?msgs.map((m,i)=>el('p',{class:i?'older':null,text:m.text})):[el('p',{class:'muted',text:'No label knows your name yet. Keep releasing, performing and showing up.'})]),
+    el('button',{type:'button',class:'link-button',text:'Open the labels',onclick:()=>{panel='labels';renderPanel();}}));
+}
 // A face cut from a portrait strip.
 function face(url,expression,cls){return el('span',{class:cls,'aria-hidden':'true',style:{backgroundImage:`url("${url}")`,backgroundPosition:`${EXPRESSION_X[expression]??'0%'} 0`}});}
 // The biggest show that would have you on this month.
@@ -569,7 +663,7 @@ function invite(){
 const PLACES=[
   {label:'The Underground',x:'51%',y:'80%',open:true,detail:()=>`Shows · about ${C.expectedCrowd(state)} people`,blocked:()=>C.blocked(state,'perform'),go:()=>perform()},
   {label:'Radio and podcasts',x:'26%',y:'40%',open:true,detail:()=>{const n=I.OUTLETS.filter(o=>!I.outletBlocked(state,o.id)).length;return n?`Interviews · ${n} open`:'Interviews · none open';},
-    blocked:()=>null,go:()=>{panel='media';renderPanel();}},{label:'Record label',x:'41%',y:'17%'},{label:'Pro studio',x:'15%',y:'76%'},{label:'The Arena',x:'82%',y:'42%'}
+    blocked:()=>null,go:()=>{panel='media';renderPanel();}},{label:'Record label',x:'41%',y:'17%',open:true,detail:()=>{const c=L.cards(state),n=c.filter(x=>x.stage!=='unknown').length,o=c.filter(x=>x.offer).length;return o?`Labels · ${o} offer${o>1?'s':''} waiting`:n?`Labels · ${n} watching`:'Labels · nobody watching yet';},blocked:()=>null,go:()=>{panel='labels';renderPanel();}},{label:'Pro studio',x:'15%',y:'76%'},{label:'The Arena',x:'82%',y:'42%'}
 ];
 const LAPTOP={
   music:()=>{
