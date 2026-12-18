@@ -125,6 +125,64 @@ Transparent WebP sheets for section 15, to be cut into single pieces when they'r
 | `media/formats.webp` | 3×4: cassette, vinyl, LP sleeve, CD case, CD, mixtape stack, MP3 player, download, upload, streaming, playlist, music video | Release formats and revenue by era |
 | `media/cards.webp` | 3×2: newspaper clipping, red magazine, blue magazine, browser window, news card, social post | Frames for press stories in the phone and month report, by outlet and year (`media.js`) |
 
+## Career loop and interfaces
+
+Planned in docs/career-mode.md section 16 (phase 7.5). Transparent WebP sheets unless marked opaque. None of these are in use yet: they get cut into single pieces when a slice uses them.
+
+### Icons and HUD
+
+| File | What's on it | Planned use |
+|---|---|---|
+| `ui/hud-icons.webp` | 4×4 lime: down arrow, objective, optional objective, pin, exit, enter, chat, mail, tap hint, locked, done, warning, hourglass, info, home, new location | Objectives, attention badges, locked activities (16A, 16B) |
+| `ui/stats.webp` | 4×4: cash, fans, energy, hype, star, tasks, link, shield, spotlight, warning, new contact, royalties, idea, record award, calendar, rank up | The HUD bar (16A) |
+| `ui/activities.webp` | 4×4: write, record, mix, listen, perform, interview, contract, deal, collab, release, promote, message, rest, travel, calendar, money | Activity buttons and the quick-access menu (16A, 16B) |
+| `ui/notices.webp` | 4×3: fans up, money up, money spent, release done, rank up, respect up, relationship up, beef, new opportunity, deadline missed, award, appointment | Toasts and month-report lines |
+| `ui/notices-gold.webp` | The same twelve in gold and black | Big moments (awards, number ones) |
+| `ui/chart-icons.webp` | 4×4: up, down, same, new entry, re-entry, number one, peak, trending, gold record, album, hit single, airplay, fan-favourite tape, certified album, sold-out ticket, award | Charts and the profile (16G) |
+| `ui/chart-movement.webp` | 4×4: up, down, same, new entry, re-entry, number one, sales, download, airplay, streaming, listeners, audience growth, hit, gold, platinum, diamond | Chart rows and the units of each era (16G) |
+| `ui/social-icons.webp` | 4×4: like, comment, share, repost, follow, send, verified, trending, notification, upload image, upload video, live, bookmark, search, profile, more | The Wave and the feed (`feed.js`) |
+| `ui/app-icons.webp` | 4×4 dark tiles: phone, chat, contacts, mail, calendar, web, charts, audio, community, news, camera, video, analytics, money, label, settings | Smartphone home screen (16D) |
+| `ui/desktop-icons.webp` | 4×4 retro: computer, folder, internet, inbox, music file, player, playlist, chat, address book, calendar, CDs, podcast, downloads, modem, trash, settings | The retro PC desktop (16E) |
+| `ui/map-pins.webp` | 4×4: label office, studio, beat lab, battle, club, radio, podcast, label HQ, manager, lawyer, merch, record store, arena, video shoot, downtown, new | The city map from the door (16B) |
+| `ui/outlet-logos.webp` | 4×2 wordmarks: The Frequency, Concrete Press, Versewire, Streettape, Soundwave, Pulse, Backstage, City FM | Outlet sites and magazine mastheads (16E, 16F). How they map onto the outlets is an open question. |
+
+### Frames and paper
+
+| File | What's on it | Planned use |
+|---|---|---|
+| `ui/frames.webp` | Six panel frames: neutral, lime, gold, red, cream wide, small lime | Objective card, dialogs, warnings |
+| `ui/cards.webp` | 3×2 card frames: aged paper, red, gold and black, chrome blue, white, black and gold | Magazine covers by outlet style, artist cards (16F) |
+| `ui/book-spread.webp` | Open notebook, two blank pages (1672×941) | Songwriting and the magazine inside pages (16B, 16F) |
+| `ui/newspaper.webp` | Folded newspaper page: masthead, headline band, three columns | The Daily Current's music page (16F) |
+| `ui/chart-sheets.webp` | 2×2 printed chart sheets: aged, newsprint, magazine red, clean white | The printed chart by era (16F, 16G) |
+| `ui/browser-frames.webp` | 2×2 browser windows: 1990s grey, 2000s glossy blue, 2010 flat, modern dark | The browser by era (16E) |
+| `ui/plaques.webp` | 3×2: gold single, platinum single, multi-platinum, gold album, platinum album, diamond | The plaques wall (16B) |
+| `ui/badges.webp` | 4×4 achievement badges in bronze, silver and gold | Achievements (16B) |
+| `ui/notes.webp` | 4×3 rhythm notes and rings | A performance minigame later |
+
+### Devices
+
+| File | What's on it | Planned use |
+|---|---|---|
+| `comms/landline-states.webp` | Desk phone: idle, ringing, off the hook | The phone before mobiles (16D) |
+| `comms/answering-machine.webp` | Idle, message light, playing | Missed calls and voicemail (16D) |
+| `comms/pager.webp` | Off, new page, read | Pages (16D) |
+| `comms/frames/cellphone.webp` | Candybar phone, green screen | Mobile from 1997 (16D) |
+| `comms/frames/flip.webp` | Flip phone | Mobile from 2004 (16D) |
+| `comms/frames/smartphones.webp` | Four smartphones, early to modern | Mobile from 2009 (16D) |
+| `devices/computer-retro.webp` | Beige PC and CRT | The apartment's first computer |
+| `devices/computer-90s.webp` | Beige tower, CRT, speakers and modem | The computer with home internet (1996) |
+| `devices/laptops.webp` | Three laptops: 2000s, 2010s, modern | The computer from 2004 (16C) |
+
+### Pictures and effects
+
+| File | What's on it | Planned use |
+|---|---|---|
+| `covers/art.webp` | 4×4 album covers, opaque (1254×1254) | Rival singles and albums (16G); a cover option for you |
+| `scenes/events.webp` | 4×3 event scenes, opaque (1672×941): cypher, concert, studio, podcast, video shoot, signing, press conference, listening party, empty arena, record store line, street battle, awards | Pictures for print and web articles (16F) |
+| `fx/bursts.webp` | 4×2 hit effects | The minigame and big moments |
+| `fx/ambient.webp` | 4×2 glows: lamp cone, light beam, purple glow, LEDs, rain, window lights, dust, neon reflection | Apartment and city atmosphere (16I) |
+
 ## Studio and producers
 
 Planned in docs/career-mode.md section 14 (making music). The notebook is in use; the rest waits for later slices. UI pieces are transparent WebP in `assets/studio/`. Producers use the usual portrait strip (neutral, pleased, skeptical) in `assets/producers/<id>/portraits.webp`; Tez Morrow stays in `npcs/producer`. The producer names are working names.
