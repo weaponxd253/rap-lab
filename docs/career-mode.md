@@ -676,6 +676,7 @@ Ship it in slices, each playable on its own:
 6. **End card and Hall of fame**.
 7. **Making music**: beats, a songwriting minigame, recording takes, mixing and release prep. Planned in detail in section 14.
 8. **Communication, media and eras**: the era engine, an inbox that changes device with the years, era-aware dialogue, outlets with opinions, public image, a public feed, era-aware campaigns and the charts foundation. Planned in detail in section 15.
+9. **Career loop and era interfaces**: the HUD and next action, the apartment, technology by era, the phone, a virtual internet, print, fuller charts, the calendar and polish. Planned in detail in section 16.
 
 Slice 1 is the one to get right: if writing a commercial song with a Hitmaker build doesn't feel different from writing one with a Pen Architect build, the later layers won't fix it.
 
@@ -1261,7 +1262,7 @@ Lines are templates with `{you}`, `{song}`, `{outlet}` and so on.
 5. **Built.** **Public image and controversy.** `state.image`, backlash, virality rolls, decay and fatigue, apologies, brand and label reactions.
 6. **Built.** **The public feed and The Wave.** One event stream shown as bulletin, magazine, forum or feed by year; followers, posts with diminishing returns, NPC posts, clips.
 7. **Built.** **Release campaigns.** Era-gated channels in the release panel, the budget, effects that scale with the song; labels' own campaigns shown.
-8. **The charts foundation.** Heat Check (working name): discography, growth, latest and upcoming releases, trending artists, top singles from real data.
+8. **Built.** **The charts foundation.** Heat Check (working name): discography, growth, latest and upcoming releases, trending artists, top singles from real data.
 
 Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's available.
 
@@ -1354,7 +1355,7 @@ Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's
 - **Not yet.**
   - Stories don't move fans, hype or label interest. Slice 5 (public image) reads them.
   - The Spotlight and The Daily Current don't book appearances, so `magazine-office`, `tv-studio` and `blog-office` aren't used yet.
-  - Rohan Mehta's blog comes with the charts (slice 8).
+  - Rohan Mehta's blog came with the charts (slice 8).
 
 **How slice 5 plays (`image.js`).** Beside hype, respect, fans and loyalty, the game now tracks how people see you. All of its rolls are seeded from the career and the month, so they never use the game's dice, and the archetype balance sims are unchanged.
 
@@ -1448,15 +1449,262 @@ Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's
 - **Where you see it.** The song list names each song's campaign. The reactions say whose it was, and how many of the new listeners it brought.
 - **Older saves.** A campaign booked before this slice keeps its flat push and hype, and its songs read "playlist push" and so on.
 
+**How slice 8 plays (`charts.js`).** The laptop has a charts tab, named by the year. Every number on it is one the simulation already makes.
+
+- **The form by year:**
+  - Before 2004 it's **The City Countdown**, printed in The Vinyl Room with Reggie Holloway, over the record store.
+  - From 2004 it's **Heat Check**, Rohan Mehta's blog, over his desk (`blog-office`).
+  - From 2014 it's the Heat Check app.
+  - The units follow the year: sales, then plays, then streams.
+- **History.** Each month, once the rivals' month, the releases and the scheduled drops are done, a snapshot keeps your fans, respect, hype, plays and followers, and every arrived rival's fans. Four years are kept (`state.chart.history`). Older saves start their history the month they load.
+- **Trending.** You and the rival cast, ranked by real fan growth over the last three months (or as far back as there is). Climbing into the top three makes the month report and the log ("You're number 2 on Heat Check's trending list"), and your best rank is kept.
+- **Top singles.** Your released songs by this month's plays, with the album they're on, breakouts and totals. Rival songs wait until rivals have real songs.
+- **Releases.** Upcoming: your announced single and the rivals' next drops in the coming three months (Saint's are albums). Latest: your singles and albums from the last six months.
+- **Your profile.** Fans, peak, respect, releases and albums, breakouts, followers, best trending rank and your biggest song. A bar chart of fans month by month since the history began, and the discography (singles and albums, newest first, with critics and totals).
+- **Not yet.** No rival songs or genre charts; the chart doesn't move label interest. The names are working names (see the open questions).
+
+## 16. Career loop, navigation and era interfaces (phase 7.5)
+
+Phases 1–7 built the systems: songs, labels, media, rivals, the inbox, the feed, campaigns and the charts. Phase 7.5 joins them into one loop a new player can follow without a tutorial. Get up, check the phone, look at the calendar, write, record, release, watch it land on the radio, the charts and in the magazines, then sleep and start the next month. Almost nothing here is a new system. It's mostly new ways into the old ones, shown in the gear of the year.
+
+**Turn length.** The game moves from months to weeks (16K): seven actions a week, activities priced by how much work they are, and the money and reports stay monthly. The HUD reads "June 1996 · Week 2 of 4 · 5 of 7 actions".
+
+### What exists today
+
+- **The HUD** (`index.html`) shows the name, era, date, actions left, stats, a phone button with a badge, and End month.
+- **Objectives.** Tez's guide (`guide.js`) has steps with `current`, `progress` and `advance`, written as messages. There's no visible objective and no "do this next".
+- **The apartment** (`home-scene.js`) has six hotspots: bed, wardrobe, notebook, laptop, mic and door. The laptop holds everything else (Career, Press, Charts and the rest) as tabs.
+- **Devices.** `inbox.js` picks the hub's device art by year, and `era.js` has a technology timeline (`E.has`).
+- **Data.** Releases, press stories (`media.js`), the feed (`feed.js`), image (`image.js`), campaigns, chart history (`charts.js`) and rival drops are all real and saved. Every screen in this phase reads from them; nothing is faked for show.
+
+### 16A. The career HUD and what to do next
+
+- **A HUD bar.** It shows the date, cash, energy, actions left, status (unsigned, label, or independent with its imprint), fans and the era, using `stats.webp` icons. Each stat has a tooltip that says what moves it.
+- **Objectives.** A card under the HUD shows one main objective and up to two optional ones (`hud-icons.webp`: objective and optional). They're built from Tez's guide steps while the guide runs, and after that from the game state:
+  - a song ready to record
+  - an invite that expires this month
+  - a release date that's close
+  - a label deadline
+  - energy too low to perform
+- **A recommended next action.** One line, "Next: record *Corner Store* (1 action, $300)", that leads you to the right place. The rules for choosing it go in `next.js`, kept pure so they can be tested.
+- **Alerts.** Unread messages, appointments this month and new opportunities show as counts on the HUD and as marks on the matching apartment objects.
+- **Costs and locks.** Every activity button shows its cost (actions, energy, cash). If it can't be used, it shows why: "Needs 2 energy (you have 1). Rest or end the month." Today the reasons come from scattered checks; they move into a single `why(state, activity)` helper.
+- **Done when** a new 1984 character can reach their first release using only the HUD's hints.
+
+**Built.** `next.js` (rules) and the HUD and objectives card in `play.js`.
+
+**How slice 1 plays.**
+- **The HUD** shows your status first: Unsigned, Signed and the label, or Independent with your distributor or imprint. Then the scene, the era and your age. Cash, fans, energy, hype and respect have icons (cut from `stats.webp` into `assets/ui/stats/`). Hovering one says what moves it.
+- **"Due this month".** An orange chip under the date counts what runs out this month: invites, label deadlines and releases. It opens the phone.
+- **The objectives card** (top left) has one objective, with its cost under it. While Tez's guide runs, his step is the objective, and only urgent things show beside it. After that, the objective is the most pressing thing you can actually do:
+  - a label deadline
+  - an invite that runs out
+  - rest, if you're too tired for anything
+  - release what's recorded
+  - record what's written
+  - write when the pipeline is thin
+  - check unread messages
+  - play a show
+  - end the month when you're out of actions
+
+  A gig invite doesn't lead until you've released something.
+- **Next.** When the objective can't be done yet, a "Next:" row says why and leads somewhere it can: rest when you're too tired, end the month when you're out of actions. Up to two optional items sit below. Ones that are running out get an hourglass. Ones you can't do yet get a padlock and the reason, such as "Not enough energy: needs 30, you have 12". Every row leads to its object, the phone or End month.
+- **The object bar.** Each object shows its cost ("Write · −20 energy", "Record · −20 energy · $75"). When it's locked, it shows the reason in orange instead, with the full reason and cost on hover. Badges count songs waiting at the mic and the laptop and gig invites at the door, and the bed gets a "!" when you're too tired for anything.
+- **Clearer reasons.** `C.blocked` now says what to do: "Not enough energy: needs 30, you have 12. Rest at the bed first." and "No actions left this month. End the month to start fresh." Every panel that shows a reason picks this up.
+- **Still monthly.** These rules are written so the weekly change (16K) only alters the words and the costs.
+
+### 16B. The apartment
+
+Every object is a hotspot with a hover highlight and a label. A small badge (`hud-icons.webp`) appears when something needs attention, and every screen has a back button and Esc to return home. There's also a quick-access menu, a row of `activities.webp` icons that opens the same screens.
+
+| Object | Opens | Era |
+|---|---|---|
+| Notebook | Songwriting (`book-spread.webp` as the page) | Always |
+| Phone, pager or mobile | The hub (16D) | Always, the device changes |
+| Answering machine | Missed calls and voicemail | Until about 1999 |
+| Computer | The browser (16E): sites, charts, analytics | Retro PC (`computer-90s.webp`) from 1990 if you've bought one, then the laptops (`laptops.webp`) |
+| Calendar | 16H | Always |
+| Wardrobe | Looks (exists) | Always |
+| Radio | News and the countdown (16G) | Always; streaming takes it over from 2014 |
+| Magazine stack | Print (16F) | Always; thins out after 2012 |
+| Bed | Rest and end the month, after a warning (16H) | Always |
+| Door | The city map (`map-pins.webp`) | Always |
+| Plaques wall | Achievements and certifications (`plaques.webp`, `badges.webp`) | From your first certification |
+
+Certifications use the units of the year: tapes and records sold, then downloads, then streams converted to units. Thresholds are listed in `charts.js` and checked each month.
+
+### 16C. Technology by era (`tech.js`)
+
+- **The registry** extends `era.js`'s timeline into a table of technologies. Each entry has an id, a year, a kind (device, channel or site), what it replaces, a price and an icon. For example:
+  - landline 1984, answering machine 1984
+  - pager 1988, retro PC 1990
+  - dial-up home internet 1996, email 1996
+  - candybar mobile 1997, forums 1998
+  - laptop 2004, flip phone 2004, blogs 2003, artist sites 2004, digital sales 2003
+  - smartphone 2009, social 2008, streaming 2012, analytics 2014
+  - modern phone 2020, short video 2019, creator dashboard 2020
+- **Ownership.** Channels unlock on their own in their year. Devices are offered when they arrive: "Pagers are everywhere now. $150?" You can buy them in the city or the shop. Some arrive free (a label gives you a phone; Julian expects you on email).
+- **Upgrades.** A newer device replaces the old one's art and adds what it can do. A pager shows numbers only; a mobile can take calls anywhere; a smartphone opens apps.
+- **Notifications.** When a technology arrives, the month report says so and so does the HUD ("New: home internet. The computer can go online now"). Each one is shown once.
+- **Old saves.** `ensure()` gives older saves everything that would have been free up to the current year, plus the devices that year makes standard.
+
+### 16D. The phone, and one way to send a message
+
+- **Frames by era.** Use `landline-states.webp` (idle, ringing, off the hook), `answering-machine.webp`, `pager.webp`, `frames/cellphone.webp`, `frames/flip.webp`, `frames/smartphones.webp` (four) and `app-icons.webp` on the smartphone home screen.
+- **Calls.** Some messages arrive as an incoming call: a producer invite, a promoter offer, a rival calling you out, a label calling you in. Answer, or let it go to voicemail and the thread. On a pager it's a number, and you call back later.
+- **History and contacts.** Recent calls and pages, plus contacts with their relationship and last contact, from `inbox.js`.
+- **Shared events.** `comms.js` is the single way anything sends you a message, with a kind, sender, priority, expiry and an optional appointment. The inbox, the call screen, the HUD alerts, the calendar and the month report all read from it. Producer invites, promoter offers, rival messages and appointment confirmations move onto it.
+
+### 16E. The computer and the virtual internet
+
+- **The browser** has home, back, forward, bookmarks and tabs, drawn in the year's frame (`browser-frames.webp`): grey in the 1990s, glossy in the 2000s, flat around 2010, dark from 2020. `desktop-icons.webp` is the desktop on the retro PC.
+- **Sites by year.** All are fictional and run entirely in the browser; nothing goes online:
+  - **The Cipher Boards** (forum, 1998)
+  - **Heat Check** (2004)
+  - outlet sites (`outlet-logos.webp`)
+  - your own artist site (2004)
+  - **The Wave** (2008)
+  - a streaming page (2012)
+  - creator analytics (2020)
+- **Pages.** Front page, article, artist profile (you and each rival), release page. Links go between them: a review links to the artist, the artist to their releases.
+- **All the data is real**, from the press stories, the feed, the charts and releases.
+
+### 16F. Print: magazines and newspapers
+
+- **The magazine** has a cover (`cards.webp`, one frame per outlet style) with a generated headline and cover star, and a contents page. Inside, the articles are this month's press stories, plus album reviews, event coverage (shows, battles, signings) and the printed chart (`chart-sheets.webp`).
+- **The newspaper** (`newspaper.webp`) is The Daily Current's music page: a headline, a lead story and three columns.
+- **Issues** come out monthly with a date and are archived on the magazine stack. The wording follows `voice.js`, so a 1988 issue reads like 1988.
+- **Event pictures** come from `scenes/events.webp` (cypher, concert, studio, podcast, video shoot, signing, press conference, listening party, arena, record store, street battle, awards).
+
+### 16G. Charts and platforms
+
+- **More charts.** Built on slice 8's history:
+  - national singles and albums
+  - a regional chart (your city)
+  - an underground chart (respect over fans)
+- **Each row** shows the position, last month's position, movement (`chart-movement.webp`: up, down, same, new, re-entry), the peak, weeks on the chart, the cover and a link to the artist page.
+- **Rival songs.** Rivals get real singles: each rival drop makes a song with a title, a cover from `covers/art.webp` and plays from that rival's fans and hype. That way you and the cast sit in the same chart, worked out the same way.
+- **The radio countdown** (before 2004) is read out on the radio object. After that, the chart lives on Heat Check and on the streaming page.
+- **Units by era:** sales, then airplay and sales, then downloads, then streams.
+
+### 16H. The calendar
+
+- **The month view** shows this month and the next two: invites with their expiry, scheduled releases, label deadlines (delivery dates, contract options), booked shows, brand offers, rival drops and interviews.
+- **Appointments** can be accepted or cancelled. A cancellation costs goodwill with the contact.
+- **Planning.** Each slot shows its cost in actions and energy, and the calendar recommends a plan for the month using `next.js`.
+- **A warning** comes before End month when something is still open: "Your session with Metro District is this month. End anyway?"
+- **Missed appointments** cost relationship and can lose the opportunity. That's reported in the month summary.
+- **The month summary** gets an "upcoming" section.
+
+### 16I. Polish
+
+- **Transitions.** The notebook opens, the phone slides up, magazine pages turn, and the computer fades in.
+- **Sounds,** made with WebAudio so no audio files are needed: phone ring, pager beep, dial-up handshake, page turn, and a quiet room tone.
+- **Accessibility.** One back and close rule everywhere (a button plus Esc), layouts checked on a phone, a 14px minimum text size, and `prefers-reduced-motion` respected. Repeat actions are quick: after the first time, recording skips straight to the session.
+
+### 16J. Journeys
+
+Browser checks that play the game, not just open panels:
+
+- Start in 1984, 1998, 2006 and 2025: the right devices, objects, sites and words.
+- Advance a 1994 career to 2010: the devices upgrade, new channels arrive, each with one notice.
+- A producer invite shows as a call or page in the year's style and as a calendar entry; ignoring it causes a miss.
+- A single's release reaches the chart, the radio or Heat Check, the magazine and the feed.
+- A save from before phase 7.5 loads and plays.
+- Every screen can get back home (a dead-end crawl).
+
+### 16K. Weekly turns
+
+A follow-up to the phase 7.5 brief moves the game from monthly to weekly turns. A month is too big a step for the number of systems now running. Money and reports stay monthly.
+
+- **The clock.** `state.week` counts weeks from the start, with four weeks to a month. Every month then ends on a week, and all the monthly code keeps working on that week. `state.month` stays, worked out from the week. "June 1996 · Week 2 of 4".
+- **Actions.** Seven a week. Activities cost by their weight:
+
+  | Activity | Actions |
+  |---|---|
+  | Messages, charts, news, browsing, navigation | Free |
+  | Write lyrics | 1 |
+  | Buy a beat | 1 |
+  | Practise freestyle | 1 |
+  | Record a song | 2 |
+  | Mix and master | 1 |
+  | An interview | 1 |
+  | Negotiate a contract | 1 |
+  | A show | 2 |
+  | A music video | 3 |
+  | Rest | 1 |
+
+  Today buying beats, mixing and negotiating are free. They start costing an action, and the minigames inside them stay as they are.
+- **Energy** is a weekly budget. It recovers a little each week and a lot with rest. Energy costs per activity are rescaled, so a full week of work leaves you tired, not broken.
+- **What runs when:**
+
+  | When | What happens |
+  |---|---|
+  | At once | Conversations, purchases, songwriting, minigames |
+  | Weekly | Streams and fan growth (a quarter of today's monthly numbers), the chart and its movement, NPC releases, rivals' moves, invites and opportunities, hype cooling |
+  | Monthly | Rent and living costs, royalties and payouts, label statements, the career report |
+  | Quarterly | Industry trends, label performance reviews |
+  | Yearly | Awards, the career review, ageing, technology arriving |
+
+- **Moving faster.** End week is the normal button, and there are two others:
+  - **Advance a month** runs the remaining weeks one after another.
+  - **Advance to the next event** runs until something on the calendar or a new opportunity.
+
+  Both stop early for a decision you need to make: an offer, a call, a rival's diss, a deadline, a release day.
+- **Delegation.** Once you have a manager (Julian), they can be told to handle routine things in the weeks you skip: booking a show when energy allows, accepting the usual interviews, running the campaign you picked. This makes a manager useful when time moves fast.
+- **Releases.** There's no fixed schedule. One possible single over a month:
+  1. Write and pick a beat.
+  2. Record and mix.
+  3. Interview, campaign and release.
+  4. See the chart debut.
+
+  A rushed single can do all of that in a week, and an album can take months.
+- **Old saves.** The week becomes `month × 4`. Songs' monthly figures are split into weekly ones, and invites' expiry turns from months into weeks.
+- **Balance.** The simulation tests in `career.test.js` are run again on weeks. Fans, money and legacy over a career should land within today's ranges, with the numbers tuned until they do.
+- **Career length.** A 30-year career is 1,440 weeks. Advancing a month or to the next event keeps that playable; the default stays one week at a time.
+
+### What's new in the art
+
+All in `ASSETS.md`, "Career loop and interfaces": the HUD, stat, activity, notice, chart and social icons; frames, cards, the book spread, newspaper and chart sheets; browser frames; app and desktop icons; outlet logos; map pins; plaques and badges; the phone, pager and answering-machine states; the 1990s PC and the laptops; album covers; event scenes; rhythm notes and effects. The notes and effects are for the performance minigame later.
+
+### Build slices
+
+Weekly turns go straight after slice 1, because the calendar, the HUD and the charts all depend on the unit of time. The rest follow the brief's milestones.
+
+1. **Built.** **The HUD and what to do next.** The HUD bar, objectives, `next.js`, alerts, costs and reasons on every activity.
+2. **Weekly turns.** `state.week`, seven actions with the new costs, weekly energy, End week, monthly money and reports on the month's last week, migrating old saves, balance sims re-tuned.
+3. **The weekly world.** Streams, fans, the chart, rivals, invites and hype move weekly. Quarterly label reviews and industry trends, yearly awards and the career review. Advance a month, advance to the next event, interrupts, and delegating to a manager.
+4. **The apartment.** Hotspots for every object, hover and attention badges, back and Esc everywhere, the quick-access menu, the plaques wall and certifications, the city map from the door.
+5. **Technology and devices.** `tech.js`, buying and upgrading, objects that change with the year, arrival notices, migration.
+6. **The phone.** Device frames, incoming calls and pages, the answering machine, history and contacts, `comms.js`.
+7. **The computer and browser.** Browser frames, navigation, the sites by year, profile and article pages.
+8. **Print.** Magazine and newspaper readers, covers, reviews, event coverage, the archive.
+9. **Charts and platforms.** Rival singles, singles and album charts, regional and underground, movement, the countdown, units by era.
+10. **The calendar.** The week and month views, appointments, cancelling, warnings before End week, missed appointments, the summary.
+11. **Polish.** Transitions, WebAudio sounds, reduced motion, layout and type checks, quick repeats.
+12. **Journeys.** The integration checks in 16J, and fixes for whatever they find.
+
 ---
 
 ## Open questions
 
-- **Turn length**: monthly (more control, more clicks) or quarterly (faster careers)?
+- **Turn length**: decided: weekly turns with monthly money and reports (section 16K).
 - **Real names**: influences use real artists today. Should rivals, labels, radio hosts and awards stay fictional? (Recommended: yes.)
 - **Tone**: how far should heat and street events go? Keeping consequences in the music and business is the safer default.
 - **Saves**: one active career, or one per saved artist?
 - **Replaying**: can a retired artist start a new career with their grown ratings?
 - **Mateo Reyes**: the phase 7 brief lists him as your manager, but Julian Hale already manages independents. Options: a second manager to choose between (cheaper, street-level, less pull), Julian's replacement, or a different role (road manager, or a host at The Spotlight).
 - **The Wave and Wave 97.1**: the social network shares a word with Danny Vance's radio station. Keep both, or rename one?
+- **Outlet logos**: the new sheet has eight names. Proposed mapping:
+  - The Frequency → The National Frequency
+  - Concrete Press → The Vinyl Room's rival street paper, or a rename of The Vinyl Room
+  - Versewire → Culture Wire
+  - Streettape → a mixtape site from 2004
+  - Soundwave → the streaming service
+  - Pulse → Pulse 104, Dana Ruiz's station
+  - Backstage → The Spotlight
+  - City FM → Wave 97.1, which would also settle the clash with The Wave above
+
+  Which renames are wanted?
+- **Weeks in a month**: 16K uses four weeks a month (48 a year), so every month ends on a week and the monthly code is unchanged. Real calendar weeks (52 a year, some months with five) would match the dates exactly but complicate every monthly system.
 - **Heat Check**: the working name for the charts screen, because "Rap Radar" is a real outlet.

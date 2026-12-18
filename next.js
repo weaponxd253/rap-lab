@@ -1,0 +1,122 @@
+// What to do next: the objectives card, the one recommended action, the alerts on the HUD and on the objects,
+// and what every activity costs. Pure functions on the career state, like career.js.
+// docs/career-mode.md section 16A.
+import * as C from './career.js';
+import * as G from './guide.js';
+import * as Box from './inbox.js';
+import * as D from './deals.js';
+import * as I from './interview.js';
+import {label as labelOf} from './labels.js';
+
+// Which object (or HUD control) each activity happens at. 'phone' and 'end' aren't apartment objects.
+export const SPOT={write:'notebook',record:'mic',release:'laptop',rest:'bed',perform:'exit',interview:'phone',phone:'phone',end:'end',calendar:'phone'};
+export const LOW_ENERGY=Math.min(...Object.values(C.ENERGY).filter(n=>n>0));   // the cheapest activity
+const quote=s=>`"${s}"`;
+const months=n=>n<=0?'this month':n===1?'next month':`in ${n} months`;
+
+// What an activity costs, as words: "1 action · −20 energy · $75".
+export function cost(state,action,{cash=null}={}){
+  if(action==='end')return 'Next month: actions and pay';
+  if(action==='phone')return 'Free';
+  const e=C.ENERGY[action],parts=['1 action',e<0?`+${-e} energy`:`−${e} energy`];
+  const c=cash??(action==='record'&&!C.labelStudio(state)?C.HOME_RECORDING_COST:0);
+  if(c)parts.push(`$${c.toLocaleString('en-US')}`);
+  return parts.join(' · ');
+}
+
+// Why an activity can't be done, and what to do about it. null when it can.
+export function why(state,action,songId){
+  const r=C.blocked(state,action,songId);if(!r)return null;
+  return {reason:r,fix:/No actions left/.test(r)?'end':/Not enough energy/.test(r)?(state.actionsLeft?'rest':'end'):null};
+}
+
+// Everything worth doing now, most pressing first. Each: {id, goal, detail, spot, action, urgency, due?}.
+export function candidates(state){
+  const list=[],m=state.month,songs=state.songs??[];
+  const add=x=>list.push(x);
+  // The label's deadlines.
+  if(state.deal){
+    const life=D.life(state);
+    for(const o of life?.open??[])if(o.left<=2)add({id:`deal:${o.kind}:${o.n}`,goal:o.label,detail:`${labelOf(state.deal.label)?.name??'Your label'} wants it ${months(o.left)}.`,
+      spot:o.kind==='interview'?'phone':o.kind==='show'?'phone':o.kind==='album'?'laptop':'laptop',action:o.kind==='interview'?'interview':o.kind==='show'?'perform':'release',urgency:o.left<=0?95:80-o.left*10,due:o.due});
+    if(life?.meeting&&!state.deal.meetingSeen)add({id:'deal:meeting',goal:'Go to the label meeting',detail:`${labelOf(state.deal.label)?.name??'Your label'} called you in.`,spot:'phone',action:'phone',urgency:75});
+  }
+  // Invites that run out.
+  for(const x of Box.openInvites(state)){
+    if(x.kind==='interview'&&I.outletBlocked(state,x.from))continue;
+    const left=x.expires-m,name=x.kind==='gig'?'the Underground':I.outlet(x.from)?.name??'an outlet';
+    add({id:`invite:${x.id}`,goal:x.kind==='gig'?'Play the Underground':`Do the interview on ${name}`,detail:left<=0?'The invite runs out this month.':`The invite runs out ${months(left)}.`,
+      spot:x.kind==='gig'?'exit':'phone',action:x.kind==='gig'?'perform':'interview',urgency:x.kind==='gig'&&!(state.stats?.releases>0)?20:left<=0?72:52,due:x.expires});
+  }
+  // Releases coming up.
+  for(const s of songs.filter(x=>x.status==='scheduled')){const left=(s.prep?.month??m)-m;
+    if(left<=1)add({id:`drop:${s.id}`,goal:`${quote(s.title)} comes out ${months(left)}`,detail:'Push it: promo, a show, an interview.',spot:'laptop',action:'phone',urgency:30,info:true,due:s.prep?.month});}
+  // Energy.
+  if(state.actionsLeft&&state.energy<LOW_ENERGY+10)add({id:'rest',goal:'Rest',detail:`Energy is ${Math.round(state.energy)}. Most things need ${LOW_ENERGY} or more.`,spot:'bed',action:'rest',urgency:state.energy<LOW_ENERGY?85:35});
+  // The music.
+  const recorded=songs.filter(s=>s.status==='recorded'),written=songs.filter(s=>s.status==='written');
+  if(recorded.length)add({id:`release:${recorded[0].id}`,goal:`Release ${quote(recorded[0].title)}`,detail:recorded.length>1?`${recorded.length} recorded songs are waiting.`:'Recorded and ready. Pick a cover and a date.',spot:'laptop',action:'release',song:recorded[0].id,urgency:50});
+  if(written.length){const best=[...written].sort((a,b)=>(b.quality??0)-(a.quality??0))[0];
+    add({id:`record:${best.id}`,goal:`Record ${quote(best.title)}`,detail:written.length>1?`${written.length} written songs are waiting.`:'Written. Lay it down at the mic.',spot:'mic',action:'record',song:best.id,urgency:46});}
+  if(written.length+recorded.length<2)add({id:'write',goal:'Write a song',detail:songs.length?'Keep the pipeline full.':'Start at the notebook.',spot:'notebook',action:'write',urgency:songs.length?40:60});
+  if((state.stats?.releases??0)>0)add({id:'perform',goal:'Play a show',detail:`About ${C.expectedCrowd(state)} people. Fans, hype and cash.`,spot:'exit',action:'perform',urgency:28});
+  // The phone.
+  const unread=Box.unreadMessages(state);
+  if(unread)add({id:'phone',goal:'Check your messages',detail:`${unread} unread.`,spot:'phone',action:'phone',urgency:33});
+  // Out of moves.
+  if(!state.actionsLeft)add({id:'end',goal:'End the month',detail:'No actions left. You get paid and start fresh.',spot:'end',action:'end',urgency:90});
+  return list.sort((a,b)=>b.urgency-a.urgency);
+}
+
+// Can this candidate be done right now? Rest, the phone and ending the month always can.
+const doable=(state,x)=>x.info||['phone','end'].includes(x.action)||!C.blocked(state,x.action==='interview'?'interview':x.action,x.song);
+
+// The objectives card: one main objective and up to two optional ones.
+// While Tez's guide runs, his step is the main one and only urgent things show beside it.
+export function objectives(state){
+  const all=candidates(state),step=G.current(state);
+  if(step){const p=G.progress(state);
+    return {main:{id:`guide:${step.id}`,goal:step.goal,detail:step.detail(state),spot:step.spot,guide:{step:p.step+1,total:p.total}},
+      optional:all.filter(x=>x.urgency>=70&&x.spot!==step.spot&&x.id!=='end').slice(0,2).map(x=>({...x,locked:doable(state,x)?null:C.blocked(state,x.action,x.song)}))};}
+  const ready=all.filter(x=>!x.info&&doable(state,x)),main=ready[0]??all[0]??null;
+  const lock=x=>({...x,locked:doable(state,x)?null:C.blocked(state,x.action,x.song)});
+  return {main,optional:all.filter(x=>x!==main&&x.spot!==main?.spot).slice(0,2).map(lock)};
+}
+
+// The one thing to do next, with its cost: {text, cost, spot, action}. Leads past what's blocked:
+// no actions → end the month; too tired → rest.
+export function next(state){
+  if(state.ended)return null;
+  if(!state.actionsLeft)return {text:'End the month',cost:cost(state,'end'),spot:'end',action:'end'};
+  const o=objectives(state).main;if(!o)return null;
+  const action=o.action??({notebook:'write',mic:'record',laptop:'release',exit:'perform',bed:'rest'}[o.spot]??'phone');
+  const w=['phone','end'].includes(action)?null:why(state,action,o.song);
+  if(w?.fix==='rest')return {text:'Rest',cost:cost(state,'rest'),spot:'bed',action:'rest',because:w.reason};
+  if(w?.fix==='end')return {text:'End the month',cost:cost(state,'end'),spot:'end',action:'end',because:w.reason};
+  const verb={write:'Write a song',record:'Record',release:'Release',perform:'Play a show',rest:'Rest',interview:'Do the interview',phone:'Check the phone',end:'End the month'}[action];
+  const song=o.song!=null?state.songs.find(s=>s.id===o.song):null;
+  return {text:song?`${verb} ${quote(song.title)}`:o.guide?o.goal:verb,cost:cost(state,action),spot:o.spot,action};
+}
+
+// Counts for the HUD and the apartment's objects.
+export function alerts(state){
+  const m=state.month,songs=state.songs??[],c=candidates(state);
+  const appointments=c.filter(x=>x.due!=null&&x.due<=m).length;
+  const spots={
+    mic:songs.filter(s=>s.status==='written').length,
+    laptop:songs.filter(s=>s.status==='recorded').length,
+    exit:Box.openInvites(state).filter(x=>x.kind==='gig').length,
+    bed:state.actionsLeft&&state.energy<LOW_ENERGY?1:0
+  };
+  return {messages:Box.badge(state),appointments,spots};
+}
+
+// The status words for the HUD: unsigned, signed or independent.
+export function status(state){
+  const d=state.deal,imp=state.imprint;
+  if(d&&d.type!=='distribution')return {word:`Signed · ${labelOf(d.label)?.name??'a label'}`,kind:'signed'};
+  if(d)return {word:`Independent · ${labelOf(d.label)?.name??'distribution'}${imp?` · ${imp.name}`:''}`,kind:'independent'};
+  if(imp)return {word:`Independent · ${imp.name}`,kind:'independent'};
+  if(state.manager)return {word:'Independent · managed',kind:'independent'};
+  return {word:'Unsigned',kind:'unsigned'};
+}

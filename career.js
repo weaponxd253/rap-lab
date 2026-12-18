@@ -10,6 +10,7 @@ import * as Press from './media.js';
 import * as Img from './image.js';
 import * as Feed from './feed.js';
 import * as Camp from './campaigns.js';
+import * as Charts from './charts.js';
 
 export const ACTIONS_PER_MONTH=3;
 export const RETIRE_AFTER_MONTHS=36;
@@ -144,9 +145,9 @@ export function blocked(state,action,songId){
   if(state.pendingBattle)return 'Finish the battle first.';
   if(state.pendingShowcase)return 'Finish the showcase first.';
   if(state.pendingTake)return 'Finish the recording session first.';
-  if(state.actionsLeft<=0)return 'No actions left this month.';
-  if(action!=='rest'&&state.energy<ENERGY[action])return 'Not enough energy. Rest first.';
-  if(action==='rest'&&state.energy>=100)return 'Already fully rested.';
+  if(state.actionsLeft<=0)return 'No actions left this month. End the month to start fresh.';
+  if(action!=='rest'&&state.energy<ENERGY[action])return `Not enough energy: needs ${ENERGY[action]}, you have ${Math.round(state.energy)}. Rest at the bed first.`;
+  if(action==='rest'&&state.energy>=100)return 'Already fully rested (100 energy).';
   if((action==='record'||action==='release')&&songId!==undefined){
     const song=state.songs.find(s=>s.id===songId);
     if(!song)return 'Pick a song.';
@@ -423,6 +424,8 @@ export function endMonth(state){
   eraNews(state);
   // Songs announced last month come out on the first day.
   for(const s of Rel.dueNow(state))release(state,s.id,Math.random,{scheduled:true});
+  // The charts update with the new month.
+  {const n=Charts.monthly(state);if(n)addLog(state,`You're number ${n.rank} on ${n.name}'s trending list.`,'good');}
   if(state.month%12===0)addLog(state,`Birthday. You're ${age(state)}.`,'info');
   if(state.monthsBroke>=BROKE_MONTHS_LIMIT){state.ended='broke';state.legacy=legacy(state);addLog(state,'Broke for six months straight. The career is over.','bad');}
   else if(state.monthsBroke===3)addLog(state,'Three months in the red. Three more and it is over.','bad');

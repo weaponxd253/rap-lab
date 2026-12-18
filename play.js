@@ -25,6 +25,8 @@ import * as Press from './media.js';
 import * as Img from './image.js';
 import * as Feed from './feed.js';
 import * as Camp from './campaigns.js';
+import * as Charts from './charts.js';
+import * as Nx from './next.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -755,6 +757,7 @@ function pickMeeting(choiceId){
 $('play-menu').onclick=()=>{location.hash='';};
 $('hud-phone').onclick=()=>{if(busy)return;panel==='phone'?closePanel():openPanel('phone');};
 $('hud-end').onclick=()=>endMonth();
+$('hud-due').onclick=()=>{if(!busy)go('phone');};
 
 function endMonth(){
   if(busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase)return;
@@ -952,29 +955,46 @@ function render(){
   const b=state.build,era=ERAS.find(e=>e.id===b.era),showing=document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode');
   $('hud-name').textContent=artistName(b);
   const now=E.current(state);
-  $('hud-meta').textContent=`${b.scene} · ${now.label}${now.id!==b.era?` (from the ${era?.label??''})`:''} · age ${C.age(state)}`;
+  const st=Nx.status(state);
+  $('hud-meta').textContent=`${st.word} · ${b.scene} · ${now.label}${now.id!==b.era?` (from the ${era?.label??''})`:''} · age ${C.age(state)}`;
   $('hud-date').textContent=C.dateLabel(state);
+  const al=Nx.alerts(state);$('hud-due').hidden=!al.appointments;$('hud-due').textContent=al.appointments===1?'1 due this month':`${al.appointments} due this month`;
   $('hud-actions').textContent=state.pendingShow||state.pendingBattle||state.pendingShowcase?'On stage':state.pendingInterview?'On air':`${state.actionsLeft} of ${C.ACTIONS_PER_MONTH} actions left`;
-  const meter=(label,v)=>el('div',{class:'hud-meter'},el('dt',{text:label}),el('dd',{},el('div',{class:'track',role:'meter','aria-label':label,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(v))},el('i',{style:{width:`${Math.max(0,Math.min(100,v))}%`}})),el('b',{text:String(Math.round(v))})));
+  const icon=id=>el('img',{class:'hud-icon',src:`assets/ui/stats/${id}.webp`,alt:'','aria-hidden':'true'});
+  const meter=(label,v,id,tip)=>el('div',{class:'hud-meter',title:tip},el('dt',{},icon(id),label),el('dd',{},el('div',{class:'track',role:'meter','aria-label':label,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(v))},el('i',{style:{width:`${Math.max(0,Math.min(100,v))}%`}})),el('b',{text:String(Math.round(v))})));
   $('hud-stats').replaceChildren(
-    el('div',{},el('dt',{text:'Cash'}),el('dd',{class:state.cash<0?'down':null,text:money(state.cash)})),
-    el('div',{},el('dt',{text:'Fans'}),el('dd',{text:fmt(state.fans)})),
-    meter('Energy',state.energy),meter('Hype',state.hype),meter('Respect',state.respect));
+    el('div',{title:`Cash. Living costs ${money(C.LIVING_COST)} a month; streams, shows and deals pay.`},el('dt',{},icon('cash'),'Cash'),el('dd',{class:state.cash<0?'down':null,text:money(state.cash)})),
+    el('div',{title:'Fans. Releases, shows and press bring them; going quiet loses a few.'},el('dt',{},icon('fans'),'Fans'),el('dd',{text:fmt(state.fans)})),
+    meter('Energy',state.energy,'energy',`Energy. Writing and recording take ${C.ENERGY.write}, a show ${C.ENERGY.perform}. Rest gives ${-C.ENERGY.rest}; a new month gives some back.`),
+    meter('Hype',state.hype,'hype','Hype. Releases, shows and buzz raise it; it cools every month.'),
+    meter('Respect',state.respect,'star','Respect. Quality, battles and good press raise it.'));
   badge();
   $('hud-phone').disabled=busy;
   const dev=Box.device(state);$('hud-phone-word').textContent=dev.hud;$('hud-phone').setAttribute('aria-label',dev.label);
-  const step=G.current(state),goal=showing?null:step?.spot??null;
+  const obj=Nx.objectives(state),nx=Nx.next(state),main=obj.main;
+  const goal=showing?null:HOTSPOTS.some(h=>h.id===nx?.spot)?nx.spot:HOTSPOTS.some(h=>h.id===main?.spot)?main.spot:null;
   const h=home();if(h&&h.goalId!==goal)h.setGoal(goal);
-  const o=$('objective');o.hidden=!step||showing;
-  if(step){const p=G.progress(state);o.replaceChildren(el('button',{type:'button',disabled:busy,onclick:()=>useSpot(step.spot)},
-    el('span',{class:'eyebrow',text:`OBJECTIVE ${p.step+1} OF ${p.total}`}),el('strong',{text:step.goal}),el('span',{class:'objective-detail',text:step.detail(state)})));}
+  const o=$('objective');o.hidden=!main||showing||!!state.ended;
+  if(main&&!o.hidden){
+    const hud=id=>el('img',{class:'obj-icon',src:`assets/ui/hud/${id}.webp`,alt:'','aria-hidden':'true'});
+    const same=nx&&!nx.because&&nx.spot===main.spot;
+    o.replaceChildren(...[
+      el('button',{type:'button',class:'obj-main',disabled:busy,onclick:()=>go(main.spot)},
+        el('span',{class:'eyebrow'},hud('objective'),main.guide?`OBJECTIVE ${main.guide.step} OF ${main.guide.total}`:'OBJECTIVE'),el('strong',{text:main.goal}),el('span',{class:'objective-detail',text:main.detail}),same?el('span',{class:'obj-cost'},hud('tap'),nx.cost):null),
+      nx&&!same?el('button',{type:'button',class:'obj-next',disabled:busy,onclick:()=>go(nx.spot),title:nx.because??null},
+        hud(nx.because?'warning':'tap'),el('span',{},el('b',{text:'Next: '}),nx.text),el('small',{text:nx.because?`${nx.because.split('. ')[0]}. ${nx.cost}`:nx.cost})):null,
+      ...obj.optional.map(x=>el('button',{type:'button',class:`obj-opt${x.urgency>=70?' urgent':''}`,disabled:busy,onclick:()=>go(x.spot)},
+        hud(x.locked?'locked':x.urgency>=70?'hourglass':'optional'),el('span',{},el('b',{text:x.goal}),el('small',{text:x.locked?`${x.locked.split('. ')[0]}. ${x.detail}`:x.detail}))))].filter(Boolean));
+  }
   $('hud-end').disabled=busy||state.pendingShow||!!state.pendingInterview||!!state.pendingBattle||!!state.pendingShowcase;$('hud-end').classList.toggle('primary',!state.actionsLeft);
   $('leave-show').hidden=!document.body.classList.contains('show-mode');$('leave-show').textContent=ivFreestyle?'Stop the beat':state.pendingShowcase?'Walk out':state.pendingBattle?'Walk off':'Leave the venue';
   const focused=document.activeElement?.closest?.('.hot-item')?.dataset.spot;
-  const count={mic:state.songs.filter(s=>s.status==='written').length,laptop:state.songs.filter(s=>s.status==='recorded').length};
-  $('hotbar').replaceChildren(...HOTSPOTS.map(h=>el('button',{type:'button',class:`hot-item${h.id===goal?' goal':''}`,'data-spot':h.id,disabled:busy,onclick:()=>useSpot(h.id)},
-    el('span',{class:'hot-icon','aria-hidden':'true',text:ICONS[h.id]}),el('strong',{text:h.label}),el('small',{text:h.verb}),
-    count[h.id]?el('b',{class:'hot-badge','aria-label':`${count[h.id]} waiting`,text:String(count[h.id])}):null)));
+  const count=al.spots;
+  $('hotbar').replaceChildren(...HOTSPOTS.map(h=>{
+    const act=SPOT_ACTION[h.id],why=act?C.blocked(state,act):null,tip=act?`${h.verb}: ${Nx.cost(state,act)}${why?`. ${why}`:''}`:h.verb;
+    return el('button',{type:'button',class:`hot-item${h.id===goal?' goal':''}${why?' locked':''}`,'data-spot':h.id,disabled:busy,onclick:()=>useSpot(h.id),title:tip,'aria-description':tip},
+      el('span',{class:'hot-icon','aria-hidden':'true',text:ICONS[h.id]}),el('strong',{text:h.label}),el('small',{text:why?why.split(/[.:(]/)[0].trim():act?`${h.verb} · ${Nx.cost(state,act).replace('1 action · ','')}`:h.verb}),
+      count[h.id]?el('b',{class:`hot-badge${h.id==='bed'?' warn':''}`,'aria-label':h.id==='bed'?'Low energy':`${count[h.id]} waiting`,text:h.id==='bed'?'!':String(count[h.id])}):null);}));
   if(focused)document.querySelector(`.hot-item[data-spot="${focused}"]`)?.focus({preventScroll:true});
   const latest=state.log[0];
   $('action-hint').textContent=state.actionsLeft?latest?.text??'':'No actions left this month. End the month to get paid.';
@@ -985,6 +1005,14 @@ function render(){
 function badge(){
   const waiting=Box.badge(state)+Press.unread(state)+Object.values(state.rivals?.rel??{}).filter(r=>!r.seen).length+(state.deal?.meeting&&!state.deal.meetingSeen?1:0);
   $('phone-badge').hidden=!waiting;$('phone-badge').textContent=String(waiting);
+}
+const SPOT_ACTION={notebook:'write',mic:'record',bed:'rest'};
+// From the objectives card: an apartment object, the phone, or the end of the month.
+function go(spot){
+  if(busy)return;
+  if(spot==='end'){endMonth();return;}
+  if(spot==='phone'){panel==='phone'?renderPanel():openPanel('phone');return;}
+  useSpot(spot);
 }
 // From the object bar: walk over, then open the object's panel. Without the scene, open it straight away.
 function useSpot(id){
@@ -1065,7 +1093,7 @@ const PANELS={
         el('button',{class:'ghost-button',type:'button',disabled:busy,onclick:()=>openBeats({type:written[0]?.type,back:'mic'}),text:'Open the Beat Library'})));
   },
   laptop:()=>{
-    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['gear','Studio'],['stats','Career'],['press','Press'],['log','Log']].map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
+    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['gear','Studio'],['stats','Career'],['press','Press'],['charts',Charts.form(state).name.replace(/^The /,'')],['log','Log']].map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
     return frame('Laptop','Release your music and keep an eye on the numbers.',tabs,LAPTOP[laptopTab]());
   },
   bed:()=>frame('Bed','Rest to get your energy back, or sleep through to next month.',
@@ -1598,6 +1626,7 @@ const LAPTOP={
         el('small',{text:[`${e.landed}% of answers landed`,`+${fmt(e.fans)} fans`,e.streams?`+${fmt(e.streams)} ${V.term(state,'unit')}`:null,e.freestyle?`freestyle ${e.freestyle}`:null].filter(Boolean).join(' · ')}))))
         :el('p',{class:'muted',text:'No press yet. Head out the door to the radio station.'}));
   },
+  charts:()=>chartsTab(),
   log:()=>el('ol',{class:'log'},...state.log.slice(0,40).map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text))))
 };
 
@@ -1613,6 +1642,43 @@ function imageCard(){
     v.brand?el('p',{class:'muted',text:`${v.brand.name}: ${v.brand.earned?`paid ${money(v.brand.earned)} so far`:'first payment at the end of the month'}, until ${monthName(v.brand.ends)}. A backlash or a sour public ends it.`}):null,
     v.history.length?el('ul',{class:'news-list'},...v.history.map(h=>el('li',{class:h.tone,text:`${monthName(h.month)} · ${h.text}`}))):null,
     choice('Put out a statement','Controversy down, some of the public back. Costs 3 respect, and each one works less.',v.apology,run(()=>{Img.apologize(state,C.changeRespect);toast('Statement out.');}),'small'));
+}
+
+// The charts (charts.js): a countdown in The Vinyl Room, then Rohan Mehta's Heat Check, as a web page and then an app.
+let chartTab='trending';
+function chartsTab(){
+  const f=Charts.form(state),pct=n=>`${n>=0?'+':'−'}${Math.abs(Math.round(n*100))}%`;
+  const banner=el('header',{class:`chart-banner ${f.id}`,style:f.room?{backgroundImage:`linear-gradient(90deg,rgba(12,13,11,.94) 35%,rgba(12,13,11,.55)),url("${f.room}")`}:{}},
+    face(f.face.portraits,'neutral','chart-face'),
+    el('div',{},el('small',{text:f.by}),el('strong',{text:f.name}),el('p',{text:f.about})));
+  const tabs=el('div',{class:'feed-tabs'},...[['trending','Trending'],['singles','Top singles'],['releases','Releases'],['profile','Your profile']].map(([id,label])=>
+    el('button',{type:'button',class:`hub-tab${chartTab===id?' on':''}`,'aria-pressed':String(chartTab===id),text:label,onclick:()=>{chartTab=id;renderPanel();}})));
+  const avatar=(x)=>x.portraits?face(x.portraits,x.growth<0?'skeptical':'neutral','message-face'):el('span',{class:'message-face chart-you',text:(x.name[0]??'?').toUpperCase()});
+  let body;
+  if(chartTab==='trending'){const t=Charts.trending(state);
+    body=[el('p',{class:'muted chart-note',text:`Ranked by fan growth over the last ${Charts.TREND_MONTHS} months.`}),
+      el('ol',{class:'chart-list'},...t.map((x,i)=>el('li',{class:x.you?'you':null},el('b',{text:String(i+1)}),avatar(x),
+        el('span',{class:'chart-name'},el('strong',{text:x.name}),el('small',{text:`${fmt(x.fans)} fans`})),el('em',{class:x.growth>0?'up':x.growth<0?'down':'',text:pct(x.growth)}))))];}
+  else if(chartTab==='singles'){const t=Charts.topSingles(state);
+    body=t.length?el('ol',{class:'chart-list'},...t.map(x=>el('li',{},el('b',{text:String(x.rank)}),
+      el('span',{class:'chart-name'},el('strong',{text:x.title}),el('small',{text:`${monthName(x.released)}${x.album?` · from "${x.album}"`:''}${x.breakout?' · breakout':''} · ${fmt(x.total)} total`})),
+      el('em',{text:`${fmt(x.streams)} ${V.term(state,'unit')}`}))))
+      :el('p',{class:'muted',text:'Nothing of yours on the chart yet. Release something.'});}
+  else if(chartTab==='releases'){const r=Charts.releases(state);
+    const row=x=>el('li',{},x.portraits?face(x.portraits,'neutral','message-face'):el('span',{class:'message-face chart-you',text:x.you?'★':'?'}),
+      el('span',{class:'chart-name'},el('strong',{text:x.you?`"${x.title}"`:x.name}),el('small',{text:`${x.you?'You':'New'} ${x.kind} · ${monthName(x.month)}`})));
+    body=[el('h3',{class:'phone-h',text:'UPCOMING'}),r.upcoming.length?el('ul',{class:'chart-list plain'},...r.upcoming.map(row)):el('p',{class:'muted',text:'Nothing announced for the next three months.'}),
+      el('h3',{class:'phone-h',text:'LATEST FROM YOU'}),r.latest.length?el('ul',{class:'chart-list plain'},...r.latest.map(row)):el('p',{class:'muted',text:'Nothing in the last six months.'})];}
+  else{const p=Charts.profile(state),d=Charts.discography(state),max=Math.max(1,...p.points.map(x=>x.fans));
+    body=[el('dl',{class:'stat-grid four'},...[['Fans',fmt(p.fans)],['Peak',fmt(p.peak)],['Respect',String(p.respect)],['Releases',`${p.releases}${p.albums?` · ${p.albums} album${p.albums===1?'':'s'}`:''}`],
+        ['Breakouts',String(p.breakouts)],...(p.followers!=null?[['Followers',fmt(p.followers)]]:[]),['Best trending',p.best?`#${p.best}`:'—'],['Biggest song',p.top?`${p.top.title} · ${fmt(p.top.total)}`:'—']].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
+      el('h3',{class:'phone-h',text:`FANS SINCE ${monthName(p.since).toUpperCase()} · ${pct(p.growth)}`}),
+      el('div',{class:'chart-bars',role:'img','aria-label':`Fans by month, ${fmt(p.points[0].fans)} to ${fmt(p.fans)}`},...p.points.map(x=>el('i',{title:`${monthName(x.month)}: ${fmt(x.fans)}`,style:{height:`${Math.max(2,x.fans/max*100)}%`}}))),
+      el('h3',{class:'phone-h',text:'DISCOGRAPHY'}),
+      d.length?el('ul',{class:'chart-list plain'},...d.map(x=>el('li',{},el('span',{class:'chart-name'},el('strong',{text:`"${x.title}"`}),
+        el('small',{text:`${x.kind==='album'?`Album · ${x.tracks} tracks`:C.songType(x).label} · ${monthName(x.month)} · critics ${x.critic??'—'}${x.breakout?' · breakout':''}`})),el('em',{text:`${fmt(x.total)} ${V.term(state,'unit')}`}))))
+        :el('p',{class:'muted',text:'No releases yet.'})];}
+  return el('div',{class:'charts'},banner,tabs,...[].concat(body));
 }
 
 // ---------- month report ----------
@@ -1631,6 +1697,7 @@ function showReport(before){
   if(!state.ended&&state.month===C.RETIRE_AFTER_MONTHS)notes.push('Three years in. You can retire from the laptop whenever you want.');
   if(!state.ended&&state.month%12===0)notes.push(`Happy birthday. You're ${C.age(state)}.`);
   const press=Press.fresh(state);
+  if(state.chart?.note?.month===state.month)notes.push(`You're number ${state.chart.note.rank} on ${state.chart.note.name}'s trending list.`);
   {const im=state.image?.last;if(im&&im.month===state.month){if(im.backlash)notes.push('Backlash: the public turned on you. Sentiment and labels took the hit.');
     if(im.paid)notes.push(`${state.image.brand?Img.BRANDS.find(b=>b.id===state.image.brand.id).name:'Your brand deal'} paid ${money(im.paid)}.`);
     if(im.lost)notes.push(`${im.lost} ended your deal.`);if(im.offer)notes.push(`${im.offer} wants you in a campaign. Check your messages.`);}}
