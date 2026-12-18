@@ -10,6 +10,7 @@ import * as R from './rivals.js';
 import * as L from './labels.js';
 import * as K from './contracts.js';
 import * as D from './deals.js';
+import * as X from './roster.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
@@ -328,7 +329,7 @@ function endMonth(){
   if(busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase)return;
   closePanel();
   const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings,recouped:state.deal?.recouped??null,satisfaction:state.deal?.satisfaction??null,deal:state.deal?.label??null};
-  R.monthly(state);D.monthly(state);L.monthly(state);C.endMonth(state);save();render();showReport(before);
+  R.monthly(state);X.monthly(state);D.monthly(state);L.monthly(state);C.endMonth(state);save();render();showReport(before);
 }
 function retire(){
   if(busy||state.pendingShow||!confirm('Retire now? Your legacy is scored and this career ends.'))return;
@@ -644,7 +645,7 @@ const PANELS={
         el('div',{class:'track','aria-label':`Intensity ${f.intensity}`},el('i',{style:{width:`${f.intensity}%`}}))))):null,
       others.length?el('h3',{class:'phone-h',text:'THE SCENE'}):null,
       others.length?el('ul',{class:'rival-scene'},...others.map(r=>el('li',{},face(r.portraits,'neutral','message-face'),
-        el('div',{},el('strong',{text:r.name}),el('span',{text:`${r.archetype} · ${r.personality} · OVR ${r.overall} · ${fmt(r.fans)} fans`}),r.feud?el('span',{class:'feud-tag',text:r.feud}):null)))):null,
+        el('div',{},el('strong',{text:r.name}),el('span',{text:`${r.archetype} · ${r.personality} · OVR ${r.overall} · ${fmt(r.fans)} fans${r.labelName?` · ${r.labelName}`:' · Independent'}`}),r.feud?el('span',{class:'feud-tag',text:r.feud}):null)))):null,
       news.length?el('h3',{class:'phone-h',text:'AROUND THE CITY'}):null,
       news.length?el('ul',{class:'log'},...news.map(e=>el('li',{},el('span',{text:monthName(e.month)}),document.createTextNode(e.text)))):null);
     R.markSeen(state);save();badge();
@@ -734,9 +735,9 @@ function dayOne(){
 function rivalCard(c){
   const meter=(label,v,cls='')=>el('div',{class:`rival-meter ${cls}`},el('span',{text:label}),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${v}%`}})),el('b',{text:String(v)}));
   const first=c.name.split(' ').at(-1),friend=c.levelLabel==='Day one';
-  const settled=c.status==='settled';
-  const actions=friend||settled?null:el('div',{class:'rival-actions'},
-    choice(c.incoming?'Answer with a diss':'Record a diss track',c.incoming?'Answer fast and the timing counts for you.':'Write it at the notebook, record it, release it.',C.blocked(state,'write'),()=>openDiss(c.id),'hot small'),
+  const settled=c.status==='settled',mentor=c.status==='mentor';
+  const actions=friend||settled||mentor?null:el('div',{class:'rival-actions'},
+    !c.canDiss?null:choice(c.incoming?'Answer with a diss':'Record a diss track',c.incoming?'Answer fast and the timing counts for you.':'Write it at the notebook, record it, release it.',C.blocked(state,'write'),()=>openDiss(c.id),'hot small'),
     choice('Address it in an interview',c.pending?'The next show you do will ask about it.':'The gossip shows will ask once it heats up.',null,()=>{panel='media';renderPanel();},'small'),
     c.canIgnore?choice('Ignore it','Let it slide. Costs a little respect once it\'s public.',null,()=>{R.ignore(state,c.id);save();render();},'small'):null,
     choice('Reach out',c.canReachOut?'A private call to settle it.':c.reachOutWhy,c.reachOutWhy,()=>{R.reachOut(state,c.id);save();render();},'small'));
@@ -744,9 +745,10 @@ function rivalCard(c){
     el('div',{class:'rival-portrait',role:'img','aria-label':c.name,style:{backgroundImage:`url("${c.portraits}")`,backgroundPosition:`${EXPRESSION_X[c.expression]} 0`}}),
     el('div',{class:'rival-body'},
       el('header',{},el('div',{},el('strong',{text:c.name}),el('span',{text:`${c.archetype} · ${c.personality}`})),el('em',{class:'rival-level',text:c.levelLabel})),
-      el('p',{class:'rival-numbers'},el('span',{text:`OVR ${c.overall}`}),el('span',{text:`${fmt(c.fans)} fans`}),c.feud?el('span',{class:'feud-tag',text:c.feud}):null),
+      el('p',{class:'rival-numbers'},el('span',{text:`OVR ${c.overall}`}),el('span',{text:`${fmt(c.fans)} fans`}),c.labelName?el('span',{class:c.labelmate?'label-tag mate':'label-tag',text:c.labelmate?`Labelmate · ${c.labelName}`:c.labelName}):null,c.feud?el('span',{class:'feud-tag',text:c.feud}):null),
+      c.id==='bishop'?el('p',{class:'muted',text:mentor?'Your mentor. His advice adds 10 points to every business check in a meeting, and labels hear good things about you.':'He doesn\'t diss or battle. Cross him and he makes phone calls: other labels cool on you, and your own label hears about it.'}):null,
       friend?el('p',{class:'muted',text:c.blurb}):el('div',{class:'rival-meters'},meter('Intensity',c.intensity,'heat'),meter('Attention',c.attention),meter('Mutual respect',c.mutual)),
-      friend?null:el('div',{class:'opinion'},el('div',{class:'opinion-bar','aria-label':`Public opinion: you ${c.opinion}%, ${c.name} ${100-c.opinion}%`},el('i',{style:{width:`${c.opinion}%`}})),
+      friend||c.id==='bishop'?null:el('div',{class:'opinion'},el('div',{class:'opinion-bar','aria-label':`Public opinion: you ${c.opinion}%, ${c.name} ${100-c.opinion}%`},el('i',{style:{width:`${c.opinion}%`}})),
         el('span',{text:`You ${c.opinion}%`}),el('span',{text:`${first} ${100-c.opinion}%`})),
       c.incoming?el('p',{class:'rival-incoming'},el('strong',{text:`"${c.incoming.title}"`}),document.createTextNode(` is out, and it's about you. Answer within ${Math.max(1,2-(state.month-c.incoming.month))} month${2-(state.month-c.incoming.month)>1?'s':''} or the round is theirs.`))
         :c.open?el('p',{class:'muted',text:`"${c.open.title}" is out. Waiting on ${c.name}'s answer.`}):null,
@@ -813,8 +815,16 @@ function lifeBlock(d){
       choice('Go to the meeting','Costs no action.',null,()=>enterMeeting(),'hot small')):null,
     f.open.length?el('ul',{class:'deal-obligations'},...f.open.map(o=>el('li',{class:o.left<=1?'due':null},el('span',{text:o.kind==='single'&&o.n>1?`Release ${o.n} singles`:o.kind==='album'?`Deliver album ${o.n}`:o.label}),el('em',{text:o.left<=0?'Due this month':`Due in ${o.left} month${o.left===1?'':'s'}`})))):null,
     f.history.length?el('ul',{class:'news-list'},...f.history.map(h=>el('li',{class:h.n>0?'up':'down',text:`${h.n>0?'+':''}${h.n} · ${h.why}`}))):null,
+    labelmatesBlock(),
     f.bidding?el('p',{class:'up',text:'Your deal is nearly up. Other labels can make offers now; you can sign once this one ends.'}):null,
     el('div',{class:'rival-actions'},choice('Buy yourself out',`${money(f.buyout)}: what you owe plus a quarter of the advance. The label won't forget it.`,D.buyoutBlocked(state),()=>{if(confirm(`Buy out of your deal for ${money(f.buyout)}?`)){try{D.buyout(state);save();render();renderPanel();}catch(e){toast(e.message);}}},'small')));
+}
+// Who else is on your label, and who the label is backing.
+function labelmatesBlock(){
+  const v=X.view(state);if(!v.labelmates.length)return null;
+  return el('div',{class:'deal-mates'},el('strong',{text:'Labelmates'}),
+    ...v.labelmates.map(m=>el('span',{class:'label-roster'},face(m.portraits,m.intensity>=30?'skeptical':'neutral','message-face'),document.createTextNode(`${m.name} · ${m.level}`))),
+    el('small',{class:v.priority?'down':'up',text:v.priority?`The label is backing ${v.priority}: your marketing push is down by a third until you outsell them.`:'The label is backing you: full marketing on every release.'}));
 }
 // Theo's texts about who's watching.
 function scoutThread(){

@@ -569,6 +569,13 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint,body.inte
 .feuds li .feud-side:last-of-type{justify-content:flex-end}
 .feud-side small{flex-basis:100%;font-size:10px;color:var(--lime)}
 .feud-tag{color:var(--orange)!important;font-size:11px}
+.label-tag{font-size:11px;color:var(--muted)}
+.label-tag.mate{color:var(--lime)!important}
+.deal-mates{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12px}
+.deal-mates strong{flex:1 0 100%;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.deal-mates small{flex:1 0 100%}
+.deal-mates small.down{color:var(--orange)}
+.deal-mates small.up{color:var(--lime)}
 .news-list{list-style:none;padding:0;margin:6px 0 8px;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.45}
 .news-list li{border-left:2px solid var(--line);padding-left:8px}
 /* record labels */

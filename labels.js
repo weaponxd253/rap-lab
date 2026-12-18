@@ -257,7 +257,10 @@ function topNeeds(state,recipe){
 export function card(state,id){
   const L=ensure(state),l=label(id),r=L.rel[id],offer=L.offers.find(o=>o.label===id)??null;
   const stage=state.deal?.label===id?'signed':offer?'offered':r.invite!==null?'invited':r.stage==='offered'?'watching':r.stage==='signed'?'watching':r.stage;
-  return {...l,interest:round(r.interest),stage,stageLabel:STAGE_LABEL[stage],invite:r.invite!==null,inviteLeft:r.invite!==null?r.invite+INVITE_MONTHS-state.month:0,
+  // Who's signed there now: rivals sign and leave over a career.
+  const cast=state.rivals?.cast,live=cast&&Object.values(cast).some(c=>c.label!==undefined);
+  const roster=live?Object.entries(cast).filter(([k,c])=>c.label===id&&k!=='bishop').map(([k])=>k):l.roster;
+  return {...l,roster,interest:round(r.interest),stage,stageLabel:STAGE_LABEL[stage],invite:r.invite!==null,inviteLeft:r.invite!==null?r.invite+INVITE_MONTHS-state.month:0,
     offer,showcased:r.showcased,advice:!state.deal&&(stage==='unknown'||stage==='watching')?advice(state,id):null,fit:round(fit(state,id)*100)};
 }
 export const cards=state=>LABELS.map(l=>card(state,l.id));

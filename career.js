@@ -199,7 +199,8 @@ export function releaseAlbum(state,songIds,random=Math.random,title=null){
 export function marketingPush(deal,song){
   if(!deal.marketing)return deal.type==='distribution'?.15:0;
   const full=deal.control!=='low'||songType(song)===SONG_TYPES.commercial;
-  return .5*deal.marketing/(deal.marketing+2e5)*(full?1:.4);
+  // A labelmate the label is backing over you takes a third of the push.
+  return .5*deal.marketing/(deal.marketing+2e5)*(full?1:.4)*(deal.priority&&deal.priority!=='you'?.67:1);
 }
 // What streams pay you this month: everything after the distributor independent, or your royalty under a deal, which first pays back what you owe.
 export function payout(state,streams){

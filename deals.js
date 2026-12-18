@@ -4,6 +4,7 @@ import {addLog,changeRespect,endDeal,marketingPush} from './career.js';
 import {skill,rating} from './freestyle.js';
 import {label,marketValue} from './labels.js';
 import {maxLevel,rival} from './rivals.js';
+import {labelmates,crossBishop,mentorBonus} from './roster.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -87,7 +88,9 @@ export function monthly(state,random=Math.random){
 const TRIGGERS={
   extension:(s,d)=>d.ends-s.month<=6&&d.ends-s.month>1&&d.satisfaction>=65&&!d.renewal?{}:null,
   shelve:(s,d,random)=>{if(!d.traps.includes('shelve')||d.satisfaction>=45)return null;const song=s.songs.find(x=>x.status==='recorded');return song&&random()<.6?{song:song.id,title:song.title}:null;},
-  beef:(s,d,random)=>d.label!=='neon'&&maxLevel(s)>=3&&random()<.5?{rival:topRival(s)}:null,
+  labelmate:(s,d)=>{const id=labelmates(s).find(id=>s.rivals.rel[id]?.status==='rival'&&s.rivals.rel[id].intensity>=30);return id?{rival:id}:null;},
+  // Bishop won't have a beef on his label; Rafi only minds when it's in-house.
+  beef:(s,d,random)=>d.label!=='neon'&&maxLevel(s)>=(d.label==='crown'?2:3)&&random()<(d.label==='crown'?.8:.5)?{rival:topRival(s)}:null,
   sales:(s,d)=>d.lastRatio!==undefined&&d.lastRatio<.6?{}:null,
   creative:(s,d,random)=>{const last=s.songs.filter(x=>x.status==='released'&&x.label===d.label).at(-1);return d.control==='low'&&last&&last.type!=='commercial'&&last.releasedMonth===s.month&&random()<.6?{}:null;},
   budget:(s,d)=>d.satisfaction>=80&&(d.lastRatio??0)>=1.3&&d.marketing>0?{}:null
@@ -108,6 +111,8 @@ export const MEETINGS={
     options:{comply:{label:'Sign the extension',say:'Let\'s keep it going.'},negotiate:{label:'Ask for more',say:'I\'m worth more than that now.',biz:true},refuse:{label:'Let it run out',say:'I want to see what else is out there.'}}},
   shelve:{title:'About your record',ask:(s,d)=>`We're holding "${d.meeting.title}". The timing's wrong.`,
     options:{comply:{label:'Let them shelve it',say:'Fine. Your call.'},negotiate:{label:'Ask for a release date',say:'Then give me a date.',biz:true},push:{label:'Put it out anyway',say:'It\'s my record. It\'s coming out.'}}},
+  labelmate:{title:'Two of mine',ask:(s,d)=>`You and ${rivalName(s,d.meeting.rival)} are both on my roster. Two of my artists at war is bad business. Squash it.`,
+    options:{comply:{label:'Make peace',say:'Fine. I\'ll call them.'},negotiate:{label:'Keep it friendly competition',say:'We push each other. Keep it on the charts, not in the press.',biz:true},refuse:{label:'Say no',say:'They started it.'},push:{label:'Make me the priority',say:'Then put your money behind the one who sells.'}}},
   beef:{title:'The beef',ask:(s,d)=>`This thing with ${rivalName(s,d.meeting.rival)} is scaring off radio and sponsors. End it.`,
     options:{comply:{label:'Squash it',say:'Alright. I\'ll let it go.'},negotiate:{label:'Keep it on wax only',say:'No more interviews about it. Just music.',biz:true},refuse:{label:'Say no',say:'I don\'t back down.'},push:{label:'The beef sells records',say:'You\'re welcome for the streams.'}}},
   sales:{title:'The numbers',ask:()=>'Your last release didn\'t move. I need a record that sells.',
@@ -117,7 +122,7 @@ export const MEETINGS={
   budget:{title:'Good news',ask:()=>'You\'re delivering. I want to put more money behind your next releases.',
     options:{comply:{label:'Take it',say:'Let\'s go.'},negotiate:{label:'Keep it off your balance',say:'Make it a real investment, not a loan.',biz:true},refuse:{label:'Pass',say:'Keep it. I like owing you less.'}}}
 };
-export const meetingChance=state=>clamp(.3+.55*skill(rating(state.build,'business'))+(state.deal.satisfaction-50)/250,.1,.9);
+export const meetingChance=state=>clamp(.3+.55*skill(rating(state.build,'business'))+(state.deal.satisfaction-50)/250+mentorBonus(state),.1,.9);
 export function meeting(state){const d=state.deal;if(!d?.meeting)return null;const M=MEETINGS[d.meeting.kind],l=label(d.label);
   return {kind:d.meeting.kind,title:M.title,exec:l.exec,label:l,ask:M.ask(state,d),expires:d.meeting.expires,
     options:Object.entries(M.options).map(([id,o])=>({id,...o,chance:o.biz?meetingChance(state):null}))};}
@@ -154,6 +159,20 @@ export function attend(state,choice,random=Math.random){
       else if(choice==='refuse'){sat(-10,'You refused to end a beef');line='Then it\'s on you when partners walk.';face='skeptical';note='The beef goes on, and the label is unhappy.';}
       else{sat(-14,'You told the label the beef sells');state.hype=clamp(state.hype+6,0,100);line='Watch your tone in my building.';face='skeptical';note='Hype up. Satisfaction way down.';}
       break;}
+    case 'labelmate':{
+      const id=mt.rival,rel=id&&state.rivals?.rel[id],name=rivalName(state,id);
+      if(choice==='comply'||(choice==='negotiate'&&won)){
+        if(rel){rel.intensity=clamp(rel.intensity-(choice==='comply'?25:12),0,100);rel.mutual=clamp(rel.mutual+(choice==='comply'?10:5),0,100);rel.pending=null;}
+        sat(choice==='comply'?6:3,`You made peace with ${name}`);line=choice==='comply'?'That\'s what a professional does.':'Competition I can sell. A war I can\'t.';face='pleased';
+        note=choice==='comply'?`The beef with ${name} cools down a lot.`:`It stays on the charts. The beef with ${name} cools.`;}
+      else if(choice==='negotiate'){sat(-5,'You argued about a labelmate');line='That\'s a no dressed up nice.';face='skeptical';note='They heard a no.';}
+      else if(choice==='refuse'){sat(-10,`You refused to make peace with ${name}`);line='Then neither of you gets my best.';face='skeptical';note='The label is tired of it.';}
+      else{
+        const bigger=state.fans>(state.rivals?.cast[id]?.fans??0);
+        if(bigger){d.priority='you';d.priorityLock=m+6;sat(-6,'You demanded to be the priority');line='Fine. You\'re the priority. Act like it.';note=`${label(d.label).short} backs you over ${name}, for now.`;}
+        else{sat(-14,'You demanded to be the priority');line='Look at the numbers, then come back and say that.';note=`${name} sells more. That went badly.`;}
+        face='skeptical';}
+      break;}
     case 'sales':case 'creative':{
       if(choice==='comply'){ask('commercial');sat(6,'You agreed to make a commercial record');line=mt.kind==='sales'?'That\'s what I like to hear.':'Good. Give radio something.';face='pleased';note='New obligation: a commercial single within three months.';}
       else if(choice==='negotiate'&&won){
@@ -171,6 +190,8 @@ export function attend(state,choice,random=Math.random){
       sat(3,'You took the bigger budget');line=choice==='negotiate'&&won?'You\'re learning this business.':'Let\'s make some noise.';face='pleased';break;}
   }
   d.meeting=null;d.lastMeeting=m;
+  // Talking to Bishop like that in his own office.
+  if(choice==='push'&&d.label==='crown')crossBishop(state,'criticized');
   addLog(state,`Meeting with ${l.exec.name}: ${M.options[choice].label.toLowerCase()}.`,face==='pleased'?'good':face==='skeptical'?'bad':'info');
   return {kind:mt.kind,choice,won,line,note,expression:face,satisfaction:round(d.satisfaction)};
 }
@@ -182,7 +203,8 @@ export function buyout(state){
   const why=buyoutBlocked(state);if(why)throw new Error(why);
   const d=state.deal,l=label(d.label),cost=buyoutCost(state);
   state.cash-=cost;d.balance=0;
-  coolLabel(state,d.label,18,25);endDeal(state,'bought');
+  coolLabel(state,d.label,18,25);const crown=d.label==='crown';endDeal(state,'bought');
+  if(crown)crossBishop(state,'broken');
   addLog(state,`You bought yourself out of ${l.short} for $${cost.toLocaleString('en-US')}. You're free.`,'info');
   return cost;
 }
@@ -190,7 +212,8 @@ function drop(state){
   const d=state.deal,l=label(d.label);
   coolLabel(state,d.label,24,40);changeRespect(state,-2);
   addLog(state,`${l.short} dropped you.${d.missed>=2?' Two albums late was two too many.':' The numbers weren\'t there.'}`,'bad');
-  endDeal(state,'dropped');
+  const crown=d.label==='crown';endDeal(state,'dropped');
+  if(crown)crossBishop(state,'dropped');
 }
 function coolLabel(state,id,cooldown,loss){const r=state.labels?.rel[id];if(r){r.cooldown=cooldown;r.interest=clamp(r.interest-loss,0,100);r.showcased=null;}}
 

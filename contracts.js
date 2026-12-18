@@ -5,6 +5,7 @@ import {skill,rating} from './freestyle.js';
 import {addLog,changeRespect} from './career.js';
 import {label,DEAL_TYPES,termMonths,ensure as ensureLabels} from './labels.js';
 import {start as startLife} from './deals.js';
+import {onSign,passedOver,crossBishop,mentorBonus} from './roster.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -101,7 +102,8 @@ export function chance(state,offerId,ask){
   for(const {id} of TERMS){const x=p[id],w=st.care[id];strain+=x<=0?Math.max(-.4,x)*.3*w:x<=1?.55*x*w:(.55+1.6*Math.min(3,x-1))*w;}
   strain+=(ask.strike??[]).filter(k=>o.neg.traps.includes(k)).length*TRAP_STRAIN;
   const tired=o.neg.rounds*.05;
-  return clamp(.9-strain-tired+.12*biz(state),.03,.97);
+  // Bishop's mentoring: he taught you how these rooms work.
+  return clamp(.9-strain-tired+.12*biz(state)+mentorBonus(state)*.5,.03,.97);
 }
 // What you can see of those odds: a Business IQ read.
 export function estimate(state,c){
@@ -133,6 +135,7 @@ export function counter(state,offerId,ask,random=Math.random){
   if(o.neg.patience<=0){
     withdraw(state,o,12);
     addLog(state,`${l.exec.name} walked away from the table. ${l.short}'s offer is gone.`,'bad');
+    passedOver(state,o.label,'walked',random);
     return {result:'walked',chance:c,line:st.lines.walk,expression:'skeptical'};
   }
   // They come back halfway on what they can give, and hold on what they can't.
@@ -163,6 +166,7 @@ function withdraw(state,o,cooldown){
 export function decline(state,offerId){
   const o=findOffer(state,offerId);if(!o)return;
   withdraw(state,o,8);addLog(state,`You turned down ${label(o.label).short}.`,'info');
+  passedOver(state,o.label,'rejected');
 }
 
 // The lawyer: a fee for reading the contract. Finds every hidden clause and says where the label has room.
@@ -186,7 +190,7 @@ export function hireLawyer(state,offerId){
 
 // ---------- signing ----------
 const PRO_RECORDING=2500;
-export function sign(state,offerId){
+export function sign(state,offerId,random=Math.random){
   const o=findOffer(state,offerId);if(!o)throw new Error('That offer is gone.');
   if(state.deal)throw new Error('You\'re already signed.');
   const l=label(o.label),t=o.terms,traps=o.neg?.traps??[];
@@ -199,7 +203,9 @@ export function sign(state,offerId){
   state.cash+=t.advance;state.stats.earnings+=t.advance;
   // Every other offer is off the table.
   const L=state.labels;
-  for(const other of L.offers.filter(x=>x!==o))L.rel[other.label].cooldown=6;
+  // The ones you passed over remember it, Bishop most of all.
+  const passed=L.offers.filter(x=>x!==o).map(x=>x.label);
+  for(const id of passed){L.rel[id].cooldown=6;L.rel[id].interest=Math.max(0,L.rel[id].interest-10);}
   L.offers=[];L.rel[o.label].stage='signed';for(const r of Object.values(L.rel))r.invite=null;
   // Saying "I own my masters" on air and then signing them away gets noticed.
   const said=state.media?.stances?.label?.side;
@@ -207,7 +213,9 @@ export function sign(state,offerId){
   if(said==='independent'&&t.masters!=='artist'){changeRespect(state,-4);called='You said on air you\'d never sell your masters. People remember.';}
   addLog(state,`Signed a ${DEAL_TYPES[o.type].label.toLowerCase()} with ${l.name}${t.advance?` for a $${t.advance.toLocaleString('en-US')} advance`:''}.`,'good');
   if(called)addLog(state,called,'bad');
-  return {deal:state.deal,called};
+  if(passed.includes('crown'))crossBishop(state,'rejected');
+  const reactions=onSign(state,random);
+  return {deal:state.deal,called,reactions};
 }
 // The deal card: what you signed and where it stands.
 export function dealCard(state){

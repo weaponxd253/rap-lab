@@ -320,13 +320,25 @@ Distribution deals sit between the two. In the endgame you start your own imprin
    - **Shelving.** A label with the right to shelve can ask to bury a song; the Shelved tag shows in the music tab.
 
    In simulated ten-year careers with the same builds, signed and independent artists now end with similar fans (within about a third of each other either way), independents earn a little more and keep their catalogue, and legacy scores sit within a point or two. Careers that ignore the label get dropped; careers that deliver rarely do.
-4. **Contracts meet beef.**
+4. **Contracts meet beef** (`roster.js`). **Built.**
    - Bishop arrives
    - labelmates
    - executive pressure over beefs
    - Saint's criticism and Kade's deal
    - label-versus-label feuds
    - rivals signing and leaving
+
+   How it plays now:
+   - **Bishop** gets a rivalry card with Concrete Crown's first showcase invite or offer, or when you sign there. He doesn't diss or battle, and his card has no public opinion bar. He takes it personally if you turn down his offer, he walks out of a negotiation, you sign elsewhere while his offer is on the table, you push back in his office, or you leave his label (a buyout hurts most, getting dropped least). Each of those is a comment the next interview asks about. While he's at 30 intensity or more, he sometimes makes a call: a label that was interested in you cools by 8 and goes quiet for two months, or, if no label is left to call, he cuts your own executive's satisfaction by 4. On his label, a good relationship (satisfaction 70 or more, mutual respect 75) makes him a **mentor**: +10 points on business checks in meetings, +5 on contract odds, and every other label warms to you a little each month. Crossing him ends it.
+   - **Who's signed where** starts at Rico V on Sterling, Crash on Neon District and Saint on Foundation. A free rival signs with a label that fits them now and then, and signed rivals leave or get dropped after three years. King Dre stays independent. The labels panel and the rivalry cards show the current label.
+   - **Labelmates.** Signing where a rival is signed makes them a labelmate, with a little more mutual respect. The label backs whoever sells: while a labelmate has more fans than you (weighted by the executive's satisfaction), your marketing push is cut by a third. Releasing the same month as a labelmate costs 3 satisfaction and heats that rivalry. Any beef round with a labelmate costs 5, and a diss aimed at one costs 6. A labelmate rivalry at 30 intensity gets you called in ("Two of mine"): make peace, keep it friendly (a Business IQ check), refuse, or demand to be the priority, which works for six months only if you have more fans.
+   - **Beefs and the label.** Beating an artist from another label is +2 satisfaction, losing to one −2. Bishop calls you in once any rivalry reaches Tension (level 2), the others at Public beef (level 3), and Neon District never.
+   - **Label against label.** A feud between rivals on two labels becomes a feud between the labels. If you're signed to one of them, the other label's interest in you drops 5. Taking your labelmate's side on air is +4 satisfaction; siding against them is −8.
+   - **The wrong deal.** Signing with Sterling or Neon District gets a shot from Saint (most of the time), and Crash mocks any deal that isn't Neon District. Young Kade texts congratulations if he's still your day one.
+   - **Passing on a deal.** When you turn an offer down or the executive walks, a third of the time a free rival who fits takes the spot, and they may rub it in. Signing while another label is offering costs that label 10 interest.
+   - **Kade's deal.** A day one you let down signs with Neon District once he has 1,500 fans (or, by chance, after a year and a half) and tells you he didn't need you.
+
+   In simulated ten-year careers, Bishop becomes a mentor in about one signed career in seven, three or so rivals are signed at any time, and signed and independent careers still end in the same range.
 5. **Independent and mogul.**
    - Julian Hale
    - paid marketing and pro studio time for independent artists
@@ -527,7 +539,7 @@ Each month, rivals also release music, gain or lose popularity, give interviews 
 
 ### Build slices
 
-Slices 1 to 4 are built. Retirements, signings and alliances among rivals wait for labels; personality shifts so far cover a public loss and a betrayed day one. On-air battles happen on The Corner; other rooms can host them once their art has freestyle positions. Bishop is in `rivals.js` but stays offstage until labels arrive. A freestyle challenge that a rival accepts is recorded on their card, and the battle itself comes with slice 3.
+Slices 1 to 4 are built, and section 5's slice 4 ties them to labels: Bishop, labelmates and rivals signing and leaving. Retirements and alliances among rivals are still to come; personality shifts so far cover a public loss and a betrayed day one. On-air battles happen on The Corner; other rooms can host them once their art has freestyle positions.
 
 1. **Rivals and the rivalry card** (`rivals.js`). **Built.**
    - the cast with ratings, fans, personalities and simple monthly careers

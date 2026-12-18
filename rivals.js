@@ -5,6 +5,7 @@
 import {addLog,changeRespect,spend,draft,release} from './career.js';
 import {ATTRIBUTES} from './model.js';
 import {skill,RECIPE as FREESTYLE_RECIPE,PLAY_WEIGHT,RATING_WEIGHT,GRADES} from './freestyle.js';
+import {label as labelInfo} from './labels.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=n=>Math.round(n);
@@ -89,7 +90,9 @@ export const ROSTER=[
   {id:'bishop',name:'Bishop',archetype:'The industry mogul',personality:'strategist',portraits:'assets/rivals/bishop/portraits.webp',arrives:'labels',
     blurb:'Veteran rapper turned label executive. Rarely starts a public beef, and never loses a private one.',
     fans:900000,respect:80,disses:[],growth:0,releaseChance:0,triggers:[],
-    ratings:ratings(80,{business:98,storytelling:90,delivery:88}),lines:{},fire:[],peace:'',battle:''}
+    ratings:ratings(80,{business:98,storytelling:90,delivery:88}),lines:{},
+    fire:['I don\'t argue in public. I make phone calls.','Every label in this city takes my calls. Think about that.'],
+    peace:'Alright. You came to me like a professional. We can do business.',battle:'I retired from that. I own the stage now.'}
 ];
 export const rival=id=>ROSTER.find(r=>r.id===id);
 export const CAST=ROSTER.filter(r=>!r.arrives);
@@ -105,7 +108,9 @@ export const MOVES={
 };
 // How hard each kind of remark hits.
 // fire: a rival keeping a beef going, smaller each time because the public has heard it before.
-const STING={fluke:18,ghostwriter:25,challenge:15,shot:20,best:15,overrated:22,publicity:14,fire:8,diss:16};
+// Deals: the wrong signing, a rival taking your deal, and crossing Bishop.
+const STING={fluke:18,ghostwriter:25,challenge:15,shot:20,best:15,overrated:22,publicity:14,fire:8,diss:16,
+  sellout:14,gloat:12,rejected:14,walked:18,broken:24,dropped:10,criticized:12};
 const KADE={
   hello:'Yo! Heard you finally set up the mic. Day ones, remember? When you blow up, I\'m on the first plane with you.',
   release:t=>`Played "${t}" for the whole block. They're asking who you are. Told them I knew first.`,
@@ -137,10 +142,10 @@ export function relation(state,id){
 }
 // A rival's personality can shift: toward you (rel), or from what happens to them in the industry (cast).
 const personality=(state,id)=>PERSONALITIES[state.rivals.rel[id]?.personality??state.rivals.cast[id]?.personality??rival(id).personality];
-function history(state,id,who,text){const rel=relation(state,id);rel.history.unshift({month:state.month,who,text});rel.history.length=Math.min(rel.history.length,12);}
-function news(state,text){state.rivals.news.unshift({month:state.month,text});state.rivals.news.length=Math.min(state.rivals.news.length,30);}
-function message(state,from,text,choice=null){state.rivals.messages.unshift({from,month:state.month,text,unread:true,choice});state.rivals.messages.length=Math.min(state.rivals.messages.length,20);}
-function change(rel,d){
+export function history(state,id,who,text){const rel=relation(state,id);rel.history.unshift({month:state.month,who,text});rel.history.length=Math.min(rel.history.length,12);}
+export function news(state,text){state.rivals.news.unshift({month:state.month,text});state.rivals.news.length=Math.min(state.rivals.news.length,30);}
+export function message(state,from,text,choice=null){state.rivals.messages.unshift({from,month:state.month,text,unread:true,choice});state.rivals.messages.length=Math.min(state.rivals.messages.length,20);}
+export function change(rel,d){
   // The hotter it already is, the harder it is to make it hotter: a career-defining feud takes years of feeding.
   const up=d.intensity>0?d.intensity*(1-rel.intensity/120)**1.5:d.intensity??0;
   rel.intensity=clamp(rel.intensity+up,0,100);rel.mutual=clamp(rel.mutual+(d.mutual??0),0,100);
@@ -156,7 +161,8 @@ export function opinion(state,id){
 export function card(state,id){
   const r=rival(id),rel=state.rivals.rel[id],p=personality(state,id),lv=level(rel);
   return {id,name:r.name,archetype:r.archetype,blurb:r.blurb,portraits:r.portraits,personality:p.label,personalityBlurb:p.blurb,
-    level:lv.n,levelLabel:rel.status==='friend'?'Day one':rel.status==='settled'?rel.ending.label:lv.label,status:rel.status,
+    level:lv.n,levelLabel:rel.status==='friend'?'Day one':rel.status==='mentor'?'Mentor':rel.status==='settled'?rel.ending.label:lv.label,status:rel.status,
+    labelName:state.rivals.cast[id]?.label?labelInfo(state.rivals.cast[id].label).short:null,labelmate:!!state.deal&&state.rivals.cast[id]?.label===state.deal.label,
     rounds:(rel.rounds??[]).slice(-3).reverse(),record:{you:(rel.rounds??[]).filter(x=>x.winner==='you').length,them:(rel.rounds??[]).filter(x=>x.winner==='them').length},
     incoming:rel.incoming??null,open:rel.open??null,canBattle:battleBlocked(state,id)===null,feud:feudWith(state,id),ending:rel.ending??null,canDiss:canTarget(state,id),overall:overall(r),fans:state.rivals.cast[id].fans,
     intensity:round(rel.intensity),attention:round(rel.attention),mutual:round(rel.mutual),opinion:opinion(state,id),
@@ -173,7 +179,7 @@ export function rivalries(state){
 export function scene(state){
   if(!state.rivals)return [];
   return CAST.filter(r=>!state.rivals.rel[r.id]).map(r=>({id:r.id,name:r.name,archetype:r.archetype,blurb:r.blurb,portraits:r.portraits,overall:overall(r),fans:state.rivals.cast[r.id].fans,
-    personality:personality(state,r.id).label,feud:feudWith(state,r.id)}));
+    personality:personality(state,r.id).label,feud:feudWith(state,r.id),labelName:state.rivals.cast[r.id]?.label?labelInfo(state.rivals.cast[r.id].label).short:null}));
 }
 export function maxLevel(state){return state.rivals?Math.max(0,...Object.values(state.rivals.rel).map(r=>level(r).n)):0;}
 // How many developments you haven't looked at, for the phone badge.
@@ -186,7 +192,7 @@ export function readMessages(state){if(!state.rivals)return;for(const m of state
 
 // ---------- a rival takes something personally ----------
 // A rival goes at you. It becomes the latest development, and the next interview will ask about it.
-function goAt(state,id,kind,text,outlet){
+export function goAt(state,id,kind,text,outlet){
   const rel=relation(state,id),r=rival(id);
   if(rel.status==='settled')rel.status='rival';   // it's back on
   change(rel,{intensity:STING[kind]??10,attention:20,mutual:-3});
@@ -265,7 +271,7 @@ export function ignore(state,id){
 }
 export function reachOutBlocked(state,id){
   const rel=state.rivals?.rel[id];if(!rel)return 'No rivalry';
-  if(rel.status==='friend')return 'Already cool';
+  if(rel.status==='friend'||rel.status==='mentor')return 'Already cool';
   if(rel.status==='settled')return 'Already settled';
   if(rel.intensity<10)return 'Nothing to settle';
   if(rel.mutual<50)return 'Needs 50 mutual respect';
@@ -716,6 +722,7 @@ function industryMonth(state,random){
 export function takeSide(state,key,move,success,{audience=10000,outletName=null}={}){
   const f=feuds(state).find(x=>x.key===key);if(!f)return null;
   f.asked=true;
+  if(move!=='out'&&move!=='mediate')f.sided={side:move,other:move===f.a?f.b:f.a,month:state.month};
   if(move==='out')return {move,key};
   if(move==='mediate'){
     if(success){f.intensity=clamp(f.intensity-25,0,100);for(const id of [f.a,f.b])change(relation(state,id),{mutual:5});
