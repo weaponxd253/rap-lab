@@ -42,7 +42,7 @@ test('the ratings change the odds, and hosts reward their own taste',()=>{
 test('an interview runs question by question, then applies everything at once',()=>{
   const s=career('pen');
   I.startInterview(s,'corner',seq(.3,.7,.1,.9));
-  assert.equal(s.actionsLeft,C.ACTIONS_PER_MONTH-1);assert.equal(s.energy,100-C.ENERGY.interview);
+  assert.equal(s.actionsLeft,C.ACTIONS_PER_WEEK-C.actionCost('interview'));assert.equal(s.energy,100-C.ENERGY.interview);
   assert.equal(C.blocked(s,'write'),'Finish the interview first.');
   const q=I.current(s);assert.equal(q.total,3);assert.equal(q.host.name,'Ray Booker');assert.ok(q.options.every(o=>o.chance>0&&o.say));
   const before={fans:s.fans,hype:s.hype};

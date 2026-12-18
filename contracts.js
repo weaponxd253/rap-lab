@@ -2,7 +2,7 @@
 // docs/career-mode.md section 5 has the plan. A signed deal lives in state.deal, and career.js applies it
 // to recording, releases and payouts.
 import {skill,rating} from './freestyle.js';
-import {addLog,changeRespect,milestone} from './career.js';
+import {addLog,changeRespect,milestone,blocked as actionBlocked,spend} from './career.js';
 import {label,DEAL_TYPES,termMonths,ensure as ensureLabels} from './labels.js';
 import {start as startLife} from './deals.js';
 import * as Press from './media.js';
@@ -65,6 +65,8 @@ function value(term,v){const t=TERMS.find(x=>x.id===term);return t.kind==='choic
 export function open(state,offerId,random=Math.random){
   const o=findOffer(state,offerId);if(!o)throw new Error('That offer is gone.');
   if(o.neg)return o;
+  // Sitting down to negotiate takes an action; the rounds after that are free.
+  const why=actionBlocked(state,'negotiate');if(why)throw new Error(why);spend(state,'negotiate');
   const st=STYLES[o.label],L=state.labels,rival=L.offers.some(x=>x!==o);
   // How far they'll go: more with interest, more again with another offer on the table.
   const g=clamp(.4+.6*(L.rel[o.label].interest-60)/40,.4,1)+(rival?.25:0);

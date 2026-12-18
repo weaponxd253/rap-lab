@@ -10,15 +10,17 @@ import {label as labelOf} from './labels.js';
 
 // Which object (or HUD control) each activity happens at. 'phone' and 'end' aren't apartment objects.
 export const SPOT={write:'notebook',record:'mic',release:'laptop',rest:'bed',perform:'exit',interview:'phone',phone:'phone',end:'end',calendar:'phone'};
-export const LOW_ENERGY=Math.min(...Object.values(C.ENERGY).filter(n=>n>0));   // the cheapest activity
+export const LOW_ENERGY=Math.min(...['write','record','release','perform','interview'].map(a=>C.ENERGY[a]));   // the cheapest of the main activities
 const quote=s=>`"${s}"`;
 const months=n=>n<=0?'this month':n===1?'next month':`in ${n} months`;
+const weeks=n=>n<=0?'this week':n===1?'next week':`in ${n} weeks`;
 
 // What an activity costs, as words: "1 action · −20 energy · $75".
 export function cost(state,action,{cash=null}={}){
-  if(action==='end')return 'Next month: actions and pay';
+  if(action==='end')return C.lastWeek(state)?'Ends the month: pay, rent and the report':`Next week: ${C.ACTIONS_PER_WEEK} actions, +${C.WEEK_RECOVERY} energy`;
   if(action==='phone')return 'Free';
-  const e=C.ENERGY[action],parts=['1 action',e<0?`+${-e} energy`:`−${e} energy`];
+  const a=C.actionCost(action),e=C.ENERGY[action],parts=[a===1?'1 action':`${a} actions`];
+  if(e)parts.push(e<0?`+${-e} energy`:`−${e} energy`);
   const c=cash??(action==='record'&&!C.labelStudio(state)?C.HOME_RECORDING_COST:0);
   if(c)parts.push(`$${c.toLocaleString('en-US')}`);
   return parts.join(' · ');
@@ -27,7 +29,7 @@ export function cost(state,action,{cash=null}={}){
 // Why an activity can't be done, and what to do about it. null when it can.
 export function why(state,action,songId){
   const r=C.blocked(state,action,songId);if(!r)return null;
-  return {reason:r,fix:/No actions left/.test(r)?'end':/Not enough energy/.test(r)?(state.actionsLeft?'rest':'end'):null};
+  return {reason:r,fix:/No actions left|Not enough actions/.test(r)?'end':/Not enough energy/.test(r)?(state.actionsLeft?'rest':'end'):null};
 }
 
 // Everything worth doing now, most pressing first. Each: {id, goal, detail, spot, action, urgency, due?}.
@@ -44,8 +46,8 @@ export function candidates(state){
   // Invites that run out.
   for(const x of Box.openInvites(state)){
     if(x.kind==='interview'&&I.outletBlocked(state,x.from))continue;
-    const left=x.expires-m,name=x.kind==='gig'?'the Underground':I.outlet(x.from)?.name??'an outlet';
-    add({id:`invite:${x.id}`,goal:x.kind==='gig'?'Play the Underground':`Do the interview on ${name}`,detail:left<=0?'The invite runs out this month.':`The invite runs out ${months(left)}.`,
+    const w=C.weekIndex(state),left=(x.expiresWeek??(x.expires+1)*C.WEEKS_PER_MONTH-1)-w,name=x.kind==='gig'?'the Underground':I.outlet(x.from)?.name??'an outlet';
+    add({id:`invite:${x.id}`,goal:x.kind==='gig'?'Play the Underground':`Do the interview on ${name}`,detail:`The invite runs out ${weeks(left)}.`,
       spot:x.kind==='gig'?'exit':'phone',action:x.kind==='gig'?'perform':'interview',urgency:x.kind==='gig'&&!(state.stats?.releases>0)?20:left<=0?72:52,due:x.expires});
   }
   // Releases coming up.
@@ -55,7 +57,10 @@ export function candidates(state){
   if(state.actionsLeft&&state.energy<LOW_ENERGY+10)add({id:'rest',goal:'Rest',detail:`Energy is ${Math.round(state.energy)}. Most things need ${LOW_ENERGY} or more.`,spot:'bed',action:'rest',urgency:state.energy<LOW_ENERGY?85:35});
   // The music.
   const recorded=songs.filter(s=>s.status==='recorded'),written=songs.filter(s=>s.status==='written');
-  if(recorded.length)add({id:`release:${recorded[0].id}`,goal:`Release ${quote(recorded[0].title)}`,detail:recorded.length>1?`${recorded.length} recorded songs are waiting.`:'Recorded and ready. Pick a cover and a date.',spot:'laptop',action:'release',song:recorded[0].id,urgency:50});
+  const att=C.attention(state),wait=spotlight(state);
+  if(recorded.length)add({id:`release:${recorded[0].id}`,goal:`Release ${quote(recorded[0].title)}`,
+    detail:att<1?`Your last single is still out there: wait ${wait===1?'a week':`${wait} weeks`} for the full spotlight.`:recorded.length>1?`${recorded.length} recorded songs are waiting.`:'Recorded and ready. Pick a cover and a date.',
+    spot:'laptop',action:'release',song:recorded[0].id,urgency:att<1?24:50});
   if(written.length){const best=[...written].sort((a,b)=>(b.quality??0)-(a.quality??0))[0];
     add({id:`record:${best.id}`,goal:`Record ${quote(best.title)}`,detail:written.length>1?`${written.length} written songs are waiting.`:'Written. Lay it down at the mic.',spot:'mic',action:'record',song:best.id,urgency:46});}
   if(written.length+recorded.length<2)add({id:'write',goal:'Write a song',detail:songs.length?'Keep the pipeline full.':'Start at the notebook.',spot:'notebook',action:'write',urgency:songs.length?40:60});
@@ -64,11 +69,16 @@ export function candidates(state){
   const unread=Box.unreadMessages(state);
   if(unread)add({id:'phone',goal:'Check your messages',detail:`${unread} unread.`,spot:'phone',action:'phone',urgency:33});
   // Out of moves.
-  if(!state.actionsLeft)add({id:'end',goal:'End the month',detail:'No actions left. You get paid and start fresh.',spot:'end',action:'end',urgency:90});
+  if(!state.actionsLeft)add({id:'end',goal:'End the week',detail:C.lastWeek(state)?'No actions left. The month ends: you get paid.':'No actions left. A new week brings seven more.',spot:'end',action:'end',urgency:90});
   return list.sort((a,b)=>b.urgency-a.urgency);
 }
 
-// Can this candidate be done right now? Rest, the phone and ending the month always can.
+// Weeks until a release gets the whole spotlight (0 when it already would).
+export function spotlight(state){
+  const now=C.weekIndex(state),last=Math.max(-99,...(state.songs??[]).filter(s=>s.status==='released').map(s=>s.releasedWeek??s.releasedMonth*C.WEEKS_PER_MONTH));
+  return Math.max(0,C.ATTENTION_WINDOW-(now-last));
+}
+// Can this candidate be done right now? Rest, the phone and ending the week always can.
 const doable=(state,x)=>x.info||['phone','end'].includes(x.action)||!C.blocked(state,x.action==='interview'?'interview':x.action,x.song);
 
 // The objectives card: one main objective and up to two optional ones.
@@ -84,16 +94,16 @@ export function objectives(state){
 }
 
 // The one thing to do next, with its cost: {text, cost, spot, action}. Leads past what's blocked:
-// no actions → end the month; too tired → rest.
+// no actions → end the week; too tired → rest.
 export function next(state){
   if(state.ended)return null;
-  if(!state.actionsLeft)return {text:'End the month',cost:cost(state,'end'),spot:'end',action:'end'};
+  if(!state.actionsLeft)return {text:'End the week',cost:cost(state,'end'),spot:'end',action:'end'};
   const o=objectives(state).main;if(!o)return null;
   const action=o.action??({notebook:'write',mic:'record',laptop:'release',exit:'perform',bed:'rest'}[o.spot]??'phone');
   const w=['phone','end'].includes(action)?null:why(state,action,o.song);
   if(w?.fix==='rest')return {text:'Rest',cost:cost(state,'rest'),spot:'bed',action:'rest',because:w.reason};
-  if(w?.fix==='end')return {text:'End the month',cost:cost(state,'end'),spot:'end',action:'end',because:w.reason};
-  const verb={write:'Write a song',record:'Record',release:'Release',perform:'Play a show',rest:'Rest',interview:'Do the interview',phone:'Check the phone',end:'End the month'}[action];
+  if(w?.fix==='end')return {text:'End the week',cost:cost(state,'end'),spot:'end',action:'end',because:w.reason};
+  const verb={write:'Write a song',record:'Record',release:'Release',perform:'Play a show',rest:'Rest',interview:'Do the interview',phone:'Check the phone',end:'End the week'}[action];
   const song=o.song!=null?state.songs.find(s=>s.id===o.song):null;
   return {text:song?`${verb} ${quote(song.title)}`:o.guide?o.goal:verb,cost:cost(state,action),spot:o.spot,action};
 }

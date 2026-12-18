@@ -25,7 +25,7 @@ test('an album needs 6 to 12 recorded songs and goes out in one action',()=>{
   assert.match(C.albumBlocked(s,ids.slice(0,5)),/at least 6/);
   const a=C.releaseAlbum(s,ids,seeded(3),'Night Shift');
   assert.equal(a.title,'Night Shift');assert.equal(a.tracks,8);
-  assert.equal(s.actionsLeft,C.ACTIONS_PER_MONTH-1);
+  assert.equal(s.actionsLeft,C.ACTIONS_PER_WEEK-C.actionCost('release'));
   assert.ok(ids.every(id=>{const x=s.songs.find(y=>y.id===id);return x.status==='released'&&x.album===a.id;}));
   assert.ok(a.streams>0);assert.equal(s.albums.length,1);
 });
@@ -68,10 +68,10 @@ test('small asks come between albums and count what you did after they asked',()
 
 test('releases are judged against expectations',()=>{
   const s=signed('sterling'),d=s.deal,ids=recorded(s,2);
-  const hit=C.release(s,ids[0],seeded(9));hit.monthlyStreams=D.expected(s,hit)*3;
+  const hit=C.release(s,ids[0],seeded(9));hit.launchStreams=D.expected(s,hit)*3;
   const before=d.satisfaction;D.monthly(s,()=>.99);
   assert.ok(d.satisfaction>before);
-  const t=signed('sterling'),flop=C.release(t,recorded(t,1)[0],seeded(9));flop.monthlyStreams=1;t.deal.lastMeeting=-9;
+  const t=signed('sterling'),flop=C.release(t,recorded(t,1)[0],seeded(9));flop.launchStreams=1;t.deal.lastMeeting=-9;
   const b2=t.deal.satisfaction;D.monthly(t,()=>.99);assert.ok(t.deal.satisfaction<b2-5);
   assert.equal(t.deal.meeting?.kind,'sales','a flop gets you called in');
 });

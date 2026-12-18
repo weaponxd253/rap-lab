@@ -48,7 +48,7 @@ test('the house loop is free, never runs out and suits whatever you write',()=>{
   for(const type of Object.keys(B.PRODUCTION_WEIGHT))assert.ok(B.suits(B.house(type),type));
   assert.equal(B.available(s,'commercial').length,1);
   const r=seeded(2),a=C.write(s,'commercial',r),b=C.write(s,'commercial',r);
-  s.actionsLeft=3;s.energy=100;C.record(s,a.id,r);C.record(s,b.id,r);
+  s.actionsLeft=7;s.energy=100;C.record(s,a.id,r);C.record(s,b.id,r);
   assert.equal(a.beat.id,'house');assert.equal(b.beat.id,'house');assert.equal(a.beat.style,'melodic');
   assert.equal(a.parts.production,B.production(s.build,B.house('commercial'),'commercial'));
 });
@@ -114,7 +114,7 @@ test('signed artists get a label beat each month, and producers who like you sen
 test('balance: buying beats that fit lifts song quality without changing who wins what',()=>{
   const run=(ids,buy)=>{const random=seeded(7);let total=0,n=0;
     for(let i=0;i<30;i++){const s=career(ids,{fans:6e4,respect:50,cash:2e5});
-      for(let k=0;k<4;k++){s.actionsLeft=3;s.energy=100;const song=C.write(s,'commercial',random);
+      for(let k=0;k<4;k++){s.actionsLeft=7;s.energy=100;const song=C.write(s,'commercial',random);
         const beat=buy?B.simulatedBuy(s,'commercial',3e4):null;C.record(s,song.id,random,{beat:beat?.id,room:'elite'});total+=song.quality;n++;}}
     return total/n;};
   const houseHit=run(HITMAKER,false),boughtHit=run(HITMAKER,true),housePen=run(PEN,false),boughtPen=run(PEN,true);

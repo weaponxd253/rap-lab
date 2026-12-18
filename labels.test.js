@@ -52,7 +52,7 @@ test('a showcase takes an action and its grade moves interest',()=>{
   assert.match(L.showcaseBlocked(s,'foundation'),/No invite/);
   r.interest=55;r.stage='watching';r.invite=s.month;
   L.startShowcase(s,'foundation');
-  assert.equal(s.actionsLeft,C.ACTIONS_PER_MONTH-1);
+  assert.equal(s.actionsLeft,C.ACTIONS_PER_WEEK-C.actionCost('perform'));
   assert.match(C.blocked(s,'write'),/showcase/);
   const out=L.finishShowcase(s,{grade:'A',performance:.8});
   assert.equal(out.swing,11);assert.equal(out.after,66);assert.equal(out.expression,'pleased');

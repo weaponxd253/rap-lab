@@ -11,11 +11,11 @@ export const STEPS=[
   {id:'write',goal:'Write your first song',spot:'notebook',done:s=>s.songs.length>0,
     detail:()=>'Go to the notebook. Pick the kind of song that plays to your skills.'},
   {id:'record',goal:'Record a demo',spot:'mic',done:s=>s.songs.some(x=>x.status!=='written'),
-    detail:s=>s.actionsLeft?'Record it at the mic. A home demo costs $75.':'Out of moves this month. Sleep it off, then record it at the mic.'},
+    detail:s=>s.actionsLeft?'Record it at the mic. A home demo costs $75.':'Out of moves this week. Sleep it off, then record it at the mic.'},
   {id:'release',goal:'Put it out',spot:'laptop',done:s=>s.stats.releases>0,
-    detail:s=>s.actionsLeft?'Release the demo from the laptop.':'Out of moves this month. Sleep it off, then release it from the laptop.'},
+    detail:s=>s.actionsLeft?'Release the demo from the laptop.':'Out of moves this week. Sleep it off, then release it from the laptop.'},
   {id:'show',goal:'Play your first show',spot:'exit',done:s=>s.stats.shows>0,
-    detail:s=>s.actionsLeft?'Head out the door to the Underground, or book it from your phone.':'Out of moves this month. Sleep until next month, then head out the door.'}
+    detail:s=>s.actionsLeft?'Head out the door to the Underground, or book it from your phone.':'Out of moves this week. Sleep until next week, then head out the door.'}
 ];
 
 // What Tez says. `after` is the step just finished (or 'hello' at the start); visit: he comes round in person.

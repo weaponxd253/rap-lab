@@ -33,9 +33,12 @@ test('rivals plan their drops, and sharing a month with a bigger one costs new l
   const quiet=career(),a=recorded(s),b=recorded(quiet);
   C.release(s,a.id,seeded(5));C.release(quiet,b.id,seeded(5));
   assert.ok(a.discoveryStreams<b.discoveryStreams*.9);assert.deepEqual(a.dropClash,['Rico V']);
-  // The rival really drops when the month ends, and plans the next one.
-  const before=s.rivals.cast['rico-v'].releases;R.monthly(s,seeded(2));
-  assert.equal(s.rivals.cast['rico-v'].releases,before+1);assert.ok(s.rivals.cast['rico-v'].nextDrop>s.month);
+  // The rival really drops on its week of the month, and plans the next one.
+  const rico=s.rivals.cast['rico-v'],before=rico.releases;rico.dropWeek=2;
+  R.weekly(s,seeded(2));assert.equal(rico.releases,before,'not before its week');
+  s.week=2;R.weekly(s,seeded(2));
+  assert.equal(rico.releases,before+1);assert.ok(rico.nextDrop>s.month);assert.ok(rico.dropWeek>=0&&rico.dropWeek<4);
+  R.monthly(s,seeded(3));assert.equal(rico.releases,before+1,'the rivals\' month no longer drops');
 });
 test('announcing for next month spends the action now, and the song comes out next month with pre-saves',()=>{
   const s=career(),t=career(),a=recorded(s),b=recorded(t);

@@ -134,7 +134,7 @@ function buzz(state){
   }
   return out;
 }
-function message(state,id,text){
+export function message(state,id,text){
   const L=state.labels;L.messages.unshift({month:state.month,label:id,text,unread:true});L.messages.length=Math.min(L.messages.length,30);
 }
 // Labels hear about the month, interest moves, and invites and offers go out or run out.

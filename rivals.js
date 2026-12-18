@@ -325,6 +325,26 @@ function kadeMonth(state,random){
 
 // ---------- the month ----------
 // Their careers move, they answer you, they read what you said, and old beef cools.
+// The rivals' week: their fans grow a little, and a drop planned for this month comes out on its week.
+export function weekly(state,random=Math.random){
+  ensure(state);const R=state.rivals,w=state.week??0;
+  for(const r of CAST){
+    const c=R.cast[r.id],rel=R.rel[r.id];if(!c)continue;
+    // Their own career: steady growth, more while people are watching the beef. A quarter of a month's each week.
+    c.fans=round(c.fans*(1+(r.growth*(.5+random())+(rel?.attention??0)/2000)/4));
+    c.nextDrop??=state.month+gapTo(r.releaseChance,random);
+    c.dropWeek??=Math.floor(random()*4);
+    if(state.month>c.nextDrop||state.month===c.nextDrop&&w>=c.dropWeek)drop(state,r,c,rel,random);
+  }
+}
+// A rival's release, and the next one planned (release.js shows them to you).
+function drop(state,r,c,rel,random){
+  c.nextDrop=state.month+1+gapTo(r.releaseChance,random);c.dropWeek=Math.floor(random()*4);
+  c.releases++;news(state,`${r.name} dropped a new ${r.id==='saint'?'album':'single'}.`,{by:r.id,kind:'drop'});
+  // Crash picks a fight right before he drops.
+  if(r.id==='crash'&&(state.fans>=1500||state.hype>=35)&&(!rel||rel.intensity<50)&&random()<.5)
+    goAt(state,r.id,'publicity',fill(r.lines.publicity,state),null);
+}
 export function monthly(state,random=Math.random){
   ensure(state);const R=state.rivals;
   // Answers to what you said about them last time.
@@ -339,16 +359,8 @@ export function monthly(state,random=Math.random){
   kadeMonth(state,random);
   for(const r of CAST){
     const c=R.cast[r.id],rel=R.rel[r.id],p=personality(state,r.id);
-    // Their own career: steady growth, more while people are watching the beef.
-    c.fans=round(c.fans*(1+r.growth*(.5+random())+(rel?.attention??0)/2000));
-    // Drops are planned ahead (release.js shows them to you): when the month comes, plan the next one.
+    // Fan growth and drops happen week by week (weekly, below).
     c.nextDrop??=state.month+gapTo(r.releaseChance,random);
-    if(state.month>=c.nextDrop){c.nextDrop=state.month+1+gapTo(r.releaseChance,random);
-      c.releases++;news(state,`${r.name} dropped a new ${r.id==='saint'?'album':'single'}.`,{by:r.id,kind:'drop'});
-      // Crash picks a fight right before he drops.
-      if(r.id==='crash'&&(state.fans>=1500||state.hype>=35)&&(!rel||rel.intensity<50)&&random()<.5)
-        goAt(state,r.id,'publicity',fill(r.lines.publicity,state),null);
-    }
     // Some rivals keep it going without being asked.
     if(rel&&rel.status==='rival'&&rel.intensity>=10&&!rel.pending&&rel.touched!==state.month&&random()<p.callout)
       goAt(state,r.id,'fire',fill(pick(r.fire,random),state),null);

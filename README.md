@@ -67,12 +67,15 @@ The original one-page builder, for building artists without playing. Every build
 
 ## Career rules (step 1)
 
-A career starts at 18 in a bedroom studio. Each month you get up to 3 actions:
+A career starts at 18 in a bedroom studio. Time moves a week at a time, four weeks to a month. Each week has 7 actions, and activities cost by how much work they are: write 1, buy a beat 1, record 2, mix 1, release 1, a show 2, an interview 1, sitting down to negotiate 1, rest 1. Looking at messages, charts and news is free.
 
 - **Write** a commercial, lyrical or experimental song. Each type rolls a different set of ratings, so a hitmaker and a pen-first artist write very different catalogs.
 - **Record** a written song at home ($75). **Release** a recorded song as a single. Streams, new fans and critic scores depend on quality, hype, respect and era.
 - **Play a show**: the artist walks out the door to the venue and you play the freestyle minigame. Your grade sets the hype and respect change; the crowd size and the fee come from your fans, hype and Stage Presence and Business IQ ratings.
-- **Rest** to get energy back. **End month** pays streaming income, takes $150 for rent and bills, and shows a month report.
+- **Rest** to get energy back. **End week** gives you seven new actions and a little energy. On the month's last week it becomes **End month**: it pays streaming income, takes $150 for rent and bills, and shows the month report.
+- **Spacing.** Singles out within eight weeks of each other split the attention: fans, new listeners, hype, breakout odds and the critics. The release panel warns you, with how long to wait. A second show in the same month draws 35% fewer people.
+- **The weekly world.** Streams, fans, the chart, rivals and invites move every week; money and the report stay monthly. Every three months the industry's trend changes and a label reviews its artists. At the turn of the year the report adds the year in review and the Static Awards.
+- **Skip ahead** (⏭, next to End week): skip to the end of the month or to the next event. Skipping stops for anything new and says why. With a manager, Julian can book a show and make you rest in the weeks you skip.
 
 Six months in a row below $0 ends the career. After three years you can retire whenever you like. The legacy score adds four pillars (reach, respect, wealth and longevity), weighted by your ambition. Each artist has one career, saved in this browser. `career.js` holds the rules, with no browser code; `career.test.js` includes balance checks that play whole careers on autopilot. `home-scene.js` is the walkable apartment (floor area and object hotspots) and `play.js` runs the play screen and its panels. `docs/career-mode.md` has the full career design.
 

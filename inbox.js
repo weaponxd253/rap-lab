@@ -11,9 +11,11 @@ import * as Img from './image.js';
 import * as B from './beats.js';
 import * as M from './mixing.js';
 import * as I from './interview.js';
+import {weekIndex,WEEKS_PER_MONTH} from './career.js';
 
 export const VERSION=1;
-export const INVITE_MONTHS={gig:1,interview:2};   // how long an invite stays open, counting the month it arrives
+export const INVITE_WEEKS={gig:1,interview:6};    // how long an invite stays open, counting the week it arrives
+export const INVITE_MONTHS={gig:1,interview:2};   // before weekly turns: still read on old saves' invites
 
 // ---------- the device and how messages arrive ----------
 // The phone in your hand, by year: the art (a cell of comms/devices.webp, or the landline) and its words.
@@ -141,24 +143,30 @@ export function ensure(state){
   state.inbox??={version:VERSION,invites:[]};
   return state.inbox;
 }
-// The month's invites: the Underground's open slot, and the biggest show that would have you.
+// The week's invites: the Underground's open slot every week, and the biggest show that would have you,
+// at most one a month and open for six weeks.
 // Called whenever the hub is looked at; anything past its date is marked expired, and dropped later.
+// Old saves' invites have only a month (expires); new ones also have the week they run out (expiresWeek).
+const past=(x,m,w)=>x.expiresWeek!=null?w>x.expiresWeek:m>x.expires;
+const stale=(x,m,w)=>x.expiresWeek!=null?w-x.expiresWeek>2*WEEKS_PER_MONTH:m-x.expires>2;
+const invite=(kind,m,w,extra)=>{const end=w+INVITE_WEEKS[kind]-1;return {kind,month:m,week:w,expiresWeek:end,expires:Math.floor(end/WEEKS_PER_MONTH),used:false,expired:false,unread:true,...extra};};
 export function refresh(state){
-  const box=ensure(state),m=state.month;
-  for(const x of box.invites)if(!x.used&&!x.expired&&m>x.expires)x.expired=true;
-  box.invites=box.invites.filter(x=>m-x.expires<=2);
-  if(!box.invites.some(x=>x.kind==='gig'&&x.month===m))
-    box.invites.unshift({id:`gig:${m}`,kind:'gig',from:'underground',month:m,expires:m+INVITE_MONTHS.gig-1,used:false,expired:false,unread:true});
+  const box=ensure(state),m=state.month,w=weekIndex(state);
+  for(const x of box.invites)if(!x.used&&!x.expired&&past(x,m,w))x.expired=true;
+  box.invites=box.invites.filter(x=>!stale(x,m,w));
+  if(!box.invites.some(x=>x.kind==='gig'&&(x.week??x.month*WEEKS_PER_MONTH)===w))
+    box.invites.unshift(invite('gig',m,w,{id:`gig:${w}`,from:'underground'}));
   const live=box.invites.find(x=>x.kind==='interview'&&!x.used&&!x.expired);
   if(!live){
     const o=[...I.OUTLETS].reverse().find(o=>!I.outletBlocked(state,o.id));
     if(o&&!box.invites.some(x=>x.kind==='interview'&&x.month===m))
-      box.invites.unshift({id:`interview:${m}:${o.id}`,kind:'interview',from:o.id,host:o.hosts[0],month:m,expires:m+INVITE_MONTHS.interview-1,used:false,expired:false,unread:true});
+      box.invites.unshift(invite('interview',m,w,{id:`interview:${m}:${o.id}`,from:o.id,host:o.hosts[0]}));
   }
   return box.invites;
 }
 export function invites(state){
-  return refresh(state).map(x=>({...x,left:x.expires-state.month,via:via(state,x.month),blocked:x.kind==='interview'&&!x.used&&!x.expired?I.outletBlocked(state,x.from):null}));
+  const w=weekIndex(state);
+  return refresh(state).map(x=>({...x,left:x.expires-state.month,weeksLeft:(x.expiresWeek??(x.expires+1)*WEEKS_PER_MONTH-1)-w,via:via(state,x.month),blocked:x.kind==='interview'&&!x.used&&!x.expired?I.outletBlocked(state,x.from):null}));
 }
 export const openInvites=state=>refresh(state).filter(x=>!x.used&&!x.expired);
 export function useInvite(state,id){const x=ensure(state).invites.find(i=>i.id===id);if(!x)throw new Error('No such invite.');if(x.expired)throw new Error('That invite has run out.');x.used=true;x.unread=false;return x;}
