@@ -131,4 +131,4 @@ const H=[
   ['Nothing to lose, everything to say','',1],
   ['All night, all night, we don\'t stop','',0]
 ];
-export const HOOKS=H.map(([text,subject,tier],i)=>({id:i,text,subject,tier}));
+export const HOOKS=H.map(([text,subject,tier],i)=>({id:`h${i}`,text,subject,tier}));

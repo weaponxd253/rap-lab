@@ -287,11 +287,13 @@ async function exitNegotiation(){
 $('ng-leave').onclick=()=>exitNegotiation();
 
 // ---------- the notebook (songwriting.js) ----------
-// A writing session at the desk: pick a subject, build the verses, pick a hook, then keep the song (which spends the write).
+// A writing session at the desk. Every kind of song is the same flow: maybe a subject, then slots filled from offered
+// options, then a breakdown. Keeping the song spends the write.
 let wr=null;
-function openWriting(type){
+const TYPE_LABEL={lyrical:'Lyrical',commercial:'Commercial',experimental:'Experimental',storytelling:'Storytelling',diss:'Diss track'};
+function openWriting(type,ctx={}){
   if(busy)return;
-  try{wr=WR.start(state,type);}catch(e){toast(e.message);return;}
+  try{wr=WR.start(state,type,ctx);}catch(e){toast(e.message);return;}
   closePanel();
   fadeThrough(()=>{if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
     document.body.classList.add('interview-mode');
@@ -303,60 +305,56 @@ async function exitWriting(then){
   await fadeThrough(()=>{$('writing').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('notebook'));render();}},150);
   if(then&&active){await whenHome();then();}
 }
-$('wr-leave').onclick=()=>{if(wr&&WR.usedIds(wr).length&&!confirm('Close the notebook? This draft is lost, but nothing is spent.'))return;exitWriting();};
+$('wr-leave').onclick=()=>{if(wr&&wr.picks.length&&!confirm('Close the notebook? This draft is lost, but nothing is spent.'))return;exitWriting();};
 addEventListener('keydown',e=>{
   if(!wr||$('writing').hidden||e.target.closest?.('input,textarea'))return;
   const n=Number(e.key);if(n>=1&&n<=9){const b=$('wr-right').querySelectorAll('.wr-option')[n-1];if(b&&!b.disabled){e.preventDefault();b.click();}}
-  else if(e.key==='Backspace'&&wr.step!=='subject'){e.preventDefault();WR.back(wr);renderWriting();}
+  else if(e.key==='Backspace'&&(wr.picks.length||wr.subject)){e.preventDefault();WR.back(wr);renderWriting();}
 });
-const DEVICE_LABEL={metaphor:'metaphor',double:'double meaning',punch:'punchline',image:'imagery',internal:'internal rhyme',odd:'unconventional'};
-const PART_LABEL={rhyme:'Rhyme scheme',rhythm:'Rhythm',theme:'On subject',connect:'Connection',devices:'Devices',craft:'Craft'};
+const wrDo=f=>{try{f();}catch(e){toast(e.message);}renderWriting();};
 function renderWriting(){
   if(!wr)return;
-  const b=state.build,subj=wr.subject&&WR.SUBJECTS[wr.subject],bars=WR.usedIds(wr).length,v=WR.currentVerse(wr);
-  $('wr-title').textContent=`${artistName(b).toUpperCase()} · WRITING SESSION`;
-  $('wr-meta').textContent=subj?`${subj.label} · ${subj.theme}`:'Lyrical · pick a subject';
-  $('wr-progress').textContent=wr.step==='bars'?`Verse ${wr.verses.length} · bar ${v.length+1}/${WR.BARS}`:wr.step==='hook'?'The hook':wr.step==='done'?'Draft done':'';
-  // Left page: what you've written.
-  const verseBlock=(ids,i)=>el('div',{class:'wr-verse'},el('span',{class:'wr-label',text:`Verse ${i+1}`}),
-    el('ol',{},...Array.from({length:WR.BARS},(_,k)=>ids[k]!=null?el('li',{text:WR.line(ids[k]).text}):el('li',{class:'wr-blank',text:' '}))));
+  const b=state.build,g=WR.game(wr),sub=WR.subjectInfo(wr),sl=WR.slots(wr),i=wr.picks.length,target=wr.ctx.target&&R.rival(wr.ctx.target);
+  $('wr-title').textContent=`${artistName(b).toUpperCase()} · ${g.label.toUpperCase()}`;
+  $('wr-meta').textContent=target?`${TYPE_LABEL.diss} at ${target.name} · ${R.STRATEGIES[wr.ctx.strategy].label}`:sub?`${TYPE_LABEL[wr.type]} · ${sub.label}`:`${TYPE_LABEL[wr.type]} · ${g.blurb}`;
+  $('wr-progress').textContent=wr.step==='slots'?sl[i].label:wr.step==='done'?'Draft done':'';
+  // Left page: what you've written, by section.
+  const rows=WR.written(wr),sections=[...new Set(rows.map(r=>r.section))];
   const draft=WR.draftScore(wr,b);
   $('wr-left').replaceChildren(
-    el('h3',{text:subj?subj.label:'Untitled'}),
-    ...(subj?[...Array.from({length:WR.VERSES},(_,i)=>verseBlock(wr.verses[i]??[],i)),
-      el('div',{class:'wr-verse'},el('span',{class:'wr-label',text:'Hook'}),el('p',{class:wr.hook==null?'wr-blank':'',text:wr.hook==null?' ':WR.hookLine(wr.hook).text}))]
-      :[el('p',{class:'wr-note',text:'Every song starts with something to say.'})]),
-    el('div',{class:'wr-meter'},el('span',{text:`Draft quality ${draft}/100`}),el('div',{class:'track'},el('i',{style:`width:${draft}%`})),el('span',{class:'wr-small',text:`Bars written ${bars}/${WR.BARS*WR.VERSES}`})));
+    el('h3',{text:target?`At ${target.name}`:sub?sub.label:wr.subjects?'Untitled':g.label}),
+    ...(wr.step==='subject'?[el('p',{class:'wr-note',text:'Every song starts with something to say.'})]
+      :sections.map(sec=>{const rs=rows.filter(r=>r.section===sec);return el('div',{class:'wr-verse'},el('span',{class:'wr-label',text:sec}),
+        rs.length>1?el('ol',{},...rs.map(r=>r.text?el('li',{text:r.text}):el('li',{class:'wr-blank',text:' '}))):el('p',{class:rs[0].text?'':'wr-blank',text:rs[0].text??' '}));})),
+    el('div',{class:'wr-meter'},el('span',{text:`Draft quality ${draft}/100`}),el('div',{class:'track'},el('i',{style:`width:${draft}%`})),el('span',{class:'wr-small',text:`${i}/${sl.length} done`})));
   // Right page: the next choice.
-  const right=[];
+  const right=[],tools=(...kids)=>el('div',{class:'wr-tools'},...kids.filter(Boolean));
+  const backButton=()=>el('button',{class:'ghost-button',type:'button',onclick:()=>wrDo(()=>WR.back(wr)),text:i?'Cross out the last one':wr.subjects?'Change the subject':'Start over'});
   if(wr.step==='subject'){
-    const g=WR.gates(b);
+    const gt=WR.gates(b),career=wr.subjects.filter(x=>x.career);
     right.push(el('h3',{text:'What\'s it about?'}),
-      ...Object.entries(WR.SUBJECTS).map(([id,x])=>el('button',{class:'wr-option',type:'button',onclick:()=>{WR.chooseSubject(wr,b,id);renderWriting();}},el('strong',{text:x.label}),el('span',{text:x.theme}))),
-      el('p',{class:'wr-small',text:`Your ratings open ${WR.openCount(b)} lines of the notebook's ${WR.openCount({picks:Object.fromEntries(ATTRIBUTES.map(a=>[a.id,1]))})}. You see ${g.candidates} options a bar and can tear out ${g.freeRevisions} pages for free. Lines score on how they fit together: rhyme, rhythm, subject and the ideas they share.`}));
-  }else if(wr.step==='bars'){
-    const cost=WR.revisionCost(wr,b),why=WR.reviseBlocked(state,wr);
-    right.push(el('h3',{text:`Bar ${v.length+1} of ${WR.BARS}`}),
-      ...wr.offers.map((id,i)=>{const l=WR.line(id);return el('button',{class:'wr-option',type:'button',onclick:()=>{WR.pick(wr,b,id);renderWriting();}},
-        el('strong',{text:`${i+1}. ${l.text}`}),el('span',{text:[`${WR.syllables(l.text)} syllables`,...l.devices.map(d=>DEVICE_LABEL[d])].join(' · ')}));}),
-      el('div',{class:'wr-tools'},
-        el('button',{class:'ghost-button',type:'button',onclick:()=>{WR.back(wr);renderWriting();},text:bars?'Cross out the last bar':'Change the subject'}),
-        el('button',{class:'ghost-button',type:'button',disabled:!!why,title:why??'',onclick:()=>{try{WR.revise(state,wr);}catch(e){toast(e.message);}renderWriting();},text:`Tear out the page (${cost?`−${cost} energy`:'free'})`})));
-  }else if(wr.step==='hook'){
-    right.push(el('h3',{text:'Pick the hook'}),el('p',{class:'wr-small',text:'Hitmaking opens catchier hooks. The hook is its own part of the song.'}),
-      ...wr.hookOffers.map((id,i)=>el('button',{class:'wr-option',type:'button',onclick:()=>{WR.pickHook(wr,id);renderWriting();}},el('strong',{text:`${i+1}. ${WR.hookLine(id).text}`}))),
-      el('div',{class:'wr-tools'},el('button',{class:'ghost-button',type:'button',onclick:()=>{WR.back(wr);renderWriting();},text:'Cross out the last bar'})));
+      ...wr.subjects.filter(x=>!x.career).map(x=>el('button',{class:'wr-option',type:'button',onclick:()=>wrDo(()=>WR.chooseSubject(wr,b,x.id))},el('strong',{text:x.label}),el('span',{text:x.theme}))),
+      career.length?el('span',{class:'wr-label',text:'From your career'}):null,
+      ...career.map(x=>el('button',{class:'wr-option career',type:'button',onclick:()=>wrDo(()=>WR.chooseSubject(wr,b,x.id))},el('strong',{text:x.label}),el('span',{text:`${x.theme}.${state.month-x.month<=6?' Recent: critics will hear that it\'s real.':''}`}))),
+      el('p',{class:'wr-small',text:wr.type==='lyrical'?`Your ratings open ${WR.openCount(b)} of the notebook's ${WR.openCount({picks:Object.fromEntries(ATTRIBUTES.map(a=>[a.id,1]))})} lines. You see ${gt.candidates} options at a time and can tear out ${gt.freeRevisions} pages for free.`:`${g.blurb} You see ${gt.candidates} options at a time and can tear out ${gt.freeRevisions} pages for free.`}));
+  }else if(wr.step==='slots'){
+    const cost=WR.revisionCost(wr,b),why=WR.reviseBlocked(state,wr),note=sl[i].note??g.prompt?.(wr,b);
+    right.push(el('h3',{text:sl[i].label}),note?el('p',{class:'wr-small',text:note}):null,
+      ...wr.offers.map((id,k)=>{const it=WR.item(wr,id),hs=wr.type==='experimental'?WR.hints(wr,b,id):[];
+        return el('button',{class:`wr-option${hs.some(h=>h.chem>0)?' clicks':''}`,type:'button',onclick:()=>wrDo(()=>WR.pick(wr,b,id))},
+          el('strong',{text:`${k+1}. ${it.text}`}),
+          it.notes.length||hs.length?el('span',{text:[...it.notes,...hs.map(h=>`${h.chem>0?'✦ clicks':'✕ clashes'} with "${h.with}"`)].join(' · ')}):null);}),
+      tools(backButton(),el('button',{class:'ghost-button',type:'button',disabled:!!why,title:why??'',onclick:()=>wrDo(()=>WR.revise(state,wr)),text:`Tear out the page (${cost?`−${cost} energy`:'free'})`})));
   }else{
-    const o=WR.outcome(wr,b),keepWhy=C.blocked(state,'write')??(state.energy<C.ENERGY.write+wr.extraEnergy?'Too tired to finish it today.':null);
+    const o=WR.outcome(wr,b),keepWhy=C.blocked(state,'write')??(state.energy<C.ENERGY.write+wr.extraEnergy?'Too tired to finish it today.':null),auth=WR.authenticity(state,wr);
+    const fabricated=wr.type==='diss'?wr.picks.filter(id=>!WR.item(wr,id).notes.every(n=>!n.startsWith('rumour'))).length:0;
     right.push(el('h3',{text:'Draft complete'}),el('p',{class:'wr-verdict',text:WR.verdict(o.play)}),
-      el('div',{class:'wr-scores'},...o.verses.map((x,i)=>el('div',{},el('span',{class:'wr-label',text:`Verse ${i+1} · ${Math.round(100*x.total)}`}),
-        ...Object.keys(PART_LABEL).filter(k=>k in x.parts).map(k=>[k,x.parts[k]]).map(([k,val])=>el('div',{class:'bar-row'},el('span',{text:PART_LABEL[k]}),el('div',{class:'track'},el('i',{style:`width:${Math.round(100*val)}%`})),el('span',{text:Math.round(100*val)})))))),
-      el('p',{class:'wr-small',text:`Expect lyrics around ${o.lyrics} and a hook around ${o.hook}. Quick write would land about ${C.strength(b,C.SONG_TYPES.lyrical.recipe)}. Your ratings set the level; how well the bars fit moves it.`}),
-      el('div',{class:'wr-tools'},
-        el('button',{class:'cta',type:'button',disabled:!!keepWhy||busy,title:keepWhy??'',onclick:()=>{const s=wr;exitWriting(()=>act('write',()=>WR.finish(state,s),x=>`"${x.title.toUpperCase()}"`));},text:`Keep it · ${cost('write',wr.extraEnergy?`−${wr.extraEnergy} more`:'')}`}),
-        el('button',{class:'ghost-button',type:'button',onclick:()=>{WR.back(wr);renderWriting();},text:'Change the hook'})));
+      el('div',{class:'wr-scores'},...o.sections.map(x=>el('div',{},el('span',{class:'wr-label',text:`${x.label} · ${Math.round(100*x.total)}`}),
+        ...Object.entries(x.parts).filter(([,v])=>v!=null).map(([k,val])=>el('div',{class:'bar-row'},el('span',{text:WR.PART_LABEL[k]??k}),el('div',{class:'track'},el('i',{style:`width:${Math.round(100*val)}%`})),el('span',{text:Math.round(100*val)})))))),
+      el('p',{class:'wr-small',text:`Expect a draft around ${Math.round(100*o.pen)} (lyrics ${o.lyrics}, hook ${o.hook}). Quick write would land about ${o.quick}.${auth?` It's about something real: critics +${auth}.`:''}${fabricated?` ${fabricated===1?'One line is a rumour':`${fabricated} lines are rumours`}: if they have receipts, it backfires.`:''}`}),
+      tools(el('button',{class:'cta',type:'button',disabled:!!keepWhy||busy,title:keepWhy??'',onclick:()=>{const s=wr;exitWriting(()=>act('write',()=>WR.finish(state,s),x=>`"${x.title.toUpperCase()}"`));},text:`Keep it · ${cost('write',wr.extraEnergy?`−${wr.extraEnergy} more`:'')}`}),backButton()));
   }
-  $('wr-right').replaceChildren(...right);
+  $('wr-right').replaceChildren(...right.filter(Boolean));
 }
 
 // ---------- label meetings ----------
@@ -665,10 +663,14 @@ function renderPanel(){
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
 const PANELS={
-  notebook:()=>frame('Notebook','Write a song. What you write depends on your skills.',
-    el('div',{class:'choices'},choice('Lyrical: write it bar by bar',`Pick a subject, build two verses and a hook from the lines your ratings open up. Your strength: ${C.strength(state.build,C.SONG_TYPES.lyrical.recipe)}. ${cost('write')}`,WR.startBlocked(state),()=>openWriting('lyrical'),'hot'),
-      ...Object.entries(C.SONG_TYPES).map(([id,t])=>choice(id==='lyrical'?'Quick write: lyrical':t.label,`${id==='lyrical'?'Skip the notebook and let the pen roll decide. ':''}${t.blurb} Your strength: ${C.strength(state.build,t.recipe)}. ${cost('write')}`,C.blocked(state,'write'),()=>writeSong(id))),
-      choice('Diss track','Aimed at a rival. Pick who, and how you go at them.',C.blocked(state,'write'),()=>openDiss(null),'diss-choice'))),
+  notebook:()=>{
+    const why=WR.startBlocked(state,'lyrical'),games=[['lyrical','Lyrical'],['commercial','Commercial'],['storytelling','Storytelling'],['experimental','Experimental']];
+    return frame('Notebook','Write a song. Each kind is its own game; what you\'re offered depends on your skills.',
+      el('div',{class:'choices'},...games.map(([id,name])=>choice(`${name}: ${WR.GAMES[id].label}`,`${WR.GAMES[id].blurb} Your strength: ${C.strength(state.build,C.SONG_TYPES[id].recipe)}. ${cost('write')}`,why,()=>openWriting(id),'hot')),
+        choice('Diss track: The Counterattack','Aimed at a rival. Pick who, and how you go at them.',C.blocked(state,'write'),()=>openDiss(null),'diss-choice')),
+      el('div',{class:'quick-row'},el('span',{text:'Quick write (one click, the pen roll decides):'}),
+        ...Object.entries(C.SONG_TYPES).map(([id,t])=>el('button',{class:'ghost-button',type:'button',disabled:busy||!!C.blocked(state,'write'),onclick:()=>writeSong(id),text:t.label}))));
+  },
   diss:()=>{
     const list=R.targets(state);dissTarget=list.some(t=>t.id===dissTarget)?dissTarget:R.suggestedTarget(state)??list[0]?.id;
     const r=R.rival(dissTarget),why=C.blocked(state,'write');
@@ -676,8 +678,10 @@ const PANELS={
       el('div',{class:'diss-targets',role:'radiogroup','aria-label':'Target'},...list.map(t=>el('button',{type:'button',role:'radio','aria-checked':String(t.id===dissTarget),class:`diss-target${t.incoming?' incoming':''}`,onclick:()=>{dissTarget=t.id;renderPanel();}},
         face(t.portraits,t.incoming||t.intensity>=50?'skeptical':'neutral','message-face'),el('strong',{text:t.name}),el('span',{text:t.incoming?'Dissed you':t.level})))),
       r?el('ul',{class:'diss-advice'},...R.dissAdvice(state,dissTarget).map(n=>el('li',{text:n}))):null,
-      el('div',{class:'choices'},...Object.entries(R.STRATEGIES).map(([id,st])=>choice(st.label,`${st.blurb} Your strength: ${C.strength(state.build,st.recipe)}. ${cost(st.live?'perform':'write')}`,
-        st.live?C.blocked(state,'perform'):why,()=>st.live?startBattle(dissTarget,'underground','live'):writeDiss(dissTarget,id),'hot'))));
+      el('div',{class:'choices'},...Object.entries(R.STRATEGIES).map(([id,st])=>choice(st.label,`${st.blurb} Your strength: ${C.strength(state.build,st.recipe)}. ${st.live?cost('perform'):`Write it in the notebook from what you know about them. ${cost('write')}`}`,
+        st.live?C.blocked(state,'perform'):why,()=>st.live?startBattle(dissTarget,'underground','live'):openWriting('diss',{target:dissTarget,strategy:id}),'hot'))),
+      el('div',{class:'quick-row'},el('span',{text:'Quick write (the pen roll decides):'}),
+        ...Object.entries(R.STRATEGIES).filter(([,st])=>!st.live).map(([id,st])=>el('button',{class:'ghost-button',type:'button',disabled:busy||!!why||!r,onclick:()=>writeDiss(dissTarget,id),text:st.label}))));
   },
   mic:()=>{
     const written=state.songs.filter(s=>s.status==='written');

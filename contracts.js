@@ -2,7 +2,7 @@
 // docs/career-mode.md section 5 has the plan. A signed deal lives in state.deal, and career.js applies it
 // to recording, releases and payouts.
 import {skill,rating} from './freestyle.js';
-import {addLog,changeRespect} from './career.js';
+import {addLog,changeRespect,milestone} from './career.js';
 import {label,DEAL_TYPES,termMonths,ensure as ensureLabels} from './labels.js';
 import {start as startLife} from './deals.js';
 import {onSign,passedOver,crossBishop,mentorBonus} from './roster.js';
@@ -165,7 +165,7 @@ function withdraw(state,o,cooldown){
 // Walk away from an offer yourself.
 export function decline(state,offerId){
   const o=findOffer(state,offerId);if(!o)return;
-  withdraw(state,o,8);addLog(state,`You turned down ${label(o.label).short}.`,'info');
+  withdraw(state,o,8);addLog(state,`You turned down ${label(o.label).short}.`,'info');milestone(state,'declined',{label:o.label});
   passedOver(state,o.label,'rejected');
 }
 

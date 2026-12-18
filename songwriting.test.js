@@ -57,15 +57,15 @@ test('ratings open doors: better lines, more options and more revisions',()=>{
   // Wordplay unlocks devices, Creativity unconventional lines.
   const punch=LINES.find(l=>l.devices.includes('punch')&&l.tier===1),odd=LINES.find(l=>l.devices.includes('odd')&&l.tier===2);
   assert.ok(W.lineOpen(hit,odd)&&!W.lineOpen(low,odd));assert.ok(W.lineOpen(hit,punch));
-  assert.ok(W.hookOffers(hit,'money').some(id=>HOOKS[id].tier===2));assert.ok(W.hookOffers(pen,'money').every(id=>HOOKS[id].tier===0));
+  assert.ok(W.hookOffers(hit,'money').some(id=>W.hookLine(id).tier===2));assert.ok(W.hookOffers(pen,'money').every(id=>W.hookLine(id).tier===0));
 });
 
 test('there is always a rhyme on offer for the bar that completes a pair',()=>{
   const r=seeded(3);
   for(const id of ['custom','pen','artistry'])for(let i=0;i<60;i++){
     const b=build(id),s=W.simulateSession(b,.5,r);
-    assert.equal(s.verses.length,2);assert.ok(s.verses.every(v=>v.length===4));
-    assert.equal(new Set(s.verses.flat()).size,8,'no line twice');
+    assert.equal(s.picks.length,9);assert.equal(s.step,'done');
+    assert.equal(new Set(s.picks.slice(0,8)).size,8,'no line twice');
   }
   for(let i=0;i<100;i++){
     const b=build('custom'),first=LINES.filter(l=>W.lineOpen(b,l))[i%30].id,o=W.offers(b,'block',[first],[],r);
@@ -86,32 +86,31 @@ test('playing well beats Quick write by a clear but bounded margin, and ratings 
 
 test('a session: subject, two verses, a hook, then keeping the song spends the write action',()=>{
   const s=C.startCareer(build('pen')),r=seeded(9),before=s.actionsLeft;
-  const x=W.start(s);assert.equal(x.step,'subject');
+  const x=W.start(s,'lyrical',{},r);assert.equal(x.step,'subject');assert.ok(x.subjects.some(o=>o.id==='loyalty'));
   W.chooseSubject(x,s.build,'loyalty',r);assert.equal(x.offers.length,4);
-  const first=x.offers[0];W.pick(x,s.build,first,r);assert.deepEqual(x.verses,[[first]]);
-  const shown=[...x.offers];W.back(x);assert.deepEqual(x.verses,[[]]);assert.ok(x.offers.includes(first));
-  W.pick(x,s.build,first,r);assert.notDeepEqual(x.offers,[]);void shown;
-  while(x.step==='bars')W.pick(x,s.build,x.offers[0],r);
-  assert.equal(x.step,'hook');assert.equal(x.hookOffers.length,3);
+  const first=x.offers[0];W.pick(x,s.build,first,r);assert.deepEqual(x.picks,[first]);
+  W.back(x);assert.deepEqual(x.picks,[]);assert.ok(x.offers.includes(first));
+  W.pick(x,s.build,first,r);
+  while(x.picks.length<8)W.pick(x,s.build,x.offers[0],r);
+  assert.equal(W.slots(x)[8].section,'Hook');assert.equal(x.offers.length,3);assert.ok(x.offers.every(id=>W.hookLine(id)));
   assert.throws(()=>W.finish(s,x,r),/Finish the song/);
-  W.pickHook(x,x.hookOffers[0]);
+  W.pick(x,s.build,x.offers[0],r);assert.equal(x.step,'done');
   const song=W.finish(s,x,r);
   assert.equal(s.actionsLeft,before-1);assert.equal(s.energy,100-C.ENERGY.write);
   assert.equal(song.type,'lyrical');assert.equal(song.subject,'loyalty');assert.equal(song.status,'written');
-  assert.equal(song.notebook.verses.flat().length,8);assert.ok(song.parts.lyrics>0&&song.parts.hook>0);
+  assert.equal(song.notebook.picks.length,9);assert.ok(song.parts.lyrics>0&&song.parts.hook>0);
   assert.equal(song.parts.lyrics,Math.round(100*song.pen));
-  // The song records like any other.
   C.record(s,song.id,r);assert.ok(song.quality>0);
 });
 
 test('revisions: the first few are free, then each costs energy when you keep the song',()=>{
-  const s=C.startCareer(build('custom')),r=seeded(2),x=W.start(s);
+  const s=C.startCareer(build('custom')),r=seeded(2),x=W.start(s,'lyrical',{},r);
   W.chooseSubject(x,s.build,'money',r);
   const before=[...x.offers];W.revise(s,x,r);assert.notDeepEqual(x.offers,before);
   W.revise(s,x,r);assert.equal(x.extraEnergy,0);
   W.revise(s,x,r);assert.equal(x.extraEnergy,W.REVISION_ENERGY);
   s.energy=C.ENERGY.write+W.REVISION_ENERGY;assert.match(W.reviseBlocked(s,x),/Too tired/);
-  while(x.step==='bars')W.pick(x,s.build,x.offers[0],r);W.pickHook(x,x.hookOffers[0]);
+  while(x.step==='slots')W.pick(x,s.build,x.offers[0],r);
   W.finish(s,x,r);assert.equal(s.energy,0);
 });
 

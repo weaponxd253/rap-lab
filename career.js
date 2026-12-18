@@ -25,6 +25,7 @@ export const ENERGY={write:20,record:20,release:10,perform:30,interview:15,rest:
 export const SONG_TYPES={
   commercial:{label:'Commercial',recipe:{hitmaking:.4,flow:.2,delivery:.2,versatility:.2},critic:-6,breakout:1.6,loyalty:0,blurb:'Hooks first. Built for reach.'},
   lyrical:{label:'Lyrical',recipe:{lyricism:.35,wordplay:.25,storytelling:.25,technical:.15},critic:8,breakout:.4,loyalty:2,blurb:'Bars first. Built for respect.'},
+  storytelling:{label:'Storytelling',recipe:{storytelling:.45,lyricism:.2,delivery:.2,versatility:.15},critic:10,breakout:.5,loyalty:3,blurb:'Your life, in order. Built to last.'},
   experimental:{label:'Experimental',recipe:{creativity:.45,versatility:.3,flow:.25},critic:4,breakout:1,loyalty:1,blurb:'A swing. Could land anywhere.',variance:.2}
 };
 // Diss tracks are written against a rival with a strategy (rivals.js), so their recipe comes from the strategy.
@@ -68,6 +69,8 @@ export function age(state){return 18+Math.floor(state.month/12);}
 // Respect is hard to earn at the top: gains shrink as it rises. Losses land in full.
 export function changeRespect(state,n){state.respect=clamp(state.respect+(n>0?n*(1-state.respect/110):n),0,100);}
 export function addLog(state,text,tone='info'){state.log.unshift({month:state.month,text,tone});state.log.length=Math.min(state.log.length,80);}
+// Moments the state wouldn't otherwise keep, for storytelling songs (story.js).
+export function milestone(state,kind,data={}){(state.milestones??=[]).push({kind,month:state.month,...data});if(state.milestones.length>40)state.milestones.splice(1,1);}
 
 // How good you are at business: your Business IQ, or a manager's if you have one and he's better.
 export function bizSkill(state){return Math.max(skill(rating(state.build,'business')),state.manager?.7:0);}
@@ -138,7 +141,7 @@ export function release(state,songId,random=Math.random){
   spend(state,'release',songId);
   const song=state.songs.find(s=>s.id===songId),t=songType(song);
   // Critics compare the song with what they now expect from you.
-  song.critic=Math.round(clamp(song.quality+t.critic+normal(random)*6,0,100));
+  song.critic=Math.round(clamp(song.quality+t.critic+(song.authentic??0)+normal(random)*6,0,100));
   const expectation=35+state.respect*.5,respectChange=clamp((song.critic-expectation)/8,-6,8);
   changeRespect(state,respectChange);
   recoupPush(state,launch(state,song,random));useCampaign(state,song.title);
@@ -267,6 +270,7 @@ export function finishShow(state,result,random=Math.random){
   if(!state.pendingShow)throw new Error('No show in progress');
   state.pendingShow=false;state.stats.shows++;state.lastShow={month:state.month,grade:result.grade};
   const crowd=expectedCrowd(state),show=roll(state.build,SHOW_RECIPE,random);
+  if(state.stats.shows===1)milestone(state,'first-show',{crowd});
   const fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
   const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show));
   const cut=state.manager?Math.round(fee*MANAGER_CUT):0;if(cut)state.manager.earned+=cut;
@@ -301,6 +305,7 @@ export function endMonth(state){
   state.hype=Math.round(state.hype*.85*10)/10;state.energy=clamp(state.energy+30,0,100);
   state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);state.stats.peakRespect=Math.max(state.stats.peakRespect,state.respect);
   state.monthsBroke=state.cash<0?state.monthsBroke+1:0;
+  if(state.monthsBroke===1&&!(state.milestones??[]).some(m=>m.kind==='broke'&&state.month-m.month<12))milestone(state,'broke');
   addLog(state,`${dateLabel(state)} wrap-up: ${streams.toLocaleString('en-US')} streams, $${income} in${recouped?`, $${recouped} to the label`:''}, $${LIVING_COST} rent and bills.`,'month');
   state.month++;state.actionsLeft=ACTIONS_PER_MONTH;
   dealMonth(state);
