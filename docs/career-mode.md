@@ -1137,7 +1137,7 @@ Fans, contacts, the catalogue, contracts, messages and rivalry history all carry
 
 ### Build in slices
 
-1. **The era engine.** `era.js`: the table, interpolation and the technology timeline; every `ERA_RULES` reader switched over; the current era in the HUD and the laptop's Career tab; transition news. Balance sims re-checked.
+1. **Built.** **The era engine.** `era.js`: the table, interpolation and the technology timeline; every `ERA_RULES` reader switched over; the current era in the HUD and the laptop's Career tab; transition news. Balance sims re-checked.
 2. **The hub and the inbox.** `inbox.js` with migration, threads, replies, expiry and contacts; the phone overlay becomes the hub with era device art and words; Tez, Kade, the labels, Julian and the rivals write into it.
 3. **Media outlets and news.** The seven outlets, public events, per-outlet reactions, interview quotes as headlines, publicity speed by era, `media/cards.webp` frames and the new press faces.
 4. **Public image and controversy.** `state.image`, backlash, virality rolls, decay and fatigue, apologies, brand and label reactions.
@@ -1146,6 +1146,15 @@ Fans, contacts, the catalogue, contracts, messages and rivalry history all carry
 7. **The charts foundation.** Heat Check (working name): discography, growth, latest and upcoming releases, trending artists, top singles from real data.
 
 Slices 2–7 can be reordered, but 1 comes first: everything else asks it what's available.
+
+**How slice 1 plays (`era.js`).** The current era is worked out from the year every time, so nothing new is saved and old careers load as they were.
+
+- **The rules move with the calendar.** Release reach, breakout odds, the market's size and interview audiences now read `E.rules(state)`: the current era's numbers, blended into the next era over three years centred on each new decade (mid-2028 to mid-2031, say). The middle of each decade is exactly that era's table. `ERA_RULES` stays as the starting-era table for anything old.
+- **Channels.** Interview audiences are weighted by the year's radio or digital importance, as 0.6 + 0.4 × (this year ÷ the 2020s). The 2020s stay exactly as they were balanced; radio shows count for about 1.7× in the 1980s, and podcasts are lighter before the 2020s.
+- **Technology by year.** Twenty-two pieces, from pagers (1987) to immersive concerts (2033). In slice 1 this gates the interviews: Spill Session needs podcasts (2005), and Off the Record is an underground radio show until podcasts exist. Each arrival, and each new era, is announced on 1 January in the month report, the log and the city news.
+- **Where you see it.** The HUD shows the current era ("2000s (from the 1990s)"). The laptop's Career tab has an industry card: the era and its name, the starting era, market reach, radio, physical sales and digital publicity for this year, recording technology and formats, the last few arrivals and what's coming next.
+- **Balance.** With the moving calendar, the 10-year sims shift by a few percent at most. A 2020s Hitmaker averages 1.15M fans (was 1.07M) as 2030 brings the future rules, and a 1990s start gains up to 14% as the 2000s arrive. The starting era still separates careers (1980s Hitmaker about 190K fans, 2020s 1.15M), and the archetype bands all pass unchanged.
+- **Not yet.** Revenue is still "streams" in every year, gear and campaigns keep their modern names, and the device stays a phone. Revenue and formats come with the campaigns (slice 6); the device comes with the hub (slice 2).
 
 ---
 

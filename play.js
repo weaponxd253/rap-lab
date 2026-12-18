@@ -18,6 +18,7 @@ import * as B from './beats.js';
 import * as T from './takes.js';
 import * as M from './mixing.js';
 import * as Rel from './release.js';
+import * as E from './era.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -781,7 +782,7 @@ function enterInterview(){
 function showInterview(){
   const p=state.pendingInterview,o=I.outlet(p?.outlet??ivStep?.outlet);if(!o)return;
   $('interview').hidden=false;$('interview').classList.toggle('off',!p);$('interview').querySelector('.iv-onair').textContent=p?'ON AIR':'OFF AIR';$('iv-room').style.backgroundImage=`url("${o.background}")`;
-  $('iv-outlet').textContent=o.name;$('iv-meta').textContent=[o.type,o.station].filter(Boolean).join(' · ');
+  $('iv-outlet').textContent=o.name;$('iv-meta').textContent=[I.outletType(state,o),o.station].filter(Boolean).join(' · ');
   $('iv-hosts').replaceChildren(...o.hosts.map(id=>el('figure',{class:'iv-face host','data-host':id},
     el('div',{class:'iv-portrait',role:'img','aria-label':I.HOSTS[id].name,style:{backgroundImage:`url("${I.HOSTS[id].portraits}")`}}),el('figcaption',{text:I.HOSTS[id].name}))));
   const you=$('iv-you');you.querySelector('.iv-portrait').style.backgroundImage=`url("${lookFor(state.build).portraits}")`;
@@ -941,7 +942,8 @@ function render(){
   if(!state||!active)return;
   const b=state.build,era=ERAS.find(e=>e.id===b.era),showing=document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode');
   $('hud-name').textContent=artistName(b);
-  $('hud-meta').textContent=`${b.scene} · ${era?.label??''} · age ${C.age(state)}`;
+  const now=E.current(state);
+  $('hud-meta').textContent=`${b.scene} · ${now.label}${now.id!==b.era?` (from the ${era?.label??''})`:''} · age ${C.age(state)}`;
   $('hud-date').textContent=C.dateLabel(state);
   $('hud-actions').textContent=state.pendingShow||state.pendingBattle||state.pendingShowcase?'On stage':state.pendingInterview?'On air':`${state.actionsLeft} of ${C.ACTIONS_PER_MONTH} actions left`;
   const meter=(label,v)=>el('div',{class:'hud-meter'},el('dt',{text:label}),el('dd',{},el('div',{class:'track',role:'meter','aria-label':label,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(v))},el('i',{style:{width:`${Math.max(0,Math.min(100,v))}%`}})),el('b',{text:String(Math.round(v))})));
@@ -1075,7 +1077,7 @@ const PANELS={
       return el('article',{class:`outlet ${I.outletBlocked(state,o.id)?'locked':''}`},
         el('div',{class:'outlet-faces'},...o.hosts.map(id=>face(I.HOSTS[id].portraits,'neutral','outlet-face'))),
         el('div',{class:'outlet-body'},
-          el('strong',{text:o.name}),el('span',{class:'outlet-meta',text:[o.type,o.station,o.hosts.map(id=>I.HOSTS[id].name).join(' and ')].filter(Boolean).join(' · ')}),
+          el('strong',{text:o.name}),el('span',{class:'outlet-meta',text:[I.outletType(state,o),o.station,o.hosts.map(id=>I.HOSTS[id].name).join(' and ')].filter(Boolean).join(' · ')}),
           el('span',{class:'outlet-meta',text:`${o.purpose} · about ${fmt(o.audience)} listeners · ${o.risk} risk${o.freestyle?' · may ask for a freestyle':''}`})),
         choice('Book',why||cost('interview'),why,()=>bookInterview(o.id),'hot small'));
     }))),
@@ -1439,6 +1441,21 @@ function partsText(s){
   const parts=Object.entries(s.parts??{}).filter(([,v])=>v!=null).map(([k,v])=>`${k} ${v}`);
   return `${parts.length?` · ${parts.join(', ')}`:''}${s.beat?` · on "${s.beat.name}"${s.beat.id==='house'?'':` (${B.producerName(s.beat)}${s.beat.terms==='exclusive'?', exclusive':''})`}`:''}${s.leaseClash?` · ${s.leaseClash} used the beat too`:''}${s.mix?.by&&s.mix.by!=='room'?` · mixed by ${s.mix.by==='you'?'you':M.ENGINEERS[s.mix.by]?.name}`:''}`;
 }
+// The industry right now (era.js): which era, what it rewards, what's out and what's coming.
+function eraBlock(){
+  const now=E.current(state),r=E.rules(state),start=E.starting(state),y=E.year(state);
+  const recent=E.available(state).filter(t=>t.from>0).sort((a,b)=>a.from-b.from).slice(-4),next=E.upcoming(state).slice(0,3);
+  const meter=(label,v,hint)=>el('div',{class:'era-meter',title:hint},el('span',{text:label}),el('i',{},el('b',{style:{width:`${Math.round(v)}%`}})),el('strong',{text:String(Math.round(v))}));
+  return el('section',{class:'era-block'},
+    el('header',{},el('div',{},el('span',{class:'eyebrow',text:`THE INDUSTRY · ${y}`}),el('h3',{text:`${now.label} · ${now.name}`})),
+      el('span',{class:'muted',text:start.id===now.id?`You started here in ${state.startYear}.`:`You started in the ${start.label} (${state.startYear}).`})),
+    el('div',{class:'era-meters'},
+      meter('Market reach',r.marketReach,'How far a release can travel'),meter('Radio',r.radio,'How much radio matters'),
+      meter('Physical sales',r.physical,'Records, tapes and CDs'),meter('Digital publicity',r.digital,'Blogs, feeds and clips')),
+    el('p',{class:'muted',text:`Recording: ${now.recording}. Formats: ${now.formats.map(f=>E.FORMATS[f]??f).join(', ')}.`}),
+    recent.length?el('p',{class:'muted',text:`Out now: ${recent.map(t=>`${t.label} (${t.from})`).join(', ')}.`}):null,
+    next.length?el('p',{class:'muted',text:`Coming: ${next.map(t=>`${t.label} (${t.from})`).join(', ')}.`}):null);
+}
 const LAPTOP={
   gear:()=>{
     const have=state.gear??[],ceiling=C.homeCeiling(state);
@@ -1473,6 +1490,7 @@ const LAPTOP={
         ['Lifetime streams',fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
         ['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[['Paid to Julian',money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
+      eraBlock(),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
       C.canRetire(state)?choice('Retire','Score your legacy and end this career.',null,retire):null);
   },
@@ -1504,6 +1522,7 @@ function showReport(before){
   else if(state.monthsBroke)notes.push(`You're in the red. ${C.BROKE_MONTHS_LIMIT-state.monthsBroke} more months like this and it's over. Shows pay cash.`);
   if(!state.ended&&state.month===C.RETIRE_AFTER_MONTHS)notes.push('Three years in. You can retire from the laptop whenever you want.');
   if(!state.ended&&state.month%12===0)notes.push(`Happy birthday. You're ${C.age(state)}.`);
+  {const a=E.arrivals(state);if(a.era){const e=E.current(state);notes.push(`${E.year(state)}: a new era, the ${e.label} (${e.name.toLowerCase()}). The rules are changing.`);}for(const t of a.tech)notes.push(t.news);}
   d.replaceChildren(el('form',{method:'dialog'},
     el('div',{class:'eyebrow',text:'MONTH REPORT'}),el('h2',{text:before.label}),
     el('dl',{class:'stat-grid'},...rows.map(([k,v,cls])=>el('div',{},el('dt',{text:k}),el('dd',{class:cls||null,text:v})))),
