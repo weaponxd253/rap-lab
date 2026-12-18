@@ -1,0 +1,246 @@
+// Release day: cover art, the release date, features, and what everyone says afterwards.
+// Pure rules on the career state. docs/career-mode.md section 14 (step 5) has the plan.
+import * as C from './career.js';
+import {rival,relation,change,news,history,level,CAST} from './rivals.js';
+import {labelmates} from './roster.js';
+import {LABELS,SCOUT} from './labels.js';
+import {seeded} from './beats.js';
+
+const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+const round=Math.round;
+const pick=(list,r)=>list[Math.floor(r()*list.length)];
+
+// ---------- cover art ----------
+// Generated covers: a palette, an icon from studio/icons.webp (4×4, index 0–15) and a layout.
+export const PALETTES=[
+  {id:'ember',label:'Ember',colors:['#2b0f0a','#c2410c','#fbbf24']},
+  {id:'midnight',label:'Midnight',colors:['#0b1026','#3730a3','#a5b4fc']},
+  {id:'mint',label:'Mint',colors:['#04201a','#0f766e','#d9f99d']},
+  {id:'rose',label:'Rose',colors:['#2a0a1a','#be185d','#fbcfe8']},
+  {id:'chrome',label:'Chrome',colors:['#111111','#52525b','#f4f4f5']},
+  {id:'gold',label:'Gold',colors:['#1c1405','#a16207','#fde68a']},
+  {id:'acid',label:'Acid',colors:['#0f1405','#4d7c0f','#e5ff6b']},
+  {id:'ocean',label:'Ocean',colors:['#03141f','#0369a1','#7dd3fc']}
+];
+const ICONS=[2,3,6,7,9,10,11,8,4,5];   // mic, headphones, vinyl, waveform, EQ, metronome, tape, mixer, pads, keys
+export const LAYOUTS=['center','corner','band','tile'];
+// Commissioned covers: a photo from the city, duotoned in a palette, with real type.
+export const SCENES=['venue','city-map','bedroom','booth','radio-local','label-loft','studio-elite','podcast-red','beat-lab','writing-desk'];
+export const GENERATED_HYPE=1,COMMISSIONED_HYPE=4,COMMISSION_COST=800;
+export const commissionCost=state=>C.discounted(state,COMMISSION_COST*C.stature(state)**.5);
+// Four generated covers for a song, the same every time you look.
+export function covers(song){
+  const r=seeded(`cover:${song.id}:${song.title}`),out=[],used=new Set();
+  while(out.length<4){
+    const palette=pick(PALETTES,r).id,icon=pick(ICONS,r),layout=LAYOUTS[out.length%LAYOUTS.length];
+    if(used.has(palette))continue;used.add(palette);
+    out.push({kind:'generated',palette,icon,layout});
+  }
+  return out;
+}
+export function commissioned(song){
+  const r=seeded(`commission:${song.id}:${song.title}`);
+  return {kind:'commissioned',palette:pick(PALETTES,r).id,scene:pick(SCENES,r),layout:pick(['bottom','top'],r)};
+}
+export const palette=id=>PALETTES.find(p=>p.id===id)??PALETTES[0];
+
+// ---------- release dates ----------
+// Rivals plan their drops a month or more ahead, so you can see who you'd be up against.
+export function drops(state,month){
+  if(!state.rivals)return [];
+  return CAST.filter(r=>{const c=state.rivals.cast[r.id];if(!c)return false;c.nextDrop??=state.month+gap(r.releaseChance,seeded(`drop:${r.id}:${state.month}`));return c.nextDrop===month;})
+    .map(r=>({id:r.id,name:r.name,portraits:r.portraits,fans:state.rivals.cast[r.id].fans,labelmate:labelmates(state).includes(r.id)}));
+}
+// Months until a rival's next drop.
+export function gap(chance,random){return Math.floor(Math.log(1-random()*.999)/Math.log(1-chance));}
+// Sharing a month with a bigger drop costs you new listeners: up to a quarter for each, at most 40% in all.
+export function clash(state,month){
+  let keep=1;const who=[];
+  for(const d of drops(state,month)){
+    const share=d.fans/(d.fans+state.fans+500);if(share<.34)continue;
+    keep*=1-.25*share;who.push(d.name);
+  }
+  return {keep:Math.max(.6,keep),who};
+}
+export const PRESAVE=.2;   // announcing a date: fans pre-save it, +20% fan streams in the first month
+
+// ---------- features ----------
+// Who might jump on the song: friends, your mentor, your artists, labelmates, and rivals who like you. Never someone you're beefing with.
+export function featureOptions(state,song){
+  if(!state.rivals||song.type==='diss')return [];
+  const mates=labelmates(state),out=[];
+  for(const id of Object.keys(state.rivals.cast)){
+    const r=rival(id);if(!r)continue;
+    const rel=state.rivals.rel[id],status=rel?.status??'rival',mate=mates.includes(id);
+    const close=['friend','mentor','artist'].includes(status);
+    const fans=state.rivals.cast[id].fans;
+    if(!close&&!mate&&!(rel&&rel.mutual>=50))continue;
+    out.push({id,name:r.name,portraits:r.portraits,fans,respect:r.respect,status,labelmate:mate,fee:fee(state,id),blocked:featureBlocked(state,song,id)});
+  }
+  return out.sort((a,b)=>!!a.blocked-!!b.blocked||b.fans-a.fans);
+}
+function fee(state,id){
+  const rel=state.rivals.rel[id];
+  if(['friend','mentor','artist'].includes(rel?.status)||labelmates(state).includes(id))return 0;
+  const base=Math.max(300,state.rivals.cast[id].fans*.01);
+  return C.discounted(state,base*(rel?.mutual>=70?.5:1));
+}
+export function featureBlocked(state,song,id){
+  const rel=state.rivals.rel[id],r=rival(id);
+  if(song.type==='diss')return 'Not on a diss track.';
+  if(rel&&(level(rel).n>=2||rel.incoming||rel.open||rel.pending))return 'You\'re beefing.';
+  if(song.target===id)return 'It\'s about them.';
+  const close=['friend','mentor','artist'].includes(rel?.status)||labelmates(state).includes(id);
+  if(!close&&state.rivals.cast[id].fans>(state.fans+200)*30)return `${r.name} doesn't know you yet.`;
+  const f=fee(state,id);if(f>state.cash)return `${r.name} wants $${f.toLocaleString('en-US')}.`;
+  return null;
+}
+
+// ---------- the plan ----------
+// What you've picked for a song's release: stored on song.prep until it comes out.
+export function prepare(state,songId,{cover=null,month=state.month,feature=null}={}){
+  const song=state.songs.find(s=>s.id===songId);
+  if(!song||song.status!=='recorded')throw new Error('Record it first.');
+  if(month!==state.month&&month!==state.month+1)throw new Error('This month or next.');
+  if(song.type==='diss'&&month!==state.month)throw new Error('A diss can\'t wait.');
+  if(feature){const why=featureBlocked(state,song,feature);if(why)throw new Error(why);}
+  cover??=covers(song)[0];
+  const price=(cover.kind==='commissioned'?commissionCost(state):0)+(feature?fee(state,feature):0);
+  if(price>state.cash)throw new Error(`It costs $${price.toLocaleString('en-US')}.`);
+  song.prep={cover,month,feature,price};
+  return song;
+}
+// Announce it for next month: the release action is spent today, the song comes out when the month turns.
+// (Releasing this month is prepare() and then the usual release, rivals.releaseDiss.)
+export function schedule(state,songId,plan){
+  const song=prepare(state,songId,{...plan,month:state.month+1});
+  C.spend(state,'release',songId);
+  payFor(state,song);song.status='scheduled';song.prep.announced=state.month;
+  C.addLog(state,`Announced "${song.title}" for next month. Fans are pre-saving it.`,'good');
+  return song;
+}
+function payFor(state,song){
+  const p=song.prep;if(!p||p.paid)return;
+  state.cash-=p.price;p.paid=true;if(p.price)state.stats.marketing=(state.stats.marketing??0)+p.price;
+}
+// Called by career.release once the song is out: what the plan adds.
+export function onRelease(state,song){
+  const p=song.prep??{cover:covers(song)[0],month:state.month,feature:null,price:0};
+  payFor(state,song);song.cover=p.cover;
+  state.hype=clamp(state.hype+(p.cover.kind==='commissioned'?COMMISSIONED_HYPE:GENERATED_HYPE),0,100);
+  if(p.announced!=null){const extra=round(song.fanStreams*PRESAVE);song.fanStreams+=extra;song.monthlyStreams+=extra;song.presaved=true;}
+  const c=clash(state,state.month);
+  if(c.who.length){const lost=round(song.discoveryStreams*(1-c.keep));song.discoveryStreams-=lost;song.monthlyStreams-=lost;song.dropClash=c.who;}
+  if(p.feature){
+    const id=p.feature,r=rival(id),cast=state.rivals.cast[id],rel=relation(state,id),catchy=(song.quality/70)**2;
+    const extra=round(cast.fans*.05*catchy);song.discoveryStreams+=extra;song.monthlyStreams+=extra;
+    cast.fans+=round(state.fans*.02);change(rel,{mutual:6,intensity:-4});rel.touched=state.month;
+    history(state,id,'you',`Featured on "${song.title}".`);news(state,`${r.name} is on ${you(state)}'s new one, "${song.title}".`);
+    song.feature={id,name:r.name};
+  }
+  delete song.prep;
+  return song;
+}
+// Critics like a respected guest verse and a little ambition.
+export function criticBonus(state,song){
+  const id=song.prep?.feature;return id?clamp(round((rival(id).respect-50)/10),-2,4):0;
+}
+// Songs announced last month come out now.
+export function dueNow(state){return state.songs.filter(s=>s.status==='scheduled'&&s.prep?.month<=state.month);}
+const you=s=>s.build.name.trim()||'THE UNKNOWN';
+
+// ---------- reactions ----------
+export const OUTLETS=['The Cipher Review','Static Magazine','Northside Weekly','Ledger Sound','Low End Journal'];
+const BAND=[[85,'rave'],[72,'good'],[58,'mixed'],[42,'meh'],[0,'pan']];
+const PART_WORDS={lyrics:'the writing',hook:'the hook',delivery:'the delivery',production:'the beat',mix:'the mix'};
+const REVIEW={
+  rave:['"{t}" is the best thing {y} has made. {Best} alone is worth the stream.','An instant classic. {Best} is the work of someone who knows exactly who they are.','{y} didn\'t come to play. "{t}" lands every blow, and {best} is untouchable.'],
+  good:['A strong record. {Best} carries it; {worst} could go further.','"{t}" shows real growth. {Best} is the highlight.','Solid from front to back, with {best} leading the way.'],
+  mixed:['There\'s a good song in "{t}", but {worst} holds it back.','{Best} works. {Worst} doesn\'t, yet.','Promising, uneven. {Best} is the reason to come back.'],
+  meh:['"{t}" never quite arrives. {Worst} drags it down.','Forgettable, apart from {best}.','You can hear the effort. You can also hear {worst}.'],
+  pan:['"{t}" is a misfire. {Worst} is hard to sit through.','Not ready. {Worst} needed another month.','It\'s hard to find much to like here.']
+};
+const HANDLES_A=['lil','big','its','real','north','the','yung','dj','mr','miss','only','just'];
+const HANDLES_B=['beats','bars','vibes','tapes','808s','verses','cypher','stacks','waves','blocks','loops','corner'];
+const FEED={
+  hook:['this hook has been in my head ALL day','the chorus on "{t}" is unfair','sang the hook at work. my manager sang it back'],
+  lyrics:['the bars on "{t}" need a rewind every time','{y} really sat down and WROTE this','that second verse??? somebody check on the other rappers'],
+  delivery:['the way {y} rides this beat is crazy','every word lands. no wasted breath','flow switch on the second verse got me'],
+  production:['who made this beat. i need names','the beat on "{t}" is a whole movie','this instrumental alone would go'],
+  mix:['sounds expensive on headphones','mixed so clean you can hear every word','this sounds like a real record. studio money'],
+  weakHook:['nice song but i couldn\'t tell you the hook','where\'s the chorus tho'],
+  weakLyrics:['the bars are kinda corny ngl','beat goes hard, lyrics need work'],
+  weakDelivery:['why is {y} off beat on the first verse','the vocals sound rushed'],
+  weakProduction:['the beat is mid. that\'s all','this beat sounds like a free download'],
+  weakMix:['the mix is muddy. can barely hear the vocals','turn the vocals UP'],
+  feature:['{f} on this?? didn\'t see that coming','{f} verse might be the best part','{y} and {f} need a whole tape'],
+  clash:['dropping the same week as {c} is brave','everybody\'s on the {c} drop, but this deserves ears too'],
+  breakout:['how is this EVERYWHERE','heard "{t}" in three different stores today'],
+  diss:['{x} is not recovering from this','{y} chose violence','somebody tell {x} to log off'],
+  cover:['that cover art is a whole poster','cover goes crazy. frame it'],
+  presave:['pre-saved this a month ago. worth the wait','been waiting on this since the announcement'],
+  label:['{l} money is showing. sounds huge','{l} finally pushing somebody real'],
+  plain:['on repeat','this one\'s for the car','{y} keeps getting better','day one listener. told y\'all'],
+  low:['skip','{y} fell off and they never got on','i wanted to like this']
+};
+function fill(text,vars){return text.replace(/\{(\w+)\}/g,(m,k)=>vars[k]??m);}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+// The review, the feed and the industry, for a song that's out. Seeded by the song so it never consumes the game's dice.
+export function react(state,song){
+  const r=seeded(`react:${song.id}:${song.title}:${song.releasedMonth}`),p=C.songParts(song);
+  const ranked=Object.entries(p).sort((a,b)=>b[1]-a[1]),best=ranked[0][0],worst=ranked.at(-1)[0];
+  const band=BAND.find(([min])=>song.critic>=min)[1];
+  const vars={t:song.title,y:you(state),best:PART_WORDS[best],worst:PART_WORDS[worst],Best:cap(PART_WORDS[best]),Worst:cap(PART_WORDS[worst]),
+    f:song.feature?.name,c:song.dropClash?.[0],x:song.target?rival(song.target)?.name:null,l:song.label?LABELS.find(l=>l.id===song.label)?.short:null};
+  const review={outlet:pick(OUTLETS,r),score:Math.round(song.critic)/10,band,text:fill(pick(REVIEW[band],r),vars)};
+  // The feed: what people notice first.
+  const topics=[];
+  if(song.breakout)topics.push('breakout');
+  if(song.type==='diss'&&vars.x)topics.push('diss');
+  if(song.feature)topics.push('feature');
+  if(song.dropClash)topics.push('clash');
+  if(p[best]>=70)topics.push(best);
+  if(p[worst]<55)topics.push('weak'+cap(worst));
+  if(song.cover?.kind==='commissioned')topics.push('cover');
+  if(song.presaved)topics.push('presave');
+  if(vars.l&&song.quality>=70)topics.push('label');
+  while(topics.length<5)topics.push(song.quality>=60?'plain':'low');
+  const reach=song.monthlyStreams;
+  const feed=topics.slice(0,5).map((topic,i)=>({handle:`@${pick(HANDLES_A,r)}${pick(HANDLES_B,r)}${r()<.5?Math.floor(r()*99):''}`,
+    text:fill(pick(FEED[topic],r),vars),likes:Math.max(1,round(reach/(400+r()*900)/(i+1)))}));
+  return {review,feed,voices:voices(state,song,review,r)};
+}
+// Industry feedback: your label head, or Theo while labels are watching, and Danny Vance when there's noise.
+function voices(state,song,review,r){
+  const out=[],good=review.band==='rave'||review.band==='good';
+  if(state.deal){
+    const l=LABELS.find(x=>x.id===state.deal.label);
+    const text=song.breakout?`Every playlist wants "${song.title}". This is what we signed you for.`:good?`"${song.title}" is the kind of record we can work. Keep them coming.`:`"${song.title}" didn't move the needle. We need more than that.`;
+    out.push({who:l.exec.name,role:`${l.exec.title}, ${l.short}`,portraits:l.exec.portraits,mood:good||song.breakout?'pleased':'skeptical',text});
+  }else if(Object.values(state.labels?.rel??{}).some(x=>(x.interest??0)>=15)){
+    const text=good?`People in the buildings are playing "${song.title}" in meetings. Keep this up.`:song.quality>=55?`"${song.title}" is fine. Fine doesn't get you signed.`:`Labels heard "${song.title}". Let's say they're waiting for the next one.`;
+    out.push({who:SCOUT.name,role:SCOUT.role,portraits:SCOUT.portraits,mood:good?'pleased':'skeptical',text,scout:true});
+  }
+  if(song.breakout||state.hype>=45||song.type==='diss'||song.feature&&state.rivals.cast[song.feature.id].fans>state.fans){
+    const text=song.type==='diss'?`"${song.title}" just went at ${rival(song.target)?.name}! Lines are lit. Pick up the phone!`:song.feature?`${song.feature.name} AND ${you(state)} on one record? My phones are melting.`:`Everybody's calling about "${song.title}". Is it a hit or is it hype? Wave 97.1 wants to know.`;
+    out.push({who:'Danny Vance',role:'The Drop, Wave 97.1',portraits:'assets/npcs/interviewer/portraits.webp',mood:'pleased',text,danny:true});
+  }
+  return out;
+}
+// After a release: store the reactions and send the voices where they're heard.
+export function afterRelease(state,song){
+  song.reactions=react(state,song);
+  for(const v of song.reactions.voices){
+    if(v.scout||state.deal&&!v.danny)state.labels?.messages.unshift({month:state.month,label:state.deal?.label??null,text:v.scout?v.text:`${v.who}: ${v.text}`,unread:true});
+    if(v.danny&&state.rivals)news(state,`Danny Vance on Wave 97.1: "${v.text}"`);
+  }
+  return song.reactions;
+}
+// An album gets a review and a feed too.
+export function reactAlbum(state,album,songs){
+  const fake={id:`album${album.title}`,title:album.title,critic:album.critic,quality:album.quality??Math.round(songs.reduce((n,s)=>n+s.quality,0)/songs.length),
+    releasedMonth:state.month,monthlyStreams:songs.reduce((n,s)=>n+s.monthlyStreams,0),type:'album',
+    parts:Object.fromEntries(['lyrics','hook','delivery','production','mix'].map(k=>[k,round(songs.reduce((n,s)=>n+C.songParts(s)[k],0)/songs.length)]))};
+  const r=react(state,fake);r.voices=r.voices.filter(v=>!v.danny);
+  return r;
+}

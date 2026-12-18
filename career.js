@@ -4,6 +4,7 @@ import {ERAS} from './model.js';
 import {skill,rating,recipeScore,GRADES,PLAY_WEIGHT,RATING_WEIGHT} from './freestyle.js';
 import * as B from './beats.js';
 import * as M from './mixing.js';
+import * as Rel from './release.js';
 
 export const ACTIONS_PER_MONTH=3;
 export const RETIRE_AFTER_MONTHS=36;
@@ -226,18 +227,20 @@ export function criticScore(song,random){
   const t=songType(song),p=songParts(song),original=song.beat?.style==='experimental'?3:0;
   return Math.round(clamp(.5*song.quality+.5*p.lyrics+t.critic+(song.authentic??0)+original+normal(random)*6,0,100));
 }
-export function release(state,songId,random=Math.random){
-  spend(state,'release',songId);
+// scheduled: announced last month (release.js), so the action was already spent.
+export function release(state,songId,random=Math.random,{scheduled=false}={}){
+  if(!scheduled)spend(state,'release',songId);
   const song=state.songs.find(s=>s.id===songId),t=songType(song);
   // Critics compare the song with what they now expect from you.
-  song.critic=criticScore(song,random);
+  song.critic=clamp(criticScore(song,random)+Rel.criticBonus(state,song),0,100);
   const expectation=35+state.respect*.5,respectChange=clamp((song.critic-expectation)/8,-6,8);
   changeRespect(state,respectChange);
-  recoupPush(state,launch(state,song,random));useCampaign(state,song.title);B.afterRelease(state,song,random);
+  recoupPush(state,launch(state,song,random));useCampaign(state,song.title);B.afterRelease(state,song,random);Rel.onRelease(state,song);
   state.hype=clamp(state.hype+song.quality/100*15,0,100);state.loyalty=clamp(state.loyalty+t.loyalty+loyaltyPull(song),0,100);
   if(state.deal?.commit.unit==='single')state.deal.delivered++;
   countRelease(state);
   addLog(state,song.breakout?`"${song.title}" is blowing up. It's everywhere.`:`Released "${song.title}". Critics: ${song.critic}. Respect ${respectChange>=0?'+':''}${respectChange.toFixed(1)}.`,song.breakout||respectChange>2?'good':respectChange<-2?'bad':'info');
+  Rel.afterRelease(state,song);
   return song;
 }
 // With recoupable marketing in the contract, half of each push goes on what you owe.
@@ -313,6 +316,8 @@ export function releaseAlbum(state,songIds,random=Math.random,title=null){
   state.hype=clamp(state.hype+critic/100*25,0,100);state.loyalty=clamp(state.loyalty+3,0,100);
   const album={id,title:title??ALBUM_WORDS[Math.floor(random()*ALBUM_WORDS.length)],songIds:[...songIds],month:state.month,critic,tracks:songs.length,label:state.deal?.label??null,
     streams:songs.reduce((n,s)=>n+s.monthlyStreams,0)};
+  album.cover=Rel.covers({id:`album${id}`,title:album.title})[0];for(const x of songs)x.cover=album.cover;
+  album.reactions=Rel.reactAlbum(state,album,songs);
   state.albums.push(album);useCampaign(state,album.title);
   if(state.deal?.commit.unit==='album')state.deal.delivered++;
   countRelease(state);
@@ -406,6 +411,8 @@ export function endMonth(state){
   addLog(state,`${dateLabel(state)} wrap-up: ${streams.toLocaleString('en-US')} streams, $${income} in${recouped?`, $${recouped} to the label`:''}, $${LIVING_COST} rent and bills.`,'month');
   state.month++;state.actionsLeft=ACTIONS_PER_MONTH;
   dealMonth(state);B.monthly(state);
+  // Songs announced last month come out on the first day.
+  for(const s of Rel.dueNow(state))release(state,s.id,Math.random,{scheduled:true});
   if(state.month%12===0)addLog(state,`Birthday. You're ${age(state)}.`,'info');
   if(state.monthsBroke>=BROKE_MONTHS_LIMIT){state.ended='broke';state.legacy=legacy(state);addLog(state,'Broke for six months straight. The career is over.','bad');}
   else if(state.monthsBroke===3)addLog(state,'Three months in the red. Three more and it is over.','bad');

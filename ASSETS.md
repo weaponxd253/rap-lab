@@ -105,7 +105,7 @@ Planned in docs/career-mode.md section 14 (making music). The notebook is in use
 | `studio/waveforms.webp` | Six waveforms, thin to clipped | Take results (in use), mix references |
 | `studio/headphones.webp` | Studio headphones | Equipment shop, beat previews |
 | `studio/panel.webp` | Dark list panel with side tabs and a button row (opaque, 1672×941) | Beat Library frame (in use) |
-| `studio/icons.webp` | 4×4 icon sheet: notebook, pencil, mic, headphones, pads, keys, vinyl, waveform, mixer, EQ, metronome, tape, collab, rack, cover, upload | Song loop steps, shop, song card |
+| `studio/icons.webp` | 4×4 icon sheet: notebook, pencil, mic, headphones, pads, keys, vinyl, waveform, mixer, EQ, metronome, tape, collab, rack, cover, upload | Generated cover art (in use); song loop steps, shop |
 | `producers/otis-grant` | Otis "Unc" Grant, veteran soul-sample producer | Runs the local studio; sells beats (in use) |
 | `producers/nia-brooks` | Nia Brooks, produces as Metro District | Commercial producer; sells beats (in use) |
 | `producers/ken-aoki` | Ken Aoki | Mix engineer at the pro studio (in use) |

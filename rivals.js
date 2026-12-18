@@ -341,7 +341,9 @@ export function monthly(state,random=Math.random){
     const c=R.cast[r.id],rel=R.rel[r.id],p=personality(state,r.id);
     // Their own career: steady growth, more while people are watching the beef.
     c.fans=round(c.fans*(1+r.growth*(.5+random())+(rel?.attention??0)/2000));
-    if(random()<r.releaseChance){
+    // Drops are planned ahead (release.js shows them to you): when the month comes, plan the next one.
+    c.nextDrop??=state.month+gapTo(r.releaseChance,random);
+    if(state.month>=c.nextDrop){c.nextDrop=state.month+1+gapTo(r.releaseChance,random);
       c.releases++;news(state,`${r.name} dropped a new ${r.id==='saint'?'album':'single'}.`);
       // Crash picks a fight right before he drops.
       if(r.id==='crash'&&(state.fans>=1500||state.hype>=35)&&(!rel||rel.intensity<50)&&random()<.5)
@@ -380,6 +382,7 @@ function answerBack(state,id,a,random){
   else if(a.move==='dismiss'){if(p===PERSONALITIES.grudge||p===PERSONALITIES.instigator){if(random()<p.hits)back(pick(r.fire,random));}}
 }
 
+function gapTo(chance,random){return Math.floor(Math.log(1-random()*.999)/Math.log(1-chance));}
 // ---------- diss tracks ----------
 // How you go at them. Each strategy writes against two attributes and changes what a win or a loss does.
 export const STRATEGIES={
