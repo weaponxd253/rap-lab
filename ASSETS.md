@@ -24,6 +24,13 @@ All rooms are 1672×941 and drawn front-on. Scenes use them at 1:1, so character
 | `backgrounds/label-meeting.webp` | Small meeting room, contracts on the table | Contract review with the lawyer | No |
 | `backgrounds/venue.webp` | Underground venue | Freestyle booth, shows, beef | Yes |
 | `backgrounds/venue-mic.webp` | Mic stand cut from `venue.webp` | Drawn in front of the artist at (800, 300) | Yes |
+| `backgrounds/writing-desk.webp` | Bedroom writing desk, notebook open | Writing sessions (docs/career-mode.md section 14) | No |
+| `backgrounds/writing-desk-lux.webp` | Penthouse office desk | Writing sessions after you've made it | No |
+| `backgrounds/beat-lab.webp` | Brick-walled beat lab with MPC and turntable | Otis Grant's local studio | No |
+| `backgrounds/booth.webp` | Vocal booth, foam walls | Recording at the local and pro studios | No |
+| `backgrounds/booth-elite.webp` | Vocal booth, wood and purple light | Recording at the elite studio | No |
+| `backgrounds/studio-elite.webp` | Elite control room with synths | The elite studio | No |
+| `backgrounds/mixing-desk.webp` | Mixing console facing the booth | Mixing, and Ken Aoki | No |
 | `backgrounds/city-map.webp` | City map | Clickable hub | Yes: the opening titles, the door's "Where to?" map and the legacy screen |
 
 ## Characters
@@ -83,6 +90,25 @@ Portrait strips in `assets/execs/<id>/portraits.webp` (neutral, pleased, skeptic
 | `execs/theo-banks` | Theo Banks | A&R scout, the scouting feed |
 | `execs/andrea-wells` | Andrea Wells | Entertainment lawyer |
 | `execs/julian-hale` | Julian Hale | Artist manager (independent path) |
+
+## Studio and producers
+
+Planned in docs/career-mode.md section 14 (making music); none in use yet. UI pieces are transparent WebP in `assets/studio/`. Producers use the usual portrait strip (neutral, pleased, skeptical) in `assets/producers/<id>/portraits.webp`; Tez Morrow stays in `npcs/producer`. The producer names are working names.
+
+| File | What it is | Planned use |
+|---|---|---|
+| `studio/notebook.webp` | Open leather notebook, lined pages (1448×1086) | The writing screen |
+| `studio/pad-controller.webp` | 4×4 pad controller | Recording hit targets |
+| `studio/pads.webp` | Six pad states: idle, coming up, in the window, hit, miss, off | Recording hit targets |
+| `studio/mic.webp` | Mic in three states: off, recording, take kept | Recording session light |
+| `studio/console-parts.webp` | Fader track, fader cap, two knobs, three buttons, level meter | Mixing console |
+| `studio/waveforms.webp` | Six waveforms, thin to clipped | Take results, mix references |
+| `studio/headphones.webp` | Studio headphones | Equipment shop, beat previews |
+| `studio/panel.webp` | Dark list panel with side tabs and a button row (opaque, 1672×941) | Beat Library frame |
+| `studio/icons.webp` | 4×4 icon sheet: notebook, pencil, mic, headphones, pads, keys, vinyl, waveform, mixer, EQ, metronome, tape, collab, rack, cover, upload | Song loop steps, shop, song card |
+| `producers/otis-grant` | Otis "Unc" Grant, veteran soul-sample producer | Runs the local studio |
+| `producers/nia-brooks` | Nia Brooks, produces as Metro District | Commercial producer |
+| `producers/ken-aoki` | Ken Aoki | Mix engineer at the pro studio |
 
 ## Label logos
 
