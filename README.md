@@ -15,7 +15,7 @@ The game is one full-window page with four screens, switched by the URL hash:
   5. **Career preview**: the final artist card and your ambition. **Begin career** saves the artist and fades into day one.
 - **Opening**: a new career opens on titles over the city (the year, your city, your name) that you can skip with the button, Esc or Enter. Then the artist walks into the apartment and Tez Morrow, a producer two floors down, gets in touch. Tez leads four objectives: write a song, record a demo, release it and play your first show. The current one shows in the corner, with an arrow over its object. Tez answers each step, and comes round in person to hear your first demo. "I know what I'm doing" on his first message turns the tips off. The rules for this are in `guide.js`.
 - **Play** (`#career/<id>`): your apartment is the hub. Walk with WASD or the arrow keys, or click or tap the floor. Click an object, or stand next to it and press E, to open its panel:
-  - **Notebook**: write a commercial, lyrical or experimental song. Each type shows your strength at it.
+  - **Notebook**: write a commercial, lyrical or experimental song. Each type shows your strength at it. Lyrical songs can be written bar by bar at the desk: pick a subject, build two four-bar verses from the lines your ratings open up, then pick a hook. Verses score on rhyme scheme, rhythm, subject, connection, devices and craft, and the score moves the song around what your ratings predict. Quick write skips it.
   - **Mic**: record a written song ($75).
   - **Laptop**: release recorded songs, see your career numbers, read the log, and retire once you can.
   - **Bed**: rest, or sleep through to next month.

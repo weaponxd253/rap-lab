@@ -13,6 +13,7 @@ import * as D from './deals.js';
 import * as X from './roster.js';
 import * as N from './indie.js';
 import * as P from './imprint.js';
+import * as WR from './songwriting.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
@@ -64,7 +65,7 @@ export function closePlay(){
   if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
   document.body.classList.remove('show-mode','interview-mode');closePanel();
   if($('report').open)$('report').close();
-  $('intro').hidden=true;endTalk('closed');$('interview').hidden=true;$('negotiate').hidden=true;ngOffer=null;ngSigned=null;ivFreestyle=false;
+  $('intro').hidden=true;endTalk('closed');$('interview').hidden=true;$('negotiate').hidden=true;$('writing').hidden=true;wr=null;ngOffer=null;ngSigned=null;ivFreestyle=false;
 }
 function switchTo(key,data){
   for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
@@ -284,6 +285,79 @@ async function exitNegotiation(){
   await fadeThrough(()=>{$('negotiate').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('door'));render();}},150);
 }
 $('ng-leave').onclick=()=>exitNegotiation();
+
+// ---------- the notebook (songwriting.js) ----------
+// A writing session at the desk: pick a subject, build the verses, pick a hook, then keep the song (which spends the write).
+let wr=null;
+function openWriting(type){
+  if(busy)return;
+  try{wr=WR.start(state,type);}catch(e){toast(e.message);return;}
+  closePanel();
+  fadeThrough(()=>{if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
+    document.body.classList.add('interview-mode');
+    $('writing').hidden=false;$('wr-room').style.backgroundImage=`url("assets/backgrounds/${state.imprint||state.cash>=250000?'writing-desk-lux':'writing-desk'}.webp")`;
+    renderWriting();render();},150);
+}
+async function exitWriting(then){
+  wr=null;
+  await fadeThrough(()=>{$('writing').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('notebook'));render();}},150);
+  if(then&&active){await whenHome();then();}
+}
+$('wr-leave').onclick=()=>{if(wr&&WR.usedIds(wr).length&&!confirm('Close the notebook? This draft is lost, but nothing is spent.'))return;exitWriting();};
+addEventListener('keydown',e=>{
+  if(!wr||$('writing').hidden||e.target.closest?.('input,textarea'))return;
+  const n=Number(e.key);if(n>=1&&n<=9){const b=$('wr-right').querySelectorAll('.wr-option')[n-1];if(b&&!b.disabled){e.preventDefault();b.click();}}
+  else if(e.key==='Backspace'&&wr.step!=='subject'){e.preventDefault();WR.back(wr);renderWriting();}
+});
+const DEVICE_LABEL={metaphor:'metaphor',double:'double meaning',punch:'punchline',image:'imagery',internal:'internal rhyme',odd:'unconventional'};
+const PART_LABEL={rhyme:'Rhyme scheme',rhythm:'Rhythm',theme:'On subject',connect:'Connection',devices:'Devices',craft:'Craft'};
+function renderWriting(){
+  if(!wr)return;
+  const b=state.build,subj=wr.subject&&WR.SUBJECTS[wr.subject],bars=WR.usedIds(wr).length,v=WR.currentVerse(wr);
+  $('wr-title').textContent=`${artistName(b).toUpperCase()} · WRITING SESSION`;
+  $('wr-meta').textContent=subj?`${subj.label} · ${subj.theme}`:'Lyrical · pick a subject';
+  $('wr-progress').textContent=wr.step==='bars'?`Verse ${wr.verses.length} · bar ${v.length+1}/${WR.BARS}`:wr.step==='hook'?'The hook':wr.step==='done'?'Draft done':'';
+  // Left page: what you've written.
+  const verseBlock=(ids,i)=>el('div',{class:'wr-verse'},el('span',{class:'wr-label',text:`Verse ${i+1}`}),
+    el('ol',{},...Array.from({length:WR.BARS},(_,k)=>ids[k]!=null?el('li',{text:WR.line(ids[k]).text}):el('li',{class:'wr-blank',text:' '}))));
+  const draft=WR.draftScore(wr,b);
+  $('wr-left').replaceChildren(
+    el('h3',{text:subj?subj.label:'Untitled'}),
+    ...(subj?[...Array.from({length:WR.VERSES},(_,i)=>verseBlock(wr.verses[i]??[],i)),
+      el('div',{class:'wr-verse'},el('span',{class:'wr-label',text:'Hook'}),el('p',{class:wr.hook==null?'wr-blank':'',text:wr.hook==null?' ':WR.hookLine(wr.hook).text}))]
+      :[el('p',{class:'wr-note',text:'Every song starts with something to say.'})]),
+    el('div',{class:'wr-meter'},el('span',{text:`Draft quality ${draft}/100`}),el('div',{class:'track'},el('i',{style:`width:${draft}%`})),el('span',{class:'wr-small',text:`Bars written ${bars}/${WR.BARS*WR.VERSES}`})));
+  // Right page: the next choice.
+  const right=[];
+  if(wr.step==='subject'){
+    const g=WR.gates(b);
+    right.push(el('h3',{text:'What\'s it about?'}),
+      ...Object.entries(WR.SUBJECTS).map(([id,x])=>el('button',{class:'wr-option',type:'button',onclick:()=>{WR.chooseSubject(wr,b,id);renderWriting();}},el('strong',{text:x.label}),el('span',{text:x.theme}))),
+      el('p',{class:'wr-small',text:`Your ratings open ${WR.openCount(b)} lines of the notebook's ${WR.openCount({picks:Object.fromEntries(ATTRIBUTES.map(a=>[a.id,1]))})}. You see ${g.candidates} options a bar and can tear out ${g.freeRevisions} pages for free. Lines score on how they fit together: rhyme, rhythm, subject and the ideas they share.`}));
+  }else if(wr.step==='bars'){
+    const cost=WR.revisionCost(wr,b),why=WR.reviseBlocked(state,wr);
+    right.push(el('h3',{text:`Bar ${v.length+1} of ${WR.BARS}`}),
+      ...wr.offers.map((id,i)=>{const l=WR.line(id);return el('button',{class:'wr-option',type:'button',onclick:()=>{WR.pick(wr,b,id);renderWriting();}},
+        el('strong',{text:`${i+1}. ${l.text}`}),el('span',{text:[`${WR.syllables(l.text)} syllables`,...l.devices.map(d=>DEVICE_LABEL[d])].join(' · ')}));}),
+      el('div',{class:'wr-tools'},
+        el('button',{class:'ghost-button',type:'button',onclick:()=>{WR.back(wr);renderWriting();},text:bars?'Cross out the last bar':'Change the subject'}),
+        el('button',{class:'ghost-button',type:'button',disabled:!!why,title:why??'',onclick:()=>{try{WR.revise(state,wr);}catch(e){toast(e.message);}renderWriting();},text:`Tear out the page (${cost?`−${cost} energy`:'free'})`})));
+  }else if(wr.step==='hook'){
+    right.push(el('h3',{text:'Pick the hook'}),el('p',{class:'wr-small',text:'Hitmaking opens catchier hooks. The hook is its own part of the song.'}),
+      ...wr.hookOffers.map((id,i)=>el('button',{class:'wr-option',type:'button',onclick:()=>{WR.pickHook(wr,id);renderWriting();}},el('strong',{text:`${i+1}. ${WR.hookLine(id).text}`}))),
+      el('div',{class:'wr-tools'},el('button',{class:'ghost-button',type:'button',onclick:()=>{WR.back(wr);renderWriting();},text:'Cross out the last bar'})));
+  }else{
+    const o=WR.outcome(wr,b),keepWhy=C.blocked(state,'write')??(state.energy<C.ENERGY.write+wr.extraEnergy?'Too tired to finish it today.':null);
+    right.push(el('h3',{text:'Draft complete'}),el('p',{class:'wr-verdict',text:WR.verdict(o.play)}),
+      el('div',{class:'wr-scores'},...o.verses.map((x,i)=>el('div',{},el('span',{class:'wr-label',text:`Verse ${i+1} · ${Math.round(100*x.total)}`}),
+        ...Object.keys(PART_LABEL).filter(k=>k in x.parts).map(k=>[k,x.parts[k]]).map(([k,val])=>el('div',{class:'bar-row'},el('span',{text:PART_LABEL[k]}),el('div',{class:'track'},el('i',{style:`width:${Math.round(100*val)}%`})),el('span',{text:Math.round(100*val)})))))),
+      el('p',{class:'wr-small',text:`Expect lyrics around ${o.lyrics} and a hook around ${o.hook}. Quick write would land about ${C.strength(b,C.SONG_TYPES.lyrical.recipe)}. Your ratings set the level; how well the bars fit moves it.`}),
+      el('div',{class:'wr-tools'},
+        el('button',{class:'cta',type:'button',disabled:!!keepWhy||busy,title:keepWhy??'',onclick:()=>{const s=wr;exitWriting(()=>act('write',()=>WR.finish(state,s),x=>`"${x.title.toUpperCase()}"`));},text:`Keep it · ${cost('write',wr.extraEnergy?`−${wr.extraEnergy} more`:'')}`}),
+        el('button',{class:'ghost-button',type:'button',onclick:()=>{WR.back(wr);renderWriting();},text:'Change the hook'})));
+  }
+  $('wr-right').replaceChildren(...right);
+}
 
 // ---------- label meetings ----------
 // The executive calls you in. Comply, negotiate (a Business IQ roll), refuse, or push back.
@@ -592,7 +666,8 @@ function renderPanel(){
 }
 const PANELS={
   notebook:()=>frame('Notebook','Write a song. What you write depends on your skills.',
-    el('div',{class:'choices'},...Object.entries(C.SONG_TYPES).map(([id,t])=>choice(t.label,`${t.blurb} Your strength: ${C.strength(state.build,t.recipe)}. ${cost('write')}`,C.blocked(state,'write'),()=>writeSong(id))),
+    el('div',{class:'choices'},choice('Lyrical: write it bar by bar',`Pick a subject, build two verses and a hook from the lines your ratings open up. Your strength: ${C.strength(state.build,C.SONG_TYPES.lyrical.recipe)}. ${cost('write')}`,WR.startBlocked(state),()=>openWriting('lyrical'),'hot'),
+      ...Object.entries(C.SONG_TYPES).map(([id,t])=>choice(id==='lyrical'?'Quick write: lyrical':t.label,`${id==='lyrical'?'Skip the notebook and let the pen roll decide. ':''}${t.blurb} Your strength: ${C.strength(state.build,t.recipe)}. ${cost('write')}`,C.blocked(state,'write'),()=>writeSong(id))),
       choice('Diss track','Aimed at a rival. Pick who, and how you go at them.',C.blocked(state,'write'),()=>openDiss(null),'diss-choice'))),
   diss:()=>{
     const list=R.targets(state);dissTarget=list.some(t=>t.id===dissTarget)?dissTarget:R.suggestedTarget(state)??list[0]?.id;
@@ -927,7 +1002,7 @@ const LAPTOP={
       const action=s.status==='recorded'?choice('Release',cost('release'),C.blocked(state,'release',s.id),()=>releaseSong(s.id),'hot small'):s.status==='written'?el('span',{class:'song-tag',text:'Record it at the mic'}):null;
       const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],['Streams',s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
       return el('li',{class:`song ${s.status}`},
-        el('div',{class:'song-head'},el('div',{},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${N.CAMPAIGNS[s.campaign]?.label.toLowerCase()??'campaign'}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status}`})),action),
+        el('div',{class:'song-head'},el('div',{},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${s.parts?` · lyrics ${s.parts.lyrics}, hook ${s.parts.hook}`:''}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${N.CAMPAIGNS[s.campaign]?.label.toLowerCase()??'campaign'}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status}`})),action),
         el('dl',{},...numbers.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:String(v)})))));
     })));
   },

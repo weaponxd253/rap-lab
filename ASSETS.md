@@ -24,8 +24,8 @@ All rooms are 1672×941 and drawn front-on. Scenes use them at 1:1, so character
 | `backgrounds/label-meeting.webp` | Small meeting room, contracts on the table | Contract review with the lawyer | No |
 | `backgrounds/venue.webp` | Underground venue | Freestyle booth, shows, beef | Yes |
 | `backgrounds/venue-mic.webp` | Mic stand cut from `venue.webp` | Drawn in front of the artist at (800, 300) | Yes |
-| `backgrounds/writing-desk.webp` | Bedroom writing desk, notebook open | Writing sessions (docs/career-mode.md section 14) | No |
-| `backgrounds/writing-desk-lux.webp` | Penthouse office desk | Writing sessions after you've made it | No |
+| `backgrounds/writing-desk.webp` | Bedroom writing desk, notebook open | Writing sessions (docs/career-mode.md section 14) | Yes: the notebook |
+| `backgrounds/writing-desk-lux.webp` | Penthouse office desk | Writing sessions after you've made it | Yes: with your own label or $250K |
 | `backgrounds/beat-lab.webp` | Brick-walled beat lab with MPC and turntable | Otis Grant's local studio | No |
 | `backgrounds/booth.webp` | Vocal booth, foam walls | Recording at the local and pro studios | No |
 | `backgrounds/booth-elite.webp` | Vocal booth, wood and purple light | Recording at the elite studio | No |
@@ -93,11 +93,11 @@ Portrait strips in `assets/execs/<id>/portraits.webp` (neutral, pleased, skeptic
 
 ## Studio and producers
 
-Planned in docs/career-mode.md section 14 (making music); none in use yet. UI pieces are transparent WebP in `assets/studio/`. Producers use the usual portrait strip (neutral, pleased, skeptical) in `assets/producers/<id>/portraits.webp`; Tez Morrow stays in `npcs/producer`. The producer names are working names.
+Planned in docs/career-mode.md section 14 (making music). The notebook is in use; the rest waits for later slices. UI pieces are transparent WebP in `assets/studio/`. Producers use the usual portrait strip (neutral, pleased, skeptical) in `assets/producers/<id>/portraits.webp`; Tez Morrow stays in `npcs/producer`. The producer names are working names.
 
 | File | What it is | Planned use |
 |---|---|---|
-| `studio/notebook.webp` | Open leather notebook, lined pages (1448×1086) | The writing screen |
+| `studio/notebook.webp` | Open leather notebook, lined pages (1448×1086) | The writing screen (in use) |
 | `studio/pad-controller.webp` | 4×4 pad controller | Recording hit targets |
 | `studio/pads.webp` | Six pad states: idle, coming up, in the window, hit, miss, off | Recording hit targets |
 | `studio/mic.webp` | Mic in three states: off, recording, take kept | Recording session light |

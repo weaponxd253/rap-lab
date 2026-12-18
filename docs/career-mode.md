@@ -708,7 +708,7 @@ All of it stays pure rules in modules (`songwriting.js`, `beats.js`, `takes.js`,
 
 ### Ground rules
 
-- **Ratings open doors, play walks through them.** Each minigame blends play (70%) with the recipe (30%), the same split as the freestyle (`PLAY_WEIGHT`). On top of that, the best options only appear for artists with the ratings for them. A 45-Lyricism artist who plays perfectly still can't write what a 95-Lyricism artist can, because those lines are never offered.
+- **Ratings open doors, play walks through them.** Your ratings set the level, as the recipe does today, and play moves the result around it: a decent session lands about where Quick write would, a great one adds up to about 15 points, a careless one costs as much. On top of that, the best options only appear for artists with the ratings for them. A 65-Lyricism artist who plays perfectly still can't write what a 98-Lyricism artist can, because those lines are never offered. (The plan first said a 70/30 blend like the freestyle's; slice 1 showed that would let a perfect rookie out-write a careless pen architect, so it uses the swing instead.)
 - **Nothing has a fixed score.** A line isn't worth 8 points. Lines score by how they fit together: rhyme, rhythm, theme and connection to the lines around them. The same line can be the best choice in one verse and the worst in another.
 - **Same action economy.** Writing is still one action, recording one action and releasing one action. Buying a beat and mixing are free, and mixing happens inside the recording action. Months shouldn't get slower.
 - **Quick versions stay.** Every step has a one-click "Quick write", "Quick record" or "Let the engineer mix" that plays itself at about 60% accuracy. Players who don't want the minigame lose a little quality, never the ability to keep moving. The sims use these.
@@ -895,12 +895,21 @@ Then **reactions**: a review line chosen by score band, a short social feed of f
 
 ### Build in slices
 
-1. **The notebook.** Build Your Bars for lyrical songs: four subjects, the line bank, scoring, rating gates, revisions, the writing-desk scene. Songs gain Lyrics and Hook parts. Quick write for every type.
+1. **Built.** **The notebook.** Build Your Bars for lyrical songs: four subjects, the line bank, scoring, rating gates, revisions, the writing-desk scene. Songs gain Lyrics and Hook parts. Quick write for every type.
 2. **Session types.** Find the Hook, Break the Pattern, the Counterattack (diss topics from rivalry history) and Tell Your Story (a new storytelling type with subjects from your career log). The rest of the subjects.
 3. **Beats.** Producers, the Beat Library, leases and exclusives, compatibility, relationships and generated previews. Songs gain a Production part.
 4. **The Perfect Take.** The recording minigame built from your lyrics, retakes, studio tiers with soft ceilings, Otis's studio, the elite studio and home equipment. Songs gain a Delivery part.
 5. **Mixing.** The console, audible mixing, Ken Aoki and producer mixes. Songs gain a Mix part, and the five parts start driving critics, discovery and loyalty separately.
 6. **Release and reactions.** Cover art, release dates, features, reviews and the social feed.
+
+**How slice 1 plays (`songwriting.js`, `lyrics-data.js`).** Picking "Lyrical: write it bar by bar" at the notebook opens the writing session over `writing-desk` (or `writing-desk-lux` once you have your own label or $250K). The left page fills with what you've written and a live draft meter; the right page offers the next choice. Number keys pick an option, Backspace crosses out the last bar. Closing the notebook loses the draft but spends nothing. Keeping it spends the write action, plus 3 energy for each page torn out past the free ones.
+
+- **Subjects:** From the Ground Up (ambition), Corner Stories (the block), Day Ones (loyalty) and Paper Chase (money). Career subjects come in slice 2.
+- **The bank:** 94 original lines in eight rhyme families plus a few unconventional "free" lines, each tagged with subject, motifs and devices, and 15 hooks. Syllables are counted in code.
+- **Gates:** a line's tier needs 94 (any influence), 96 or 98 in the rating its devices call for: Creativity for unconventional lines, Wordplay for metaphors, double meanings and punchlines, Storytelling for imagery, Lyricism for the rest. A rookie with 65 everywhere sees 37 of the 94 lines; a Pen Architect sees 90. Versatility gives 3, 4 or 5 options a bar, Lyricism 96+ a third free revision, Flow 94+ more slack on syllable swings, and Hitmaking opens the better hooks.
+- **Scoring a verse:** rhyme scheme 30% (AABB or ABAB; a word rhymed with itself is half a rhyme), rhythm 15%, on subject 20%, connection 15% (neighbouring lines sharing a motif), devices 10% (a punchline is worth most in the last bar) and craft 10% (line tiers). Every bar that completes a pair is offered at least one true rhyme.
+- **The swing:** lyrics = lyrical recipe + (verse score − par) × 0.8, plus a small roll (±3). Each build's par is what a decent session scores with the lines its ratings open, measured once by simulation and cached, so a rookie's smaller bank doesn't make the notebook worse than Quick write. The song's pen is its lyrics part, so recording and everything after work unchanged. The hook part uses Hitmaking, Versatility and Flow and is stored for slice 5, when the five parts start driving the song.
+- **Simulated sessions** (300 per archetype, best pick by partial verse score): a decent session (60% accuracy) lands on Quick write for every build, a sharp one adds 6 to 10 lyrics points (capped at 100), a careless one costs 10 to 14. A perfect rookie (lyrics about 36) still sits far below a careless Pen Architect (about 82). Quick write is unchanged, so the balance sims are too. Real players who plan ahead (the sims don't) can reach higher.
 
 Each slice keeps the sims honest: the archetypes should still separate (Pen Architects win respect, Hitmakers win reach), and a player who plays every minigame well should beat Quick versions by a clear but bounded margin, about 10–15% song quality, not a different game.
 
