@@ -21,6 +21,7 @@ import * as Rel from './release.js';
 import * as E from './era.js';
 import * as Box from './inbox.js';
 import * as V from './voice.js';
+import * as Press from './media.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -785,7 +786,7 @@ function enterInterview(){
 }
 function showInterview(){
   const p=state.pendingInterview,o=I.outlet(p?.outlet??ivStep?.outlet);if(!o)return;
-  $('interview').hidden=false;$('interview').classList.toggle('off',!p);$('interview').querySelector('.iv-onair').textContent=p?'ON AIR':'OFF AIR';$('iv-room').style.backgroundImage=`url("${o.background}")`;
+  $('interview').hidden=false;$('interview').classList.toggle('off',!p);$('interview').querySelector('.iv-onair').textContent=p?'ON AIR':'OFF AIR';$('iv-room').style.backgroundImage=`url("${I.room(state,o)}")`
   $('iv-outlet').textContent=o.name;$('iv-meta').textContent=[I.outletType(state,o),o.station].filter(Boolean).join(' · ');
   $('iv-hosts').replaceChildren(...o.hosts.map(id=>el('figure',{class:'iv-face host','data-host':id},
     el('div',{class:'iv-portrait',role:'img','aria-label':I.HOSTS[id].name,style:{backgroundImage:`url("${I.HOSTS[id].portraits}")`}}),el('figcaption',{text:I.HOSTS[id].name}))));
@@ -819,6 +820,7 @@ function pickAnswer(i){
   const chip=(n,label)=>n?el('span',{class:`chip-result ${n>0?'up':'down'}`,text:`${n>0?'+':'−'}${Math.abs(n)} ${label}`}):null;
   ivBox(el('p',{class:'iv-line you'},el('b',{text:artistName(state.build)}),document.createTextNode(`“${r.say}”`)),
     el('p',{class:'iv-line'},el('b',{text:h.name}),document.createTextNode(r.reply)),
+    ...(r.aside??[]).map(x=>el('p',{class:'iv-line aside'},el('b',{text:I.HOSTS[x.host].name}),document.createTextNode(x.text))),
     el('div',{class:'iv-results'},el('span',{class:`chip-result ${r.success?'up':'down'}`,text:r.success?'Landed':'Missed'}),
       chip(Math.round(r.hype),'hype'),chip(Math.round(r.respect),'respect'),r.trait?el('span',{class:'chip-result trait',text:`Seen as ${I.TRAITS[r.trait].toLowerCase()}`}):null),
     el('button',{type:'button',class:'cta',text:next,onclick:()=>I.current(state)?askQuestion():I.freestyleOffered(state)?offerFreestyle():wrapUp(null)}));
@@ -978,7 +980,7 @@ function render(){
 }
 // The phone's count: unread messages and invites, rivalry developments and a meeting to go to.
 function badge(){
-  const waiting=Box.badge(state)+Object.values(state.rivals?.rel??{}).filter(r=>!r.seen).length+(state.deal?.meeting&&!state.deal.meetingSeen?1:0);
+  const waiting=Box.badge(state)+Press.unread(state)+Object.values(state.rivals?.rel??{}).filter(r=>!r.seen).length+(state.deal?.meeting&&!state.deal.meetingSeen?1:0);
   $('phone-badge').hidden=!waiting;$('phone-badge').textContent=String(waiting);
 }
 // From the object bar: walk over, then open the object's panel. Without the scene, open it straight away.
@@ -1300,7 +1302,7 @@ function hubPanel(){
   if(hubTab==='invites'&&fresh){Box.readInvites(state);queueMicrotask(()=>{save();badge();});}
   return frame(d.label,`${E.year(state)} · ${d.inbox}`,
     el('div',{class:'hub-top'},deviceArt(d),el('p',{class:'muted',text:{landline:'Messages wait on the machine by the door.',pager:'A number on a pager means call back. Messages wait on the machine.',brick:'Calls, voicemail and the odd page.',flip:'Texts, voicemail and email for the business side.',keyboard:'Texts, email and push mail.',smartphone:'DMs, texts and email.',modern:'DMs, notifications and email.'}[d.id]})),
-    el('nav',{class:'hub-tabs','aria-label':'Phone'},tab('messages',d.id==='landline'?'Machine':'Messages',unread),tab('invites','Invites',fresh),tab('contacts','Contacts'),tab('news','News')),
+    el('nav',{class:'hub-tabs','aria-label':'Phone'},tab('messages',d.id==='landline'?'Machine':'Messages',unread),tab('invites','Invites',fresh),tab('contacts','Contacts'),tab('news','News',Press.unread(state))),
     ...[].concat(body).filter(Boolean));
 }
 // Everyone who has written, newest and unread first.
@@ -1364,10 +1366,22 @@ function hubContacts(){
         el('span',{class:'hub-thread-text'},el('strong',{text:c.name}),el('small',{text:c.role})),
         el('span',{class:'hub-standing'},c.n==null?null:el('span',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${c.n}%`}})),el('em',{text:c.n==null?c.word:`${c.n} · ${c.word}`}))))))));
 }
-// The deal, the rivalries, the city and your own news.
+// One story, in its outlet's frame for that year.
+function pressStory(s){
+  const o=Press.OUTLETS[s.outlet];
+  return el('article',{class:`press-story tone-${s.tone}`},
+    el('span',{class:'press-card','aria-hidden':'true',style:{backgroundPosition:`${(s.card%3)*50}% ${Math.floor(s.card/3)*100}%`}},o.face?face(o.face.portraits,s.tone==='down'?'skeptical':s.tone==='up'?'pleased':'neutral','press-face'):null),
+    el('div',{},el('small',{text:`${o.name} · ${s.form} · ${monthName(s.due)}`}),el('strong',{text:s.headline}),el('p',{text:s.body})));
+}
+// The press, the deal, the rivalries, the city and your own news.
 function hubNews(){
   const news=state.log.filter(e=>e.tone!=='month').slice(0,6);
-  return [dealCard(),rivalRow(),cityNews(),
+  const press=Press.published(state).slice(0,6),coming=Press.waiting(state),months=Press.delay(state);
+  if(Press.unread(state)){Press.markRead(state);queueMicrotask(()=>{save();badge();});}
+  return [el('h3',{class:'phone-h',text:'IN THE PRESS'}),
+    press.length?el('div',{class:'press-list'},...press.map(pressStory)):el('p',{class:'muted',text:'Nobody has written about you yet.'}),
+    coming?el('p',{class:'muted',text:`${coming} more ${coming===1?'story is':'stories are'} on the way. ${months?`News takes about ${months} month${months===1?'':'s'} to reach print in ${E.year(state)}.`:'News travels the same day now.'}`}):null,
+    dealCard(),rivalRow(),cityNews(),
     el('button',{type:'button',class:'link-button',text:'Open the labels',onclick:()=>{panel='labels';renderPanel();}}),
     el('h3',{class:'phone-h',text:'NOTIFICATIONS'}),
     el('ul',{class:'log'},...news.map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text))))];
@@ -1546,6 +1560,7 @@ function showReport(before){
   else if(state.monthsBroke)notes.push(`You're in the red. ${C.BROKE_MONTHS_LIMIT-state.monthsBroke} more months like this and it's over. Shows pay cash.`);
   if(!state.ended&&state.month===C.RETIRE_AFTER_MONTHS)notes.push('Three years in. You can retire from the laptop whenever you want.');
   if(!state.ended&&state.month%12===0)notes.push(`Happy birthday. You're ${C.age(state)}.`);
+  const press=Press.fresh(state);
   {const a=E.arrivals(state);if(a.era){const e=E.current(state);notes.push(`${E.year(state)}: a new era, the ${e.label} (${e.name.toLowerCase()}). The rules are changing.`);}for(const t of a.tech)notes.push(t.news);}
   d.replaceChildren(el('form',{method:'dialog'},
     el('div',{class:'eyebrow',text:'MONTH REPORT'}),el('h2',{text:before.label}),
@@ -1553,6 +1568,8 @@ function showReport(before){
     events.length?el('ul',{class:'log'},...events.map(e=>el('li',{class:e.tone,text:e.text}))):el('p',{class:'muted',text:'A quiet month.'}),
     city.length?el('h3',{class:'phone-h',text:'AROUND THE CITY'}):null,
     city.length?el('ul',{class:'news-list'},...city.map(n=>el('li',{text:n.text}))):null,
+    press.length?el('h3',{class:'phone-h',text:'IN THE PRESS'}):null,
+    press.length?el('div',{class:'press-list'},...press.slice(0,3).map(pressStory)):null,
     ...notes.map(n=>el('p',{class:'warn',text:n})),
     el('button',{class:'cta',value:'ok',text:state.ended?'See your legacy':`On to ${C.dateLabel(state)}`})));
   d.onclose=()=>{if(state.ended&&active)openLegacy(state);};

@@ -5,6 +5,7 @@ import {skill,rating} from './freestyle.js';
 import {addLog,changeRespect,milestone} from './career.js';
 import {label,DEAL_TYPES,termMonths,ensure as ensureLabels} from './labels.js';
 import {start as startLife} from './deals.js';
+import * as Press from './media.js';
 import {onSign,passedOver,crossBishop,mentorBonus} from './roster.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -166,6 +167,7 @@ function withdraw(state,o,cooldown){
 export function decline(state,offerId){
   const o=findOffer(state,offerId);if(!o)return;
   withdraw(state,o,8);addLog(state,`You turned down ${label(o.label).short}.`,'info');milestone(state,'declined',{label:o.label});
+  Press.event(state,'declined',{label:label(o.label).short,labelId:o.label});
   passedOver(state,o.label,'rejected');
 }
 
@@ -213,6 +215,7 @@ export function sign(state,offerId,random=Math.random){
   if(said==='independent'&&t.masters!=='artist'){changeRespect(state,-4);called='You said on air you\'d never sell your masters. People remember.';}
   addLog(state,`Signed a ${DEAL_TYPES[o.type].label.toLowerCase()} with ${l.name}${t.advance?` for a $${t.advance.toLocaleString('en-US')} advance`:''}.`,'good');
   if(called)addLog(state,called,'bad');
+  Press.onSigned(state,l,DEAL_TYPES[o.type].label,t,traps.length);
   if(passed.includes('crown'))crossBishop(state,'rejected');
   const reactions=onSign(state,random);
   return {deal:state.deal,called,reactions};

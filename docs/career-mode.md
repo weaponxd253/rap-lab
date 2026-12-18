@@ -1257,7 +1257,7 @@ Lines are templates with `{you}`, `{song}`, `{outlet}` and so on.
 1. **Built.** **The era engine.** `era.js`: the table, interpolation and the technology timeline; every `ERA_RULES` reader switched over; the current era in the HUD and the laptop's Career tab; transition news. Balance sims re-checked.
 2. **Built.** **The hub and the inbox.** `inbox.js` with migration, threads, replies, expiry and contacts; the phone overlay becomes the hub with era device art and words; Tez, Kade, the labels, Julian and the rivals write into it.
 3. **Built.** **Era-aware dialogue and language.** `voice.js`: the word banks, dialogue events with their variations, a profile and generation for every NPC, `term()` across the interface, era interview questions and regional colour. Tez, Kade, the rivals, Theo, Julian, the hosts, the critics and the fan feed are rewritten as events. Done before the media and feed slices so those are written era-aware from the start.
-4. **Media outlets and news.** The seven outlets, public events, per-outlet reactions, interview quotes as headlines, publicity speed by era, `media/cards.webp` frames and the new press faces.
+4. **Built.** **Media outlets and news.** The seven outlets, public events, per-outlet reactions, interview quotes as headlines, publicity speed by era, `media/cards.webp` frames and the new press faces.
 5. **Public image and controversy.** `state.image`, backlash, virality rolls, decay and fatigue, apologies, brand and label reactions.
 6. **The public feed and The Wave.** One event stream shown as bulletin, magazine, forum or feed by year; followers, posts with diminishing returns, NPC posts, clips.
 7. **Release campaigns.** Era-gated channels in the release panel, the budget, effects that scale with the song; labels' own campaigns shown.
@@ -1325,6 +1325,36 @@ Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's
   - Interview hosts' reactions and most rival taunts are still written once for every year. Two hosts of different generations arguing on air comes with the media slice.
   - Profiles shape the line through their style and the numbers above. There are no per-character word lists yet.
   - Campaign names ("Playlist push") are left for the campaigns slice.
+
+**How slice 4 plays (`media.js`).** What you do in public is written up by the outlets that care, each in its own way and in the form its year allows.
+
+- **Public events.** These become events in `state.press`, and each event gets one story from every outlet that cares:
+  - a breakout, a rave, a pan or a diss track
+  - an album
+  - your best line in an interview
+  - signing a deal, turning one down, being dropped or buying out
+  - founding your label
+- **The seven outlets:**
+
+  | Outlet | Writes about | Form over the years |
+  |---|---|---|
+  | The Vinyl Room | Raves, pans, diss records, albums, quotes about craft and story, deals | Magazine, with Reggie Holloway on its stories. Wary of majors, approving of Concrete Crown and Foundation |
+  | The Spotlight | Breakouts, big albums, your jokes on air, advances | TV and magazine |
+  | The National Frequency | National breakouts, albums, Pulse 104 quotes | Radio network, with Dana Ruiz |
+  | Culture Wire | Investigations: the fine print in a deal with hidden clauses, why you paid to leave | Newsletter, then a website from 2003, with Simone Okafor |
+  | Flashline | Gossip: shots taken on air, beefs, flops, turning down Sterling | Gossip column, then a blog (2005), then an app (2009), with Imani Cole |
+  | The Daily Current | Feuds and stars, once you're big | Newspaper, then a news site from 2010 |
+  | Business Frequency | Deal terms and masters, an independent hit, buyouts, your own label | Business paper, then business news |
+
+  Turning down Sterling reads three ways: "An Important Victory for Artistic Independence", "Is Nova Kane Throwing Away the Biggest Opportunity of Their Career?" and "Ownership Over the Check".
+- **Publicity speed.** A story comes out when the year's news speed allows: three months after the event in the 1980s, two in the 1990s, one in the 2000s and 2010s, and the same month from the 2020s. The phone's News tab says how many stories are on the way and how long news takes that year.
+- **Where you see it.** The phone's News tab starts with "In the press": each story in its outlet's frame from `media/cards.webp` (newspaper, red or blue magazine, browser, news card or social post, by outlet and year), with the reporter's face where the outlet has one. New stories count on the tab and the phone badge. The month report lists the stories that came out that month. The stories follow the same word rules as dialogue, so a 1985 paper never says "streams".
+- **Generations on air.** After the year's debate, two hosts of different generations go back and forth. On Off the Record, Big Mook (who came up earlier and adapts slowly) says how it used to be, and Kai Reyes answers. A lone host who came up long ago, like Ray Booker in 2026, adds how it was in his day. In 1984 Ray is current and says nothing extra. Host reactions also skip any line the year can't have.
+- **Studios by year.** The Corner broadcasts from `radio-classic` until 2000. Off the Record is a radio show in `radio-classic` until podcasts, then a video podcast in `podcast-studio` from 2014.
+- **Not yet.**
+  - Stories don't move fans, hype or label interest. Slice 5 (public image) reads them.
+  - The Spotlight and The Daily Current don't book appearances, so `magazine-office`, `tv-studio` and `blog-office` aren't used yet.
+  - Rohan Mehta's blog comes with the charts (slice 8).
 
 ---
 

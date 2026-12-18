@@ -6,6 +6,7 @@ import * as B from './beats.js';
 import * as M from './mixing.js';
 import * as Rel from './release.js';
 import * as E from './era.js';
+import * as Press from './media.js';
 
 export const ACTIONS_PER_MONTH=3;
 export const RETIRE_AFTER_MONTHS=36;
@@ -320,6 +321,7 @@ export function releaseAlbum(state,songIds,random=Math.random,title=null){
     streams:songs.reduce((n,s)=>n+s.monthlyStreams,0)};
   album.cover=Rel.covers({id:`album${id}`,title:album.title})[0];for(const x of songs)x.cover=album.cover;
   album.reactions=Rel.reactAlbum(state,album,songs);
+  Press.onAlbum(state,album);
   state.albums.push(album);useCampaign(state,album.title);
   if(state.deal?.commit.unit==='album')state.deal.delivered++;
   countRelease(state);

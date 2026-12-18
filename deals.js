@@ -5,6 +5,7 @@ import {skill,rating} from './freestyle.js';
 import {label,marketValue} from './labels.js';
 import {maxLevel,rival} from './rivals.js';
 import {labelmates,crossBishop,mentorBonus} from './roster.js';
+import * as Press from './media.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -203,7 +204,7 @@ export function buyout(state){
   const why=buyoutBlocked(state);if(why)throw new Error(why);
   const d=state.deal,l=label(d.label),cost=buyoutCost(state);
   state.cash-=cost;d.balance=0;
-  coolLabel(state,d.label,18,25);const crown=d.label==='crown';endDeal(state,'bought');
+  coolLabel(state,d.label,18,25);const crown=d.label==='crown';endDeal(state,'bought');Press.event(state,'bought',{label:l.short});
   if(crown)crossBishop(state,'broken');
   addLog(state,`You bought yourself out of ${l.short} for $${cost.toLocaleString('en-US')}. You're free.`,'info');
   return cost;
@@ -212,7 +213,7 @@ function drop(state){
   const d=state.deal,l=label(d.label);
   coolLabel(state,d.label,24,40);changeRespect(state,-2);
   addLog(state,`${l.short} dropped you.${d.missed>=2?' Two albums late was two too many.':' The numbers weren\'t there.'}`,'bad');
-  const crown=d.label==='crown';endDeal(state,'dropped');
+  const crown=d.label==='crown';endDeal(state,'dropped');Press.event(state,'dropped',{label:l.short});
   if(crown)crossBishop(state,'dropped');
 }
 function coolLabel(state,id,cooldown,loss){const r=state.labels?.rel[id];if(r){r.cooldown=cooldown;r.interest=clamp(r.interest-loss,0,100);r.showcased=null;}}
