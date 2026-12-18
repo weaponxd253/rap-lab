@@ -36,9 +36,9 @@ All rooms are 1672×941 and drawn front-on. Scenes use them at 1:1, so character
 | `backgrounds/radio-classic.webp` | Wood-panelled radio studio with turntables and carts | The Corner until 2000, Off the Record before podcasts (`interview.room`) | Yes |
 | `backgrounds/magazine-office.webp` | Magazine newsroom, cover art on the walls | The Vinyl Room; magazine campaigns and cover stories | No |
 | `backgrounds/tv-studio.webp` | Television talk-show set | The Daily Current and The Spotlight: national TV appearances | No |
-| `backgrounds/blog-office.webp` | Blogger's desk, two monitors, CDs everywhere | Culture Wire and the 2000s blogs | No |
+| `backgrounds/blog-office.webp` | Blogger's desk, two monitors, CDs everywhere | The Heat Check banner while it's Rohan Mehta's blog, 2004–2013 (`charts.js`); later Culture Wire and the 2000s blogs | Yes |
 | `backgrounds/podcast-studio.webp` | Video podcast set, two chairs, neon waveform | Off the Record as a video podcast from 2014 (`interview.room`) | Yes |
-| `backgrounds/record-store.webp` | Neighbourhood record store | Physical releases, in-store signings, The Vinyl Room's world | No |
+| `backgrounds/record-store.webp` | Neighbourhood record store | The City Countdown banner before 2004 (`charts.js`); later physical releases and in-store signings | Yes |
 | `backgrounds/street-merch.webp` | Folding table of CDs outside a venue at night | Street teams, selling tapes and CDs hand to hand | No |
 | `backgrounds/city-map.webp` | City map | Clickable hub | Yes: the opening titles, the door's "Where to?" map and the legacy screen |
 
@@ -109,7 +109,7 @@ Planned in docs/career-mode.md section 15. Portrait strips (neutral, pleased, sk
 |---|---|---|
 | `press/reggie-holloway` | Reggie Holloway | Editor of The Vinyl Room, a former DJ |
 | `press/simone-okafor` | Simone Okafor | Investigative reporter at Culture Wire |
-| `press/rohan-mehta` | Rohan Mehta | Runs the blog that becomes the chart and discovery feed |
+| `press/rohan-mehta` | Rohan Mehta | Runs Heat Check, the charts: a blog from 2004, an app from 2014 (`charts.js`) |
 | `press/imani-cole` | Imani Cole | Flashline's gossip and culture voice (`media.js`); later the biggest voice on The Wave |
 
 ## Phone, media and formats

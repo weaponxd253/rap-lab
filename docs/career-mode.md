@@ -1261,7 +1261,7 @@ Lines are templates with `{you}`, `{song}`, `{outlet}` and so on.
 5. **Built.** **Public image and controversy.** `state.image`, backlash, virality rolls, decay and fatigue, apologies, brand and label reactions.
 6. **Built.** **The public feed and The Wave.** One event stream shown as bulletin, magazine, forum or feed by year; followers, posts with diminishing returns, NPC posts, clips.
 7. **Built.** **Release campaigns.** Era-gated channels in the release panel, the budget, effects that scale with the song; labels' own campaigns shown.
-8. **The charts foundation.** Heat Check (working name): discography, growth, latest and upcoming releases, trending artists, top singles from real data.
+8. **Built.** **The charts foundation.** Heat Check (working name): discography, growth, latest and upcoming releases, trending artists, top singles from real data.
 
 Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's available.
 
@@ -1354,7 +1354,7 @@ Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's
 - **Not yet.**
   - Stories don't move fans, hype or label interest. Slice 5 (public image) reads them.
   - The Spotlight and The Daily Current don't book appearances, so `magazine-office`, `tv-studio` and `blog-office` aren't used yet.
-  - Rohan Mehta's blog comes with the charts (slice 8).
+  - Rohan Mehta's blog came with the charts (slice 8).
 
 **How slice 5 plays (`image.js`).** Beside hype, respect, fans and loyalty, the game now tracks how people see you. All of its rolls are seeded from the career and the month, so they never use the game's dice, and the archetype balance sims are unchanged.
 
@@ -1447,6 +1447,20 @@ Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's
 - **Labels run their own.** On a deal, the label's marketing money moves the numbers as before. The release panel now says what the label will run: its favourite channels open that year (Sterling: radio, social, magazine, viral...; Neon District: social, viral, livestreams...; Concrete Crown: street, radio, magazine...; Foundation: magazine, blogs, street...; Crossline: blogs, social, radio...). The deal's marketing budget decides how many channels: 2, then 3 from $150K, and 4 on a heavy push from $400K. Its channels add their image and follower effects, not hype, so the balance sims are unchanged.
 - **Where you see it.** The song list names each song's campaign. The reactions say whose it was, and how many of the new listeners it brought.
 - **Older saves.** A campaign booked before this slice keeps its flat push and hype, and its songs read "playlist push" and so on.
+
+**How slice 8 plays (`charts.js`).** The laptop has a charts tab, named by the year. Every number on it is one the simulation already makes.
+
+- **The form by year:**
+  - Before 2004 it's **The City Countdown**, printed in The Vinyl Room with Reggie Holloway, over the record store.
+  - From 2004 it's **Heat Check**, Rohan Mehta's blog, over his desk (`blog-office`).
+  - From 2014 it's the Heat Check app.
+  - The units follow the year: sales, then plays, then streams.
+- **History.** Each month, once the rivals' month, the releases and the scheduled drops are done, a snapshot keeps your fans, respect, hype, plays and followers, and every arrived rival's fans. Four years are kept (`state.chart.history`). Older saves start their history the month they load.
+- **Trending.** You and the rival cast, ranked by real fan growth over the last three months (or as far back as there is). Climbing into the top three makes the month report and the log ("You're number 2 on Heat Check's trending list"), and your best rank is kept.
+- **Top singles.** Your released songs by this month's plays, with the album they're on, breakouts and totals. Rival songs wait until rivals have real songs.
+- **Releases.** Upcoming: your announced single and the rivals' next drops in the coming three months (Saint's are albums). Latest: your singles and albums from the last six months.
+- **Your profile.** Fans, peak, respect, releases and albums, breakouts, followers, best trending rank and your biggest song. A bar chart of fans month by month since the history began, and the discography (singles and albums, newest first, with critics and totals).
+- **Not yet.** No rival songs or genre charts; the chart doesn't move label interest. The names are working names (see the open questions).
 
 ---
 

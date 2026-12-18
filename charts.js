@@ -1,0 +1,78 @@
+// The charts: rankings built only on numbers the simulation already makes. docs/career-mode.md section 15H.
+// Heat Check is a working name (Rap Radar is a real outlet). It grows out of Rohan Mehta's blog:
+// before 2004 the chart is a printed countdown in The Vinyl Room; from 2004 a list on Rohan's web page; from 2014 an app.
+import * as E from './era.js';
+import {CAST,rival} from './rivals.js';
+
+export const KEEP=48;          // months of history kept
+export const TREND_MONTHS=3;   // how far back trending looks
+
+export const FORMS=[
+  {id:'countdown',from:0,name:'The City Countdown',by:'The Vinyl Room',face:{name:'Reggie Holloway',role:'Editor, The Vinyl Room',portraits:'assets/press/reggie-holloway/portraits.webp'},
+    room:'assets/backgrounds/record-store.webp',about:'Printed every month in The Vinyl Room and pinned up at the record store.',unit:'sold'},
+  {id:'blog',from:2004,name:'Heat Check',by:'Rohan Mehta\'s blog',face:{name:'Rohan Mehta',role:'Heat Check',portraits:'assets/press/rohan-mehta/portraits.webp'},
+    room:'assets/backgrounds/blog-office.webp',about:'One blogger, two monitors and every number he can find. The heads check it daily.',unit:'plays'},
+  {id:'app',from:2014,name:'Heat Check',by:'the Heat Check app',face:{name:'Rohan Mehta',role:'Founder, Heat Check',portraits:'assets/press/rohan-mehta/portraits.webp'},
+    room:null,about:'Rohan\'s blog became the app everyone in the business opens first. Updated live.',unit:'streams'}
+];
+export const form=(state,year=E.year(state))=>[...FORMS].reverse().find(f=>year>=f.from);
+
+export function ensure(state){
+  state.chart??={history:[],rank:null,best:null};
+  return state.chart;
+}
+const castFans=state=>Object.fromEntries(CAST.filter(r=>state.rivals?.cast?.[r.id]).map(r=>[r.id,Math.round(state.rivals.cast[r.id].fans)]));
+// One snapshot a month, taken as the month turns: you and the cast.
+export function snapshot(state){
+  const c=ensure(state),streams=state.songs.reduce((n,s)=>n+(s.status==='released'?s.monthlyStreams:0),0);
+  const point={month:state.month,fans:Math.round(state.fans),respect:Math.round(state.respect),hype:Math.round(state.hype),streams,followers:state.feed?.followers??null,cast:castFans(state)};
+  c.history=c.history.filter(h=>h.month!==state.month);c.history.push(point);
+  if(c.history.length>KEEP)c.history.splice(0,c.history.length-KEEP);
+  return point;
+}
+// The month's update: a snapshot, and where you now stand. Returns a note when you climb into the top three.
+export function monthly(state){
+  const c=ensure(state);snapshot(state);
+  const t=trending(state),me=t.findIndex(x=>x.id==='you')+1,before=c.rank;
+  c.rank=me||null;if(me&&(c.best==null||me<c.best))c.best=me;
+  c.note=me&&me<=3&&(before==null||me<before)?{rank:me,name:form(state).name,month:state.month}:null;
+  return c.note;
+}
+// The history with the present on the end, for growth.
+function series(state){const h=ensure(state).history,now={month:state.month,fans:state.fans,cast:castFans(state),streams:null};return h.at(-1)?.month===state.month?h:[...h,now];}
+function growth(now,then){return then>0?(now-then)/then:0;}
+// Trending: you and the rival cast, ranked by real fan growth over the last three months (or as far back as there is).
+export function trending(state){
+  const s=series(state),last=s.at(-1),base=s.find(p=>p.month>=last.month-TREND_MONTHS)??s[0];
+  const rows=[{id:'you',name:state.build.name.trim()||'THE UNKNOWN',fans:last.fans,growth:growth(last.fans,base.fans),you:true}];
+  for(const [id,fans] of Object.entries(last.cast??{})){const r=rival(id);rows.push({id,name:r.name,portraits:r.portraits,fans,growth:growth(fans,base.cast?.[id]??fans)});}
+  return rows.sort((a,b)=>b.growth-a.growth||b.fans-a.fans);
+}
+// Top singles: your released songs by this month's plays.
+export function topSingles(state,n=10){
+  return state.songs.filter(s=>s.status==='released').sort((a,b)=>b.monthlyStreams-a.monthlyStreams).slice(0,n)
+    .map((s,i)=>({rank:i+1,id:s.id,title:s.title,streams:s.monthlyStreams,total:s.totalStreams??0,released:s.releasedMonth,breakout:!!s.breakout,album:s.album?state.albums?.[s.album-1]?.title??null:null}));
+}
+// Latest and upcoming: yours out in the last six months, yours announced, and the rivals' next drops in the coming three.
+export function releases(state){
+  const latest=[...state.songs.filter(s=>s.status==='released'&&!s.album&&state.month-s.releasedMonth<6).map(s=>({kind:'single',title:s.title,month:s.releasedMonth,you:true})),
+    ...(state.albums??[]).filter(a=>state.month-a.month<6).map(a=>({kind:'album',title:a.title,month:a.month,you:true}))].sort((a,b)=>b.month-a.month);
+  const upcoming=[...state.songs.filter(s=>s.status==='scheduled').map(s=>({kind:'single',title:s.title,month:(s.prep?.announced??state.month-1)+1,you:true})),
+    ...CAST.filter(r=>state.rivals?.cast?.[r.id]?.nextDrop!=null).map(r=>({kind:r.id==='saint'?'album':'single',name:r.name,portraits:r.portraits,month:state.rivals.cast[r.id].nextDrop}))
+      .filter(x=>x.month>=state.month&&x.month<=state.month+3)].sort((a,b)=>a.month-b.month);
+  return {latest,upcoming};
+}
+// Your profile: the headline numbers and growth month by month.
+export function profile(state){
+  const s=series(state),first=s[0],st=state.stats;
+  const top=[...state.songs].filter(x=>x.status==='released').sort((a,b)=>(b.totalStreams??0)-(a.totalStreams??0))[0]??null;
+  return {fans:state.fans,peak:st.peakFans,respect:Math.round(state.respect),releases:st.releases,albums:(state.albums??[]).length,breakouts:st.breakouts,
+    followers:state.feed?.followers??null,top:top?{title:top.title,total:top.totalStreams??0}:null,best:ensure(state).best,
+    points:s.map(p=>({month:p.month,fans:p.fans})),since:first.month,growth:growth(state.fans,first.fans)};
+}
+// The discography, newest first: singles and albums with their critics and totals.
+export function discography(state){
+  const singles=state.songs.filter(s=>s.status==='released'&&!s.album).map(s=>({kind:'single',title:s.title,month:s.releasedMonth,critic:s.critic,total:s.totalStreams??0,breakout:!!s.breakout,type:s.type}));
+  const albums=(state.albums??[]).map(a=>({kind:'album',title:a.title,month:a.month,critic:a.critic,tracks:a.tracks,total:state.songs.filter(s=>s.album===a.id).reduce((n,s)=>n+(s.totalStreams??0),0)}));
+  return [...singles,...albums].sort((a,b)=>b.month-a.month);
+}
