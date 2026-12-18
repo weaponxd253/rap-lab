@@ -1259,7 +1259,7 @@ Lines are templates with `{you}`, `{song}`, `{outlet}` and so on.
 3. **Built.** **Era-aware dialogue and language.** `voice.js`: the word banks, dialogue events with their variations, a profile and generation for every NPC, `term()` across the interface, era interview questions and regional colour. Tez, Kade, the rivals, Theo, Julian, the hosts, the critics and the fan feed are rewritten as events. Done before the media and feed slices so those are written era-aware from the start.
 4. **Built.** **Media outlets and news.** The seven outlets, public events, per-outlet reactions, interview quotes as headlines, publicity speed by era, `media/cards.webp` frames and the new press faces.
 5. **Built.** **Public image and controversy.** `state.image`, backlash, virality rolls, decay and fatigue, apologies, brand and label reactions.
-6. **The public feed and The Wave.** One event stream shown as bulletin, magazine, forum or feed by year; followers, posts with diminishing returns, NPC posts, clips.
+6. **Built.** **The public feed and The Wave.** One event stream shown as bulletin, magazine, forum or feed by year; followers, posts with diminishing returns, NPC posts, clips.
 7. **Release campaigns.** Era-gated channels in the release panel, the budget, effects that scale with the song; labels' own campaigns shown.
 8. **The charts foundation.** Heat Check (working name): discography, growth, latest and upcoming releases, trending artists, top singles from real data.
 
@@ -1364,7 +1364,7 @@ Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's
   - mainstream appeal
   - street credibility
   - industry reputation
-- **Older saves.** They start from what's already known: controversial interview answers become controversy, humble and authentic ones sentiment, professional ones industry reputation, fans set mainstream appeal, and respect, shows and battles set street credibility. Followers wait for the feed (slice 6).
+- **Older saves.** They start from what's already known: controversial interview answers become controversy, humble and authentic ones sentiment, professional ones industry reputation, fans set mainstream appeal, and respect, shows and battles set street credibility. Followers come from the feed (slice 6).
 - **What moves them:**
   - Interviews: each landed answer counts by its trait. A shot adds controversy, crediting others or telling the real story wins sentiment, a professional answer counts with the industry, a joke with the mainstream.
   - A walkout: controversy, and the industry and the public notice.
@@ -1385,6 +1385,42 @@ Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's
 - **Reach.** Sentiment changes what a release reaches: discovery × (1 + sentiment ÷ 400), up to ±12.5%.
 - **Where you see it.** The laptop's Press tab opens with the public image card: five bars with a word for each, the backlash odds while controversy is paying out, the brand deal, the last five things that moved your image, and **Put out a statement**. The month report notes backlashes, brand payments, lost deals and new offers.
 - **Not yet.** Rivals don't answer a viral moment on their own yet, and followers and posts come with the feed (slice 6).
+
+**How slice 6 plays (`feed.js`).** The phone has a fifth tab: the public feed, under the name the year gives it.
+
+- **One stream, read from what happened.** The feed builds its items from records the game already keeps, so older saves show their history as soon as they load:
+  - your singles and albums, with the first fan reaction to each single
+  - every published press story
+  - the city's news
+  - interview quotes
+  - viral moments
+  - your own posts
+
+  Only your posts, followers and what posting has done are stored, in `state.feed`. Like and comment counts are seeded by the item, so they never change when you reopen the feed.
+- **Each year shows it its own way:**
+
+  | Years | Tab | What it looks like | News reaches it |
+  |---|---|---|---|
+  | to 1989 | Scene | Notes on the record store board, word on the street, quotes heard on the radio | The next month |
+  | 1990–1997 | Scene | The same pinned-note look: on the radio, word around town, the magazines' stories | The next month |
+  | 1998–2007 | Forums | The Cipher Boards: threads with usernames and reply counts | The next month |
+  | 2008–2019 | The Wave | Posts with handles, likes and comments; outlets post their stories, and Imani Cole posts Flashline's | The same month |
+  | 2020–2032 | The Wave | Reposts too, and a Following tab: you, the rivals you know and Imani Cole | The same month |
+  | 2033 on | Circuit | The Circuit, the next platform, with the same features | The same month |
+
+- **Rivals post for themselves** once there's a feed. City news now records who it's about (`news(state,text,{by,kind,title})`). On the Wave, Saint's diss record becomes "@novakane knows what this is about.", a rival's new single "Out now", and a callout gets an answer. Before 2008 the same events are what people are saying.
+- **Followers** start in 2008 (or when a career reaches it) at 30% of your fans. Each month they gain 45% of your new fans and 1.5 times the fans a viral moment brought. With no post in three months they lose 1%. The laptop's Career tab and the month report show them.
+- **Posting** (2008 on) is free, takes no action, and only two posts a month count. A repeat of the same kind within three months gives 60% of the last one, and the button says so.
+  - Each post brings followers, a few fans and hype, scaled by your followers, fans and the year's reach.
+  - **Tease the next one** (a recorded or scheduled song): that song reaches 8% further on release.
+  - **Behind the scenes**: loyalty.
+  - **Thank the fans**: loyalty and public sentiment.
+  - **Share a clip** (from 2014, after an interview in the last three months): your quote, with more reach.
+  - **Call someone out** (your hottest rivalry, never your day one): double the hype, more intensity and attention in the rivalry, controversy with its fatigue, a chance to go viral, and their answer in the feed.
+- **Not yet.**
+  - Comments aren't readable.
+  - Livestreams and short-video campaigns come with release campaigns (slice 7).
+  - `content-studio` and `computer-desk` aren't used yet.
 
 ---
 

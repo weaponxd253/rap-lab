@@ -23,6 +23,7 @@ import * as Box from './inbox.js';
 import * as V from './voice.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
+import * as Feed from './feed.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -757,7 +758,7 @@ $('hud-end').onclick=()=>endMonth();
 function endMonth(){
   if(busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase)return;
   closePanel();
-  const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings,recouped:state.deal?.recouped??null,satisfaction:state.deal?.satisfaction??null,deal:state.deal?.label??null,managerEarned:state.manager?.earned??null};
+  const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings,recouped:state.deal?.recouped??null,satisfaction:state.deal?.satisfaction??null,deal:state.deal?.label??null,managerEarned:state.manager?.earned??null,followers:state.feed?.followers??null};
   R.monthly(state);X.monthly(state);N.monthly(state);P.monthly(state);D.monthly(state);L.monthly(state);C.endMonth(state);save();render();showReport(before);
 }
 function retire(){
@@ -1289,7 +1290,7 @@ function imprintBlock(){
 function face(url,expression,cls){return el('span',{class:cls,'aria-hidden':'true',style:{backgroundImage:`url("${url}")`,backgroundPosition:`${EXPRESSION_X[expression]??'0%'} 0`}});}
 // ---------- the communication hub (inbox.js) ----------
 // hubTab: which tab is showing. hubThread: the open conversation, or null for the list.
-let hubTab='messages',hubThread=null;
+let hubTab='messages',hubThread=null,feedTab='all';
 function deviceArt(d,cls='hub-device'){
   if(d.cell==null)return el('span',{class:`${cls} landline`,role:'img','aria-label':d.label});
   return el('span',{class:cls,role:'img','aria-label':d.label,style:{backgroundPosition:`${(d.cell%3)*50}% ${Math.floor(d.cell/3)*100}%`}});
@@ -1299,12 +1300,40 @@ function hubPanel(){
   const unread=list.reduce((n,t)=>n+t.unread,0),fresh=inv.filter(x=>x.unread&&!x.used&&!x.expired).length;
   const tab=(id,label,n)=>el('button',{type:'button',class:`hub-tab${hubTab===id?' on':''}`,'aria-pressed':String(hubTab===id),onclick:()=>{hubTab=id;hubThread=null;renderPanel();}},
     document.createTextNode(label),n?el('b',{text:String(n)}):null);
-  const body=hubTab==='invites'?hubInvites(inv):hubTab==='contacts'?hubContacts():hubTab==='news'?hubNews():hubThread?hubConversation(hubThread):hubThreads(list,d);
+  const body=hubTab==='invites'?hubInvites(inv):hubTab==='contacts'?hubContacts():hubTab==='news'?hubNews():hubTab==='feed'?hubFeed():hubThread?hubConversation(hubThread):hubThreads(list,d);
   if(hubTab==='invites'&&fresh){Box.readInvites(state);queueMicrotask(()=>{save();badge();});}
   return frame(d.label,`${E.year(state)} · ${d.inbox}`,
     el('div',{class:'hub-top'},deviceArt(d),el('p',{class:'muted',text:{landline:'Messages wait on the machine by the door.',pager:'A number on a pager means call back. Messages wait on the machine.',brick:'Calls, voicemail and the odd page.',flip:'Texts, voicemail and email for the business side.',keyboard:'Texts, email and push mail.',smartphone:'DMs, texts and email.',modern:'DMs, notifications and email.'}[d.id]})),
-    el('nav',{class:'hub-tabs','aria-label':'Phone'},tab('messages',d.id==='landline'?'Machine':'Messages',unread),tab('invites','Invites',fresh),tab('contacts','Contacts'),tab('news','News',Press.unread(state))),
+    el('nav',{class:'hub-tabs','aria-label':'Phone'},tab('messages',d.id==='landline'?'Machine':'Messages',unread),tab('invites','Invites',fresh),tab('contacts','Contacts'),tab('news','News',Press.unread(state)),tab('feed',Feed.platform(state).tab,Math.min(9,Feed.unseen(state)))),
     ...[].concat(body).filter(Boolean));
+}
+// The public feed, as this year shows it: a bulletin board, the magazines, the forums or The Wave.
+function hubFeed(){
+  const p=Feed.platform(state),f=Feed.ensure(state),all=Feed.items(state),list=p.full&&feedTab==='following'?Feed.following(state,all):all;
+  if(Feed.unseen(state))queueMicrotask(()=>{Feed.markSeen(state);save();});
+  const run=fn=>()=>{try{fn();save();render();}catch(e){toast(e.message);}};
+  const left=Feed.POSTS_PER_MONTH-Feed.postsThisMonth(state);
+  const compose=!p.posting?null:!left?el('p',{class:'feed-compose-note muted',text:`You've posted twice this month. More would get ignored; post again next month.`}):el('div',{class:'feed-compose'},el('small',{class:'feed-compose-note',text:`Posting is free and takes no action. ${left} of ${Feed.POSTS_PER_MONTH} posts left this month.`}),
+    el('div',{class:'iv-actions'},...Object.entries(Feed.POSTS).map(([id,x])=>{const k=Feed.repeatFactor(state,id),why=Feed.postBlocked(state,id);
+      if(why&&/Two posts/.test(why))return null;
+      return choice(x.label,`${x.detail}${k<1&&!why?` Worth ${Math.round(k*100)}% now: you posted this lately.`:''}`,why,run(()=>{const r=Feed.post(state,id);toast(`Posted. +${fmt(r.gain.followers)} followers${r.extra?.viral?'. It took off.':''}`);}),'small');})));
+  return [el('header',{class:`feed-head ${p.id}`},el('div',{},el('strong',{text:p.name}),el('p',{class:'muted',text:p.about})),
+      f.followers!=null?el('div',{class:'feed-followers'},el('b',{text:fmt(f.followers)}),el('small',{text:'followers'})):null),
+    compose,
+    p.full?el('div',{class:'feed-tabs'},...[['all','For you'],['following','Following']].map(([id,label])=>el('button',{type:'button',class:`hub-tab${feedTab===id?' on':''}`,'aria-pressed':String(feedTab===id),text:label,onclick:()=>{feedTab=id;renderPanel();}}))):null,
+    list.length?el('ul',{class:`feed-list ${p.id}`},...list.map(i=>feedItem(i,p))):el('p',{class:'muted hub-empty',text:p.posting?'Nothing yet. Put something out.':'Nobody is talking about you yet. Put a record out.'})];
+}
+function feedItem(i,p){
+  const a=i.author,s=i.stats;
+  const avatar=a.portraits?face(a.portraits,i.tone==='down'?'skeptical':'neutral','feed-face'):el('span',{class:`feed-face initial ${a.kind}`,text:(a.name.replace(/^@/,'')[0]??'?').toUpperCase()});
+  const counts=!s?null:s.replies!=null?el('small',{class:'feed-counts',text:`${s.replies} ${s.replies===1?'reply':'replies'}`})
+    :el('small',{class:'feed-counts',text:[`♥ ${fmt(s.likes)}`,s.reposts!=null?`⟲ ${fmt(s.reposts)}`:null,`${fmt(s.comments)} comments`].filter(Boolean).join('   ')});
+  return el('li',{class:`feed-item k-${i.kind}${i.mine?' mine':''}`},avatar,
+    el('div',{class:'feed-main'},
+      el('div',{class:'feed-by'},el('strong',{text:a.name}),a.handle&&a.handle!==a.name?el('span',{text:a.handle}):null,el('small',{text:monthName(i.month)})),
+      el('p',{text:i.text}),i.body&&!p.posting?el('small',{class:'feed-body',text:i.body}):null,
+      i.extra?.quote?el('q',{text:i.extra.quote}):null,i.extra?.song?el('small',{class:'feed-body',text:`A snippet of "${i.extra.song}".`}):null,
+      i.clip?el('span',{class:'feed-clip',text:'▶ clip'}):null,counts));
 }
 // Everyone who has written, newest and unread first.
 function hubThreads(list,d){
@@ -1529,7 +1558,7 @@ const LAPTOP={
     return el('div',{},el('dl',{class:'stat-grid four'},...[['Fans',fmt(state.fans)],['Cash',money(state.cash)],[`${V.term(state,'Plays')} this month`,fmt(streaming)],['Payout this month',money(streaming*(state.deal?C.GROSS_PER_STREAM*state.deal.royalty/100:C.PAYOUT_PER_STREAM))],
         [`Lifetime ${V.term(state,'unit')}`,fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
-        ['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[['Paid to Julian',money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
+        ...(state.feed?.followers!=null?[['Followers',fmt(state.feed.followers)]]:[]),['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[['Paid to Julian',money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
       eraBlock(),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
       C.canRetire(state)?choice('Retire','Score your legacy and end this career.',null,retire):null);
@@ -1567,7 +1596,7 @@ function showReport(before){
   const d=$('report'),income=state.stats.earnings-before.earnings-(state.imprint&&state.imprint.founded<=before.month?Math.max(0,state.imprint.lastNet??0):0),streams=state.stats.lifetimeStreams-before.streams;
   const recouped=before.recouped===null?0:(state.deal?state.deal.recouped:state.pastDeals?.at(-1)?.recouped??before.recouped)-before.recouped;
   const rows=[[V.term(state,'Plays'),fmt(streams)],[V.term(state,'income'),money(income)],...(recouped?[['Paid back to the label',money(recouped)]]:[]),...(state.deal&&before.satisfaction!==null&&state.deal.label===before.deal?[[`${L.label(state.deal.label).exec.name}'s satisfaction`,`${Math.round(state.deal.satisfaction)} (${signed(state.deal.satisfaction-before.satisfaction)})`,state.deal.satisfaction<35?'down':'']]:[]),...(state.manager&&before.managerEarned!==null&&state.manager.earned>before.managerEarned?[['Julian\'s cut','−'+money(state.manager.earned-before.managerEarned)]]:[]),...(state.imprint?.lastNet!==undefined&&state.imprint.founded<before.month+1?[[state.imprint.name,money(state.imprint.lastNet),state.imprint.lastNet<0?'down':'']]:[]),['Rent and bills','−$'+C.LIVING_COST],
-    ['Fans',`${fmt(state.fans)} (${signed(state.fans-before.fans,fmt)})`],['Cash',money(state.cash),state.cash<0?'down':''],
+    ['Fans',`${fmt(state.fans)} (${signed(state.fans-before.fans,fmt)})`],...(state.feed?.followers!=null?[['Followers',`${fmt(state.feed.followers)}${before.followers!=null?` (${signed(state.feed.followers-before.followers,fmt)})`:''}`]]:[]),['Cash',money(state.cash),state.cash<0?'down':''],
     ['Hype',`${Math.round(state.hype)} (${signed(state.hype-before.hype)})`],['Respect',`${Math.round(state.respect)} (${signed(state.respect-before.respect)})`]];
   const events=state.log.filter(e=>e.month===before.month&&e.tone!=='month').reverse();
   const city=(state.rivals?.news??[]).filter(n=>n.month===before.month).slice(0,3);

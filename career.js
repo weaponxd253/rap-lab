@@ -8,6 +8,7 @@ import * as Rel from './release.js';
 import * as E from './era.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
+import * as Feed from './feed.js';
 
 export const ACTIONS_PER_MONTH=3;
 export const RETIRE_AFTER_MONTHS=36;
@@ -268,7 +269,7 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   let discovery=(2000*(1+state.hype/25)*era.reach+state.fans*.25*(1+state.hype/50))*catchy*discShare;
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
   const deal=state.deal,push=deal?marketingPush(deal,song):0;
-  discovery*=Img.reception(state);   // the public's mood: ±12.5% at the extremes
+  discovery*=Img.reception(state)*Feed.teaser(song);   // the public's mood: ±12.5% at the extremes
   if(deal){discovery*=1+push;song.masters=deal.masters;song.label=deal.label;}
   // Independent (or distributed): a campaign you paid for, and a manager pitching playlists.
   if(!deal||deal.type==='distribution'){discovery*=1+(state.campaign?.push??0)+(state.manager?.05:0);if(state.campaign)song.campaign=state.campaign.id;}
@@ -418,7 +419,7 @@ export function endMonth(state){
   addLog(state,`${dateLabel(state)} wrap-up: ${streams.toLocaleString('en-US')} streams, $${income} in${recouped?`, $${recouped} to the label`:''}, $${LIVING_COST} rent and bills.`,'month');
   state.month++;state.actionsLeft=ACTIONS_PER_MONTH;
   dealMonth(state);B.monthly(state);
-  Img.monthly(state);
+  Img.monthly(state);Feed.monthly(state);
   // New technology and a new era arrive with the new year.
   eraNews(state);
   // Songs announced last month come out on the first day.
