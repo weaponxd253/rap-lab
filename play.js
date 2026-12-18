@@ -29,8 +29,9 @@ import * as Charts from './charts.js';
 import * as Nx from './next.js';
 import * as World from './world.js';
 import * as S from './seasons.js';
+import * as A from './apartment.js';
 import {previewBeat,guideVocal} from './beat.js';
-import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
+import {HomeScene,HOTSPOTS,PLAQUES,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
 import {careers,touch} from './storage.js';
@@ -73,7 +74,10 @@ export async function openPlay(id){
   }else{switchTo('home',homeData('idle'));whenHome().then(()=>showUnread());}
 }
 // What the bedroom scene needs: the artist, where they start, the current objective and anyone who may visit.
-function homeData(spot){return {build:state.build,spot,goal:G.current(state)?.spot??null,guests:state.guide&&!state.guide.skipped?[PRODUCER_LOOK]:[]};}
+function homeData(spot){return {build:state.build,spot,goal:G.current(state)?.spot??null,guests:state.guide&&!state.guide.skipped?[PRODUCER_LOOK]:[],
+  objects:A.present(state),badges:A.attention(state),plaque:bestPlaque()};}
+// The plaque that hangs in the room: the best one you have.
+function bestPlaque(){const p=A.wall(state).plaques[0];return p?PLAQUES[Charts.plaqueArt(p.kind,p.level)]:null;}
 // Resolves with the bedroom scene once it has drawn, or null if it never does.
 async function whenHome(){for(let i=0;i<150;i++){const h=home();if(h)return h;if(!active)return null;await wait(40);}return null;}
 const place=()=>state.build.scene.includes('/')?'The city':state.build.scene;
@@ -976,9 +980,9 @@ function shared(state){
     `Your last release is still in its first eight weeks. Out now, this one gets ${Math.round(att*100)}% of the attention (fans, new listeners, hype and the critics). Wait ${wait===1?'a week':`${wait} weeks`} for the full spotlight.`);
 }
 // ---------- HUD and the object bar ----------
-const ICONS={notebook:'✎',mic:'◉',laptop:'▭',bed:'☾',wardrobe:'♜',exit:'➜'};
 function render(){
   if(!state||!active)return;
+  const got=A.check(state);if(got.length){toast(got.length===1?`Achievement: ${got[0].label}. ${got[0].detail}`:`${got.length} achievements: ${got.map(a=>a.label).join(', ')}.`);save();}
   const b=state.build,era=ERAS.find(e=>e.id===b.era),showing=document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode');
   $('hud-name').textContent=artistName(b);
   const now=E.current(state);
@@ -1001,7 +1005,11 @@ function render(){
   const dev=Box.device(state);$('hud-phone-word').textContent=dev.hud;$('hud-phone').setAttribute('aria-label',dev.label);
   const obj=Nx.objectives(state),nx=Nx.next(state),main=obj.main;
   const goal=showing?null:HOTSPOTS.some(h=>h.id===nx?.spot)?nx.spot:HOTSPOTS.some(h=>h.id===main?.spot)?main.spot:null;
-  const h=home();if(h&&h.goalId!==goal)h.setGoal(goal);
+  const h=home(),room=A.present(state),att=A.attention(state);
+  if(h){if(h.goalId!==goal)h.setGoal(goal);
+    const key=room.map(o=>`${o.id}:${o.label}:${o.verb}`).join('|');if(h.roomKey!==key){h.roomKey=key;h.setObjects(room);}
+    const bk=JSON.stringify(att);if(h.badgeKey!==bk){h.badgeKey=bk;h.setBadges(att);}
+    const pl=bestPlaque();if(h.plaque!==pl)h.setPlaque(pl);}
   const o=$('objective');o.hidden=!main||showing||!!state.ended;
   if(main&&!o.hidden){
     const hud=id=>el('img',{class:'obj-icon',src:`assets/ui/hud/${id}.webp`,alt:'','aria-hidden':'true'});
@@ -1017,11 +1025,11 @@ function render(){
   $('hud-end').disabled=busy||state.pendingShow||!!state.pendingInterview||!!state.pendingBattle||!!state.pendingShowcase;$('hud-end').classList.toggle('primary',!state.actionsLeft);$('hud-skip').disabled=$('hud-end').disabled;
   $('leave-show').hidden=!document.body.classList.contains('show-mode');$('leave-show').textContent=ivFreestyle?'Stop the beat':state.pendingShowcase?'Walk out':state.pendingBattle?'Walk off':'Leave the venue';
   const focused=document.activeElement?.closest?.('.hot-item')?.dataset.spot;
-  const count=al.spots;
-  $('hotbar').replaceChildren(...HOTSPOTS.map(h=>{
+  const count=att;
+  $('hotbar').replaceChildren(...room.map(h=>{
     const act=SPOT_ACTION[h.id],why=act?C.blocked(state,act):null,tip=act?`${h.verb}: ${Nx.cost(state,act)}${why?`. ${why}`:''}`:h.verb;
     return el('button',{type:'button',class:`hot-item${h.id===goal?' goal':''}${why?' locked':''}`,'data-spot':h.id,disabled:busy,onclick:()=>useSpot(h.id),title:tip,'aria-description':tip},
-      el('span',{class:'hot-icon','aria-hidden':'true',text:ICONS[h.id]}),el('strong',{text:h.label}),el('small',{text:why?why.split(/[.:(]/)[0].trim():act?`${h.verb} · ${Nx.cost(state,act).replace('1 action · ','')}`:h.verb}),
+      el('img',{class:'hot-icon',src:`assets/ui/${h.icon}.webp`,alt:'','aria-hidden':'true'}),el('strong',{text:h.label}),el('small',{text:why?why.split(/[.:(]/)[0].trim():act?`${h.verb} · ${Nx.cost(state,act).replace('1 action · ','')}`:h.verb}),
       count[h.id]?el('b',{class:`hot-badge${h.id==='bed'?' warn':''}`,'aria-label':h.id==='bed'?'Low energy':`${count[h.id]} waiting`,text:h.id==='bed'?'!':String(count[h.id])}):null);}));
   if(focused)document.querySelector(`.hot-item[data-spot="${focused}"]`)?.focus({preventScroll:true});
   const latest=state.log[0];
@@ -1031,7 +1039,7 @@ function render(){
 }
 // The phone's count: unread messages and invites, rivalry developments and a meeting to go to.
 function badge(){
-  const waiting=Box.badge(state)+Press.unread(state)+Object.values(state.rivals?.rel??{}).filter(r=>!r.seen).length+(state.deal?.meeting&&!state.deal.meetingSeen?1:0);
+  const waiting=A.phoneCount(state);
   $('phone-badge').hidden=!waiting;$('phone-badge').textContent=String(waiting);
 }
 const SPOT_ACTION={notebook:'write',mic:'record',bed:'rest'};
@@ -1052,15 +1060,21 @@ function useSpot(id){
 // ---------- panels ----------
 function openPanel(id){
   if(!active||busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase)return;
-  panel=id;home()?.setControls(false);renderPanel();
+  panelBack=[];panel=id;home()?.setControls(false);renderPanel();
   $('panel').querySelector('.panel-close')?.focus({preventScroll:true});
 }
 function closePanel(){
   if(!panel)return;
-  const was=panel;panel=null;$('panel').hidden=true;$('panel').replaceChildren();home()?.setControls(true);
+  const was=panelBack[0]??panel;panel=null;panelBack=[];$('panel').hidden=true;$('panel').replaceChildren();home()?.setControls(true);
   document.querySelector(`.hot-item[data-spot="${was}"]`)?.focus({preventScroll:true});
 }
-addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('dialog[open]')){e.preventDefault();closePanel();}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('dialog[open]')){e.preventDefault();panelBack.length?back():closePanel();}});
+// One panel opening another: Back (and Esc) returns to the first.
+let panelBack=[];
+function sub(id){if(!panel){openPanel(id);return;}if(panel!==id)panelBack.push(panel);panel=id;renderPanel();$('panel').querySelector('.panel-back,.panel-close')?.focus({preventScroll:true});}
+function back(){const to=panelBack.pop();if(!to){closePanel();return;}panel=to;renderPanel();}
+// A "Back to …" link: back if that's where you came from, otherwise straight there.
+function goTo(id){if(panelBack.at(-1)===id)back();else{panel=id;renderPanel();}}
 $('viewport').addEventListener('pointerdown',e=>{if(panel&&!e.target.closest('.spot-panel'))closePanel();},true);
 
 function choice(label,detail,reason,onclick,cls=''){
@@ -1069,15 +1083,17 @@ function choice(label,detail,reason,onclick,cls=''){
 const cost=(action,extra)=>[Nx.cost(state,action),extra].filter(Boolean).join(' · ');
 const monthName=m=>C.dateLabel({startYear:state.startYear,month:m});
 function frame(title,sub,...body){
-  return [el('header',{class:'panel-head'},el('div',{},el('h2',{text:title}),sub?el('p',{text:sub}):null),
+  return [el('header',{class:'panel-head'},panelBack.length?el('button',{class:'ghost-button panel-back',type:'button','aria-label':`Back to ${PANEL_NAMES[panelBack.at(-1)]??'the last screen'}`,text:'←',title:'Back (Esc)',onclick:back}):null,
+    el('div',{},el('h2',{text:title}),sub?el('p',{text:sub}):null),
     el('button',{class:'ghost-button panel-close',type:'button','aria-label':'Close',text:'✕',onclick:closePanel})),...body];
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
+const PANEL_NAMES={laptop:'the laptop',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques'};
 const PANELS={
   notebook:()=>{
     const why=WR.startBlocked(state,'lyrical'),games=[['lyrical','Lyrical'],['commercial','Commercial'],['storytelling','Storytelling'],['experimental','Experimental']];
@@ -1144,11 +1160,24 @@ const PANELS={
     return frame('Wardrobe',null,el('div',{class:'wardrobe'},el('div',{class:'wardrobe-look',style:{backgroundImage:`url("${look.portraits}")`,backgroundPosition:`${EXPRESSION_X.neutral} 0`},role:'img','aria-label':look.name}),
       el('div',{},el('strong',{text:`Wearing: ${look.name}`}),el('p',{class:'muted',text:'New outfits will unlock as your career grows. That comes in a later update.'}))));
   },
-  exit:()=>frame('Head out','Where to? More of the city opens up as your career grows.',
-    el('div',{class:'city'},...PLACES.map(pl=>{const why=pl.open?pl.blocked():null,text=pl.open?why||pl.detail():'Coming later';
-      return el('button',{type:'button',class:`pin ${pl.open?'open':''}`,style:{left:pl.x,top:pl.y},disabled:!pl.open||busy||!!why,title:text,onclick:pl.go},
-        el('i',{'aria-hidden':'true'}),el('strong',{text:pl.label}),el('span',{text}));})),
+  exit:()=>frame('The city','Where to? More of the city opens up as your career grows.',
+    el('div',{class:'city'},...A.PLACES.map(pl=>{const x=PLACE_DO[pl.id],lock=pl.locked?.(state)??null,open=!!x&&!lock,why=open?x.blocked?.()??null:null,text=open?why||x.detail():lock??pl.later;
+      return el('button',{type:'button',class:`pin ${open?'open':''}`,style:{left:`${pl.x}%`,top:`${pl.y}%`},disabled:!open||busy||!!why,title:`${pl.label}: ${text}`,'aria-label':`${pl.label}: ${text}`,onclick:x?.go},
+        el('img',{src:`assets/ui/pins/${pl.pin}.webp`,alt:'','aria-hidden':'true'}),el('strong',{text:pl.label}),el('span',{text}));})),
     choice('Play a show at the Underground',`Freestyle for about ${C.expectedCrowd(state)} people${state.showsThisMonth?` (you've played ${state.showsThisMonth===1?'once':`${state.showsThisMonth} times`} this month, so fewer come)`:''}. ${cost('perform')}`,C.blocked(state,'perform'),perform,'hot')),
+  radio:()=>{
+    const o=A.objects(state).find(x=>x.id==='radio'),news=state.rivals?.news?.slice(0,6)??[];
+    if(state.chart?.note&&!state.chart.note.seen){state.chart.note.seen=true;queueMicrotask(()=>{save();render();});}
+    return frame(o.label,o.label==='Radio'?'The city\'s news between records, and the countdown.':'Streams, the chart and the news, read out loud.',
+      news.length?el('ul',{class:'radio-news'},...news.map(n=>el('li',{},el('span',{text:monthName(n.month)}),document.createTextNode(n.text)))):el('p',{class:'muted',text:'Quiet in the city this week.'}),
+      chartsTab());
+  },
+  magazines:()=>{
+    const o=A.objects(state).find(x=>x.id==='magazines');
+    return frame('Magazines',`${o.verb}. What's been written about you, and how you come across.`,LAPTOP.press());
+  },
+  calendar:()=>calendarPanel(),
+  plaques:()=>plaquesPanel(),
   media:()=>frame('Radio and podcasts','Every interview is a chance to win people over, or to lose them. Answers roll against your skills, and the media remembers.',
     el('div',{class:'outlets'},...I.OUTLETS.map(o=>{
       const why=I.outletBlocked(state,o.id)||C.blocked(state,'interview');
@@ -1189,7 +1218,7 @@ const PANELS={
       pv?el('p',{class:'album-preview'},el('span',{text:`${pv.tracks} tracks`}),el('span',{text:`Quality ${pv.quality}`}),el('span',{text:pv.cohesion>0?'A clear sound':pv.cohesion<0?'All over the place':'A mixed bag'}),pv.length?el('span',{text:'Good length'}):null):null,
       el('label',{class:'album-title'},el('span',{text:'Title (optional)'}),el('input',{type:'text',maxlength:'40',id:'album-title',placeholder:'Leave blank and the label names it'})),
       choice('Release the album',why||`${pv.tracks} tracks out at once. ${cost('release')}`,why,()=>releaseAlbum([...albumPick],$('album-title').value.trim()||null),'hot'),
-      el('button',{type:'button',class:'link-button',text:'Back to the laptop',onclick:()=>{panel='laptop';renderPanel();}}));
+      el('button',{type:'button',class:'link-button',text:'Back to the laptop',onclick:()=>goTo('laptop')}));
   },
   labels:()=>{
     const list=L.cards(state);
@@ -1220,8 +1249,8 @@ const PANELS={
         el('p',{class:'offer-benefits'},el('span',{text:'Included: '}),document.createTextNode(o.benefits.join(' · '))),
         o.neg?.agreed?el('p',{class:'up',text:'You agreed these terms at the table. Go back to sign.'}):o.neg?.rounds?el('p',{class:'muted',text:`You've already countered. ${l.exec.name}'s patience: ${o.neg.patience} more.`}):null,
         el('div',{class:'iv-actions'},choice(`Meet ${l.exec.name}`,'Negotiate the terms across the desk, then sign or walk. Costs no action.',state.deal?'You\'re already signed.':null,()=>enterNegotiation(o.id),'hot small'),
-          choice('Turn it down','They won\'t come back for a while.',null,()=>{if(confirm(`Turn down ${l.short}?`)){K.decline(state,o.id);save();offerView=null;panel='labels';renderPanel();}},'small')),
-        el('button',{type:'button',class:'link-button',text:'Back to the labels',onclick:()=>{offerView=null;panel='labels';renderPanel();}})));
+          choice('Turn it down','They won\'t come back for a while.',null,()=>{if(confirm(`Turn down ${l.short}?`)){K.decline(state,o.id);save();offerView=null;goTo('labels');}},'small')),
+        el('button',{type:'button',class:'link-button',text:'Back to the labels',onclick:()=>{offerView=null;goTo('labels');}})));
   },
   phone:()=>hubPanel()
 };
@@ -1232,7 +1261,7 @@ function rivalCard(c){
   const settled=c.status==='settled',mentor=c.status==='mentor';
   const actions=friend||settled||mentor?null:el('div',{class:'rival-actions'},
     !c.canDiss?null:choice(c.incoming?'Answer with a diss':'Record a diss track',c.incoming?'Answer fast and the timing counts for you.':'Write it at the notebook, record it, release it.',C.blocked(state,'write'),()=>openDiss(c.id),'hot small'),
-    choice('Address it in an interview',c.pending?'The next show you do will ask about it.':'The gossip shows will ask once it heats up.',null,()=>{panel='media';renderPanel();},'small'),
+    choice('Address it in an interview',c.pending?'The next show you do will ask about it.':'The gossip shows will ask once it heats up.',null,()=>sub('media'),'small'),
     c.canIgnore?choice('Ignore it','Let it slide. Costs a little respect once it\'s public.',null,()=>{R.ignore(state,c.id);save();render();},'small'):null,
     choice('Reach out',c.canReachOut?'A private call to settle it.':c.reachOutWhy,c.reachOutWhy,()=>{R.reachOut(state,c.id);save();render();},'small'));
   return el('article',{class:`rival-card level-${c.level}${friend?' friend':''}`},
@@ -1254,13 +1283,13 @@ function rivalCard(c){
           c.battle==='offered'?choice('Decline','Costs respect. People will say you ducked.',null,()=>{if(confirm(`Turn down ${c.name}?`)){R.declineBattle(state,c.id);save();render();}},'small'):null)):null,
       actions));
 }
-function openDiss(target){if(busy)return;dissTarget=target;if(!panel){openPanel('diss');return;}panel='diss';renderPanel();}
+function openDiss(target){if(busy)return;dissTarget=target;sub('diss');}
 // The three latest headlines from around the city.
 function cityNews(){
   const news=state.rivals?.news.slice(0,3)??[];if(!news.length)return null;
   return el('article',{class:'message city-news'},el('header',{},el('strong',{text:'City news'}),el('span',{text:monthName(news[0].month)})),
     el('ul',{class:'news-list'},...news.map(n=>el('li',{text:n.text}))),
-    el('button',{type:'button',class:'link-button',text:'More on the rivalry cards',onclick:()=>{panel='rivals';renderPanel();}}));
+    el('button',{type:'button',class:'link-button',text:'More on the rivalry cards',onclick:()=>sub('rivals')}));
 }
 // The rivalries at a glance, with the way into the full cards.
 function rivalRow(){
@@ -1268,13 +1297,13 @@ function rivalRow(){
   return el('article',{class:'message rivals-link'},el('header',{},el('strong',{text:'Rivalries'}),el('span',{text:list.length?`${list.length} active`:'None yet'})),
     list.length?el('ul',{class:'rival-mini'},...list.slice(0,3).map(c=>el('li',{class:c.unseen?'new':null},face(c.portraits,c.expression,'message-face'),
       el('strong',{text:c.name}),el('span',{text:c.unseen?'New':c.levelLabel})))):el('p',{class:'muted',text:'Nobody has a problem with you. Yet. What you say on air can change that.'}),
-    el('button',{type:'button',class:'link-button',text:'Open the rivalry cards',onclick:()=>{panel='rivals';renderPanel();}}));
+    el('button',{type:'button',class:'link-button',text:'Open the rivalry cards',onclick:()=>sub('rivals')}));
 }
 // A label's logo on a light tile, or its name where there is no logo yet.
 function logo(l){return el('span',{class:'label-logo','aria-hidden':'true'},l.logo?el('img',{src:l.logo,alt:''}):el('b',{text:l.name.toUpperCase()}));}
 // One label: who runs it, what it wants, how interested it is, and the way in.
 function labelCard(c){
-  const action=c.offer?choice('See the offer',c.offer.summary,null,()=>{offerView=c.offer.id;panel='offer';renderPanel();},'hot small')
+  const action=c.offer?choice('See the offer',c.offer.summary,null,()=>{offerView=c.offer.id;sub('offer');},'hot small')
     :c.invite?choice(`Showcase for ${c.exec.name}`,`Freestyle in their office. Invite open for ${c.inviteLeft} more month${c.inviteLeft===1?'':'s'} · ${cost('perform')}`,L.showcaseBlocked(state,c.id),()=>startShowcase(c.id),'hot small'):null;
   return el('article',{class:`label-card stage-${c.stage}`},
     logo(c),
@@ -1450,8 +1479,8 @@ function hubReplies(id){
   const r=Box.replies(state,id);if(!r.length)return null;
   const run=fn=>()=>{try{fn();save();render();}catch(e){toast(e.message);}};
   const go={'kade-yes':()=>R.answerKade(state,true),'kade-no':()=>R.answerKade(state,false),hire:()=>N.hire(state),decline:()=>N.decline(state),fire:()=>N.fire(state),
-    reach:()=>R.reachOut(state,id),labels:()=>{panel='labels';},rivals:()=>{panel='rivals';},deal:()=>{hubTab='news';},meeting:()=>enterMeeting(),
-    'brand-yes':()=>{const b=Img.acceptBrand(state,id.slice(6));toast(`Signed with ${b.name}.`);},'brand-no':()=>Img.declineBrand(state,id.slice(6)),image:()=>{panel='laptop';laptopTab='press';}};
+    reach:()=>R.reachOut(state,id),labels:()=>{panelBack.push(panel);panel='labels';},rivals:()=>{panelBack.push(panel);panel='rivals';},deal:()=>{hubTab='news';},meeting:()=>enterMeeting(),
+    'brand-yes':()=>{const b=Img.acceptBrand(state,id.slice(6));toast(`Signed with ${b.name}.`);},'brand-no':()=>Img.declineBrand(state,id.slice(6)),image:()=>{panelBack.push(panel);panel='laptop';laptopTab='press';}};
   return el('div',{class:'iv-actions hub-replies'},...r.map((x,i)=>choice(x.label,x.detail,x.blocked??null,x.confirm?()=>{if(confirm(x.confirm))run(go[x.id])();}:run(go[x.id]),i===0&&!x.blocked?'hot small':'small')));
 }
 // What an invite says, by who sent it.
@@ -1476,7 +1505,7 @@ function hubInvites(inv){
       el('p',{text:inviteText(x)}),
       x.used||x.expired?null:gig?choice('Book the show',why||cost('perform'),why,perform,'hot')
         :choice('Book the interview',why||cost('interview'),why,()=>bookInterview(o.id),'hot'),
-      gig?null:el('button',{type:'button',class:'link-button',text:'See every show',onclick:()=>{panel='media';renderPanel();}}));
+      gig?null:el('button',{type:'button',class:'link-button',text:'See every show',onclick:()=>sub('media')}));
   });
 }
 // Everyone in your phone, and where you stand with them.
@@ -1505,7 +1534,7 @@ function hubNews(){
     press.length?el('div',{class:'press-list'},...press.map(pressStory)):el('p',{class:'muted',text:'Nobody has written about you yet.'}),
     coming?el('p',{class:'muted',text:`${coming} more ${coming===1?'story is':'stories are'} on the way. ${months?`News takes about ${months} month${months===1?'':'s'} to reach print in ${E.year(state)}.`:'News travels the same day now.'}`}):null,
     dealCard(),rivalRow(),cityNews(),
-    el('button',{type:'button',class:'link-button',text:'Open the labels',onclick:()=>{panel='labels';renderPanel();}}),
+    el('button',{type:'button',class:'link-button',text:'Open the labels',onclick:()=>sub('labels')}),
     el('h3',{class:'phone-h',text:'NOTIFICATIONS'}),
     el('ul',{class:'log'},...news.map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text))))];
 }
@@ -1515,7 +1544,7 @@ function hubNews(){
 let rp=null,rv=null;
 function openRelease(songId){
   const song=state.songs.find(s=>s.id===songId);if(!song)return;
-  rp={songId,cover:Rel.covers(song)[0],when:'now',feature:null};panel='release';renderPanel();
+  rp={songId,cover:Rel.covers(song)[0],when:'now',feature:null};sub('release');
 }
 // A cover, drawn in HTML: a palette and an icon, or a duotoned photo from the city with real type.
 function coverArt(cover,title,cls=''){
@@ -1571,7 +1600,7 @@ function releasePanel(){
     el('div',{class:'rl-go'},coverArt(rp.cover,song.title,'small'),
       el('p',{text:`${C.songType(song).label} · quality ${song.quality}${feat?` · featuring ${feat.name}`:''}${price?` · ${money(price)} today`:''}`}),
       choice(rp.when==='next'?`Announce for ${next}`:'Release it now',why||`${cost('release')}${price?` · ${money(price)}`:''}`,why||(price>state.cash?`You need ${money(price)}`:null),go,'hot')),
-    el('button',{type:'button',class:'link-button',text:'Back to the laptop',onclick:()=>{rp=null;panel='laptop';renderPanel();}}));
+    el('button',{type:'button',class:'link-button',text:'Back to the laptop',onclick:()=>{rp=null;goTo('laptop');}}));
 }
 function reactionsPanel(){
   const album=rv?.album?state.albums?.[rv.album-1]:null,song=album?null:state.songs.find(s=>s.id===rv?.songId);
@@ -1588,16 +1617,51 @@ function reactionsPanel(){
         song?.campaign?.channels?el('p',{class:'muted rx-campaign',text:`Campaign (${song.campaign.by==='you'?'yours':L.label(song.campaign.by)?.short??'the label'}): ${Camp.describe(song.campaign)}.${Camp.share(song)?` About ${fmt(Camp.share(song))} of the new listeners came from it.`:''}`}):null,
         r.voices.length?el('h3',{class:'phone-h',text:'THE INDUSTRY'}):null,
         ...r.voices.map(v=>el('article',{class:'message from-npc'},el('header',{},face(v.portraits,v.mood,'message-face'),el('strong',{text:`${v.who} · ${v.role}`})),el('p',{text:v.text}))))),
-    el('button',{type:'button',class:'link-button',text:'Back to the laptop',onclick:()=>{rv=null;panel='laptop';renderPanel();}}));
+    el('button',{type:'button',class:'link-button',text:'Back to the laptop',onclick:()=>{rv=null;goTo('laptop');}}));
 }
-function showReactions(view){rv=view;if(panel){panel='reactions';renderPanel();}else openPanel('reactions');}
+function showReactions(view){rv=view;sub('reactions');}
 
 // Places on the city map, by position on the art. Only the Underground is open in this version.
-const PLACES=[
-  {label:'The Underground',x:'51%',y:'80%',open:true,detail:()=>`Shows · about ${C.expectedCrowd(state)} people`,blocked:()=>C.blocked(state,'perform'),go:()=>perform()},
-  {label:'Radio and podcasts',x:'26%',y:'40%',open:true,detail:()=>{const n=I.OUTLETS.filter(o=>!I.outletBlocked(state,o.id)).length;return n?`Interviews · ${n} open`:'Interviews · none open';},
-    blocked:()=>null,go:()=>{panel='media';renderPanel();}},{label:'Record label',x:'41%',y:'17%',open:true,detail:()=>{const c=L.cards(state),n=c.filter(x=>x.stage!=='unknown').length,o=c.filter(x=>x.offer).length;return o?`Labels · ${o} offer${o>1?'s':''} waiting`:n?`Labels · ${n} watching`:'Labels · nobody watching yet';},blocked:()=>null,go:()=>{panel='labels';renderPanel();}},{label:'Pro studio',x:'15%',y:'76%',open:true,detail:()=>C.labelStudio(state)?'Your label books it':`Sessions · ${money(C.proSessionCost(state))} a song`,blocked:()=>null,go:()=>{panel='mic';renderPanel();}},{label:'The Arena',x:'82%',y:'42%'}
-];
+// What each place on the map does (apartment.js says where it is).
+const PLACE_DO={
+  underground:{detail:()=>`Shows · about ${C.expectedCrowd(state)} people`,blocked:()=>C.blocked(state,'perform'),go:()=>perform()},
+  media:{detail:()=>{const n=I.OUTLETS.filter(o=>!I.outletBlocked(state,o.id)).length;return n?`Interviews · ${n} open`:'Interviews · none open';},go:()=>sub('media')},
+  studio:{detail:()=>C.labelStudio(state)?'Your label books it':`Sessions · ${money(C.proSessionCost(state))} a song`,go:()=>sub('mic')},
+  beats:{detail:()=>`Beats · ${B.unused(state).length} in your stash`,go:()=>openBeats({back:'exit'})},
+  labels:{detail:()=>{const c=L.cards(state),n=c.filter(x=>x.stage!=='unknown').length,o=c.filter(x=>x.offer).length;return o?`Labels · ${o} offer${o>1?'s':''} waiting`:n?`Labels · ${n} watching`:'Labels · nobody watching yet';},go:()=>sub('labels')}
+};
+// The calendar: this week, the month's four weeks, and everything that falls due.
+function calendarPanel(){
+  const w=C.weekOf(state),due=Nx.candidates(state).filter(x=>x.due!=null).sort((a,b)=>a.due-b.due);
+  const when=m=>m<=state.month?'This month':m===state.month+1?'Next month':monthName(m);
+  const toQuarter=(3-state.month%3)%3||3,toYear=(12-state.month%12)%12||12,rest=C.WEEKS_PER_MONTH-w;
+  const ahead=[
+    {text:`Rent and bills: ${money(C.LIVING_COST)}, and ${V.term(state,'plays')} pay out`,when:rest===1?'End of this week':`End of the month (${rest} weeks)`},
+    ...state.songs.filter(x=>x.status==='scheduled').map(x=>({text:`"${x.title}" comes out`,when:when((x.prep?.announced??state.month-1)+1)})),
+    {text:'A new season: the trend changes'+(state.deal&&state.deal.type!=='distribution'?' and your label reviews you':''),when:toQuarter===1?'Next month':`In ${toQuarter} months`},
+    {text:`${S.AWARDS.name} and the year in review`,when:toYear===1?'Next month':`In ${toYear} months`}];
+  return frame('Calendar',`${C.dateLabel(state)} · ${C.weekLabel(state)}. Looking costs nothing.`,
+    el('ol',{class:'cal-weeks','aria-label':'This month'},...Array.from({length:C.WEEKS_PER_MONTH},(_,i)=>el('li',{class:i<w?'past':i===w?'now':null},
+      el('strong',{text:`Week ${i+1}`}),el('span',{text:i<w?'Done':i===w?`${state.actionsLeft} of ${C.ACTIONS_PER_WEEK} actions left`:i===C.WEEKS_PER_MONTH-1?'Month ends':'Coming up'})))),
+    el('h3',{class:'phone-h',text:'DUE'}),
+    due.length?el('ul',{class:'cal-list'},...due.map(x=>el('li',{class:x.due<=state.month?'soon':null},el('button',{type:'button',class:'link-button',onclick:()=>{closePanel();go(x.spot);},text:x.goal}),el('small',{text:`${when(x.due)} · ${x.detail}`}))))
+      :el('p',{class:'muted',text:'Nothing falls due. The month is yours.'}),
+    el('h3',{class:'phone-h',text:'AHEAD'}),
+    el('ul',{class:'cal-list'},...ahead.map(x=>el('li',{},el('strong',{text:x.text}),el('small',{text:x.when})))));
+}
+// The plaques wall: certifications in the units of their year, then the achievements.
+function plaquesPanel(){
+  const w=A.wall(state),fresh=A.attention(state).plaques;
+  if(fresh)queueMicrotask(()=>{A.markSeen(state);save();render();});
+  const unit=Charts.unitWord(E.year(state));
+  return frame('Plaques and achievements',w.plaques.length?`Records are certified in the units of their year. In ${E.year(state)} that's ${unit}: gold at ${fmt(Charts.CERTS[0].units)}, platinum at ${fmt(Charts.CERTS[1].units)}.`:`No plaques yet. A record goes gold at ${fmt(Charts.CERTS[0].units)} ${unit}, counted at the end of each month.`,
+    w.plaques.length?el('div',{class:'plaque-wall'},...w.plaques.map(p=>el('figure',{class:`plaque${p.seen?'':' fresh'}`},
+      el('img',{src:`assets/ui/plaques/${PLAQUES[Charts.plaqueArt(p.kind,p.level)]}.webp`,alt:''}),
+      el('figcaption',{},el('strong',{text:`"${p.title}"`}),el('span',{text:`${p.label} ${p.kind}`}),el('small',{text:`${fmt(p.units)} ${p.word} · ${monthName(p.month)}`}))))):null,
+    el('h3',{class:'phone-h',text:`ACHIEVEMENTS · ${w.achievements.filter(a=>a.earned!=null).length} OF ${w.achievements.length}`}),
+    el('ul',{class:'badge-grid'},...w.achievements.map(a=>el('li',{class:`${a.earned!=null?'earned':'locked'}${a.fresh?' fresh':''} ${a.tier}`,title:a.detail},
+      el('img',{src:`assets/ui/badges/${a.id}.webp`,alt:''}),el('strong',{text:a.label}),el('small',{text:a.earned!=null?monthName(a.earned):a.detail})))));
+}
 // A song's parts so far, and the beat it's on.
 function partsText(s){
   const parts=Object.entries(s.parts??{}).filter(([,v])=>v!=null).map(([k,v])=>`${k} ${v}`);
@@ -1634,7 +1698,7 @@ const LAPTOP={
     const owed=state.deal?.commit.unit==='album'?D.life(state).open.find(o=>o.kind==='album'):null;
     const album=el('div',{class:'album-cta'},el('div',{},el('strong',{text:'Put out an album'}),
       el('span',{text:ready>=C.ALBUM_MIN?`${ready} recorded songs ready. Pick ${C.ALBUM_MIN}–${C.ALBUM_MAX}.${owed?` ${L.label(state.deal.label).short} wants one in ${owed.left} month${owed.left===1?'':'s'}.`:''}`:`You need ${C.ALBUM_MIN} recorded, unreleased songs. You have ${ready}.${owed?` ${L.label(state.deal.label).short} wants one in ${owed.left} month${owed.left===1?'':'s'}.`:''}`})),
-      choice('Build the album',cost('release'),ready<C.ALBUM_MIN?`Record ${C.ALBUM_MIN-ready} more`:C.blocked(state,'release'),()=>{albumPick=null;panel='album';renderPanel();},'hot small'));
+      choice('Build the album',cost('release'),ready<C.ALBUM_MIN?`Record ${C.ALBUM_MIN-ready} more`:C.blocked(state,'release'),()=>{albumPick=null;sub('album');},'hot small'));
     return el('div',{},album,beats,campaignBlock(),el('ul',{class:'songs'},...songs.map(s=>{
       const type=C.songType(s);
       const action=s.status==='recorded'?el('div',{class:'song-actions'},M.mixBlocked(state,s)?null:choice('Mix','Free · console or engineer',null,()=>openMix(s.id),'small'),choice('Release','Cover, date, feature',C.blocked(state,'release',s.id),()=>openRelease(s.id),'hot small'))
@@ -1655,6 +1719,7 @@ const LAPTOP={
         ...(state.feed?.followers!=null?[['Followers',fmt(state.feed.followers)]]:[]),['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[['Paid to Julian',money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
       eraBlock(),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
+      el('button',{type:'button',class:'link-button',text:`Achievements and plaques (${Object.keys(state.achievements??{}).length} of ${A.ACHIEVEMENTS.length})`,onclick:()=>sub('plaques')}),
       C.canRetire(state)?choice('Retire','Score your legacy and end this career.',null,retire):null);
   },
   press:()=>{

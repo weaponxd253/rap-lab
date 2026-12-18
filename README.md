@@ -29,9 +29,16 @@ The game is one full-window page with four screens, switched by the URL hash:
   - **Studio gear** (laptop): an interface, headphones, a mic, acoustic treatment, monitors and software lift the bedroom ceiling from 75 to 85.
   - **Beat Library** (from the laptop or the mic): lease or buy exclusives from Tez Morrow, Otis "Unc" Grant (once you have some respect) and Metro District (50K fans or a deal). Each beat has a style, BPM, quality, difficulty and a fit with your ratings; the song's production comes from its quality and that fit, so a cheap beat that suits you can beat an expensive one that doesn't. Leases are cheap but a rival may use the same beat. Buying and hits build the relationship, which opens their best beats, discounts and the odd free one. Signed artists get a beat from the label each month. Every beat can be previewed: it's synthesised in the browser from its style, the same every time.
   - **Laptop**: release recorded songs, see your career numbers, read the log, and retire once you can.
-  - **Bed**: rest, or sleep through to next month.
+  - **Bed**: rest, or sleep through to next week.
+  - **Phone** (the nightstand): the same hub as the HUD's phone button, called by the year's device.
   - **Wardrobe**: outfits are coming in a later update.
-  - **Door**: a city map. The Underground is open for shows, the radio station for interviews and the record label for showcases and meetings; the pro studio and arena are marked for later.
+  - **Magazines**: your press and public image.
+  - **Radio** (a speaker from 2014): the city's news and the chart.
+  - **Calendar**: the month's four weeks, what falls due and what's ahead.
+  - **Plaques**: once a record is certified, the wall of plaques and achievements. Certifications are counted at the end of each month in the year's units (tapes and records, then downloads, then streams), so a hit goes gold in any era. Sixteen achievements come with their own badges.
+  - **Door**: the city map, with pins on the Underground (shows), radio and podcasts (interviews), the record labels, the pro studio and the Beat Lab; the record store, merch shop and Arena are marked for later.
+
+  Each object shows a badge when something needs you there. The bar under the room opens the same screens without walking, and Esc or ← goes back a screen.
 
   **Interviews**: the door's map has a radio station pin, and hosts text you invitations. There are five outlets: local radio, an underground podcast, a single-promotion show, a pop culture podcast and national radio. Each has its own room, hosts and audience, and the bigger ones unlock as you grow. Each question offers approaches (tell the real story, crack a joke, take a shot...) that roll against your skills. The screen shows your ratings, the odds and whether the host will like it. Your answers build a media image, and the media remembers where you stood on labels. Danny Vance on The Drop is the instigator: he baits you into drama, and rivals hear anything provocative you say there. Some shows put on a beat at the end, and a great radio freestyle can go viral. Headlines collect in the laptop's Press tab. The rules are in `interview.js`.
 

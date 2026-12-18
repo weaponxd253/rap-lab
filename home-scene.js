@@ -9,14 +9,21 @@ export const W=1672,H=941;
 // The open floor in front of the furniture, where feet can go.
 export const FLOOR={left:100,right:1600,top:700,bottom:915};
 // rect: the object in the art [x, y, width, height]. stand: where the artist stands to use it, and which way they face.
+// Labels here are defaults: apartment.js gives each object its words for the year, through setObjects().
 export const HOTSPOTS=[
-  {id:'bed',label:'Bed',verb:'Rest',rect:[40,430,345,225],stand:{x:430,y:720,face:'left'}},
+  {id:'bed',label:'Bed',verb:'Rest',rect:[40,430,325,225],stand:{x:430,y:720,face:'left'}},
+  {id:'phone',label:'Phone',verb:'Messages',rect:[368,470,104,140],stand:{x:420,y:712,face:'up'}},
   {id:'wardrobe',label:'Wardrobe',verb:'Outfits',rect:[485,330,215,300],stand:{x:595,y:715,face:'up'}},
+  {id:'magazines',label:'Magazines',verb:'Reviews and press',rect:[748,500,135,128],stand:{x:815,y:712,face:'up'}},
   {id:'notebook',label:'Notebook',verb:'Write',rect:[960,440,110,85],stand:{x:1015,y:715,face:'up'}},
   {id:'laptop',label:'Laptop',verb:'Music and stats',rect:[1072,395,123,100],stand:{x:1135,y:715,face:'up'}},
+  {id:'radio',label:'Radio',verb:'News and the countdown',rect:[1197,400,54,80],stand:{x:1225,y:712,face:'up'}},
+  {id:'calendar',label:'Calendar',verb:'This month',rect:[1338,182,84,96],stand:{x:1395,y:722,face:'up'}},
   {id:'mic',label:'Mic',verb:'Record',rect:[1362,318,140,372],stand:{x:1330,y:735,face:'right'}},
-  {id:'exit',label:'Door',verb:'Head out',rect:[1590,640,82,290],stand:{x:1590,y:800,face:'right'}}
+  {id:'plaques',label:'Plaques',verb:'Achievements',rect:[1480,192,80,122],stand:{x:1505,y:730,face:'up'}},
+  {id:'exit',label:'Door',verb:'The city',rect:[1590,640,82,290],stand:{x:1590,y:800,face:'right'}}
 ];
+export const PLAQUES=['gold-single','platinum-single','multi-platinum','gold-album','platinum-album','diamond'];
 const IDLE={x:780,y:770,face:'down'},OFFSTAGE={x:W+140,y:800};
 const ACTION_SPOT={write:'notebook',record:'mic',release:'laptop',rest:'bed',perform:'exit'};
 const NEAR=95,SPEED=400; // pixels, pixels a second
@@ -30,20 +37,26 @@ const inPanel=el=>!!el?.closest?.('input,select,textarea,dialog,.spot-panel');
 
 export class HomeScene extends Phaser.Scene{
   constructor(){super('home');}
-  init(data){this.build=data.build;this.look=lookFor(this.build);this.startSpot=data.spot||'idle';this.guests=data.guests??[];this.goalId=data.goal??null;this.guest=null;if(this.startSpot==='outside')this.controls=false;this.controls=true;this.walking=null;this.near=null;this.hovered=null;this.facing='down';}
-  preload(){this.load.image('bg-bedroom','assets/backgrounds/bedroom.webp');preloadLook(this,this.look);for(const g of this.guests)preloadLook(this,g);}
+  init(data){this.build=data.build;this.look=lookFor(this.build);this.startSpot=data.spot||'idle';this.guests=data.guests??[];this.goalId=data.goal??null;this.objects=data.objects??null;this.badges=data.badges??{};this.plaque=data.plaque??null;this.guest=null;if(this.startSpot==='outside')this.controls=false;this.controls=true;this.walking=null;this.near=null;this.hovered=null;this.facing='down';}
+  preload(){this.load.image('bg-bedroom','assets/backgrounds/bedroom.webp');this.load.image('wall-calendar','assets/ui/activities/calendar.webp');
+    for(const p of PLAQUES)this.load.image(`plaque-${p}`,`assets/ui/plaques/${p}.webp`);preloadLook(this,this.look);for(const g of this.guests)preloadLook(this,g);}
   create(){
     prepareLook(this,this.look);for(const g of this.guests)prepareLook(this,g);
     this.add.image(0,0,'bg-bedroom').setOrigin(0).setInteractive().on('pointerdown',p=>this.clickFloor(p));
     this.drawExit();
+    // The calendar on the wall, and the best plaque over the framed record once there is one.
+    this.add.image(1380,230,'wall-calendar').setDisplaySize(84,84).setDepth(2);
+    this.plaqueArt=this.add.image(1520,253,'plaque-gold-single').setDepth(2).setVisible(false);
+    this.badgeLayer=this.add.container(0,0).setDepth(28);
     this.outline=this.add.graphics().setDepth(5);
     // The current objective: a lime arrow bobbing over the object.
     this.goal=this.add.graphics().setDepth(29).fillStyle(0xd8f780,1).fillTriangle(-22,-30,22,-30,0,0).lineStyle(4,0x0b0c0b,1).strokeTriangle(-22,-30,22,-30,0,0).setVisible(false);
     this.setGoal(this.goalId);
     this.label=this.add.text(0,0,'',{fontFamily:FONT,fontSize:'30px',fontStyle:'700',color:'#0b0c0b',backgroundColor:'#d8f780',padding:{x:14,y:6}}).setOrigin(.5,1).setDepth(30).setVisible(false);
+    this.zones={};
     for(const h of HOTSPOTS){
       const [x,y,w,hh]=h.rect;
-      this.add.zone(x,y,w,hh).setOrigin(0).setInteractive({useHandCursor:true})
+      this.zones[h.id]=this.add.zone(x,y,w,hh).setOrigin(0).setInteractive({useHandCursor:true})
         .on('pointerover',()=>{this.hovered=h;this.refreshHighlight();})
         .on('pointerout',()=>{if(this.hovered===h){this.hovered=null;this.refreshHighlight();}})
         .on('pointerdown',(p,lx,ly,e)=>{e?.stopPropagation?.();if(this.controls)this.use(h.id);});
@@ -59,7 +72,34 @@ export class HomeScene extends Phaser.Scene{
     };
     this.input.keyboard.on('keydown',onKey);
     this.events.once('shutdown',()=>{this.input.keyboard.off('keydown',onKey);this.stopWalk();});
+    this.setObjects(this.objects);this.setBadges(this.badges);this.setPlaque(this.plaque);
     if(this.startSpot==='door')this.walkTo(IDLE.x,IDLE.y,IDLE.face);else this.breathe();
+  }
+  // ---------- what's in the room ----------
+  // objects: [{id,label,verb}] from apartment.js, for this year; an object left out isn't in the room.
+  setObjects(list){
+    this.objects=list;const here=new Map((list??HOTSPOTS).map(o=>[o.id,o]));
+    for(const h of HOTSPOTS){const o=here.get(h.id);h.present=!!o;if(o){h.label=o.label;h.verb=o.verb;}this.zones?.[h.id]?.setVisible(!!o);if(this.zones?.[h.id]?.input)this.zones[h.id].input.enabled=!!o;}
+    if(this.hovered&&!this.hovered.present)this.hovered=null;
+    this.refreshHighlight?.();
+  }
+  // A badge on each object that needs you: a count, or "!" on the bed when you're too tired.
+  setBadges(map={}){
+    this.badges=map;if(!this.badgeLayer)return;this.badgeLayer.removeAll(true);
+    for(const h of HOTSPOTS){
+      const n=map[h.id];if(!n||!h.present)continue;
+      const [x,y,w]=h.rect,warn=h.id==='bed',cx=Math.min(W-30,x+w-4),cy=Math.max(30,y+4);
+      const c=this.add.circle(cx,cy,22,warn?0xff9a4d:0xd8f780).setStrokeStyle(4,0x0b0c0b);
+      const t=this.add.text(cx,cy,warn?'!':String(Math.min(n,9)),{fontFamily:FONT,fontSize:'30px',fontStyle:'700',color:'#0b0c0b'}).setOrigin(.5);
+      this.badgeLayer.add([c,t]);
+    }
+  }
+  // The best plaque on the wall: one of PLAQUES, or null for the plain framed record.
+  setPlaque(id){
+    this.plaque=id;if(!this.plaqueArt)return;
+    if(!id||!PLAQUES.includes(id)){this.plaqueArt.setVisible(false);return;}
+    this.plaqueArt.setTexture(`plaque-${id}`).setVisible(true);const tex=this.plaqueArt.texture.getSourceImage();
+    this.plaqueArt.setDisplaySize(118*tex.width/tex.height,118);
   }
   drawExit(){
     // Light spilling in from the hallway, so the way out reads at a glance.
@@ -91,7 +131,7 @@ export class HomeScene extends Phaser.Scene{
   }
   updateNear(){
     const a=this.artist;let best=null,bestD=NEAR;
-    for(const h of HOTSPOTS){const d=Math.hypot(h.stand.x-a.x,(h.stand.y-a.y)*.6);if(d<bestD){best=h;bestD=d;}}
+    for(const h of HOTSPOTS){if(h.present===false)continue;const d=Math.hypot(h.stand.x-a.x,(h.stand.y-a.y)*.6);if(d<bestD){best=h;bestD=d;}}
     if(best!==this.near){this.near=best;this.refreshHighlight();this.events.emit('near',best?.id??null);}
   }
   refreshHighlight(){
@@ -129,7 +169,7 @@ export class HomeScene extends Phaser.Scene{
 
   // ---------- hotspots ----------
   enter(){return this.walkTo(IDLE.x,IDLE.y,IDLE.face);}
-  goToHotspot(id){const h=HOTSPOTS.find(h=>h.id===id);return this.walkTo(h.stand.x,h.stand.y,h.stand.face);}
+  goToHotspot(id){const h=HOTSPOTS.find(h=>h.id===id)??HOTSPOTS.at(-1);return this.walkTo(h.stand.x,h.stand.y,h.stand.face);}
   // The player chose a hotspot: walk there, then tell the page (through the game's event bus).
   async use(id){if(await this.goToHotspot(id))this.game.events.emit('home-hotspot',id);}
   // Turn player control on or off, e.g. while a panel is open.

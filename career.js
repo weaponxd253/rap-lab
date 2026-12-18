@@ -484,6 +484,8 @@ function closeMonth(state){
   state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);state.stats.peakRespect=Math.max(state.stats.peakRespect,state.respect);
   state.monthsBroke=state.cash<0?state.monthsBroke+1:0;
   if(state.monthsBroke===1&&!(state.milestones??[]).some(m=>m.kind==='broke'&&state.month-m.month<12))milestone(state,'broke');
+  // Plaques: certifications counted in the units of the year.
+  for(const p of Charts.certify(state)){milestone(state,'certified',{title:p.title,level:p.level,of:p.kind});addLog(state,`"${p.title}" is certified ${p.label}: ${Math.round(p.units).toLocaleString('en-US')} ${p.word}.`,'good');}
   addLog(state,`${dateLabel(state)} wrap-up: ${streams.toLocaleString('en-US')} streams, $${income} in${recouped?`, $${recouped} to the label`:''}, $${LIVING_COST} rent and bills.`,'month');
   state.month++;state.week=0;state.actionsLeft=ACTIONS_PER_WEEK;state.showsThisMonth=0;
   dealMonth(state);B.monthly(state);

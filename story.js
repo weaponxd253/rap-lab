@@ -19,6 +19,7 @@ export function moments(state){
   for(const m of state.milestones??[]){
     if(m.kind==='first-show')add('first-show',m.month,`First show at the Underground, ${m.crowd} people, my hands shaking`,'setup',0,'ambition');
     if(m.kind==='broke')add('broke',m.month,'Behind on rent, counting quarters for the bus','conflict',-1,'money',m.month);
+    if(m.kind==='certified'&&(m.level==='gold'||m.level==='diamond'))add('plaque',m.month,`Hung a ${m.level} plaque for "${m.title}" on the bedroom wall`,'resolution',1,'ambition',m.title);
     if(m.kind==='declined')add('declined',m.month,`Told ${short(m.label)} no, and they said I'd regret it`,'conflict',0,'money',m.label);
   }
   for(const d of state.pastDeals??[]){

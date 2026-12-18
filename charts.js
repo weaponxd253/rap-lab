@@ -82,3 +82,48 @@ export function discography(state){
   const albums=(state.albums??[]).map(a=>({kind:'album',title:a.title,month:a.month,critic:a.critic,tracks:a.tracks,total:state.songs.filter(s=>s.album===a.id).reduce((n,s)=>n+(s.totalStreams??0),0)}));
   return [...singles,...albums].sort((a,b)=>b.month-a.month);
 }
+
+// ---------- certifications (section 16B) ----------
+// Units in the money of the year: copies sold, then downloads, then streams counted as units. One set of thresholds
+// for singles and albums. Game numbers: a hitmaker's best single goes gold in most careers, platinum in a good one.
+export const CERTS=[
+  {id:'gold',label:'Gold',units:500e3},
+  {id:'platinum',label:'Platinum',units:1e6},
+  {id:'multi',label:'Multi-platinum',units:2e6},
+  {id:'diamond',label:'Diamond',units:10e6}
+];
+// How the business counted it, by the year a record came out.
+export function unitWord(year){return year<1992?'tapes and records sold':year<2005?'copies sold':year<2014?'copies and downloads':'units (sales and streams)';}
+// Plays to one unit: fewer in a small market, so a hit in 1994 and a hit in 2024 both go gold. Game-balance values.
+export const PLAYS_PER_UNIT=30,ALBUM_FACTOR=2;
+export function playsPerUnit(state,month){const m=E.rules(state,state.startYear+month/12).market;return PLAYS_PER_UNIT*(m/E.ERA_RULES['2020s'].market)**.8;}
+export const unitsOf=(state,song)=>Math.floor((song.totalStreams??0)/playsPerUnit(state,song.releasedMonth??state.month));
+export function albumUnits(state,album){
+  const tracks=state.songs.filter(s=>s.album===album.id);
+  return Math.floor(tracks.reduce((n,s)=>n+(s.totalStreams??0),0)/(playsPerUnit(state,album.month)*ALBUM_FACTOR));
+}
+// The certification a number of units has reached, and for multi-platinum how many times over.
+export function certFor(units){
+  let c=null;for(const x of CERTS)if(units>=x.units)c=x;if(!c)return null;
+  const times=c.id==='multi'?Math.floor(units/1e6):1;
+  return {...c,times,label:c.id==='multi'?`${times}× Platinum`:c.label};
+}
+const RANK=Object.fromEntries(CERTS.map((c,i)=>[c.id,i]));
+// The plaques sheet: gold single, platinum single, multi-platinum, gold album, platinum album, diamond.
+export function plaqueArt(kind,level){return level==='diamond'?5:kind==='album'?(level==='gold'?3:4):level==='gold'?0:level==='platinum'?1:2;}
+// Checked at the end of each month: new and upgraded plaques. Returns what changed.
+export function certify(state){
+  const wall=state.plaques??=[],out=[];
+  const check=(kind,ref,title,units,month)=>{
+    const c=certFor(units);if(!c)return;
+    const id=`${kind}:${ref}`,have=wall.find(p=>p.id===id);
+    if(have&&(RANK[have.level]>RANK[c.id]||(have.level===c.id&&have.times>=c.times)))return;
+    const year=E.year({...state,month});
+    const p={id,kind,title,level:c.id,times:c.times,label:c.label,units,word:unitWord(year),month:state.month,seen:false};
+    if(have)Object.assign(have,p);else wall.push(p);
+    out.push(p);
+  };
+  for(const s of state.songs)if(s.status==='released'&&!s.album)check('single',s.id,s.title,unitsOf(state,s),s.releasedMonth);
+  for(const a of state.albums??[])check('album',a.id,a.title,albumUnits(state,a),a.month);
+  return out;
+}
