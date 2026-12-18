@@ -135,7 +135,7 @@ Planned in docs/career-mode.md section 16 (phase 7.5). Transparent WebP sheets u
 |---|---|---|
 | `ui/hud-icons.webp` | 4×4 lime: down arrow, objective, optional objective, pin, exit, enter, chat, mail, tap hint, locked, done, warning, hourglass, info, home, new location | Objectives card (in use: cut to `ui/hud/<name>.webp`, 64px); attention badges (16B) |
 | `ui/stats.webp` | 4×4: cash, fans, energy, hype, star, tasks, link, shield, spotlight, warning, new contact, royalties, idea, record award, calendar, rank up | The HUD bar (in use: cut to `ui/stats/<name>.webp`, 64px) |
-| `ui/activities.webp` | 4×4: write, record, mix, listen, perform, interview, contract, deal, collab, release, promote, message, rest, travel, calendar, money | Activity buttons and the quick-access menu (16A, 16B) |
+| `ui/activities.webp` | 4×4: write, record, mix, listen, perform, interview, contract, deal, collab, release, promote, message, rest, travel, calendar, money | The object bar, the quick-access menu (in use: cut to `ui/activities/<name>.webp`, 96px) |
 | `ui/notices.webp` | 4×3: fans up, money up, money spent, release done, rank up, respect up, relationship up, beef, new opportunity, deadline missed, award, appointment | Toasts and month-report lines |
 | `ui/notices-gold.webp` | The same twelve in gold and black | Big moments (awards, number ones) |
 | `ui/chart-icons.webp` | 4×4: up, down, same, new entry, re-entry, number one, peak, trending, gold record, album, hit single, airplay, fan-favourite tape, certified album, sold-out ticket, award | Charts and the profile (16G) |
@@ -143,7 +143,7 @@ Planned in docs/career-mode.md section 16 (phase 7.5). Transparent WebP sheets u
 | `ui/social-icons.webp` | 4×4: like, comment, share, repost, follow, send, verified, trending, notification, upload image, upload video, live, bookmark, search, profile, more | The Wave and the feed (`feed.js`) |
 | `ui/app-icons.webp` | 4×4 dark tiles: phone, chat, contacts, mail, calendar, web, charts, audio, community, news, camera, video, analytics, money, label, settings | Smartphone home screen (16D) |
 | `ui/desktop-icons.webp` | 4×4 retro: computer, folder, internet, inbox, music file, player, playlist, chat, address book, calendar, CDs, podcast, downloads, modem, trash, settings | The retro PC desktop (16E) |
-| `ui/map-pins.webp` | 4×4: label office, studio, beat lab, battle, club, radio, podcast, label HQ, manager, lawyer, merch, record store, arena, video shoot, downtown, new | The city map from the door (16B) |
+| `ui/map-pins.webp` | 4×4: label office, studio, beat lab, battle, club, radio, podcast, label HQ, manager, lawyer, merch, record store, arena, video shoot, downtown, new | The city map from the door (in use: cut to `ui/pins/<name>.webp`, 96px) |
 | `ui/outlet-logos.webp` | 4×2 wordmarks: The Frequency, Concrete Press, Versewire, Streettape, Soundwave, Pulse, Backstage, City FM | Outlet sites and magazine mastheads (16E, 16F). How they map onto the outlets is an open question. |
 
 ### Frames and paper
@@ -156,8 +156,8 @@ Planned in docs/career-mode.md section 16 (phase 7.5). Transparent WebP sheets u
 | `ui/newspaper.webp` | Folded newspaper page: masthead, headline band, three columns | The Daily Current's music page (16F) |
 | `ui/chart-sheets.webp` | 2×2 printed chart sheets: aged, newsprint, magazine red, clean white | The printed chart by era (16F, 16G) |
 | `ui/browser-frames.webp` | 2×2 browser windows: 1990s grey, 2000s glossy blue, 2010 flat, modern dark | The browser by era (16E) |
-| `ui/plaques.webp` | 3×2: gold single, platinum single, multi-platinum, gold album, platinum album, diamond | The plaques wall (16B) |
-| `ui/badges.webp` | 4×4 achievement badges in bronze, silver and gold | Achievements (16B) |
+| `ui/plaques.webp` | 3×2: gold single, platinum single, multi-platinum, gold album, platinum album, diamond | The plaques wall and the plaque in the room (in use: cut to `ui/plaques/<name>.webp`, 240px tall) |
+| `ui/badges.webp` | 4×4 achievement badges in bronze, silver and gold | Achievements (in use: cut to `ui/badges/<id>.webp`, 128px) |
 | `ui/notes.webp` | 4×3 rhythm notes and rings | A performance minigame later |
 
 ### Devices
