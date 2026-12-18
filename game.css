@@ -1063,3 +1063,13 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint,body.inte
 .feed-list.bulletin .feed-by span,.feed-list.bulletin .feed-by small,.feed-list.bulletin .feed-body,.feed-list.magazine .feed-by small,.feed-list.magazine .feed-body{color:#6b604c}
 .feed-list.forum .feed-item{border-radius:0;border-left:3px solid #5a7bd8;background:rgba(90,123,216,.08);font-family:Verdana,Tahoma,sans-serif;font-size:13px}
 .feed-list.forum .feed-face{border-radius:3px}
+/* Release campaigns (campaigns.js) */
+.campaign.plan{align-items:stretch}
+.camp-channels{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;flex:1 1 100%}
+.camp-channel{display:flex;flex-direction:column;gap:3px;text-align:left;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03);color:inherit;cursor:pointer;font:inherit}
+.camp-channel span{font-size:11px;color:var(--muted)}
+.camp-channel small{font-size:11px;color:var(--lime)}
+.camp-channel.on{border-color:var(--lime);background:var(--lime-dark)}
+.camp-levels{display:flex;gap:6px;flex:1 1 100%}
+.camp-sum{flex:1 1 100%;margin:0;font-size:13px}
+.rx-campaign{font-size:12px;margin:8px 0}

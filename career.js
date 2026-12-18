@@ -9,6 +9,7 @@ import * as E from './era.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
 import * as Feed from './feed.js';
+import * as Camp from './campaigns.js';
 
 export const ACTIONS_PER_MONTH=3;
 export const RETIRE_AFTER_MONTHS=36;
@@ -237,10 +238,10 @@ export function release(state,songId,random=Math.random,{scheduled=false}={}){
   if(!scheduled)spend(state,'release',songId);
   const song=state.songs.find(s=>s.id===songId),t=songType(song);
   // Critics compare the song with what they now expect from you.
-  song.critic=clamp(criticScore(song,random)+Rel.criticBonus(state,song),0,100);
+  song.critic=clamp(criticScore(song,random)+Rel.criticBonus(state,song)+Camp.critic(state),0,100);
   const expectation=35+state.respect*.5,respectChange=clamp((song.critic-expectation)/8,-6,8);
   changeRespect(state,respectChange);
-  recoupPush(state,launch(state,song,random));useCampaign(state,song.title);B.afterRelease(state,song,random);Rel.onRelease(state,song);
+  recoupPush(state,launch(state,song,random));Camp.spend(state,song.title,[song]);B.afterRelease(state,song,random);Rel.onRelease(state,song);
   state.hype=clamp(state.hype+song.quality/100*15,0,100);state.loyalty=clamp(state.loyalty+t.loyalty+loyaltyPull(song),0,100);
   if(state.deal?.commit.unit==='single')state.deal.delivered++;
   countRelease(state);
@@ -250,8 +251,6 @@ export function release(state,songId,random=Math.random,{scheduled=false}={}){
 }
 // With recoupable marketing in the contract, half of each push goes on what you owe.
 function recoupPush(state,push){const d=state.deal;if(push&&d?.marketing&&d.traps.includes('recoupMarketing'))d.balance+=Math.round(d.marketing/2);}
-// A paid campaign is spent on the next release (every track of an album).
-function useCampaign(state,title){const c=state.campaign;if(!c||(state.deal&&state.deal.type!=='distribution'))return;state.campaign=null;state.hype=clamp(state.hype+(c.hype??0),0,100);(state.campaigns??=[]).unshift({month:state.month,id:c.id,cost:c.cost,title});state.campaigns.length=Math.min(state.campaigns.length,12);}
 function countRelease(state){state.stats.releases++;const year=Math.floor(state.month/12);if(!state.stats.releaseYears.includes(year))state.stats.releaseYears.push(year);}
 // A song's first month out: fan streams, new listeners, the label's push and a chance to break out.
 // share scales both for tracks on an album, which split attention; breakout:false skips the roll.
@@ -272,9 +271,9 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   discovery*=Img.reception(state)*Feed.teaser(song);   // the public's mood: ±12.5% at the extremes
   if(deal){discovery*=1+push;song.masters=deal.masters;song.label=deal.label;}
   // Independent (or distributed): a campaign you paid for, and a manager pitching playlists.
-  if(!deal||deal.type==='distribution'){discovery*=1+(state.campaign?.push??0)+(state.manager?.05:0);if(state.campaign)song.campaign=state.campaign.id;}
+  if(!deal||deal.type==='distribution'){const cp=Camp.push(state,song);discovery*=1+cp+(state.manager?.05:0);if(cp)song.campaignPush=cp;}
   // A breakout puts the song in front of a huge new audience. Hitmaking drives the odds.
-  const breakoutChance=breakout?skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(reach(song,p)/80):0;
+  const breakoutChance=breakout?skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(reach(song,p)/80)*Camp.breakout(state,song):0;
   if(random()<breakoutChance){discovery+=1e5*10**random()*era.virality*catchy;song.breakout=true;state.stats.breakouts++;state.hype=clamp(state.hype+20,0,100);}
   song.fanStreams=Math.round(fanStreams);song.discoveryStreams=Math.round(discovery);song.monthlyStreams=song.fanStreams+song.discoveryStreams;
   song.decay=.55+.3*q/100;song.status='released';song.releasedMonth=state.month;
@@ -325,7 +324,7 @@ export function releaseAlbum(state,songIds,random=Math.random,title=null){
   album.cover=Rel.covers({id:`album${id}`,title:album.title})[0];for(const x of songs)x.cover=album.cover;
   album.reactions=Rel.reactAlbum(state,album,songs);
   Press.onAlbum(state,album);
-  state.albums.push(album);useCampaign(state,album.title);
+  state.albums.push(album);Camp.spend(state,album.title,songs);
   if(state.deal?.commit.unit==='album')state.deal.delivered++;
   countRelease(state);
   addLog(state,`Released the album "${album.title}" (${album.tracks} tracks). Critics: ${critic}. Respect ${respectChange>=0?'+':''}${respectChange.toFixed(1)}.`,respectChange>2||songs.some(s=>s.breakout)?'good':respectChange<-2?'bad':'info');

@@ -1260,7 +1260,7 @@ Lines are templates with `{you}`, `{song}`, `{outlet}` and so on.
 4. **Built.** **Media outlets and news.** The seven outlets, public events, per-outlet reactions, interview quotes as headlines, publicity speed by era, `media/cards.webp` frames and the new press faces.
 5. **Built.** **Public image and controversy.** `state.image`, backlash, virality rolls, decay and fatigue, apologies, brand and label reactions.
 6. **Built.** **The public feed and The Wave.** One event stream shown as bulletin, magazine, forum or feed by year; followers, posts with diminishing returns, NPC posts, clips.
-7. **Release campaigns.** Era-gated channels in the release panel, the budget, effects that scale with the song; labels' own campaigns shown.
+7. **Built.** **Release campaigns.** Era-gated channels in the release panel, the budget, effects that scale with the song; labels' own campaigns shown.
 8. **The charts foundation.** Heat Check (working name): discography, growth, latest and upcoming releases, trending artists, top singles from real data.
 
 Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's available.
@@ -1421,6 +1421,32 @@ Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's
   - Comments aren't readable.
   - Livestreams and short-video campaigns come with release campaigns (slice 7).
   - `content-studio` and `computer-desk` aren't used yet.
+
+**How slice 7 plays (`campaigns.js`).** The three fixed campaigns (street team, playlist push, full campaign) are replaced by channels that open and close with the years.
+
+- **The channels:**
+
+  | Channel | Open | Price at up to 100K fans | Adds | Fits best |
+  |---|---|---|---|---|
+  | Radio promotion | Always | $8,000 | 7% new listeners, mainstream appeal | Commercial songs; weighted by the year's radio |
+  | Street team and flyers | Always | $2,500 | 3%, street credibility, hype | Diss tracks |
+  | Music magazine campaign | to 2012 | $12,000 | 3%, respect, critics +3 on a single | Lyrical and storytelling |
+  | Music blog campaign | 2003–2016 | $5,000 | 6%, respect, street credibility | Experimental and lyrical |
+  | Social media campaign | 2008 on | $9,000 | 7%, followers (4% of fans) | Commercial |
+  | Viral video campaign | 2014 on | $25,000 | 3%, breakout odds ×1.6 | Commercial and experimental |
+  | Livestream promotion | 2016 on | $6,000 | 2%, loyalty, followers | Anything |
+  | Immersive digital concert | 2033 on | $150,000 | 14%, breakout ×1.25, loyalty, hype, mainstream, followers | Anything |
+
+- **Booking.** In the laptop's Music tab (Plan a campaign) or the release panel, tick the channels and pick a budget:
+  - Light: half the price, 60% of the effect.
+  - Standard.
+  - Heavy: 2.2 times the price, 145% of the effect.
+
+  Prices grow with stature, and Business IQ or Julian takes up to 30% off. The total is exactly what's charged. The booking is spent on the next release (every track of an album), and cancelling gives 80% back.
+- **What it adds is the song's own.** New listeners = the sum of each channel's push × its fit with the song type × the era's weight for radio, physical or digital × (0.4 + 0.9 × quality/100) × 1/√(1 + fans/3M) × the budget, each channel after the first counting 10% less. Booked with an announcement, it has a month to build (+15%). A clash still costs its share, campaign or not. The release panel shows the estimate for that song: a quality-78 commercial song gets about +31% from a heavy radio and street campaign in 1994 and +18% in 2026. The other effects (hype, loyalty, respect, street credibility, mainstream appeal, followers) apply once per release.
+- **Labels run their own.** On a deal, the label's marketing money moves the numbers as before. The release panel now says what the label will run: its favourite channels open that year (Sterling: radio, social, magazine, viral...; Neon District: social, viral, livestreams...; Concrete Crown: street, radio, magazine...; Foundation: magazine, blogs, street...; Crossline: blogs, social, radio...). The deal's marketing budget decides how many channels: 2, then 3 from $150K, and 4 on a heavy push from $400K. Its channels add their image and follower effects, not hype, so the balance sims are unchanged.
+- **Where you see it.** The song list names each song's campaign. The reactions say whose it was, and how many of the new listeners it brought.
+- **Older saves.** A campaign booked before this slice keeps its flat push and hype, and its songs read "playlist push" and so on.
 
 ---
 

@@ -24,6 +24,7 @@ import * as V from './voice.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
 import * as Feed from './feed.js';
+import * as Camp from './campaigns.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -1251,14 +1252,37 @@ function labelmatesBlock(){
     ...v.labelmates.map(m=>el('span',{class:'label-roster'},face(m.portraits,m.intensity>=30?'skeptical':'neutral','message-face'),document.createTextNode(`${m.name} · ${m.level}`))),
     el('small',{class:v.priority?'down':'up',text:v.priority?`The label is backing ${v.priority}: your marketing push is down by a third until you outsell them.`:'The label is backing you: full marketing on every release.'}));
 }
-// Independent: pay to push your next release.
-function campaignBlock(){
-  if(!N.independent(state))return null;
+// Promotion for the next release. Independent: pick the channels the year allows and a budget, see what it does for this song.
+// On a label: what the label will run. song: the song in the release panel, or null in the laptop (the plan then folds away).
+let campSel={channels:[],level:'standard'},campOpen=false;
+function campaignBlock(song=null){
+  const guess=song??[...state.songs].reverse().find(s=>s.status==='recorded')??{quality:65,type:'commercial'};
+  const names=ids=>ids.map(id=>Camp.CHANNELS[id].label).join(', ');
+  if(!Camp.independent(state)){
+    const plan=Camp.labelPlan(state),l=state.deal&&L.label(state.deal.label);
+    return el('div',{class:'campaign booked'},el('div',{},el('strong',{text:`${l?.short??'The label'} runs the campaign`}),
+      el('span',{text:plan?`${plan.level==='heavy'?'A heavy push':'A standard push'}: ${names(plan.channels)}. Their marketing money pays for it.`:'No marketing money in this deal. The record goes out on its own.'})));
+  }
   const c=state.campaign;
-  if(c){const k=N.CAMPAIGNS[c.id];return el('div',{class:'campaign booked'},el('div',{},el('strong',{text:`${k.label} booked`}),el('span',{text:`Your next release gets +${Math.round(k.push*100)}% new listeners. Paid ${money(c.cost)}.`})),
-    choice('Cancel',`${money(Math.round(c.cost*.8))} back`,null,()=>{N.cancelCampaign(state);save();render();renderPanel();},'small'));}
-  return el('div',{class:'campaign'},el('div',{},el('strong',{text:'Market your next release'}),el('span',{text:'Independent means you pay for it. Prices grow with your audience; Business IQ gets you up to 30% off.'})),
-    el('div',{class:'campaign-options'},...N.campaigns(state).map(k=>choice(k.label,`${money(k.cost)} · +${k.percent}% new listeners · ${k.blurb}`,k.blocked,()=>{try{N.buyCampaign(state,k.id);save();render();renderPanel();}catch(e){toast(e.message);}},'small'))));
+  if(c){const e=c.channels?Camp.estimate(state,guess,c.channels,c.level):null;
+    return el('div',{class:'campaign booked'},el('div',{},el('strong',{text:c.channels?`${Camp.LEVELS[c.level].label} campaign booked`:'Campaign booked'}),
+      el('span',{text:c.channels?`${names(c.channels)}. ${song?`On "${song.title}": about +${e.push}% new listeners${e.breakout>1?`, breakout odds ×${e.breakout}`:''}.`:'Spent on your next release.'} Paid ${money(c.cost)}.`:`Your next release gets +${Math.round((c.push??0)*100)}% new listeners. Paid ${money(c.cost)}.`})),
+      choice('Cancel',`${money(Math.round(c.cost*Camp.REFUND))} back`,null,()=>{Camp.cancel(state);save();render();renderPanel();},'small'));}
+  const head=el('div',{},el('strong',{text:`Market ${song?`"${song.title}"`:'your next release'}`}),el('span',{text:'Independent means you pay for it. Prices grow with your audience; Business IQ or a manager takes up to 30% off. A campaign boosts what the song already does.'}));
+  if(!song&&!campOpen)return el('div',{class:'campaign'},head,choice('Plan a campaign',`${Camp.available(state).length} channels open in ${E.year(state)}`,null,()=>{campOpen=true;renderPanel();},'small'));
+  campSel.channels=campSel.channels.filter(id=>Camp.open(state,id));
+  const sel=campSel.channels,lv=campSel.level,e=Camp.estimate(state,guess,sel,lv),why=Camp.blocked(state,sel,lv);
+  const toggle=id=>{campSel.channels=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id];renderPanel();};
+  const fitWord=id=>{const f=Camp.fit(state,id,guess);return f>=1.05?'good fit':f<.85?'poor fit':'fair fit';};
+  const fx=Object.entries(e.effects).filter(([k])=>k!=='critic').map(([k,n])=>k==='followers'?`+${fmt(n)} followers`:`+${Math.round(n*10)/10} ${k==='street'?'street credibility':k==='mainstream'?'mainstream appeal':k}`);
+  if(e.effects.critic)fx.push(`critics +${Math.round(e.effects.critic)}`);
+  return el('div',{class:'campaign plan'},head,song?null:el('button',{type:'button',class:'link-button',text:'Hide',onclick:()=>{campOpen=false;renderPanel();}}),
+    el('div',{class:'camp-channels'},...Camp.available(state).map(id=>{const k=Camp.CHANNELS[id];
+      return el('button',{type:'button',class:`camp-channel${sel.includes(id)?' on':''}`,'aria-pressed':String(sel.includes(id)),onclick:()=>toggle(id)},
+        el('strong',{text:k.label}),el('span',{text:k.blurb}),el('small',{text:`${money(Camp.channelCost(state,id,lv))} · ${fitWord(id)}${song?'':' for your latest song'}`}));})),
+    el('div',{class:'camp-levels'},...Object.entries(Camp.LEVELS).map(([id,x])=>el('button',{type:'button',class:`hub-tab${lv===id?' on':''}`,'aria-pressed':String(lv===id),text:`${x.label} budget`,onclick:()=>{campSel.level=id;renderPanel();}}))),
+    el('p',{class:'camp-sum'},sel.length?`${money(e.cost)} in all. ${song?`On "${song.title}"`:'On your latest song'}: about +${e.push}% new listeners${e.breakout>1?`, breakout odds ×${e.breakout}`:''}${fx.length?`, ${fx.join(', ')}`:''}.`:'Tick the channels you want.'),
+    choice(sel.length?`Book it · ${money(e.cost)}`:'Book the campaign',song?'Spent when this song comes out.':'Spent on your next release.',why,()=>{try{Camp.book(state,sel,lv);campSel={channels:[],level:'standard'};campOpen=false;save();render();renderPanel();}catch(err){toast(err.message);}},'hot small'));
 }
 // Your own label: what it takes to start one, then the roster and who you could sign.
 function imprintBlock(){
@@ -1474,7 +1498,7 @@ function releasePanel(){
           face(o.portraits,o.blocked?'skeptical':'pleased','message-face'),el('div',{},el('strong',{text:o.name}),el('span',{text:o.blocked??`${fmt(o.fans)} fans · ${o.fee?money(o.fee):o.labelmate?'labelmate, free':'free'}`})))))
         :el('p',{class:'muted',text:'Nobody to call yet. Friends, labelmates and rivals who rate you (mutual respect 50+) can feature; nobody you\'re beefing with will.'})),
     el('section',{class:'rl-section'},el('h3',{class:'phone-h',text:'PROMOTION'}),
-      N.independent(state)?campaignBlock():el('p',{class:'muted',text:state.deal?`${L.label(state.deal.label).short} handles the marketing.`:'—'})),
+      campaignBlock(song)),
     el('div',{class:'rl-go'},coverArt(rp.cover,song.title,'small'),
       el('p',{text:`${C.songType(song).label} · quality ${song.quality}${feat?` · featuring ${feat.name}`:''}${price?` · ${money(price)} today`:''}`}),
       choice(rp.when==='next'?`Announce for ${next}`:'Release it now',why||`${cost('release')}${price?` · ${money(price)}`:''}`,why||(price>state.cash?`You need ${money(price)}`:null),go,'hot')),
@@ -1492,6 +1516,7 @@ function reactionsPanel(){
       el('div',{class:'rx-right'},
         el('h3',{class:'phone-h',text:(r.feedLabel??'The feed').toUpperCase()}),
         el('ul',{class:'rx-feed'},...r.feed.map(f=>el('li',{},el('strong',{text:f.handle}),el('p',{text:f.text}),f.likes==null?null:el('span',{text:`♥ ${fmt(f.likes)}`})))),
+        song?.campaign?.channels?el('p',{class:'muted rx-campaign',text:`Campaign (${song.campaign.by==='you'?'yours':L.label(song.campaign.by)?.short??'the label'}): ${Camp.describe(song.campaign)}.${Camp.share(song)?` About ${fmt(Camp.share(song))} of the new listeners came from it.`:''}`}):null,
         r.voices.length?el('h3',{class:'phone-h',text:'THE INDUSTRY'}):null,
         ...r.voices.map(v=>el('article',{class:'message from-npc'},el('header',{},face(v.portraits,v.mood,'message-face'),el('strong',{text:`${v.who} · ${v.role}`})),el('p',{text:v.text}))))),
     el('button',{type:'button',class:'link-button',text:'Back to the laptop',onclick:()=>{rv=null;panel='laptop';renderPanel();}}));
@@ -1549,7 +1574,7 @@ const LAPTOP={
         :(s.album?state.albums[s.album-1]?.reactions:s.reactions)?choice('Reactions',`Review and ${V.term(state,'feedback').toLowerCase()}`,null,()=>showReactions(s.album?{album:s.album}:{songId:s.id}),'small'):null;
       const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],[V.term(state,'Plays'),s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
       return el('li',{class:`song ${s.status}`},
-        el('div',{class:'song-head'},s.cover?coverArt(s.cover,s.title,'thumb'):null,el('div',{class:'song-title'},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${partsText(s)}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${N.CAMPAIGNS[s.campaign]?.label.toLowerCase()??'campaign'}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status==='scheduled'?`announced${s.prep?.feature?` · featuring ${R.rival(s.prep.feature).name}`:''}`:s.status}${s.feature?` · featuring ${s.feature.name}`:''}`})),action),
+        el('div',{class:'song-head'},s.cover?coverArt(s.cover,s.title,'thumb'):null,el('div',{class:'song-title'},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${partsText(s)}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${Camp.describe(s.campaign)}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status==='scheduled'?`announced${s.prep?.feature?` · featuring ${R.rival(s.prep.feature).name}`:''}`:s.status}${s.feature?` · featuring ${s.feature.name}`:''}`})),action),
         el('dl',{},...numbers.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:String(v)})))));
     })));
   },

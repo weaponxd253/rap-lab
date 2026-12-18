@@ -7,6 +7,7 @@ import * as K from './contracts.js';
 import * as R from './rivals.js';
 import * as X from './roster.js';
 import * as N from './indie.js';
+import * as Camp from './campaigns.js';
 import * as P from './imprint.js';
 
 function seeded(seed=1){return ()=>((seed=(seed*16807)%2147483647)-1)/2147483646;}
@@ -30,27 +31,27 @@ test('Business IQ, or a manager, gets a better price',()=>{
   const weak=career({business:0}),sharp=career({business:3}),managed=career({business:0});
   managed.manager={id:'julian-hale',since:0,earned:0};
   assert.ok(C.proSessionCost(sharp)<C.proSessionCost(weak));
-  assert.ok(N.campaignCost(managed,'full')<N.campaignCost(weak,'full'));
+  assert.ok(Camp.cost(managed,['radio','street'])<Camp.cost(weak,['radio','street']));
   assert.equal(N.businessRating(managed),85);
 });
 
 test('a campaign pushes the next release, once, and a label deal handles its own',()=>{
   const plain=career(),paid=career();
   const x=C.release(plain,recorded(plain)[0],()=>.9);
-  N.buyCampaign(paid,'playlist');
-  assert.equal(paid.cash,50000-N.campaignCost(paid,'playlist'));
+  Camp.book(paid,['radio','street']);
+  assert.equal(paid.cash,50000-Camp.cost(paid,['radio','street']));
   const y=C.release(paid,recorded(paid)[0],()=>.9);
-  assert.ok(y.discoveryStreams>x.discoveryStreams*1.08);assert.equal(paid.campaign,null);assert.equal(y.campaign,'playlist');
+  assert.ok(y.discoveryStreams>x.discoveryStreams*1.05);assert.equal(paid.campaign,null);assert.deepEqual(y.campaign.channels,['radio','street']);
   // An album spends one campaign across all of its tracks.
-  const album=career();N.buyCampaign(album,'street');C.releaseAlbum(album,recorded(album,6),seeded(2));
+  const album=career();Camp.book(album,['street']);C.releaseAlbum(album,recorded(album,6),seeded(2));
   assert.equal(album.campaign,null);assert.equal(album.campaigns.length,1);
   const signed=career();signed.labels.rel.sterling.interest=80;const o=L.makeOffer(signed,'sterling');signed.labels.offers.push(o);K.sign(signed,o.id,()=>.99);
-  assert.match(N.campaignBlocked(signed,'street'),/label handles/);
+  assert.match(Camp.blocked(signed,['street']),/label handles/);
 });
 
 test('cancelling a campaign gives most of it back',()=>{
-  const s=career({cash:200000});N.buyCampaign(s,'full');const paid=200000-s.cash;
-  assert.equal(N.cancelCampaign(s),Math.round(paid*.8));assert.equal(s.campaign,null);
+  const s=career({cash:200000});Camp.book(s,['radio','street'],'heavy');const paid=200000-s.cash;
+  assert.equal(Camp.cancel(s),Math.round(paid*.8));assert.equal(s.campaign,null);
 });
 
 test('Julian reaches out to independents with a following, books bigger rooms and takes his cut',()=>{
