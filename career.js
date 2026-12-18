@@ -145,9 +145,9 @@ export function blocked(state,action,songId){
   if(state.pendingBattle)return 'Finish the battle first.';
   if(state.pendingShowcase)return 'Finish the showcase first.';
   if(state.pendingTake)return 'Finish the recording session first.';
-  if(state.actionsLeft<=0)return 'No actions left this month.';
-  if(action!=='rest'&&state.energy<ENERGY[action])return 'Not enough energy. Rest first.';
-  if(action==='rest'&&state.energy>=100)return 'Already fully rested.';
+  if(state.actionsLeft<=0)return 'No actions left this month. End the month to start fresh.';
+  if(action!=='rest'&&state.energy<ENERGY[action])return `Not enough energy: needs ${ENERGY[action]}, you have ${Math.round(state.energy)}. Rest at the bed first.`;
+  if(action==='rest'&&state.energy>=100)return 'Already fully rested (100 energy).';
   if((action==='record'||action==='release')&&songId!==undefined){
     const song=state.songs.find(s=>s.id===songId);
     if(!song)return 'Pick a song.';

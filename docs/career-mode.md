@@ -1467,7 +1467,7 @@ Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's
 
 Phases 1–7 built the systems: songs, labels, media, rivals, the inbox, the feed, campaigns and the charts. Phase 7.5 joins them into one loop a new player can follow without a tutorial. Get up, check the phone, look at the calendar, write, record, release, watch it land on the radio, the charts and in the magazines, then sleep and start the next month. Almost nothing here is a new system. It's mostly new ways into the old ones, shown in the gear of the year.
 
-**Turn length.** The game stays monthly, with three actions a month. Where the brief says "daily" and "weekly", the plan reads "this month" and "the coming months". The calendar shows the month as a grid of slots (see 16H) so it still feels like a schedule. Moving to weeks would mean rebalancing every system and the balance sims, so it's an open question rather than part of this phase.
+**Turn length.** The game moves from months to weeks (16K): seven actions a week, activities priced by how much work they are, and the money and reports stay monthly. The HUD reads "June 1996 · Week 2 of 4 · 5 of 7 actions".
 
 ### What exists today
 
@@ -1490,6 +1490,28 @@ Phases 1–7 built the systems: songs, labels, media, rivals, the inbox, the fee
 - **Alerts.** Unread messages, appointments this month and new opportunities show as counts on the HUD and as marks on the matching apartment objects.
 - **Costs and locks.** Every activity button shows its cost (actions, energy, cash). If it can't be used, it shows why: "Needs 2 energy (you have 1). Rest or end the month." Today the reasons come from scattered checks; they move into a single `why(state, activity)` helper.
 - **Done when** a new 1984 character can reach their first release using only the HUD's hints.
+
+**Built.** `next.js` (rules) and the HUD and objectives card in `play.js`.
+
+**How slice 1 plays.**
+- **The HUD** shows your status first: Unsigned, Signed and the label, or Independent with your distributor or imprint. Then the scene, the era and your age. Cash, fans, energy, hype and respect have icons (cut from `stats.webp` into `assets/ui/stats/`). Hovering one says what moves it.
+- **"Due this month".** An orange chip under the date counts what runs out this month: invites, label deadlines and releases. It opens the phone.
+- **The objectives card** (top left) has one objective, with its cost under it. While Tez's guide runs, his step is the objective, and only urgent things show beside it. After that, the objective is the most pressing thing you can actually do:
+  - a label deadline
+  - an invite that runs out
+  - rest, if you're too tired for anything
+  - release what's recorded
+  - record what's written
+  - write when the pipeline is thin
+  - check unread messages
+  - play a show
+  - end the month when you're out of actions
+
+  A gig invite doesn't lead until you've released something.
+- **Next.** When the objective can't be done yet, a "Next:" row says why and leads somewhere it can: rest when you're too tired, end the month when you're out of actions. Up to two optional items sit below. Ones that are running out get an hourglass. Ones you can't do yet get a padlock and the reason, such as "Not enough energy: needs 30, you have 12". Every row leads to its object, the phone or End month.
+- **The object bar.** Each object shows its cost ("Write · −20 energy", "Record · −20 energy · $75"). When it's locked, it shows the reason in orange instead, with the full reason and cost on hover. Badges count songs waiting at the mic and the laptop and gig invites at the door, and the bed gets a "!" when you're too tired for anything.
+- **Clearer reasons.** `C.blocked` now says what to do: "Not enough energy: needs 30, you have 12. Rest at the bed first." and "No actions left this month. End the month to start fresh." Every panel that shows a reason picks this up.
+- **Still monthly.** These rules are written so the weekly change (16K) only alters the words and the costs.
 
 ### 16B. The apartment
 
@@ -1591,30 +1613,82 @@ Browser checks that play the game, not just open panels:
 - A save from before phase 7.5 loads and plays.
 - Every screen can get back home (a dead-end crawl).
 
+### 16K. Weekly turns
+
+A follow-up to the phase 7.5 brief moves the game from monthly to weekly turns. A month is too big a step for the number of systems now running. Money and reports stay monthly.
+
+- **The clock.** `state.week` counts weeks from the start, with four weeks to a month. Every month then ends on a week, and all the monthly code keeps working on that week. `state.month` stays, worked out from the week. "June 1996 · Week 2 of 4".
+- **Actions.** Seven a week. Activities cost by their weight:
+
+  | Activity | Actions |
+  |---|---|
+  | Messages, charts, news, browsing, navigation | Free |
+  | Write lyrics | 1 |
+  | Buy a beat | 1 |
+  | Practise freestyle | 1 |
+  | Record a song | 2 |
+  | Mix and master | 1 |
+  | An interview | 1 |
+  | Negotiate a contract | 1 |
+  | A show | 2 |
+  | A music video | 3 |
+  | Rest | 1 |
+
+  Today buying beats, mixing and negotiating are free. They start costing an action, and the minigames inside them stay as they are.
+- **Energy** is a weekly budget. It recovers a little each week and a lot with rest. Energy costs per activity are rescaled, so a full week of work leaves you tired, not broken.
+- **What runs when:**
+
+  | When | What happens |
+  |---|---|
+  | At once | Conversations, purchases, songwriting, minigames |
+  | Weekly | Streams and fan growth (a quarter of today's monthly numbers), the chart and its movement, NPC releases, rivals' moves, invites and opportunities, hype cooling |
+  | Monthly | Rent and living costs, royalties and payouts, label statements, the career report |
+  | Quarterly | Industry trends, label performance reviews |
+  | Yearly | Awards, the career review, ageing, technology arriving |
+
+- **Moving faster.** End week is the normal button, and there are two others:
+  - **Advance a month** runs the remaining weeks one after another.
+  - **Advance to the next event** runs until something on the calendar or a new opportunity.
+
+  Both stop early for a decision you need to make: an offer, a call, a rival's diss, a deadline, a release day.
+- **Delegation.** Once you have a manager (Julian), they can be told to handle routine things in the weeks you skip: booking a show when energy allows, accepting the usual interviews, running the campaign you picked. This makes a manager useful when time moves fast.
+- **Releases.** There's no fixed schedule. One possible single over a month:
+  1. Write and pick a beat.
+  2. Record and mix.
+  3. Interview, campaign and release.
+  4. See the chart debut.
+
+  A rushed single can do all of that in a week, and an album can take months.
+- **Old saves.** The week becomes `month × 4`. Songs' monthly figures are split into weekly ones, and invites' expiry turns from months into weeks.
+- **Balance.** The simulation tests in `career.test.js` are run again on weeks. Fans, money and legacy over a career should land within today's ranges, with the numbers tuned until they do.
+- **Career length.** A 30-year career is 1,440 weeks. Advancing a month or to the next event keeps that playable; the default stays one week at a time.
+
 ### What's new in the art
 
 All in `ASSETS.md`, "Career loop and interfaces": the HUD, stat, activity, notice, chart and social icons; frames, cards, the book spread, newspaper and chart sheets; browser frames; app and desktop icons; outlet logos; map pins; plaques and badges; the phone, pager and answering-machine states; the 1990s PC and the laptops; album covers; event scenes; rhythm notes and effects. The notes and effects are for the performance minigame later.
 
 ### Build slices
 
-The milestones in the brief map onto them: slices 1–2, then 3–4, then 5–7, then 8, then 9–10.
+Weekly turns go straight after slice 1, because the calendar, the HUD and the charts all depend on the unit of time. The rest follow the brief's milestones.
 
-1. **The HUD and what to do next.** The HUD bar, objectives, `next.js`, alerts, costs and reasons on every activity.
-2. **The apartment.** Hotspots for every object, hover and attention badges, back and Esc everywhere, the quick-access menu, the plaques wall and certifications, the city map from the door.
-3. **Technology and devices.** `tech.js`, buying and upgrading, objects that change with the year, arrival notices, migration.
-4. **The phone.** Device frames, incoming calls and pages, the answering machine, history and contacts, `comms.js`.
-5. **The computer and browser.** Browser frames, navigation, the sites by year, profile and article pages.
-6. **Print.** Magazine and newspaper readers, covers, reviews, event coverage, the archive.
-7. **Charts and platforms.** Rival singles, singles and album charts, regional and underground, movement, the countdown, units by era.
-8. **The calendar.** The three-month view, appointments, cancelling, warnings before End month, missed appointments, the summary.
-9. **Polish.** Transitions, WebAudio sounds, reduced motion, layout and type checks, quick repeats.
-10. **Journeys.** The integration checks in 16J, and fixes for whatever they find.
+1. **Built.** **The HUD and what to do next.** The HUD bar, objectives, `next.js`, alerts, costs and reasons on every activity.
+2. **Weekly turns.** `state.week`, seven actions with the new costs, weekly energy, End week, monthly money and reports on the month's last week, migrating old saves, balance sims re-tuned.
+3. **The weekly world.** Streams, fans, the chart, rivals, invites and hype move weekly. Quarterly label reviews and industry trends, yearly awards and the career review. Advance a month, advance to the next event, interrupts, and delegating to a manager.
+4. **The apartment.** Hotspots for every object, hover and attention badges, back and Esc everywhere, the quick-access menu, the plaques wall and certifications, the city map from the door.
+5. **Technology and devices.** `tech.js`, buying and upgrading, objects that change with the year, arrival notices, migration.
+6. **The phone.** Device frames, incoming calls and pages, the answering machine, history and contacts, `comms.js`.
+7. **The computer and browser.** Browser frames, navigation, the sites by year, profile and article pages.
+8. **Print.** Magazine and newspaper readers, covers, reviews, event coverage, the archive.
+9. **Charts and platforms.** Rival singles, singles and album charts, regional and underground, movement, the countdown, units by era.
+10. **The calendar.** The week and month views, appointments, cancelling, warnings before End week, missed appointments, the summary.
+11. **Polish.** Transitions, WebAudio sounds, reduced motion, layout and type checks, quick repeats.
+12. **Journeys.** The integration checks in 16J, and fixes for whatever they find.
 
 ---
 
 ## Open questions
 
-- **Turn length**: monthly (more control, more clicks) or quarterly (faster careers)?
+- **Turn length**: decided: weekly turns with monthly money and reports (section 16K).
 - **Real names**: influences use real artists today. Should rivals, labels, radio hosts and awards stay fictional? (Recommended: yes.)
 - **Tone**: how far should heat and street events go? Keeping consequences in the music and business is the safer default.
 - **Saves**: one active career, or one per saved artist?
@@ -1632,5 +1706,5 @@ The milestones in the brief map onto them: slices 1–2, then 3–4, then 5–7,
   - City FM → Wave 97.1, which would also settle the clash with The Wave above
 
   Which renames are wanted?
-- **Weeks instead of months**: the 7.5 brief talks about days and weeks. Section 16 keeps monthly turns and shows them as a schedule. A weekly turn would mean rebalancing everything.
+- **Weeks in a month**: 16K uses four weeks a month (48 a year), so every month ends on a week and the monthly code is unchanged. Real calendar weeks (52 a year, some months with five) would match the dates exactly but complicate every monthly system.
 - **Heat Check**: the working name for the charts screen, because "Rap Radar" is a real outlet.

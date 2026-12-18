@@ -26,6 +26,7 @@ import * as Img from './image.js';
 import * as Feed from './feed.js';
 import * as Camp from './campaigns.js';
 import * as Charts from './charts.js';
+import * as Nx from './next.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -756,6 +757,7 @@ function pickMeeting(choiceId){
 $('play-menu').onclick=()=>{location.hash='';};
 $('hud-phone').onclick=()=>{if(busy)return;panel==='phone'?closePanel():openPanel('phone');};
 $('hud-end').onclick=()=>endMonth();
+$('hud-due').onclick=()=>{if(!busy)go('phone');};
 
 function endMonth(){
   if(busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase)return;
@@ -953,29 +955,46 @@ function render(){
   const b=state.build,era=ERAS.find(e=>e.id===b.era),showing=document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode');
   $('hud-name').textContent=artistName(b);
   const now=E.current(state);
-  $('hud-meta').textContent=`${b.scene} · ${now.label}${now.id!==b.era?` (from the ${era?.label??''})`:''} · age ${C.age(state)}`;
+  const st=Nx.status(state);
+  $('hud-meta').textContent=`${st.word} · ${b.scene} · ${now.label}${now.id!==b.era?` (from the ${era?.label??''})`:''} · age ${C.age(state)}`;
   $('hud-date').textContent=C.dateLabel(state);
+  const al=Nx.alerts(state);$('hud-due').hidden=!al.appointments;$('hud-due').textContent=al.appointments===1?'1 due this month':`${al.appointments} due this month`;
   $('hud-actions').textContent=state.pendingShow||state.pendingBattle||state.pendingShowcase?'On stage':state.pendingInterview?'On air':`${state.actionsLeft} of ${C.ACTIONS_PER_MONTH} actions left`;
-  const meter=(label,v)=>el('div',{class:'hud-meter'},el('dt',{text:label}),el('dd',{},el('div',{class:'track',role:'meter','aria-label':label,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(v))},el('i',{style:{width:`${Math.max(0,Math.min(100,v))}%`}})),el('b',{text:String(Math.round(v))})));
+  const icon=id=>el('img',{class:'hud-icon',src:`assets/ui/stats/${id}.webp`,alt:'','aria-hidden':'true'});
+  const meter=(label,v,id,tip)=>el('div',{class:'hud-meter',title:tip},el('dt',{},icon(id),label),el('dd',{},el('div',{class:'track',role:'meter','aria-label':label,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(v))},el('i',{style:{width:`${Math.max(0,Math.min(100,v))}%`}})),el('b',{text:String(Math.round(v))})));
   $('hud-stats').replaceChildren(
-    el('div',{},el('dt',{text:'Cash'}),el('dd',{class:state.cash<0?'down':null,text:money(state.cash)})),
-    el('div',{},el('dt',{text:'Fans'}),el('dd',{text:fmt(state.fans)})),
-    meter('Energy',state.energy),meter('Hype',state.hype),meter('Respect',state.respect));
+    el('div',{title:`Cash. Living costs ${money(C.LIVING_COST)} a month; streams, shows and deals pay.`},el('dt',{},icon('cash'),'Cash'),el('dd',{class:state.cash<0?'down':null,text:money(state.cash)})),
+    el('div',{title:'Fans. Releases, shows and press bring them; going quiet loses a few.'},el('dt',{},icon('fans'),'Fans'),el('dd',{text:fmt(state.fans)})),
+    meter('Energy',state.energy,'energy',`Energy. Writing and recording take ${C.ENERGY.write}, a show ${C.ENERGY.perform}. Rest gives ${-C.ENERGY.rest}; a new month gives some back.`),
+    meter('Hype',state.hype,'hype','Hype. Releases, shows and buzz raise it; it cools every month.'),
+    meter('Respect',state.respect,'star','Respect. Quality, battles and good press raise it.'));
   badge();
   $('hud-phone').disabled=busy;
   const dev=Box.device(state);$('hud-phone-word').textContent=dev.hud;$('hud-phone').setAttribute('aria-label',dev.label);
-  const step=G.current(state),goal=showing?null:step?.spot??null;
+  const obj=Nx.objectives(state),nx=Nx.next(state),main=obj.main;
+  const goal=showing?null:HOTSPOTS.some(h=>h.id===nx?.spot)?nx.spot:HOTSPOTS.some(h=>h.id===main?.spot)?main.spot:null;
   const h=home();if(h&&h.goalId!==goal)h.setGoal(goal);
-  const o=$('objective');o.hidden=!step||showing;
-  if(step){const p=G.progress(state);o.replaceChildren(el('button',{type:'button',disabled:busy,onclick:()=>useSpot(step.spot)},
-    el('span',{class:'eyebrow',text:`OBJECTIVE ${p.step+1} OF ${p.total}`}),el('strong',{text:step.goal}),el('span',{class:'objective-detail',text:step.detail(state)})));}
+  const o=$('objective');o.hidden=!main||showing||!!state.ended;
+  if(main&&!o.hidden){
+    const hud=id=>el('img',{class:'obj-icon',src:`assets/ui/hud/${id}.webp`,alt:'','aria-hidden':'true'});
+    const same=nx&&!nx.because&&nx.spot===main.spot;
+    o.replaceChildren(...[
+      el('button',{type:'button',class:'obj-main',disabled:busy,onclick:()=>go(main.spot)},
+        el('span',{class:'eyebrow'},hud('objective'),main.guide?`OBJECTIVE ${main.guide.step} OF ${main.guide.total}`:'OBJECTIVE'),el('strong',{text:main.goal}),el('span',{class:'objective-detail',text:main.detail}),same?el('span',{class:'obj-cost'},hud('tap'),nx.cost):null),
+      nx&&!same?el('button',{type:'button',class:'obj-next',disabled:busy,onclick:()=>go(nx.spot),title:nx.because??null},
+        hud(nx.because?'warning':'tap'),el('span',{},el('b',{text:'Next: '}),nx.text),el('small',{text:nx.because?`${nx.because.split('. ')[0]}. ${nx.cost}`:nx.cost})):null,
+      ...obj.optional.map(x=>el('button',{type:'button',class:`obj-opt${x.urgency>=70?' urgent':''}`,disabled:busy,onclick:()=>go(x.spot)},
+        hud(x.locked?'locked':x.urgency>=70?'hourglass':'optional'),el('span',{},el('b',{text:x.goal}),el('small',{text:x.locked?`${x.locked.split('. ')[0]}. ${x.detail}`:x.detail}))))].filter(Boolean));
+  }
   $('hud-end').disabled=busy||state.pendingShow||!!state.pendingInterview||!!state.pendingBattle||!!state.pendingShowcase;$('hud-end').classList.toggle('primary',!state.actionsLeft);
   $('leave-show').hidden=!document.body.classList.contains('show-mode');$('leave-show').textContent=ivFreestyle?'Stop the beat':state.pendingShowcase?'Walk out':state.pendingBattle?'Walk off':'Leave the venue';
   const focused=document.activeElement?.closest?.('.hot-item')?.dataset.spot;
-  const count={mic:state.songs.filter(s=>s.status==='written').length,laptop:state.songs.filter(s=>s.status==='recorded').length};
-  $('hotbar').replaceChildren(...HOTSPOTS.map(h=>el('button',{type:'button',class:`hot-item${h.id===goal?' goal':''}`,'data-spot':h.id,disabled:busy,onclick:()=>useSpot(h.id)},
-    el('span',{class:'hot-icon','aria-hidden':'true',text:ICONS[h.id]}),el('strong',{text:h.label}),el('small',{text:h.verb}),
-    count[h.id]?el('b',{class:'hot-badge','aria-label':`${count[h.id]} waiting`,text:String(count[h.id])}):null)));
+  const count=al.spots;
+  $('hotbar').replaceChildren(...HOTSPOTS.map(h=>{
+    const act=SPOT_ACTION[h.id],why=act?C.blocked(state,act):null,tip=act?`${h.verb}: ${Nx.cost(state,act)}${why?`. ${why}`:''}`:h.verb;
+    return el('button',{type:'button',class:`hot-item${h.id===goal?' goal':''}${why?' locked':''}`,'data-spot':h.id,disabled:busy,onclick:()=>useSpot(h.id),title:tip,'aria-description':tip},
+      el('span',{class:'hot-icon','aria-hidden':'true',text:ICONS[h.id]}),el('strong',{text:h.label}),el('small',{text:why?why.split(/[.:(]/)[0].trim():act?`${h.verb} · ${Nx.cost(state,act).replace('1 action · ','')}`:h.verb}),
+      count[h.id]?el('b',{class:`hot-badge${h.id==='bed'?' warn':''}`,'aria-label':h.id==='bed'?'Low energy':`${count[h.id]} waiting`,text:h.id==='bed'?'!':String(count[h.id])}):null);}));
   if(focused)document.querySelector(`.hot-item[data-spot="${focused}"]`)?.focus({preventScroll:true});
   const latest=state.log[0];
   $('action-hint').textContent=state.actionsLeft?latest?.text??'':'No actions left this month. End the month to get paid.';
@@ -986,6 +1005,14 @@ function render(){
 function badge(){
   const waiting=Box.badge(state)+Press.unread(state)+Object.values(state.rivals?.rel??{}).filter(r=>!r.seen).length+(state.deal?.meeting&&!state.deal.meetingSeen?1:0);
   $('phone-badge').hidden=!waiting;$('phone-badge').textContent=String(waiting);
+}
+const SPOT_ACTION={notebook:'write',mic:'record',bed:'rest'};
+// From the objectives card: an apartment object, the phone, or the end of the month.
+function go(spot){
+  if(busy)return;
+  if(spot==='end'){endMonth();return;}
+  if(spot==='phone'){panel==='phone'?renderPanel():openPanel('phone');return;}
+  useSpot(spot);
 }
 // From the object bar: walk over, then open the object's panel. Without the scene, open it straight away.
 function useSpot(id){

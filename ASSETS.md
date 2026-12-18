@@ -127,14 +127,14 @@ Transparent WebP sheets for section 15, to be cut into single pieces when they'r
 
 ## Career loop and interfaces
 
-Planned in docs/career-mode.md section 16 (phase 7.5). Transparent WebP sheets unless marked opaque. None of these are in use yet: they get cut into single pieces when a slice uses them.
+Planned in docs/career-mode.md section 16 (phase 7.5). Transparent WebP sheets unless marked opaque. They get cut into single pieces when a slice uses them.
 
 ### Icons and HUD
 
 | File | What's on it | Planned use |
 |---|---|---|
-| `ui/hud-icons.webp` | 4×4 lime: down arrow, objective, optional objective, pin, exit, enter, chat, mail, tap hint, locked, done, warning, hourglass, info, home, new location | Objectives, attention badges, locked activities (16A, 16B) |
-| `ui/stats.webp` | 4×4: cash, fans, energy, hype, star, tasks, link, shield, spotlight, warning, new contact, royalties, idea, record award, calendar, rank up | The HUD bar (16A) |
+| `ui/hud-icons.webp` | 4×4 lime: down arrow, objective, optional objective, pin, exit, enter, chat, mail, tap hint, locked, done, warning, hourglass, info, home, new location | Objectives card (in use: cut to `ui/hud/<name>.webp`, 64px); attention badges (16B) |
+| `ui/stats.webp` | 4×4: cash, fans, energy, hype, star, tasks, link, shield, spotlight, warning, new contact, royalties, idea, record award, calendar, rank up | The HUD bar (in use: cut to `ui/stats/<name>.webp`, 64px) |
 | `ui/activities.webp` | 4×4: write, record, mix, listen, perform, interview, contract, deal, collab, release, promote, message, rest, travel, calendar, money | Activity buttons and the quick-access menu (16A, 16B) |
 | `ui/notices.webp` | 4×3: fans up, money up, money spent, release done, rank up, respect up, relationship up, beef, new opportunity, deadline missed, award, appointment | Toasts and month-report lines |
 | `ui/notices-gold.webp` | The same twelve in gold and black | Big moments (awards, number ones) |
