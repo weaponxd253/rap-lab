@@ -2,6 +2,7 @@
 // Pure functions on a plain JSON state, so careers can be saved, tested and simulated without a browser.
 import {ERAS} from './model.js';
 import {skill,rating,recipeScore,GRADES,PLAY_WEIGHT,RATING_WEIGHT} from './freestyle.js';
+import * as B from './beats.js';
 
 export const ACTIONS_PER_MONTH=3;
 export const RETIRE_AFTER_MONTHS=36;
@@ -127,14 +128,17 @@ export function sessionBlocked(state,songId){
   const cost=proSessionCost(state);return state.cash<cost?`A session costs $${cost.toLocaleString('en-US')}.`:null;
 }
 // booked: you pay for a pro session yourself (independent). Signed to a label with its own studio, it's always the pro studio.
-export function record(state,songId,random=Math.random,{booked=false}={}){
+// beat: the id of a beat you own (beats.js); without one, the song goes on Tez's house loop.
+export function record(state,songId,random=Math.random,{booked=false,beat=null}={}){
+  if(!B.find(state,beat,state.songs.find(s=>s.id===songId)?.type))throw new Error('You don\'t have that beat.');
   if(booked){const why=sessionBlocked(state,songId);if(why)throw new Error(why);state.actionsLeft--;state.energy=clamp(state.energy-ENERGY.record,0,100);}
   else spend(state,'record',songId);
   const song=state.songs.find(s=>s.id===songId),take=roll(state.build,RECORD_RECIPE,random),deal=state.deal,label=labelStudio(state),pro=label||booked;
   // Signed: the label books the pro studio and adds the cost to what you owe. Independent: the bedroom, or a session you pay for.
   if(label)deal.balance+=deal.recording;else if(booked){const cost=proSessionCost(state);state.cash-=cost;(state.stats.studio??=0);state.stats.studio+=cost;}else state.cash-=HOME_RECORDING_COST;
-  song.quality=Math.round(100*(.6*song.pen+.4*take)*(label?PRO_STUDIO_QUALITY:booked?SESSION_QUALITY:HOME_STUDIO_QUALITY));song.status='recorded';if(booked)song.studio='pro';
-  addLog(state,`Recorded "${song.title}" ${label?'in the label\'s studio':booked?'in the pro studio':'at home'}. Quality ${song.quality}.`,song.quality>=70?'good':'info');
+  const prod=B.use(state,song,beat);
+  song.quality=Math.round(100*B.blend(song.type,.6*song.pen+.4*take,prod)*(label?PRO_STUDIO_QUALITY:booked?SESSION_QUALITY:HOME_STUDIO_QUALITY));song.status='recorded';if(booked)song.studio='pro';
+  addLog(state,`Recorded "${song.title}" on "${song.beat.name}" ${label?'in the label\'s studio':booked?'in the pro studio':'at home'}. Production ${prod}, quality ${song.quality}.`,song.quality>=70?'good':'info');
   return song;
 }
 export function release(state,songId,random=Math.random){
@@ -144,7 +148,7 @@ export function release(state,songId,random=Math.random){
   song.critic=Math.round(clamp(song.quality+t.critic+(song.authentic??0)+normal(random)*6,0,100));
   const expectation=35+state.respect*.5,respectChange=clamp((song.critic-expectation)/8,-6,8);
   changeRespect(state,respectChange);
-  recoupPush(state,launch(state,song,random));useCampaign(state,song.title);
+  recoupPush(state,launch(state,song,random));useCampaign(state,song.title);B.afterRelease(state,song,random);
   state.hype=clamp(state.hype+song.quality/100*15,0,100);state.loyalty=clamp(state.loyalty+t.loyalty,0,100);
   if(state.deal?.commit.unit==='single')state.deal.delivered++;
   countRelease(state);
@@ -214,6 +218,7 @@ export function releaseAlbum(state,songIds,random=Math.random,title=null){
     // Fans play the whole album, and it keeps getting played longer than a single.
     const push=launch(state,s,random,{fans:.75,discovery:s===lead?1:.6,breakout:s===lead});s.album=id;s.decay=Math.min(.92,s.decay+.06);
     if(s===lead)recoupPush(state,push);
+    B.afterRelease(state,s,random,{clash:false});
   }
   state.hype=clamp(state.hype+critic/100*25,0,100);state.loyalty=clamp(state.loyalty+3,0,100);
   const album={id,title:title??ALBUM_WORDS[Math.floor(random()*ALBUM_WORDS.length)],songIds:[...songIds],month:state.month,critic,tracks:songs.length,label:state.deal?.label??null,
@@ -308,7 +313,7 @@ export function endMonth(state){
   if(state.monthsBroke===1&&!(state.milestones??[]).some(m=>m.kind==='broke'&&state.month-m.month<12))milestone(state,'broke');
   addLog(state,`${dateLabel(state)} wrap-up: ${streams.toLocaleString('en-US')} streams, $${income} in${recouped?`, $${recouped} to the label`:''}, $${LIVING_COST} rent and bills.`,'month');
   state.month++;state.actionsLeft=ACTIONS_PER_MONTH;
-  dealMonth(state);
+  dealMonth(state);B.monthly(state);
   if(state.month%12===0)addLog(state,`Birthday. You're ${age(state)}.`,'info');
   if(state.monthsBroke>=BROKE_MONTHS_LIMIT){state.ended='broke';state.legacy=legacy(state);addLog(state,'Broke for six months straight. The career is over.','bad');}
   else if(state.monthsBroke===3)addLog(state,'Three months in the red. Three more and it is over.','bad');
