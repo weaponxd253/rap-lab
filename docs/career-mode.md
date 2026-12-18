@@ -1258,9 +1258,9 @@ Lines are templates with `{you}`, `{song}`, `{outlet}` and so on.
 2. **Built.** **The hub and the inbox.** `inbox.js` with migration, threads, replies, expiry and contacts; the phone overlay becomes the hub with era device art and words; Tez, Kade, the labels, Julian and the rivals write into it.
 3. **Built.** **Era-aware dialogue and language.** `voice.js`: the word banks, dialogue events with their variations, a profile and generation for every NPC, `term()` across the interface, era interview questions and regional colour. Tez, Kade, the rivals, Theo, Julian, the hosts, the critics and the fan feed are rewritten as events. Done before the media and feed slices so those are written era-aware from the start.
 4. **Built.** **Media outlets and news.** The seven outlets, public events, per-outlet reactions, interview quotes as headlines, publicity speed by era, `media/cards.webp` frames and the new press faces.
-5. **Public image and controversy.** `state.image`, backlash, virality rolls, decay and fatigue, apologies, brand and label reactions.
-6. **The public feed and The Wave.** One event stream shown as bulletin, magazine, forum or feed by year; followers, posts with diminishing returns, NPC posts, clips.
-7. **Release campaigns.** Era-gated channels in the release panel, the budget, effects that scale with the song; labels' own campaigns shown.
+5. **Built.** **Public image and controversy.** `state.image`, backlash, virality rolls, decay and fatigue, apologies, brand and label reactions.
+6. **Built.** **The public feed and The Wave.** One event stream shown as bulletin, magazine, forum or feed by year; followers, posts with diminishing returns, NPC posts, clips.
+7. **Built.** **Release campaigns.** Era-gated channels in the release panel, the budget, effects that scale with the song; labels' own campaigns shown.
 8. **The charts foundation.** Heat Check (working name): discography, growth, latest and upcoming releases, trending artists, top singles from real data.
 
 Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's available.
@@ -1355,6 +1355,98 @@ Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's
   - Stories don't move fans, hype or label interest. Slice 5 (public image) reads them.
   - The Spotlight and The Daily Current don't book appearances, so `magazine-office`, `tv-studio` and `blog-office` aren't used yet.
   - Rohan Mehta's blog comes with the charts (slice 8).
+
+**How slice 5 plays (`image.js`).** Beside hype, respect, fans and loyalty, the game now tracks how people see you. All of its rolls are seeded from the career and the month, so they never use the game's dice, and the archetype balance sims are unchanged.
+
+- **Five numbers in `state.image`:**
+  - public sentiment, −50 to +50
+  - controversy, 0 to 100
+  - mainstream appeal
+  - street credibility
+  - industry reputation
+- **Older saves.** They start from what's already known: controversial interview answers become controversy, humble and authentic ones sentiment, professional ones industry reputation, fans set mainstream appeal, and respect, shows and battles set street credibility. Followers come from the feed (slice 6).
+- **What moves them:**
+  - Interviews: each landed answer counts by its trait. A shot adds controversy, crediting others or telling the real story wins sentiment, a professional answer counts with the industry, a joke with the mainstream.
+  - A walkout: controversy, and the industry and the public notice.
+  - Releases: a diss track adds controversy and street credibility, a breakout adds mainstream appeal, a rave adds street and industry, a flop costs sentiment.
+  - Shows and battles: street credibility; a battle also adds a little controversy.
+  - Deals: signing counts with the industry. Going major costs street credibility and gains the mainstream. Turning a label down earns street credibility. Being dropped or buying out costs industry reputation.
+  - Press: each published story moves the readers it's written for: The Vinyl Room street credibility, The Spotlight and the National Frequency the mainstream, Culture Wire and Business Frequency the industry, Flashline controversy.
+- **Controversy is a loan.**
+  - Every month it pays out hype (controversy ÷ 25), then fades to 80%.
+  - The same kind of move within a year gives 70% of the last one (fatigue), so a third diss track in a year carries half the heat of the first.
+  - From 15 up, each point is a 1-in-250 chance a month of a **backlash**: sentiment drops by 5 plus a tenth of the controversy, industry reputation by 3, your executive's satisfaction by 6, and the labels cool (Sterling and Foundation the most, Neon District barely). It makes the news and ends a brand deal if the public turns sour.
+- **Going viral.** A heated interview or a diss track rolls to spread, with odds of the year's virality × controversy ÷ 200.
+  - In 1994 it spreads across the city for weeks, with a few thousand fans and Flashline's column.
+  - From the 2000s it's a clip: far more fans, more hype, and The Daily Current and The Spotlight pick it up.
+  - Neon District warms to a moment; Foundation and Concrete Crown cool.
+- **A statement** (the laptop's Press tab) cuts controversy by 60% and wins back 8 sentiment, for 3 respect. One every three months, and each within a year works 70% as well: "Another statement. Fewer people believed this one." Flashline reads between the lines.
+- **Brands.** With 25K fans, mainstream appeal of 35, sentiment of 5 and controversy under 50, brands write in: Northline Apparel, Stride Athletics, Volt Energy (from 1995) and Pulse Audio (from 2006). The offer arrives as a message with Take the deal or Pass. A deal pays a share of your fans every month for six months, raises mainstream appeal and costs a little street credibility. Sentiment of −15 or controversy of 60 ends it, with a story in Business Frequency.
+- **Reach.** Sentiment changes what a release reaches: discovery × (1 + sentiment ÷ 400), up to ±12.5%.
+- **Where you see it.** The laptop's Press tab opens with the public image card: five bars with a word for each, the backlash odds while controversy is paying out, the brand deal, the last five things that moved your image, and **Put out a statement**. The month report notes backlashes, brand payments, lost deals and new offers.
+- **Not yet.** Rivals don't answer a viral moment on their own yet, and followers and posts come with the feed (slice 6).
+
+**How slice 6 plays (`feed.js`).** The phone has a fifth tab: the public feed, under the name the year gives it.
+
+- **One stream, read from what happened.** The feed builds its items from records the game already keeps, so older saves show their history as soon as they load:
+  - your singles and albums, with the first fan reaction to each single
+  - every published press story
+  - the city's news
+  - interview quotes
+  - viral moments
+  - your own posts
+
+  Only your posts, followers and what posting has done are stored, in `state.feed`. Like and comment counts are seeded by the item, so they never change when you reopen the feed.
+- **Each year shows it its own way:**
+
+  | Years | Tab | What it looks like | News reaches it |
+  |---|---|---|---|
+  | to 1989 | Scene | Notes on the record store board, word on the street, quotes heard on the radio | The next month |
+  | 1990–1997 | Scene | The same pinned-note look: on the radio, word around town, the magazines' stories | The next month |
+  | 1998–2007 | Forums | The Cipher Boards: threads with usernames and reply counts | The next month |
+  | 2008–2019 | The Wave | Posts with handles, likes and comments; outlets post their stories, and Imani Cole posts Flashline's | The same month |
+  | 2020–2032 | The Wave | Reposts too, and a Following tab: you, the rivals you know and Imani Cole | The same month |
+  | 2033 on | Circuit | The Circuit, the next platform, with the same features | The same month |
+
+- **Rivals post for themselves** once there's a feed. City news now records who it's about (`news(state,text,{by,kind,title})`). On the Wave, Saint's diss record becomes "@novakane knows what this is about.", a rival's new single "Out now", and a callout gets an answer. Before 2008 the same events are what people are saying.
+- **Followers** start in 2008 (or when a career reaches it) at 30% of your fans. Each month they gain 45% of your new fans and 1.5 times the fans a viral moment brought. With no post in three months they lose 1%. The laptop's Career tab and the month report show them.
+- **Posting** (2008 on) is free, takes no action, and only two posts a month count. A repeat of the same kind within three months gives 60% of the last one, and the button says so.
+  - Each post brings followers, a few fans and hype, scaled by your followers, fans and the year's reach.
+  - **Tease the next one** (a recorded or scheduled song): that song reaches 8% further on release.
+  - **Behind the scenes**: loyalty.
+  - **Thank the fans**: loyalty and public sentiment.
+  - **Share a clip** (from 2014, after an interview in the last three months): your quote, with more reach.
+  - **Call someone out** (your hottest rivalry, never your day one): double the hype, more intensity and attention in the rivalry, controversy with its fatigue, a chance to go viral, and their answer in the feed.
+- **Not yet.**
+  - Comments aren't readable.
+  - Livestreams and short-video campaigns come with release campaigns (slice 7).
+  - `content-studio` and `computer-desk` aren't used yet.
+
+**How slice 7 plays (`campaigns.js`).** The three fixed campaigns (street team, playlist push, full campaign) are replaced by channels that open and close with the years.
+
+- **The channels:**
+
+  | Channel | Open | Price at up to 100K fans | Adds | Fits best |
+  |---|---|---|---|---|
+  | Radio promotion | Always | $8,000 | 7% new listeners, mainstream appeal | Commercial songs; weighted by the year's radio |
+  | Street team and flyers | Always | $2,500 | 3%, street credibility, hype | Diss tracks |
+  | Music magazine campaign | to 2012 | $12,000 | 3%, respect, critics +3 on a single | Lyrical and storytelling |
+  | Music blog campaign | 2003–2016 | $5,000 | 6%, respect, street credibility | Experimental and lyrical |
+  | Social media campaign | 2008 on | $9,000 | 7%, followers (4% of fans) | Commercial |
+  | Viral video campaign | 2014 on | $25,000 | 3%, breakout odds ×1.6 | Commercial and experimental |
+  | Livestream promotion | 2016 on | $6,000 | 2%, loyalty, followers | Anything |
+  | Immersive digital concert | 2033 on | $150,000 | 14%, breakout ×1.25, loyalty, hype, mainstream, followers | Anything |
+
+- **Booking.** In the laptop's Music tab (Plan a campaign) or the release panel, tick the channels and pick a budget:
+  - Light: half the price, 60% of the effect.
+  - Standard.
+  - Heavy: 2.2 times the price, 145% of the effect.
+
+  Prices grow with stature, and Business IQ or Julian takes up to 30% off. The total is exactly what's charged. The booking is spent on the next release (every track of an album), and cancelling gives 80% back.
+- **What it adds is the song's own.** New listeners = the sum of each channel's push × its fit with the song type × the era's weight for radio, physical or digital × (0.4 + 0.9 × quality/100) × 1/√(1 + fans/3M) × the budget, each channel after the first counting 10% less. Booked with an announcement, it has a month to build (+15%). A clash still costs its share, campaign or not. The release panel shows the estimate for that song: a quality-78 commercial song gets about +31% from a heavy radio and street campaign in 1994 and +18% in 2026. The other effects (hype, loyalty, respect, street credibility, mainstream appeal, followers) apply once per release.
+- **Labels run their own.** On a deal, the label's marketing money moves the numbers as before. The release panel now says what the label will run: its favourite channels open that year (Sterling: radio, social, magazine, viral...; Neon District: social, viral, livestreams...; Concrete Crown: street, radio, magazine...; Foundation: magazine, blogs, street...; Crossline: blogs, social, radio...). The deal's marketing budget decides how many channels: 2, then 3 from $150K, and 4 on a heavy push from $400K. Its channels add their image and follower effects, not hype, so the balance sims are unchanged.
+- **Where you see it.** The song list names each song's campaign. The reactions say whose it was, and how many of the new listeners it brought.
+- **Older saves.** A campaign booked before this slice keeps its flat push and hype, and its songs read "playlist push" and so on.
 
 ---
 

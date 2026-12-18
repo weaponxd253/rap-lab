@@ -7,6 +7,7 @@ import {PRODUCER} from './guide.js';
 import * as R from './rivals.js';
 import * as L from './labels.js';
 import * as N from './indie.js';
+import * as Img from './image.js';
 import * as B from './beats.js';
 import * as M from './mixing.js';
 import * as I from './interview.js';
@@ -99,6 +100,8 @@ export function threads(state){
   }
   // Julian.
   for(const m of state.indie?.messages??[])push(MANAGER_ID,{name:N.MANAGER.name,role:N.MANAGER.role,portraits:N.MANAGER.portraits},m,'indie',true);
+  // Brands: the partnerships team, by email once there is email.
+  for(const m of state.image?.messages??[]){const b=Img.BRANDS.find(x=>x.id===m.brand);if(b)push(`brand:${b.id}`,{name:b.name,role:'Brand partnerships'},m,'image',true);}
   return [...map.values()].map(t=>{t.messages.sort((a,b)=>b.month-a.month);return {...t,unread:t.messages.filter(m=>m.unread).length,latest:t.messages[0]};})
     .sort((a,b)=>(b.unread>0)-(a.unread>0)||b.latest.month-a.latest.month);
 }
@@ -118,6 +121,11 @@ export function replies(state,id){
     if(j.offer)return [{id:'hire',label:'Hire Julian',detail:`He takes ${j.cut*100}% of streaming and show money.`},{id:'decline',label:'Not now',detail:'He\'ll ask again in a year.'}];
     if(j.hired)return [{id:'fire',label:'Let him go',detail:'Run your own business again.',confirm:'Let Julian go?'}];
     return [];
+  }
+  if(id.startsWith('brand:')){
+    const bid=id.slice(6),img=state.image;
+    if(img?.offers.some(o=>o.id===bid))return [{id:'brand-yes',label:'Take the deal',detail:`Paid monthly for six months. Mainstream appeal up, a little street credibility down.`},{id:'brand-no',label:'Pass',detail:'A little street credibility for saying no.'}];
+    return [{id:'image',label:'Your public image',detail:'How people see you, and what the deal pays.'}];
   }
   if(id===SCOUT_ID)return [{id:'labels',label:'Open the labels',detail:'Who\'s watching, and how close they are.'}];
   if(id.startsWith('exec:'))return state.deal?.meeting?[{id:'meeting',label:'Go to the meeting',detail:'Costs no action.'}]:[{id:'deal',label:'Your deal',detail:'Time left, what you owe, the fine print.'}];

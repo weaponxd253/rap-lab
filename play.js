@@ -22,6 +22,9 @@ import * as E from './era.js';
 import * as Box from './inbox.js';
 import * as V from './voice.js';
 import * as Press from './media.js';
+import * as Img from './image.js';
+import * as Feed from './feed.js';
+import * as Camp from './campaigns.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -756,7 +759,7 @@ $('hud-end').onclick=()=>endMonth();
 function endMonth(){
   if(busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase)return;
   closePanel();
-  const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings,recouped:state.deal?.recouped??null,satisfaction:state.deal?.satisfaction??null,deal:state.deal?.label??null,managerEarned:state.manager?.earned??null};
+  const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings,recouped:state.deal?.recouped??null,satisfaction:state.deal?.satisfaction??null,deal:state.deal?.label??null,managerEarned:state.manager?.earned??null,followers:state.feed?.followers??null};
   R.monthly(state);X.monthly(state);N.monthly(state);P.monthly(state);D.monthly(state);L.monthly(state);C.endMonth(state);save();render();showReport(before);
 }
 function retire(){
@@ -1249,14 +1252,37 @@ function labelmatesBlock(){
     ...v.labelmates.map(m=>el('span',{class:'label-roster'},face(m.portraits,m.intensity>=30?'skeptical':'neutral','message-face'),document.createTextNode(`${m.name} · ${m.level}`))),
     el('small',{class:v.priority?'down':'up',text:v.priority?`The label is backing ${v.priority}: your marketing push is down by a third until you outsell them.`:'The label is backing you: full marketing on every release.'}));
 }
-// Independent: pay to push your next release.
-function campaignBlock(){
-  if(!N.independent(state))return null;
+// Promotion for the next release. Independent: pick the channels the year allows and a budget, see what it does for this song.
+// On a label: what the label will run. song: the song in the release panel, or null in the laptop (the plan then folds away).
+let campSel={channels:[],level:'standard'},campOpen=false;
+function campaignBlock(song=null){
+  const guess=song??[...state.songs].reverse().find(s=>s.status==='recorded')??{quality:65,type:'commercial'};
+  const names=ids=>ids.map(id=>Camp.CHANNELS[id].label).join(', ');
+  if(!Camp.independent(state)){
+    const plan=Camp.labelPlan(state),l=state.deal&&L.label(state.deal.label);
+    return el('div',{class:'campaign booked'},el('div',{},el('strong',{text:`${l?.short??'The label'} runs the campaign`}),
+      el('span',{text:plan?`${plan.level==='heavy'?'A heavy push':'A standard push'}: ${names(plan.channels)}. Their marketing money pays for it.`:'No marketing money in this deal. The record goes out on its own.'})));
+  }
   const c=state.campaign;
-  if(c){const k=N.CAMPAIGNS[c.id];return el('div',{class:'campaign booked'},el('div',{},el('strong',{text:`${k.label} booked`}),el('span',{text:`Your next release gets +${Math.round(k.push*100)}% new listeners. Paid ${money(c.cost)}.`})),
-    choice('Cancel',`${money(Math.round(c.cost*.8))} back`,null,()=>{N.cancelCampaign(state);save();render();renderPanel();},'small'));}
-  return el('div',{class:'campaign'},el('div',{},el('strong',{text:'Market your next release'}),el('span',{text:'Independent means you pay for it. Prices grow with your audience; Business IQ gets you up to 30% off.'})),
-    el('div',{class:'campaign-options'},...N.campaigns(state).map(k=>choice(k.label,`${money(k.cost)} · +${k.percent}% new listeners · ${k.blurb}`,k.blocked,()=>{try{N.buyCampaign(state,k.id);save();render();renderPanel();}catch(e){toast(e.message);}},'small'))));
+  if(c){const e=c.channels?Camp.estimate(state,guess,c.channels,c.level):null;
+    return el('div',{class:'campaign booked'},el('div',{},el('strong',{text:c.channels?`${Camp.LEVELS[c.level].label} campaign booked`:'Campaign booked'}),
+      el('span',{text:c.channels?`${names(c.channels)}. ${song?`On "${song.title}": about +${e.push}% new listeners${e.breakout>1?`, breakout odds ×${e.breakout}`:''}.`:'Spent on your next release.'} Paid ${money(c.cost)}.`:`Your next release gets +${Math.round((c.push??0)*100)}% new listeners. Paid ${money(c.cost)}.`})),
+      choice('Cancel',`${money(Math.round(c.cost*Camp.REFUND))} back`,null,()=>{Camp.cancel(state);save();render();renderPanel();},'small'));}
+  const head=el('div',{},el('strong',{text:`Market ${song?`"${song.title}"`:'your next release'}`}),el('span',{text:'Independent means you pay for it. Prices grow with your audience; Business IQ or a manager takes up to 30% off. A campaign boosts what the song already does.'}));
+  if(!song&&!campOpen)return el('div',{class:'campaign'},head,choice('Plan a campaign',`${Camp.available(state).length} channels open in ${E.year(state)}`,null,()=>{campOpen=true;renderPanel();},'small'));
+  campSel.channels=campSel.channels.filter(id=>Camp.open(state,id));
+  const sel=campSel.channels,lv=campSel.level,e=Camp.estimate(state,guess,sel,lv),why=Camp.blocked(state,sel,lv);
+  const toggle=id=>{campSel.channels=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id];renderPanel();};
+  const fitWord=id=>{const f=Camp.fit(state,id,guess);return f>=1.05?'good fit':f<.85?'poor fit':'fair fit';};
+  const fx=Object.entries(e.effects).filter(([k])=>k!=='critic').map(([k,n])=>k==='followers'?`+${fmt(n)} followers`:`+${Math.round(n*10)/10} ${k==='street'?'street credibility':k==='mainstream'?'mainstream appeal':k}`);
+  if(e.effects.critic)fx.push(`critics +${Math.round(e.effects.critic)}`);
+  return el('div',{class:'campaign plan'},head,song?null:el('button',{type:'button',class:'link-button',text:'Hide',onclick:()=>{campOpen=false;renderPanel();}}),
+    el('div',{class:'camp-channels'},...Camp.available(state).map(id=>{const k=Camp.CHANNELS[id];
+      return el('button',{type:'button',class:`camp-channel${sel.includes(id)?' on':''}`,'aria-pressed':String(sel.includes(id)),onclick:()=>toggle(id)},
+        el('strong',{text:k.label}),el('span',{text:k.blurb}),el('small',{text:`${money(Camp.channelCost(state,id,lv))} · ${fitWord(id)}${song?'':' for your latest song'}`}));})),
+    el('div',{class:'camp-levels'},...Object.entries(Camp.LEVELS).map(([id,x])=>el('button',{type:'button',class:`hub-tab${lv===id?' on':''}`,'aria-pressed':String(lv===id),text:`${x.label} budget`,onclick:()=>{campSel.level=id;renderPanel();}}))),
+    el('p',{class:'camp-sum'},sel.length?`${money(e.cost)} in all. ${song?`On "${song.title}"`:'On your latest song'}: about +${e.push}% new listeners${e.breakout>1?`, breakout odds ×${e.breakout}`:''}${fx.length?`, ${fx.join(', ')}`:''}.`:'Tick the channels you want.'),
+    choice(sel.length?`Book it · ${money(e.cost)}`:'Book the campaign',song?'Spent when this song comes out.':'Spent on your next release.',why,()=>{try{Camp.book(state,sel,lv);campSel={channels:[],level:'standard'};campOpen=false;save();render();renderPanel();}catch(err){toast(err.message);}},'hot small'));
 }
 // Your own label: what it takes to start one, then the roster and who you could sign.
 function imprintBlock(){
@@ -1288,7 +1314,7 @@ function imprintBlock(){
 function face(url,expression,cls){return el('span',{class:cls,'aria-hidden':'true',style:{backgroundImage:`url("${url}")`,backgroundPosition:`${EXPRESSION_X[expression]??'0%'} 0`}});}
 // ---------- the communication hub (inbox.js) ----------
 // hubTab: which tab is showing. hubThread: the open conversation, or null for the list.
-let hubTab='messages',hubThread=null;
+let hubTab='messages',hubThread=null,feedTab='all';
 function deviceArt(d,cls='hub-device'){
   if(d.cell==null)return el('span',{class:`${cls} landline`,role:'img','aria-label':d.label});
   return el('span',{class:cls,role:'img','aria-label':d.label,style:{backgroundPosition:`${(d.cell%3)*50}% ${Math.floor(d.cell/3)*100}%`}});
@@ -1298,12 +1324,40 @@ function hubPanel(){
   const unread=list.reduce((n,t)=>n+t.unread,0),fresh=inv.filter(x=>x.unread&&!x.used&&!x.expired).length;
   const tab=(id,label,n)=>el('button',{type:'button',class:`hub-tab${hubTab===id?' on':''}`,'aria-pressed':String(hubTab===id),onclick:()=>{hubTab=id;hubThread=null;renderPanel();}},
     document.createTextNode(label),n?el('b',{text:String(n)}):null);
-  const body=hubTab==='invites'?hubInvites(inv):hubTab==='contacts'?hubContacts():hubTab==='news'?hubNews():hubThread?hubConversation(hubThread):hubThreads(list,d);
+  const body=hubTab==='invites'?hubInvites(inv):hubTab==='contacts'?hubContacts():hubTab==='news'?hubNews():hubTab==='feed'?hubFeed():hubThread?hubConversation(hubThread):hubThreads(list,d);
   if(hubTab==='invites'&&fresh){Box.readInvites(state);queueMicrotask(()=>{save();badge();});}
   return frame(d.label,`${E.year(state)} · ${d.inbox}`,
     el('div',{class:'hub-top'},deviceArt(d),el('p',{class:'muted',text:{landline:'Messages wait on the machine by the door.',pager:'A number on a pager means call back. Messages wait on the machine.',brick:'Calls, voicemail and the odd page.',flip:'Texts, voicemail and email for the business side.',keyboard:'Texts, email and push mail.',smartphone:'DMs, texts and email.',modern:'DMs, notifications and email.'}[d.id]})),
-    el('nav',{class:'hub-tabs','aria-label':'Phone'},tab('messages',d.id==='landline'?'Machine':'Messages',unread),tab('invites','Invites',fresh),tab('contacts','Contacts'),tab('news','News',Press.unread(state))),
+    el('nav',{class:'hub-tabs','aria-label':'Phone'},tab('messages',d.id==='landline'?'Machine':'Messages',unread),tab('invites','Invites',fresh),tab('contacts','Contacts'),tab('news','News',Press.unread(state)),tab('feed',Feed.platform(state).tab,Math.min(9,Feed.unseen(state)))),
     ...[].concat(body).filter(Boolean));
+}
+// The public feed, as this year shows it: a bulletin board, the magazines, the forums or The Wave.
+function hubFeed(){
+  const p=Feed.platform(state),f=Feed.ensure(state),all=Feed.items(state),list=p.full&&feedTab==='following'?Feed.following(state,all):all;
+  if(Feed.unseen(state))queueMicrotask(()=>{Feed.markSeen(state);save();});
+  const run=fn=>()=>{try{fn();save();render();}catch(e){toast(e.message);}};
+  const left=Feed.POSTS_PER_MONTH-Feed.postsThisMonth(state);
+  const compose=!p.posting?null:!left?el('p',{class:'feed-compose-note muted',text:`You've posted twice this month. More would get ignored; post again next month.`}):el('div',{class:'feed-compose'},el('small',{class:'feed-compose-note',text:`Posting is free and takes no action. ${left} of ${Feed.POSTS_PER_MONTH} posts left this month.`}),
+    el('div',{class:'iv-actions'},...Object.entries(Feed.POSTS).map(([id,x])=>{const k=Feed.repeatFactor(state,id),why=Feed.postBlocked(state,id);
+      if(why&&/Two posts/.test(why))return null;
+      return choice(x.label,`${x.detail}${k<1&&!why?` Worth ${Math.round(k*100)}% now: you posted this lately.`:''}`,why,run(()=>{const r=Feed.post(state,id);toast(`Posted. +${fmt(r.gain.followers)} followers${r.extra?.viral?'. It took off.':''}`);}),'small');})));
+  return [el('header',{class:`feed-head ${p.id}`},el('div',{},el('strong',{text:p.name}),el('p',{class:'muted',text:p.about})),
+      f.followers!=null?el('div',{class:'feed-followers'},el('b',{text:fmt(f.followers)}),el('small',{text:'followers'})):null),
+    compose,
+    p.full?el('div',{class:'feed-tabs'},...[['all','For you'],['following','Following']].map(([id,label])=>el('button',{type:'button',class:`hub-tab${feedTab===id?' on':''}`,'aria-pressed':String(feedTab===id),text:label,onclick:()=>{feedTab=id;renderPanel();}}))):null,
+    list.length?el('ul',{class:`feed-list ${p.id}`},...list.map(i=>feedItem(i,p))):el('p',{class:'muted hub-empty',text:p.posting?'Nothing yet. Put something out.':'Nobody is talking about you yet. Put a record out.'})];
+}
+function feedItem(i,p){
+  const a=i.author,s=i.stats;
+  const avatar=a.portraits?face(a.portraits,i.tone==='down'?'skeptical':'neutral','feed-face'):el('span',{class:`feed-face initial ${a.kind}`,text:(a.name.replace(/^@/,'')[0]??'?').toUpperCase()});
+  const counts=!s?null:s.replies!=null?el('small',{class:'feed-counts',text:`${s.replies} ${s.replies===1?'reply':'replies'}`})
+    :el('small',{class:'feed-counts',text:[`♥ ${fmt(s.likes)}`,s.reposts!=null?`⟲ ${fmt(s.reposts)}`:null,`${fmt(s.comments)} comments`].filter(Boolean).join('   ')});
+  return el('li',{class:`feed-item k-${i.kind}${i.mine?' mine':''}`},avatar,
+    el('div',{class:'feed-main'},
+      el('div',{class:'feed-by'},el('strong',{text:a.name}),a.handle&&a.handle!==a.name?el('span',{text:a.handle}):null,el('small',{text:monthName(i.month)})),
+      el('p',{text:i.text}),i.body&&!p.posting?el('small',{class:'feed-body',text:i.body}):null,
+      i.extra?.quote?el('q',{text:i.extra.quote}):null,i.extra?.song?el('small',{class:'feed-body',text:`A snippet of "${i.extra.song}".`}):null,
+      i.clip?el('span',{class:'feed-clip',text:'▶ clip'}):null,counts));
 }
 // Everyone who has written, newest and unread first.
 function hubThreads(list,d){
@@ -1328,7 +1382,8 @@ function hubReplies(id){
   const r=Box.replies(state,id);if(!r.length)return null;
   const run=fn=>()=>{try{fn();save();render();}catch(e){toast(e.message);}};
   const go={'kade-yes':()=>R.answerKade(state,true),'kade-no':()=>R.answerKade(state,false),hire:()=>N.hire(state),decline:()=>N.decline(state),fire:()=>N.fire(state),
-    reach:()=>R.reachOut(state,id),labels:()=>{panel='labels';},rivals:()=>{panel='rivals';},deal:()=>{hubTab='news';},meeting:()=>enterMeeting()};
+    reach:()=>R.reachOut(state,id),labels:()=>{panel='labels';},rivals:()=>{panel='rivals';},deal:()=>{hubTab='news';},meeting:()=>enterMeeting(),
+    'brand-yes':()=>{const b=Img.acceptBrand(state,id.slice(6));toast(`Signed with ${b.name}.`);},'brand-no':()=>Img.declineBrand(state,id.slice(6)),image:()=>{panel='laptop';laptopTab='press';}};
   return el('div',{class:'iv-actions hub-replies'},...r.map((x,i)=>choice(x.label,x.detail,x.blocked??null,x.confirm?()=>{if(confirm(x.confirm))run(go[x.id])();}:run(go[x.id]),i===0&&!x.blocked?'hot small':'small')));
 }
 // What an invite says, by who sent it.
@@ -1443,7 +1498,7 @@ function releasePanel(){
           face(o.portraits,o.blocked?'skeptical':'pleased','message-face'),el('div',{},el('strong',{text:o.name}),el('span',{text:o.blocked??`${fmt(o.fans)} fans · ${o.fee?money(o.fee):o.labelmate?'labelmate, free':'free'}`})))))
         :el('p',{class:'muted',text:'Nobody to call yet. Friends, labelmates and rivals who rate you (mutual respect 50+) can feature; nobody you\'re beefing with will.'})),
     el('section',{class:'rl-section'},el('h3',{class:'phone-h',text:'PROMOTION'}),
-      N.independent(state)?campaignBlock():el('p',{class:'muted',text:state.deal?`${L.label(state.deal.label).short} handles the marketing.`:'—'})),
+      campaignBlock(song)),
     el('div',{class:'rl-go'},coverArt(rp.cover,song.title,'small'),
       el('p',{text:`${C.songType(song).label} · quality ${song.quality}${feat?` · featuring ${feat.name}`:''}${price?` · ${money(price)} today`:''}`}),
       choice(rp.when==='next'?`Announce for ${next}`:'Release it now',why||`${cost('release')}${price?` · ${money(price)}`:''}`,why||(price>state.cash?`You need ${money(price)}`:null),go,'hot')),
@@ -1461,6 +1516,7 @@ function reactionsPanel(){
       el('div',{class:'rx-right'},
         el('h3',{class:'phone-h',text:(r.feedLabel??'The feed').toUpperCase()}),
         el('ul',{class:'rx-feed'},...r.feed.map(f=>el('li',{},el('strong',{text:f.handle}),el('p',{text:f.text}),f.likes==null?null:el('span',{text:`♥ ${fmt(f.likes)}`})))),
+        song?.campaign?.channels?el('p',{class:'muted rx-campaign',text:`Campaign (${song.campaign.by==='you'?'yours':L.label(song.campaign.by)?.short??'the label'}): ${Camp.describe(song.campaign)}.${Camp.share(song)?` About ${fmt(Camp.share(song))} of the new listeners came from it.`:''}`}):null,
         r.voices.length?el('h3',{class:'phone-h',text:'THE INDUSTRY'}):null,
         ...r.voices.map(v=>el('article',{class:'message from-npc'},el('header',{},face(v.portraits,v.mood,'message-face'),el('strong',{text:`${v.who} · ${v.role}`})),el('p',{text:v.text}))))),
     el('button',{type:'button',class:'link-button',text:'Back to the laptop',onclick:()=>{rv=null;panel='laptop';renderPanel();}}));
@@ -1518,7 +1574,7 @@ const LAPTOP={
         :(s.album?state.albums[s.album-1]?.reactions:s.reactions)?choice('Reactions',`Review and ${V.term(state,'feedback').toLowerCase()}`,null,()=>showReactions(s.album?{album:s.album}:{songId:s.id}),'small'):null;
       const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],[V.term(state,'Plays'),s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
       return el('li',{class:`song ${s.status}`},
-        el('div',{class:'song-head'},s.cover?coverArt(s.cover,s.title,'thumb'):null,el('div',{class:'song-title'},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${partsText(s)}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${N.CAMPAIGNS[s.campaign]?.label.toLowerCase()??'campaign'}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status==='scheduled'?`announced${s.prep?.feature?` · featuring ${R.rival(s.prep.feature).name}`:''}`:s.status}${s.feature?` · featuring ${s.feature.name}`:''}`})),action),
+        el('div',{class:'song-head'},s.cover?coverArt(s.cover,s.title,'thumb'):null,el('div',{class:'song-title'},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${partsText(s)}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${Camp.describe(s.campaign)}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status==='scheduled'?`announced${s.prep?.feature?` · featuring ${R.rival(s.prep.feature).name}`:''}`:s.status}${s.feature?` · featuring ${s.feature.name}`:''}`})),action),
         el('dl',{},...numbers.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:String(v)})))));
     })));
   },
@@ -1527,14 +1583,14 @@ const LAPTOP={
     return el('div',{},el('dl',{class:'stat-grid four'},...[['Fans',fmt(state.fans)],['Cash',money(state.cash)],[`${V.term(state,'Plays')} this month`,fmt(streaming)],['Payout this month',money(streaming*(state.deal?C.GROSS_PER_STREAM*state.deal.royalty/100:C.PAYOUT_PER_STREAM))],
         [`Lifetime ${V.term(state,'unit')}`,fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
-        ['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[['Paid to Julian',money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
+        ...(state.feed?.followers!=null?[['Followers',fmt(state.feed.followers)]]:[]),['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[['Paid to Julian',money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
       eraBlock(),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
       C.canRetire(state)?choice('Retire','Score your legacy and end this career.',null,retire):null);
   },
   press:()=>{
     const press=state.media?.press??[],img=I.image(state);
-    return el('div',{},
+    return el('div',{},imageCard(),
       el('p',{class:'press-image'},el('span',{text:'Media image'}),el('strong',{text:img.length?img.join(' · '):'Still a blank page. Do some interviews.'})),
       press.length?el('ul',{class:'press'},...press.map(e=>el('li',{class:e.viral?'viral':null},
         el('span',{text:`${monthName(e.month)} · ${I.outlet(e.outlet)?.name??''}`}),el('strong',{text:e.headline}),
@@ -1545,13 +1601,27 @@ const LAPTOP={
   log:()=>el('ol',{class:'log'},...state.log.slice(0,40).map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text))))
 };
 
+// Public image: the five numbers, what moved them, the brand deal, and a statement when you need one.
+function imageCard(){
+  const v=Img.view(state),run=fn=>()=>{try{fn();save();render();}catch(e){toast(e.message);}};
+  const bar=m=>{const pct=m.id==='sentiment'?(m.value+50):m.value;
+    return el('div',{class:`image-metric ${m.id}`},el('span',{text:m.label}),el('div',{class:'image-bar'},el('i',{style:{width:`${pct}%`}})),el('strong',{text:`${m.word} · ${m.id==='sentiment'?signed(m.value):m.value}`}));};
+  return el('section',{class:'image-card'},
+    el('h4',{text:'Public image'}),
+    el('div',{class:'image-metrics'},...v.metrics.map(bar)),
+    v.backlashChance?el('p',{class:'image-warn',text:`Controversy is paying out hype, but there's a ${v.backlashChance}% chance a month it turns into a backlash. It fades on its own.`}):null,
+    v.brand?el('p',{class:'muted',text:`${v.brand.name}: ${v.brand.earned?`paid ${money(v.brand.earned)} so far`:'first payment at the end of the month'}, until ${monthName(v.brand.ends)}. A backlash or a sour public ends it.`}):null,
+    v.history.length?el('ul',{class:'news-list'},...v.history.map(h=>el('li',{class:h.tone,text:`${monthName(h.month)} · ${h.text}`}))):null,
+    choice('Put out a statement','Controversy down, some of the public back. Costs 3 respect, and each one works less.',v.apology,run(()=>{Img.apologize(state,C.changeRespect);toast('Statement out.');}),'small'));
+}
+
 // ---------- month report ----------
 function showReport(before){
   // Your label's money has its own row, so take it out of streaming income.
   const d=$('report'),income=state.stats.earnings-before.earnings-(state.imprint&&state.imprint.founded<=before.month?Math.max(0,state.imprint.lastNet??0):0),streams=state.stats.lifetimeStreams-before.streams;
   const recouped=before.recouped===null?0:(state.deal?state.deal.recouped:state.pastDeals?.at(-1)?.recouped??before.recouped)-before.recouped;
   const rows=[[V.term(state,'Plays'),fmt(streams)],[V.term(state,'income'),money(income)],...(recouped?[['Paid back to the label',money(recouped)]]:[]),...(state.deal&&before.satisfaction!==null&&state.deal.label===before.deal?[[`${L.label(state.deal.label).exec.name}'s satisfaction`,`${Math.round(state.deal.satisfaction)} (${signed(state.deal.satisfaction-before.satisfaction)})`,state.deal.satisfaction<35?'down':'']]:[]),...(state.manager&&before.managerEarned!==null&&state.manager.earned>before.managerEarned?[['Julian\'s cut','−'+money(state.manager.earned-before.managerEarned)]]:[]),...(state.imprint?.lastNet!==undefined&&state.imprint.founded<before.month+1?[[state.imprint.name,money(state.imprint.lastNet),state.imprint.lastNet<0?'down':'']]:[]),['Rent and bills','−$'+C.LIVING_COST],
-    ['Fans',`${fmt(state.fans)} (${signed(state.fans-before.fans,fmt)})`],['Cash',money(state.cash),state.cash<0?'down':''],
+    ['Fans',`${fmt(state.fans)} (${signed(state.fans-before.fans,fmt)})`],...(state.feed?.followers!=null?[['Followers',`${fmt(state.feed.followers)}${before.followers!=null?` (${signed(state.feed.followers-before.followers,fmt)})`:''}`]]:[]),['Cash',money(state.cash),state.cash<0?'down':''],
     ['Hype',`${Math.round(state.hype)} (${signed(state.hype-before.hype)})`],['Respect',`${Math.round(state.respect)} (${signed(state.respect-before.respect)})`]];
   const events=state.log.filter(e=>e.month===before.month&&e.tone!=='month').reverse();
   const city=(state.rivals?.news??[]).filter(n=>n.month===before.month).slice(0,3);
@@ -1561,6 +1631,9 @@ function showReport(before){
   if(!state.ended&&state.month===C.RETIRE_AFTER_MONTHS)notes.push('Three years in. You can retire from the laptop whenever you want.');
   if(!state.ended&&state.month%12===0)notes.push(`Happy birthday. You're ${C.age(state)}.`);
   const press=Press.fresh(state);
+  {const im=state.image?.last;if(im&&im.month===state.month){if(im.backlash)notes.push('Backlash: the public turned on you. Sentiment and labels took the hit.');
+    if(im.paid)notes.push(`${state.image.brand?Img.BRANDS.find(b=>b.id===state.image.brand.id).name:'Your brand deal'} paid ${money(im.paid)}.`);
+    if(im.lost)notes.push(`${im.lost} ended your deal.`);if(im.offer)notes.push(`${im.offer} wants you in a campaign. Check your messages.`);}}
   {const a=E.arrivals(state);if(a.era){const e=E.current(state);notes.push(`${E.year(state)}: a new era, the ${e.label} (${e.name.toLowerCase()}). The rules are changing.`);}for(const t of a.tech)notes.push(t.news);}
   d.replaceChildren(el('form',{method:'dialog'},
     el('div',{class:'eyebrow',text:'MONTH REPORT'}),el('h2',{text:before.label}),

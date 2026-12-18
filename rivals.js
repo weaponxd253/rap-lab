@@ -7,6 +7,7 @@ import {ATTRIBUTES} from './model.js';
 import {skill,RECIPE as FREESTYLE_RECIPE,PLAY_WEIGHT,RATING_WEIGHT,GRADES} from './freestyle.js';
 import {label as labelInfo} from './labels.js';
 import * as V from './voice.js';
+import * as Img from './image.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=n=>Math.round(n);
@@ -142,7 +143,7 @@ export function relation(state,id){
 // A rival's personality can shift: toward you (rel), or from what happens to them in the industry (cast).
 const personality=(state,id)=>PERSONALITIES[state.rivals.rel[id]?.personality??state.rivals.cast[id]?.personality??rival(id).personality];
 export function history(state,id,who,text){const rel=relation(state,id);rel.history.unshift({month:state.month,who,text});rel.history.length=Math.min(rel.history.length,12);}
-export function news(state,text){state.rivals.news.unshift({month:state.month,text});state.rivals.news.length=Math.min(state.rivals.news.length,30);}
+export function news(state,text,meta=null){state.rivals.news.unshift({month:state.month,text,...(meta??{})});state.rivals.news.length=Math.min(state.rivals.news.length,30);}
 export function message(state,from,text,choice=null){state.rivals.messages.unshift({from,month:state.month,text,unread:true,choice});state.rivals.messages.length=Math.min(state.rivals.messages.length,20);}
 export function change(rel,d){
   // The hotter it already is, the harder it is to make it hotter: a career-defining feud takes years of feeding.
@@ -343,7 +344,7 @@ export function monthly(state,random=Math.random){
     // Drops are planned ahead (release.js shows them to you): when the month comes, plan the next one.
     c.nextDrop??=state.month+gapTo(r.releaseChance,random);
     if(state.month>=c.nextDrop){c.nextDrop=state.month+1+gapTo(r.releaseChance,random);
-      c.releases++;news(state,`${r.name} dropped a new ${r.id==='saint'?'album':'single'}.`);
+      c.releases++;news(state,`${r.name} dropped a new ${r.id==='saint'?'album':'single'}.`,{by:r.id,kind:'drop'});
       // Crash picks a fight right before he drops.
       if(r.id==='crash'&&(state.fans>=1500||state.hype>=35)&&(!rel||rel.intensity<50)&&random()<.5)
         goAt(state,r.id,'publicity',fill(r.lines.publicity,state),null);
@@ -531,7 +532,7 @@ function dissMonth(state,random){
       rel.incoming={month:state.month,...d};
       goAt(state,id,'diss',`Dropped "${d.title}", a diss track aimed at you.`,null);
       rel.pending.title=d.title;
-      news(state,`${r.name} dropped "${d.title}". It's about ${you(state)}.`);
+      news(state,`${r.name} dropped "${d.title}". It's about ${you(state)}.`,{by:r.id,kind:'diss',title:d.title});
     }
     rel.peak=Math.max(rel.peak??0,rel.intensity);
     if(rel.status==='rival')checkEnding(state,id);
@@ -614,6 +615,7 @@ export function finishBattle(state,result,random=Math.random){
   const out=round_(state,id,{by:'battle',title:`${r.name}'s verse`,theirs:round(them.performance*100+credibility(r.respect)),yours,yourTitle:'your verse',strategy:'live',label:`battle at ${v.label}`,reach:v.reach},random);
   const line=out.winner==='you'?(r.lost??'Respect.'):(r.won??'Better luck next time.');
   history(state,id,'them',line);
+  Img.onBattle(state,out.winner==='you',r.name);
   if(r.battles&&out.winner==='you')change(relation(state,id),{mutual:8});   // battlers respect whoever beats them
   return {kind:'battle',id,name:r.name,venue:v.label,grade:result.grade,performance:result.performance,theirGrade:them.grade,theirPerformance:them.performance,...out,line};
 }

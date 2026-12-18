@@ -2,17 +2,11 @@
 // Pure rules on the career state. docs/career-mode.md section 5 (slice 5) has the plan.
 import * as V from './voice.js';
 import {addLog,bizSkill,discounted,stature,MANAGER_CUT} from './career.js';
+import * as Camp from './campaigns.js';
 
 const round=Math.round;
 
 export const MANAGER={id:'julian-hale',name:'Julian Hale',role:'Artist manager',portraits:'assets/execs/julian-hale/portraits.webp',room:'assets/backgrounds/label-meeting.webp'};
-// What an independent can spend to push the next release. push: extra new listeners. base: the price at up to 100K fans;
-// it grows with you, and Business IQ or Julian takes up to 30% off.
-export const CAMPAIGNS={
-  street:{label:'Street team',base:5000,push:.04,hype:2,blurb:'Posters, clubs, college radio. A nudge.'},
-  playlist:{label:'Playlist push',base:25000,push:.1,hype:4,blurb:'Pitches to curators and paid placements.'},
-  full:{label:'Full campaign',base:100000,push:.18,hype:8,blurb:'Billboards, ads, a video. The works.'}
-};
 const LINES={
   hello:'Julian Hale. I manage independent artists, and I\'ve been watching your numbers. You don\'t need a label. You need someone to run the business so you can make records. I take 15%, I book real rooms, and I get your songs on playlists.',
   again:'Still independent? Good. My offer stands. 15%, bigger rooms, better playlists, cheaper studio time.',
@@ -40,7 +34,7 @@ export function monthly(state){
     if(I.offered===null||(m-last>=12&&last>=I.offered)){const first=I.offered===null;I.offered=m;message(state,V.say(state,first?'manager_hello':'manager_again',{speaker:'julian-hale'}),'hire');addLog(state,'Julian Hale, an artist manager, wants to work with you.','info');}
   }
   // His advice: what to spend money on.
-  if(state.manager&&!I.tips.campaign&&state.cash>=campaignCost(state,'playlist')*2){I.tips.campaign=true;message(state,'You have money in the bank. Put some behind your next release: a playlist push pays for itself in fans.');}
+  if(state.manager&&!I.tips.campaign&&state.cash>=Camp.cost(state,['radio','street'])*2){I.tips.campaign=true;message(state,'You have money in the bank. Put some behind your next release: a campaign that suits the song pays for itself in fans.');}
   if(state.manager&&!I.tips.imprint&&imprintReady(state)){I.tips.imprint=true;message(state,LINES.imprint);}
 }
 // Whether the player is big enough for their own label (imprint.js checks the details).
@@ -69,28 +63,4 @@ export function managerCard(state){
     offer:offerOpen(state)};
 }
 
-// ---------- campaigns ----------
-export const campaignCost=(state,id)=>discounted(state,CAMPAIGNS[id].base*stature(state),500);
-export function campaignBlocked(state,id){
-  if(!independent(state))return 'Your label handles marketing.';
-  if(state.campaign)return 'A campaign is already booked for your next release.';
-  const cost=campaignCost(state,id);return state.cash<cost?`Costs $${cost.toLocaleString('en-US')}.`:null;
-}
-// Paid now, spent on the next release (single or album).
-export function buyCampaign(state,id){
-  const why=campaignBlocked(state,id);if(why)throw new Error(why);
-  const cost=campaignCost(state,id),c=CAMPAIGNS[id];
-  state.cash-=cost;state.campaign={id,push:c.push,hype:c.hype,cost,month:state.month};
-  addLog(state,`Booked a ${c.label.toLowerCase()} for your next release: $${cost.toLocaleString('en-US')}.`,'info');
-  return state.campaign;
-}
-// Changed your mind before the release: most of it comes back.
-export function cancelCampaign(state){
-  const c=state.campaign;if(!c)return 0;
-  const back=round(c.cost*.8);state.cash+=back;state.campaign=null;
-  addLog(state,`Cancelled the campaign. $${back.toLocaleString('en-US')} back.`,'info');return back;
-}
-export function campaigns(state){
-  return Object.entries(CAMPAIGNS).map(([id,c])=>({id,...c,cost:campaignCost(state,id),percent:round(c.push*100),blocked:campaignBlocked(state,id)}));
-}
 export const businessRating=state=>round(50+50*bizSkill(state));
