@@ -9,6 +9,7 @@ import * as I from './interview.js';
 import * as R from './rivals.js';
 import * as L from './labels.js';
 import * as K from './contracts.js';
+import * as D from './deals.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
@@ -85,6 +86,7 @@ async function act(action,run,popText){
 const writeSong=type=>act('write',()=>C.write(state,type),s=>`"${s.title.toUpperCase()}"`);
 const recordSong=id=>act('record',()=>C.record(state,id),s=>`QUALITY ${s.quality}`);
 const releaseSong=id=>act('release',()=>R.releaseDiss(state,id),s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} STREAMS`);
+const releaseAlbum=(ids,title)=>act('release',()=>C.releaseAlbum(state,ids,Math.random,title),a=>`"${a.title.toUpperCase()}" IS OUT`);
 const writeDiss=(id,strategy)=>act('write',()=>R.writeDiss(state,id,strategy),s=>`"${s.title.toUpperCase()}"`);
 const rest=()=>act('rest',()=>{const before=state.energy;C.rest(state);return state.energy-before;},n=>`+${n} ENERGY`);
 async function perform(){
@@ -148,7 +150,7 @@ function showBattle(out){
 
 // ---------- label showcases ----------
 // The executive's invite, the freestyle in their office, then how the room took it.
-let showcaseResult=null,offerView=null;
+let showcaseResult=null,offerView=null,albumPick=null;
 async function startShowcase(id){
   if(busy)return;
   try{L.startShowcase(state,id);}catch(e){toast(e.message);return;}
@@ -274,10 +276,49 @@ function signDeal(){
   save();render();renderNegotiation();
 }
 async function exitNegotiation(){
-  ngOffer=null;ngAsk=null;ngReply=null;ngSigned=null;
+  ngOffer=null;ngAsk=null;ngReply=null;ngSigned=null;mtResult=null;
   await fadeThrough(()=>{$('negotiate').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('door'));render();}},150);
 }
 $('ng-leave').onclick=()=>exitNegotiation();
+
+// ---------- label meetings ----------
+// The executive calls you in. Comply, negotiate (a Business IQ roll), refuse, or push back.
+let mtResult=null;
+function enterMeeting(){
+  if(busy||!state.deal?.meeting)return;
+  mtResult=null;ngOffer=null;ngSigned=null;closePanel();
+  fadeThrough(()=>{if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
+    document.body.classList.add('interview-mode');showMeeting();render();},150);
+}
+function showMeeting(){
+  const mt=D.meeting(state),l=L.label(state.deal?.label??mtResult?.label);
+  $('negotiate').hidden=false;$('ng-room').style.backgroundImage=`url("${l.office}")`;
+  $('ng-logo').replaceChildren(l.logo?el('img',{src:l.logo,alt:''}):el('b',{text:l.name.toUpperCase()}));
+  $('ng-title').textContent=l.name;$('ng-meta').textContent=mt?`Meeting: ${mt.title.toLowerCase()}`:'Meeting';$('ng-patience').textContent=state.deal?`Satisfaction ${Math.round(state.deal.satisfaction)}`:'';
+  const ex=$('ng-exec');ex.querySelector('.iv-portrait').style.backgroundImage=`url("${l.exec.portraits}")`;ex.querySelector('figcaption').textContent=l.exec.name;
+  const you=$('ng-you');you.querySelector('.iv-portrait').style.backgroundImage=`url("${lookFor(state.build).portraits}")`;you.querySelector('figcaption').textContent=artistName(state.build);
+  if(mtResult){
+    ngFaces(mtResult.expression,mtResult.expression==='pleased'?'pleased':'neutral');
+    ngBox(el('p',{class:'iv-line you'},el('b',{text:artistName(state.build)}),document.createTextNode(`“${mtResult.say}”`)),
+      el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(mtResult.line)),
+      el('div',{class:'iv-results'},mtResult.won!==null?el('span',{class:`chip-result ${mtResult.won?'up':'down'}`,text:mtResult.won?'Landed':'Missed'}):null,
+        el('span',{class:'chip-result',text:`Satisfaction ${mtResult.satisfaction}`})),
+      mtResult.note?el('p',{class:'muted',text:mtResult.note}):null,
+      el('button',{type:'button',class:'cta',text:'Head home',onclick:exitNegotiation}));
+    return;
+  }
+  ngFaces('neutral','neutral');
+  ngBox(el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(mt.ask)),
+    el('div',{class:'iv-options'},...mt.options.map((o,i)=>el('button',{type:'button',class:'iv-option',onclick:()=>pickMeeting(o.id)},
+      el('span',{class:'iv-approach'},el('kbd',{text:String(i+1)}),el('strong',{text:o.label}),el('span',{class:'trait',text:{comply:'Comply',negotiate:'Negotiate',refuse:'Refuse',push:'Push back'}[o.id]})),
+      el('span',{class:'iv-say',text:`“${o.say}”`}),
+      o.chance!==null?el('span',{class:`iv-odds ${o.chance>=.75?'good':o.chance<.3?'bad':''}`,text:`Business IQ ${C.strength(state.build,{business:1})>=70?'is on your side':'check'} · ${I.odds(o.chance)}`}):null))));
+}
+function pickMeeting(choiceId){
+  const say=D.meeting(state).options.find(o=>o.id===choiceId).say,lab=state.deal.label;
+  let r;try{r=D.attend(state,choiceId);}catch(e){toast(e.message);return;}
+  mtResult={...r,say,label:lab};save();showMeeting();render();
+}
 
 $('play-menu').onclick=()=>{location.hash='';};
 $('hud-phone').onclick=()=>{if(busy)return;panel==='phone'?closePanel():openPanel('phone');};
@@ -286,8 +327,8 @@ $('hud-end').onclick=()=>endMonth();
 function endMonth(){
   if(busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase)return;
   closePanel();
-  const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings,recouped:state.deal?.recouped??null};
-  R.monthly(state);L.monthly(state);C.endMonth(state);save();render();showReport(before);
+  const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings,recouped:state.deal?.recouped??null,satisfaction:state.deal?.satisfaction??null,deal:state.deal?.label??null};
+  R.monthly(state);D.monthly(state);L.monthly(state);C.endMonth(state);save();render();showReport(before);
 }
 function retire(){
   if(busy||state.pendingShow||!confirm('Retire now? Your legacy is scored and this career ends.'))return;
@@ -506,7 +547,7 @@ function render(){
 }
 // The phone's count: a gig to book, Tez, and anything new from your rivals.
 function badge(){
-  const waiting=(C.blocked(state,'perform')?0:1)+(G.unread(state)?1:0)+R.unseen(state)+L.unread(state);
+  const waiting=(C.blocked(state,'perform')?0:1)+(G.unread(state)?1:0)+R.unseen(state)+L.unread(state)+(state.deal?.meeting&&!state.deal.meetingSeen?1:0);
   $('phone-badge').hidden=!waiting;$('phone-badge').textContent=String(waiting);
 }
 // From the object bar: walk over, then open the object's panel. Without the scene, open it straight away.
@@ -541,7 +582,7 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
@@ -608,6 +649,20 @@ const PANELS={
       news.length?el('ul',{class:'log'},...news.map(e=>el('li',{},el('span',{text:monthName(e.month)}),document.createTextNode(e.text)))):null);
     R.markSeen(state);save();badge();
     return out;
+  },
+  album:()=>{
+    const recorded=state.songs.filter(s=>s.status==='recorded');
+    albumPick??=recorded.slice().sort((a,b)=>b.quality-a.quality).slice(0,Math.min(C.ALBUM_MAX,Math.max(C.ALBUM_MIN,Math.min(10,recorded.length)))).map(s=>s.id);
+    albumPick=albumPick.filter(id=>recorded.some(s=>s.id===id));
+    const pv=C.albumPreview(state,albumPick),why=C.albumBlocked(state,albumPick);
+    const toggle=id=>{albumPick=albumPick.includes(id)?albumPick.filter(x=>x!==id):[...albumPick,id];renderPanel();};
+    return frame('Album','Pick the tracks. The best songs carry an album, a clear sound helps, and 8 to 10 tracks is the sweet spot.',
+      el('ul',{class:'album-tracks'},...recorded.map(s=>el('li',{},el('label',{},el('input',{type:'checkbox',checked:albumPick.includes(s.id),onchange:()=>toggle(s.id)}),
+        el('strong',{text:s.title}),el('span',{text:`${C.songType(s).label} · quality ${s.quality}`}))))),
+      pv?el('p',{class:'album-preview'},el('span',{text:`${pv.tracks} tracks`}),el('span',{text:`Quality ${pv.quality}`}),el('span',{text:pv.cohesion>0?'A clear sound':pv.cohesion<0?'All over the place':'A mixed bag'}),pv.length?el('span',{text:'Good length'}):null):null,
+      el('label',{class:'album-title'},el('span',{text:'Title (optional)'}),el('input',{type:'text',maxlength:'40',id:'album-title',placeholder:'Leave blank and the label names it'})),
+      choice('Release the album',why||`${pv.tracks} tracks out at once. ${cost('release')}`,why,()=>releaseAlbum([...albumPick],$('album-title').value.trim()||null),'hot'),
+      el('button',{type:'button',class:'link-button',text:'Back to the laptop',onclick:()=>{panel='laptop';renderPanel();}}));
   },
   labels:()=>{
     const list=L.cards(state);
@@ -746,7 +801,20 @@ function dealCard(){
       ['Masters',K.CHOICE_LABEL[d.masters]],['Marketing per release',d.marketing?money(d.marketing):'None'],['Creative control',cap(d.control)],['Earned in royalties',money(d.earned)]]
       .map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{class:k==='Unrecouped balance'&&d.balance?'down':null,text:v})))),
     d.traps.some(x=>x.known)?el('p',{class:'warn',text:`In the fine print: ${d.traps.filter(x=>x.known).map(x=>x.label.toLowerCase()).join(', ')}.`}):null,
-    d.commit.unit==='album'?el('p',{class:'muted',text:'Albums arrive in a later update. Until then the deal runs its full term.'}):null);
+    lifeBlock(d));
+}
+function lifeBlock(d){
+  const f=D.life(state);if(!f)return null;
+  if(f.meeting)state.deal.meetingSeen=true,queueMicrotask(()=>{save();badge();});
+  return el('div',{class:'deal-life'},
+    el('div',{class:'rival-meter'},el('span',{text:`${d.exec.name}'s satisfaction`}),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${f.satisfaction}%`,background:f.satisfaction<35?'var(--orange)':null}})),el('b',{text:String(f.satisfaction)})),
+    f.satisfaction<35?el('p',{class:'warn',text:'They\'re close to dropping you.'}):null,
+    f.meeting?el('div',{class:'deal-meeting'},face(d.exec.portraits,'neutral','message-face'),el('span',{},el('strong',{text:`${d.exec.name} wants a meeting: ${f.meeting.title.toLowerCase()}.`}),el('small',{text:`Before ${monthName(f.meeting.expires)}. Skipping it costs satisfaction.`})),
+      choice('Go to the meeting','Costs no action.',null,()=>enterMeeting(),'hot small')):null,
+    f.open.length?el('ul',{class:'deal-obligations'},...f.open.map(o=>el('li',{class:o.left<=1?'due':null},el('span',{text:o.kind==='single'&&o.n>1?`Release ${o.n} singles`:o.kind==='album'?`Deliver album ${o.n}`:o.label}),el('em',{text:o.left<=0?'Due this month':`Due in ${o.left} month${o.left===1?'':'s'}`})))):null,
+    f.history.length?el('ul',{class:'news-list'},...f.history.map(h=>el('li',{class:h.n>0?'up':'down',text:`${h.n>0?'+':''}${h.n} · ${h.why}`}))):null,
+    f.bidding?el('p',{class:'up',text:'Your deal is nearly up. Other labels can make offers now; you can sign once this one ends.'}):null,
+    el('div',{class:'rival-actions'},choice('Buy yourself out',`${money(f.buyout)}: what you owe plus a quarter of the advance. The label won't forget it.`,D.buyoutBlocked(state),()=>{if(confirm(`Buy out of your deal for ${money(f.buyout)}?`)){try{D.buyout(state);save();render();renderPanel();}catch(e){toast(e.message);}}},'small')));
 }
 // Theo's texts about who's watching.
 function scoutThread(){
@@ -780,16 +848,20 @@ const PLACES=[
 ];
 const LAPTOP={
   music:()=>{
-    const songs=[...state.songs].reverse();
+    const songs=[...state.songs].reverse(),ready=state.songs.filter(s=>s.status==='recorded').length;
     if(!songs.length)return el('p',{class:'muted',text:'No songs yet. Write one at the notebook, record it at the mic, then release it here.'});
-    return el('ul',{class:'songs'},...songs.map(s=>{
+    const owed=state.deal?.commit.unit==='album'?D.life(state).open.find(o=>o.kind==='album'):null;
+    const album=el('div',{class:'album-cta'},el('div',{},el('strong',{text:'Put out an album'}),
+      el('span',{text:ready>=C.ALBUM_MIN?`${ready} recorded songs ready. Pick ${C.ALBUM_MIN}–${C.ALBUM_MAX}.${owed?` ${L.label(state.deal.label).short} wants one in ${owed.left} month${owed.left===1?'':'s'}.`:''}`:`You need ${C.ALBUM_MIN} recorded, unreleased songs. You have ${ready}.${owed?` ${L.label(state.deal.label).short} wants one in ${owed.left} month${owed.left===1?'':'s'}.`:''}`})),
+      choice('Build the album',cost('release'),ready<C.ALBUM_MIN?`Record ${C.ALBUM_MIN-ready} more`:C.blocked(state,'release'),()=>{albumPick=null;panel='album';renderPanel();},'hot small'));
+    return el('div',{},album,el('ul',{class:'songs'},...songs.map(s=>{
       const type=C.songType(s);
       const action=s.status==='recorded'?choice('Release',cost('release'),C.blocked(state,'release',s.id),()=>releaseSong(s.id),'hot small'):s.status==='written'?el('span',{class:'song-tag',text:'Record it at the mic'}):null;
       const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],['Streams',s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
       return el('li',{class:`song ${s.status}`},
-        el('div',{class:'song-head'},el('div',{},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status}`})),action),
+        el('div',{class:'song-head'},el('div',{},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status}`})),action),
         el('dl',{},...numbers.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:String(v)})))));
-    }));
+    })));
   },
   stats:()=>{
     const st=state.stats,streaming=state.songs.reduce((n,s)=>n+(s.status==='released'?s.monthlyStreams:0),0);
@@ -816,7 +888,7 @@ const LAPTOP={
 function showReport(before){
   const d=$('report'),income=state.stats.earnings-before.earnings,streams=state.stats.lifetimeStreams-before.streams;
   const recouped=before.recouped===null?0:(state.deal?state.deal.recouped:state.pastDeals?.at(-1)?.recouped??before.recouped)-before.recouped;
-  const rows=[['Streams',fmt(streams)],['Streaming income',money(income)],...(recouped?[['Paid back to the label',money(recouped)]]:[]),['Rent and bills','−$'+C.LIVING_COST],
+  const rows=[['Streams',fmt(streams)],['Streaming income',money(income)],...(recouped?[['Paid back to the label',money(recouped)]]:[]),...(state.deal&&before.satisfaction!==null&&state.deal.label===before.deal?[[`${L.label(state.deal.label).exec.name}'s satisfaction`,`${Math.round(state.deal.satisfaction)} (${signed(state.deal.satisfaction-before.satisfaction)})`,state.deal.satisfaction<35?'down':'']]:[]),['Rent and bills','−$'+C.LIVING_COST],
     ['Fans',`${fmt(state.fans)} (${signed(state.fans-before.fans,fmt)})`],['Cash',money(state.cash),state.cash<0?'down':''],
     ['Hype',`${Math.round(state.hype)} (${signed(state.hype-before.hype)})`],['Respect',`${Math.round(state.respect)} (${signed(state.respect-before.respect)})`]];
   const events=state.log.filter(e=>e.month===before.month&&e.tone!=='month').reverse();

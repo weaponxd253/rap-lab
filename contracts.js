@@ -4,6 +4,7 @@
 import {skill,rating} from './freestyle.js';
 import {addLog,changeRespect} from './career.js';
 import {label,DEAL_TYPES,termMonths,ensure as ensureLabels} from './labels.js';
+import {start as startLife} from './deals.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -194,6 +195,7 @@ export function sign(state,offerId){
     advance:t.advance,royalty:t.royalty,commit:{...t.commit},delivered:0,masters:t.masters,marketing:t.marketing,control:t.control,
     balance:t.advance,recording:labelPays?PRO_RECORDING:0,studio:labelPays?'pro':'home',traps,revealed:o.neg?.revealed.filter(k=>traps.includes(k))??[],
     recouped:0,earned:0,extended:false};
+  startLife(state);
   state.cash+=t.advance;state.stats.earnings+=t.advance;
   // Every other offer is off the table.
   const L=state.labels;

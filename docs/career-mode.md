@@ -246,7 +246,7 @@ Unrecouped balance    $85,000
 Next up: second album (due in 6 months) · Pulse 104 interview · label showcase
 ```
 
-Albums don't exist yet. Slice 3 adds them first, because album commitments depend on them: a project of 6–12 written and recorded songs, released together, with quality and sales from the songs.
+Albums are a project of 6–12 recorded, unreleased songs, released together, with quality and sales from the songs (slice 3).
 
 ### Contracts and beef
 
@@ -298,16 +298,28 @@ Distribution deals sit between the two. In the endgame you start your own imprin
    - **Outcomes.** A yes makes your ask the deal. A no costs a point of patience, or two for an insulting ask, and the executive comes back halfway on what they can give. They give in on a choice term only if it matters little to them. At zero patience they walk, the label cools for a year, and interest drops 15.
    - **Hidden clauses** are a label-only option (an extra 12 months if you're unrecouped), recoupable marketing (half of each push goes on your balance) and a right to shelve (it bites in slice 3). Each executive has their own odds of slipping them in. A strong Business IQ spots each one on the spot, and Andrea finds them all for 2% of the advance ($1,500–$20,000), names the term with the most room and the ones that won't move. Striking a clause is part of a counter and costs 7 points of odds.
    - **Under a deal.** The advance is paid as cash and is the opening balance. The label's studio records at 96% of perfect instead of the bedroom's 90%, with $2,500 per song added to the balance. Marketing adds about 12% reach per release on $60K and approaches 50% on a huge budget; with low creative control, non-commercial songs get 40% of it. Your royalty is a share of $0.004 a stream, against an independent's $0.0035, and it pays the balance back first.
-   - **Length.** Each album owed is 16 months (24 on a distribution deal), so negotiating fewer albums shortens the deal. A single deal ends when both singles are out. Albums themselves come with slice 3; until then an album deal runs its full term.
+   - **Length.** Each album owed is 16 months (24 on a distribution deal), so negotiating fewer albums shortens the deal. A single deal ends when both singles are out. An album deal ends early once every album is delivered.
    - **When it ends,** the balance is written off. Songs keep the masters they were released under. Masters you own add catalogue value ($0.003 a stream, half for shared) to the Wealth pillar of the legacy.
    - **Stances.** Signing away your masters after telling a show you own them costs 4 respect.
 
-   In simulated ten-year careers that sign every offer as it comes, signed artists end with 2–5 times the fans of the same build staying independent, earn more (mostly advances) and score 2–3 legacy points higher. Independents keep far more catalogue value. Slice 3's obligations, satisfaction and drops are the counterweight.
-3. **Life on a label.**
-   - albums
-   - the pro studio, marketing budgets, obligations, satisfaction
+   In simulated ten-year careers that sign every offer as it comes, signed artists end with 2–5 times the fans of the same build staying independent, earn more (mostly advances) and score 2–3 legacy points higher. Independents keep far more catalogue value. Slice 3's obligations, satisfaction and drops brought that back into line.
+3. **Life on a label** (`deals.js`, albums in `career.js`). **Built.**
+   - albums, for everyone, signed or not
+   - obligations and the executive's satisfaction
    - executive meetings
-   - drops, buyouts, renewals and bidding wars
+   - drops, buyouts, extensions and bidding wars
+
+   How it plays now:
+   - **Albums.** The top of the laptop's music tab tracks your recorded, unreleased songs, and "Build the album" opens at six. Pick 6–12 tracks and a title. Critics score the five best tracks (60%) and the average (40%), plus up to 4 for a clear sound (most tracks one type) and 2 for 8–10 tracks. The best commercial track leads, with the full breakout roll. The other tracks reach 75% of a single's new fans and 60% of its discovery, and fade a little faster. Releasing costs the same as a single release. The songs show "on <album>" afterwards.
+   - **Obligations.** Each album owed is due at its share of the term, and a single deal's singles are due by the end. Every 5–7 months the label adds a small ask with a three-month deadline, drawn from what that label cares about: a single, a commercial single, an interview, a show. Delivering is +4 satisfaction (+8 for an album). Missing is −10 (−20 for an album).
+   - **Satisfaction** starts at 70 and drifts slowly toward 60. Each release is judged against what the label expects in its first month (1.4 times your fans, more with a bigger marketing push), worth up to ±8, and an album up to ±12 plus 4. Six months without a release costs 3 a month. Beef rounds are +2 at Neon District, −3 at Concrete Crown, −2 at Sterling and −1 at Foundation. The deal card shows the meter and the recent reasons.
+   - **Meetings.** At most every three months, the executive calls you in over an extension, a shelved song, a beef, poor sales, a creative disagreement or a bigger budget. They meet in their office and cost no action. The options are comply, negotiate (a Business IQ check: 30% plus 55% of your Business IQ, nudged by satisfaction), refuse, or push back. Complying usually adds an obligation; winning a negotiation can raise creative control from low to medium or the marketing budget by half. Skipping a meeting costs 8.
+   - **Drops.** Below 20 satisfaction after the first six months, or two missed albums, the label drops you: the balance is written off, the label won't talk to you for two years, and respect falls 2.
+   - **Buyouts.** The deal card's "Buy yourself out" costs the unrecouped balance plus a quarter of the advance, and ends the deal cleanly.
+   - **Extensions and bidding wars.** With six months left and satisfaction of 65 or more, the executive offers one more album, a fresh advance (40% of your market value, 60% if you negotiate) and a better royalty. Let it run out, and in the last four months other labels can make offers that start when the deal ends. Theo texts when two land at once.
+   - **Shelving.** A label with the right to shelve can ask to bury a song; the Shelved tag shows in the music tab.
+
+   In simulated ten-year careers with the same builds, signed and independent artists now end with similar fans (within about a third of each other either way), independents earn a little more and keep their catalogue, and legacy scores sit within a point or two. Careers that ignore the label get dropped; careers that deliver rarely do.
 4. **Contracts meet beef.**
    - Bishop arrives
    - labelmates

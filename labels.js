@@ -68,7 +68,7 @@ export const label=id=>LABELS.find(l=>l.id===id);
 // The marks interest passes on the way to an offer.
 export const STAGES={watching:25,invite:50,offer:70};
 const SHOWCASE_SWING={S:16,A:11,B:5,C:-6,D:-14};
-const OFFER_MONTHS=2,INVITE_MONTHS=2,COOLDOWN=4;
+const OFFER_MONTHS=2,INVITE_MONTHS=2,COOLDOWN=4,BID_WINDOW=4;
 
 export function ensure(state){
   if(state.labels)return state.labels;
@@ -155,12 +155,16 @@ export function monthly(state,random=Math.random){
       r.stage='watching';
       message(state,l.id,L.messages.some(x=>x.label)?pick(WATCHING[l.id],random):`Theo Banks, A&R. I keep an ear on the street for the labels. ${pick(WATCHING[l.id],random)}`);
     }
-    if(state.deal){if(r.stage!=='signed'&&r.stage!=='unknown'&&r.interest<STAGES.watching-8)r.stage='unknown';continue;}
-    if(r.stage==='signed')r.stage='watching';
+    // Signed: your own label's interest is the executive's satisfaction. Others wait, until the last months of the deal.
+    const d=state.deal,bidding=d&&d.ends-state.month<=BID_WINDOW&&d.renewal!=='signed';
+    if(d?.label===l.id){r.interest=d.satisfaction??r.interest;continue;}
+    if(d&&!bidding){if(r.stage!=='signed'&&r.stage!=='unknown'&&r.interest<STAGES.watching-8)r.stage='unknown';continue;}
+    if(r.stage==='signed'){r.stage='watching';const past=state.pastDeals?.at(-1);if(past?.label===l.id&&past.satisfaction!=null)r.interest=past.satisfaction;}
     const showcaseAt=STAGES.invite-(skill(ratingOf(state,'freestyle'))>=.6?5:0);
     if(r.stage==='watching'&&r.interest>=showcaseAt&&!r.cooldown&&r.invite===null&&!r.showcased){r.invite=state.month;message(state,l.id,`${l.short} wants to see you in person. ${l.exec.name} is asking for a showcase. Don't sit on it, invites go cold.`);addLog(state,`${l.short} invited you to a showcase.`,'good');}
-    const ready=r.showcased!==null||(l.id==='sterling'&&r.interest>=85);
-    if(r.interest>=STAGES.offer&&ready&&!offer&&!r.cooldown){const o=makeOffer(state,l.id);L.offers.push(o);r.stage='offered';message(state,l.id,`It's real. ${l.short} put an offer together. ${o.summary} It's good for ${OFFER_MONTHS} months.`);addLog(state,`${l.short} made you an offer.`,'good');}
+    // Near the end of a deal, labels that know you can bid without another audition.
+    const ready=r.showcased!==null||(l.id==='sterling'&&r.interest>=85)||(bidding&&r.interest>=STAGES.offer+5);
+    if(r.interest>=STAGES.offer&&ready&&!offer&&!r.cooldown){const o=makeOffer(state,l.id);if(d)o.expires=Math.max(o.expires,d.ends+1);L.offers.push(o);r.stage='offered';if(d&&L.offers.length===2)message(state,l.id,`Your deal's almost up and two labels are calling. It's a bidding war. Use it.`);message(state,l.id,`It's real. ${l.short} put an offer together. ${o.summary} It's good for ${OFFER_MONTHS} months.`);addLog(state,`${l.short} made you an offer.`,'good');}
     else if(r.stage==='offered'&&!offer)r.stage='watching';
     if(r.stage!=='unknown'&&before>=STAGES.watching&&r.interest<STAGES.watching-8){r.stage='unknown';r.showcased=null;}
   }
