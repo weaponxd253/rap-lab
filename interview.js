@@ -8,6 +8,7 @@ import {skill,rating} from './freestyle.js';
 import * as R from './rivals.js';
 import * as V from './voice.js';
 import * as Press from './media.js';
+import * as Img from './image.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export const COOLDOWN_MONTHS=2;
@@ -382,6 +383,7 @@ export function finish(state,freestyle=null,random=Math.random){
     quote:best(p.answers)?.say??null};
   media.press.unshift(entry);media.press.length=Math.min(media.press.length,40);
   Press.onInterview(state,entry,p.answers,o.name);
+  entry.spread=Img.onInterview(state,p.answers,o);
   addLog(state,`${o.name}: "${headline}" +${fans} fans.`,landed>=.6||viral?'good':landed<.34?'bad':'info');
   state.pendingInterview=null;
   return {...entry,hype:round1(state.hype-before.hype),respect:round1(state.respect-before.respect),answers:p.answers,image:image(state)};
@@ -416,7 +418,7 @@ export function image(state){
 export function walkOut(state){
   const p=state.pendingInterview;if(!p)return;
   changeRespect(state,-3);state.hype=clamp(state.hype+2,0,100);
-  ensureMedia(state).traits.controversial++;
+  ensureMedia(state).traits.controversial++;Img.onWalkout(state,outlet(p.outlet));
   addLog(state,`Walked out of ${outlet(p.outlet).name} mid-interview. People are talking, and not kindly.`,'bad');
   state.pendingInterview=null;
 }

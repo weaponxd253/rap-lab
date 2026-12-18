@@ -76,6 +76,24 @@ export const STORIES={
     business:[S('{you} Buys Out of {label} Deal','Freedom has a price. {you} paid it.'),],
     culturewire:[S('Why {you} Paid to Leave {label}','Culture Wire talked to people close to the deal.')]
   },
+  viral:{
+    flashline:[S('Everyone Is Talking About {you}','{what} is all anyone in {city} wants to discuss. Flashline has every reaction.'),S('{you} Breaks the Internet','{what} is everywhere, and the comments are a war zone.')],
+    daily:[S('Rapper Sparks Debate','{what} has people arguing far beyond the music crowd.')],
+    spotlight:[S('{you}: Famous for the Wrong Reasons?','{what} made {you} a household name this month. The Spotlight wonders if it lasts.')]
+  },
+  backlash:{
+    flashline:[S('The Public Turns on {you}','The talk caught up with them. Flashline counts the people who aren\'t laughing anymore.','down'),S('Has {you} Gone Too Far?','The backlash is here, and it\'s loud.','down')],
+    culturewire:[S('The Cost of Controversy','Culture Wire on how {you} spent their goodwill, and who\'s keeping score.','down')],
+    business:[S('Partners Distance Themselves From {you}','The backlash is starting to cost real money, sources say.','down')]
+  },
+  brandLost:{
+    business:[S('{brand} Drops {you}','The brand ended its deal with the rapper after a rough month in the press.','down')],
+    flashline:[S('{brand} Wants Nothing to Do With {you}','And they made sure everyone heard about it.','down')]
+  },
+  apology:{
+    flashline:[S('{you} Says Sorry. Do We Believe It?','The statement is out. Flashline reads between the lines.'),S('{you} Backs Down','A statement, a few careful words, and a lot of people asking why now.')],
+    spotlight:[S('{you} Makes Things Right','A statement this week struck the right tone, The Spotlight hears.','up')]
+  },
   imprint:{
     business:[S('{you} Launches {imprint}','From signing deals to offering them. Business Frequency looks at the new label\'s first moves.','up')],
     vinyl:[S('{imprint}: A New Home in {city}?','{you} starts a label. The Vinyl Room wants to know who they\'ll sign.','up')]
@@ -108,6 +126,10 @@ function coverage(state,kind,f){
   if(kind==='declined'){add('declined','vinyl');add('declined','flashline',state.fans>=5e3||f.labelId==='sterling');add('declined','business');}
   if(kind==='dropped'){add('dropped','business');add('dropped','flashline');}
   if(kind==='bought'){add('bought','business');add('bought','culturewire');}
+  if(kind==='viral'){add('viral','flashline');add('viral','daily',!f.local);add('viral','spotlight',!f.local&&state.fans>=2e4);}
+  if(kind==='backlash'){add('backlash','flashline');add('backlash','culturewire',state.fans>=2e4);add('backlash','business',!!state.deal||!!state.image?.brand);}
+  if(kind==='brandLost'){add('brandLost','business');add('brandLost','flashline');}
+  if(kind==='apology'){add('apology','flashline');add('apology','spotlight',state.fans>=2e4);}
   if(kind==='imprint'){add('imprint','business');add('imprint','vinyl');}
   return out.map(([set,o])=>[set,o.startsWith('vinyl')?'vinyl':o]).map(([set,o],i)=>[set,o,out[i][1]]);
 }

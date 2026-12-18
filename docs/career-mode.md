@@ -1258,7 +1258,7 @@ Lines are templates with `{you}`, `{song}`, `{outlet}` and so on.
 2. **Built.** **The hub and the inbox.** `inbox.js` with migration, threads, replies, expiry and contacts; the phone overlay becomes the hub with era device art and words; Tez, Kade, the labels, Julian and the rivals write into it.
 3. **Built.** **Era-aware dialogue and language.** `voice.js`: the word banks, dialogue events with their variations, a profile and generation for every NPC, `term()` across the interface, era interview questions and regional colour. Tez, Kade, the rivals, Theo, Julian, the hosts, the critics and the fan feed are rewritten as events. Done before the media and feed slices so those are written era-aware from the start.
 4. **Built.** **Media outlets and news.** The seven outlets, public events, per-outlet reactions, interview quotes as headlines, publicity speed by era, `media/cards.webp` frames and the new press faces.
-5. **Public image and controversy.** `state.image`, backlash, virality rolls, decay and fatigue, apologies, brand and label reactions.
+5. **Built.** **Public image and controversy.** `state.image`, backlash, virality rolls, decay and fatigue, apologies, brand and label reactions.
 6. **The public feed and The Wave.** One event stream shown as bulletin, magazine, forum or feed by year; followers, posts with diminishing returns, NPC posts, clips.
 7. **Release campaigns.** Era-gated channels in the release panel, the budget, effects that scale with the song; labels' own campaigns shown.
 8. **The charts foundation.** Heat Check (working name): discography, growth, latest and upcoming releases, trending artists, top singles from real data.
@@ -1355,6 +1355,36 @@ Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's
   - Stories don't move fans, hype or label interest. Slice 5 (public image) reads them.
   - The Spotlight and The Daily Current don't book appearances, so `magazine-office`, `tv-studio` and `blog-office` aren't used yet.
   - Rohan Mehta's blog comes with the charts (slice 8).
+
+**How slice 5 plays (`image.js`).** Beside hype, respect, fans and loyalty, the game now tracks how people see you. All of its rolls are seeded from the career and the month, so they never use the game's dice, and the archetype balance sims are unchanged.
+
+- **Five numbers in `state.image`:**
+  - public sentiment, −50 to +50
+  - controversy, 0 to 100
+  - mainstream appeal
+  - street credibility
+  - industry reputation
+- **Older saves.** They start from what's already known: controversial interview answers become controversy, humble and authentic ones sentiment, professional ones industry reputation, fans set mainstream appeal, and respect, shows and battles set street credibility. Followers wait for the feed (slice 6).
+- **What moves them:**
+  - Interviews: each landed answer counts by its trait. A shot adds controversy, crediting others or telling the real story wins sentiment, a professional answer counts with the industry, a joke with the mainstream.
+  - A walkout: controversy, and the industry and the public notice.
+  - Releases: a diss track adds controversy and street credibility, a breakout adds mainstream appeal, a rave adds street and industry, a flop costs sentiment.
+  - Shows and battles: street credibility; a battle also adds a little controversy.
+  - Deals: signing counts with the industry. Going major costs street credibility and gains the mainstream. Turning a label down earns street credibility. Being dropped or buying out costs industry reputation.
+  - Press: each published story moves the readers it's written for: The Vinyl Room street credibility, The Spotlight and the National Frequency the mainstream, Culture Wire and Business Frequency the industry, Flashline controversy.
+- **Controversy is a loan.**
+  - Every month it pays out hype (controversy ÷ 25), then fades to 80%.
+  - The same kind of move within a year gives 70% of the last one (fatigue), so a third diss track in a year carries half the heat of the first.
+  - From 15 up, each point is a 1-in-250 chance a month of a **backlash**: sentiment drops by 5 plus a tenth of the controversy, industry reputation by 3, your executive's satisfaction by 6, and the labels cool (Sterling and Foundation the most, Neon District barely). It makes the news and ends a brand deal if the public turns sour.
+- **Going viral.** A heated interview or a diss track rolls to spread, with odds of the year's virality × controversy ÷ 200.
+  - In 1994 it spreads across the city for weeks, with a few thousand fans and Flashline's column.
+  - From the 2000s it's a clip: far more fans, more hype, and The Daily Current and The Spotlight pick it up.
+  - Neon District warms to a moment; Foundation and Concrete Crown cool.
+- **A statement** (the laptop's Press tab) cuts controversy by 60% and wins back 8 sentiment, for 3 respect. One every three months, and each within a year works 70% as well: "Another statement. Fewer people believed this one." Flashline reads between the lines.
+- **Brands.** With 25K fans, mainstream appeal of 35, sentiment of 5 and controversy under 50, brands write in: Northline Apparel, Stride Athletics, Volt Energy (from 1995) and Pulse Audio (from 2006). The offer arrives as a message with Take the deal or Pass. A deal pays a share of your fans every month for six months, raises mainstream appeal and costs a little street credibility. Sentiment of −15 or controversy of 60 ends it, with a story in Business Frequency.
+- **Reach.** Sentiment changes what a release reaches: discovery × (1 + sentiment ÷ 400), up to ±12.5%.
+- **Where you see it.** The laptop's Press tab opens with the public image card: five bars with a word for each, the backlash odds while controversy is paying out, the brand deal, the last five things that moved your image, and **Put out a statement**. The month report notes backlashes, brand payments, lost deals and new offers.
+- **Not yet.** Rivals don't answer a viral moment on their own yet, and followers and posts come with the feed (slice 6).
 
 ---
 

@@ -7,6 +7,7 @@ import * as M from './mixing.js';
 import * as Rel from './release.js';
 import * as E from './era.js';
 import * as Press from './media.js';
+import * as Img from './image.js';
 
 export const ACTIONS_PER_MONTH=3;
 export const RETIRE_AFTER_MONTHS=36;
@@ -267,6 +268,7 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   let discovery=(2000*(1+state.hype/25)*era.reach+state.fans*.25*(1+state.hype/50))*catchy*discShare;
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
   const deal=state.deal,push=deal?marketingPush(deal,song):0;
+  discovery*=Img.reception(state);   // the public's mood: ±12.5% at the extremes
   if(deal){discovery*=1+push;song.masters=deal.masters;song.label=deal.label;}
   // Independent (or distributed): a campaign you paid for, and a manager pitching playlists.
   if(!deal||deal.type==='distribution'){discovery*=1+(state.campaign?.push??0)+(state.manager?.05:0);if(state.campaign)song.campaign=state.campaign.id;}
@@ -373,6 +375,7 @@ export function startShow(state){spend(state,'perform');state.pendingShow=true;}
 export function finishShow(state,result,random=Math.random){
   if(!state.pendingShow)throw new Error('No show in progress');
   state.pendingShow=false;state.stats.shows++;state.lastShow={month:state.month,grade:result.grade};
+  Img.onShow(state,result.grade);
   const crowd=expectedCrowd(state),show=roll(state.build,SHOW_RECIPE,random);
   if(state.stats.shows===1)milestone(state,'first-show',{crowd});
   const fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
@@ -415,6 +418,7 @@ export function endMonth(state){
   addLog(state,`${dateLabel(state)} wrap-up: ${streams.toLocaleString('en-US')} streams, $${income} in${recouped?`, $${recouped} to the label`:''}, $${LIVING_COST} rent and bills.`,'month');
   state.month++;state.actionsLeft=ACTIONS_PER_MONTH;
   dealMonth(state);B.monthly(state);
+  Img.monthly(state);
   // New technology and a new era arrive with the new year.
   eraNews(state);
   // Songs announced last month come out on the first day.

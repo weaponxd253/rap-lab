@@ -7,6 +7,7 @@ import {ATTRIBUTES} from './model.js';
 import {skill,RECIPE as FREESTYLE_RECIPE,PLAY_WEIGHT,RATING_WEIGHT,GRADES} from './freestyle.js';
 import {label as labelInfo} from './labels.js';
 import * as V from './voice.js';
+import * as Img from './image.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=n=>Math.round(n);
@@ -614,6 +615,7 @@ export function finishBattle(state,result,random=Math.random){
   const out=round_(state,id,{by:'battle',title:`${r.name}'s verse`,theirs:round(them.performance*100+credibility(r.respect)),yours,yourTitle:'your verse',strategy:'live',label:`battle at ${v.label}`,reach:v.reach},random);
   const line=out.winner==='you'?(r.lost??'Respect.'):(r.won??'Better luck next time.');
   history(state,id,'them',line);
+  Img.onBattle(state,out.winner==='you',r.name);
   if(r.battles&&out.winner==='you')change(relation(state,id),{mutual:8});   // battlers respect whoever beats them
   return {kind:'battle',id,name:r.name,venue:v.label,grade:result.grade,performance:result.performance,theirGrade:them.grade,theirPerformance:them.performance,...out,line};
 }

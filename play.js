@@ -22,6 +22,7 @@ import * as E from './era.js';
 import * as Box from './inbox.js';
 import * as V from './voice.js';
 import * as Press from './media.js';
+import * as Img from './image.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -1328,7 +1329,8 @@ function hubReplies(id){
   const r=Box.replies(state,id);if(!r.length)return null;
   const run=fn=>()=>{try{fn();save();render();}catch(e){toast(e.message);}};
   const go={'kade-yes':()=>R.answerKade(state,true),'kade-no':()=>R.answerKade(state,false),hire:()=>N.hire(state),decline:()=>N.decline(state),fire:()=>N.fire(state),
-    reach:()=>R.reachOut(state,id),labels:()=>{panel='labels';},rivals:()=>{panel='rivals';},deal:()=>{hubTab='news';},meeting:()=>enterMeeting()};
+    reach:()=>R.reachOut(state,id),labels:()=>{panel='labels';},rivals:()=>{panel='rivals';},deal:()=>{hubTab='news';},meeting:()=>enterMeeting(),
+    'brand-yes':()=>{const b=Img.acceptBrand(state,id.slice(6));toast(`Signed with ${b.name}.`);},'brand-no':()=>Img.declineBrand(state,id.slice(6)),image:()=>{panel='laptop';laptopTab='press';}};
   return el('div',{class:'iv-actions hub-replies'},...r.map((x,i)=>choice(x.label,x.detail,x.blocked??null,x.confirm?()=>{if(confirm(x.confirm))run(go[x.id])();}:run(go[x.id]),i===0&&!x.blocked?'hot small':'small')));
 }
 // What an invite says, by who sent it.
@@ -1534,7 +1536,7 @@ const LAPTOP={
   },
   press:()=>{
     const press=state.media?.press??[],img=I.image(state);
-    return el('div',{},
+    return el('div',{},imageCard(),
       el('p',{class:'press-image'},el('span',{text:'Media image'}),el('strong',{text:img.length?img.join(' · '):'Still a blank page. Do some interviews.'})),
       press.length?el('ul',{class:'press'},...press.map(e=>el('li',{class:e.viral?'viral':null},
         el('span',{text:`${monthName(e.month)} · ${I.outlet(e.outlet)?.name??''}`}),el('strong',{text:e.headline}),
@@ -1544,6 +1546,20 @@ const LAPTOP={
   },
   log:()=>el('ol',{class:'log'},...state.log.slice(0,40).map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text))))
 };
+
+// Public image: the five numbers, what moved them, the brand deal, and a statement when you need one.
+function imageCard(){
+  const v=Img.view(state),run=fn=>()=>{try{fn();save();render();}catch(e){toast(e.message);}};
+  const bar=m=>{const pct=m.id==='sentiment'?(m.value+50):m.value;
+    return el('div',{class:`image-metric ${m.id}`},el('span',{text:m.label}),el('div',{class:'image-bar'},el('i',{style:{width:`${pct}%`}})),el('strong',{text:`${m.word} · ${m.id==='sentiment'?signed(m.value):m.value}`}));};
+  return el('section',{class:'image-card'},
+    el('h4',{text:'Public image'}),
+    el('div',{class:'image-metrics'},...v.metrics.map(bar)),
+    v.backlashChance?el('p',{class:'image-warn',text:`Controversy is paying out hype, but there's a ${v.backlashChance}% chance a month it turns into a backlash. It fades on its own.`}):null,
+    v.brand?el('p',{class:'muted',text:`${v.brand.name}: ${v.brand.earned?`paid ${money(v.brand.earned)} so far`:'first payment at the end of the month'}, until ${monthName(v.brand.ends)}. A backlash or a sour public ends it.`}):null,
+    v.history.length?el('ul',{class:'news-list'},...v.history.map(h=>el('li',{class:h.tone,text:`${monthName(h.month)} · ${h.text}`}))):null,
+    choice('Put out a statement','Controversy down, some of the public back. Costs 3 respect, and each one works less.',v.apology,run(()=>{Img.apologize(state,C.changeRespect);toast('Statement out.');}),'small'));
+}
 
 // ---------- month report ----------
 function showReport(before){
@@ -1561,6 +1577,9 @@ function showReport(before){
   if(!state.ended&&state.month===C.RETIRE_AFTER_MONTHS)notes.push('Three years in. You can retire from the laptop whenever you want.');
   if(!state.ended&&state.month%12===0)notes.push(`Happy birthday. You're ${C.age(state)}.`);
   const press=Press.fresh(state);
+  {const im=state.image?.last;if(im&&im.month===state.month){if(im.backlash)notes.push('Backlash: the public turned on you. Sentiment and labels took the hit.');
+    if(im.paid)notes.push(`${state.image.brand?Img.BRANDS.find(b=>b.id===state.image.brand.id).name:'Your brand deal'} paid ${money(im.paid)}.`);
+    if(im.lost)notes.push(`${im.lost} ended your deal.`);if(im.offer)notes.push(`${im.offer} wants you in a campaign. Check your messages.`);}}
   {const a=E.arrivals(state);if(a.era){const e=E.current(state);notes.push(`${E.year(state)}: a new era, the ${e.label} (${e.name.toLowerCase()}). The rules are changing.`);}for(const t of a.tech)notes.push(t.news);}
   d.replaceChildren(el('form',{method:'dialog'},
     el('div',{class:'eyebrow',text:'MONTH REPORT'}),el('h2',{text:before.label}),
