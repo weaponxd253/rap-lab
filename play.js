@@ -20,6 +20,7 @@ import * as M from './mixing.js';
 import * as Rel from './release.js';
 import * as E from './era.js';
 import * as Box from './inbox.js';
+import * as V from './voice.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -98,7 +99,7 @@ async function act(action,run,popText,after=null){
 }
 const writeSong=type=>act('write',()=>C.write(state,type),s=>`"${s.title.toUpperCase()}"`);
 const recordSong=(id,beat,room)=>act('record',()=>C.record(state,id,Math.random,{beat,room}),s=>`QUALITY ${s.quality}`);
-const releaseSong=(id,plan={})=>act('release',()=>{Rel.prepare(state,id,plan);return R.releaseDiss(state,id);},s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} STREAMS`,s=>showReactions({songId:s.id}));
+const releaseSong=(id,plan={})=>act('release',()=>{Rel.prepare(state,id,plan);return R.releaseDiss(state,id);},s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} ${V.term(state,'unit').toUpperCase()}`,s=>showReactions({songId:s.id}));
 const releaseAlbum=(ids,title)=>act('release',()=>C.releaseAlbum(state,ids,Math.random,title),a=>`"${a.title.toUpperCase()}" IS OUT`,a=>showReactions({album:a.id}));
 const writeDiss=(id,strategy)=>act('write',()=>R.writeDiss(state,id,strategy),s=>`"${s.title.toUpperCase()}"`);
 const rest=()=>act('rest',()=>{const before=state.energy;C.rest(state);return state.energy-before;},n=>`+${n} ENERGY`);
@@ -827,7 +828,7 @@ function offerFreestyle(){
   expressions(o.hosts[0],'pleased','neutral');$('iv-progress').textContent='Last thing';
   const fr=ATTRIBUTES.find(a=>a.id==='freestyle').options[state.build.picks.freestyle].rating;
   ivBox(el('p',{class:'iv-line'},el('b',{text:h.name}),document.createTextNode(`Before you go, we've got a beat cued up. ${o.audience>=1e5?'The whole country is listening.':'The city is listening.'} Let's hear what you've got, live.`)),
-    el('p',{class:'muted',text:`Your Freestyle rating is ${fr}. A great one can go viral. A bad one, everybody hears that too.`}),
+    el('p',{class:'muted',text:`Your Freestyle rating is ${fr}. A great one ${V.fits(state,'viral')?'can go viral':'gets the whole city talking'}. A bad one, everybody hears that too.`}),
     el('div',{class:'iv-actions'},el('button',{type:'button',class:'cta',text:'Take the beat',onclick:startRadioFreestyle}),
       el('button',{type:'button',class:'ghost-button',text:'Not today',onclick:()=>{I.declineFreestyle(state);save();wrapUp(null);}})));
 }
@@ -851,7 +852,7 @@ function wrapUp(freestyle){
     el('h3',{class:'iv-headline',text:out.headline}),
     out.quote?el('q',{class:'iv-quote',text:out.quote}):null,
     el('div',{class:'iv-results'},chip(out.fans,'fans',fmt),chip(out.hype,'hype'),chip(out.respect,'respect'),
-      out.streams?chip(out.streams,`streams for your latest song`,fmt):null,
+      out.streams?chip(out.streams,`${V.term(state,'unit')} for your latest song`,fmt):null,
       out.freestyle?el('span',{class:`chip-result ${out.viral?'up':''}`,text:`Freestyle ${out.freestyle}${out.viral?' · went viral':''}`}):null),
     el('ul',{class:'iv-recap'},...out.answers.map(a=>el('li',{class:a.success?'up':'down'},el('span',{text:a.success?'✓':'✕'}),document.createTextNode(`${I.APPROACHES[a.approach].label}: ${a.question}`)))),
     el('p',{class:'muted',text:out.image.length?`The media sees you as: ${out.image.join(' and ').toLowerCase()}.`:'The media hasn\'t made up its mind about you yet.'}),
@@ -1064,7 +1065,7 @@ const PANELS={
   },
   bed:()=>frame('Bed','Rest to get your energy back, or sleep through to next month.',
     el('div',{class:'choices'},choice('Rest',`Recharge. ${cost('rest')}`,C.blocked(state,'rest'),rest),
-      choice('Sleep until next month',`Ends ${C.dateLabel(state)}: streaming pays out, and $${C.LIVING_COST} goes on rent and bills.`,null,endMonth,state.actionsLeft?'':'hot'))),
+      choice('Sleep until next month',`Ends ${C.dateLabel(state)}: ${V.term(state,'plays')} pay out, and $${C.LIVING_COST} goes on rent and bills.`,null,endMonth,state.actionsLeft?'':'hot'))),
   wardrobe:()=>{
     const look=lookFor(state.build);
     return frame('Wardrobe',null,el('div',{class:'wardrobe'},el('div',{class:'wardrobe-look',style:{backgroundImage:`url("${look.portraits}")`,backgroundPosition:`${EXPRESSION_X.neutral} 0`},role:'img','aria-label':look.name}),
@@ -1420,7 +1421,7 @@ function releasePanel(){
     diss?null:el('section',{class:'rl-section'},el('h3',{class:'phone-h',text:'RELEASE DATE'}),
       el('div',{class:'rl-dates'},
         el('button',{type:'button',class:'rl-date','aria-pressed':String(rp.when==='now'),onclick:()=>{rp.when='now';renderPanel();}},el('strong',{text:`This month · ${C.dateLabel(state)}`}),el('span',{text:'Out today.'}),dropWarning(state.month)),
-        el('button',{type:'button',class:'rl-date','aria-pressed':String(rp.when==='next'),onclick:()=>{rp.when='next';renderPanel();}},el('strong',{text:`Next month · ${next}`}),el('span',{text:`Announce it now: fans pre-save it, +${Math.round(Rel.PRESAVE*100)}% fan streams.`}),dropWarning(state.month+1)))),
+        el('button',{type:'button',class:'rl-date','aria-pressed':String(rp.when==='next'),onclick:()=>{rp.when='next';renderPanel();}},el('strong',{text:`Next month · ${next}`}),el('span',{text:`Announce it now: fans pre-save it, +${Math.round(Rel.PRESAVE*100)}% from fans on release.`}),dropWarning(state.month+1)))),
     diss?null:el('section',{class:'rl-section'},el('h3',{class:'phone-h',text:'FEATURE'}),
       options.length?el('div',{class:'rl-features'},
         el('button',{type:'button',class:'rl-feature none','aria-pressed':String(!rp.feature),onclick:()=>{rp.feature=null;renderPanel();}},el('strong',{text:'Just you'}),el('span',{text:'No guest.'})),
@@ -1439,13 +1440,13 @@ function reactionsPanel(){
   const r=album?.reactions??song?.reactions;if(!r){rv=null;panel='laptop';return PANELS.laptop();}
   const title=album?.title??song.title,cover=album?.cover??song.cover;
   const streams=album?album.streams:song.monthlyStreams;
-  return frame(album?`"${title}" · the album`:`"${title}"`,`Out ${monthName(album?.month??song.releasedMonth)} · ${fmt(streams)} streams the first month${song?.feature?` · featuring ${song.feature.name}`:''}${song?.dropClash?` · dropped against ${song.dropClash.join(' and ')}`:''}`,
+  return frame(album?`"${title}" · the album`:`"${title}"`,`Out ${monthName(album?.month??song.releasedMonth)} · ${fmt(streams)} ${V.term(state,'unit')} the first month${song?.feature?` · featuring ${song.feature.name}`:''}${song?.dropClash?` · dropped against ${song.dropClash.join(' and ')}`:''}`,
     el('div',{class:'rx'},
       el('div',{class:'rx-left'},coverArt(cover,title,'large'),
         el('article',{class:`rx-review ${r.review.band}`},el('header',{},el('strong',{text:r.review.outlet}),el('b',{text:r.review.score.toFixed(1)})),el('p',{text:r.review.text}))),
       el('div',{class:'rx-right'},
-        el('h3',{class:'phone-h',text:'THE FEED'}),
-        el('ul',{class:'rx-feed'},...r.feed.map(f=>el('li',{},el('strong',{text:f.handle}),el('p',{text:f.text}),el('span',{text:`♥ ${fmt(f.likes)}`})))),
+        el('h3',{class:'phone-h',text:(r.feedLabel??'The feed').toUpperCase()}),
+        el('ul',{class:'rx-feed'},...r.feed.map(f=>el('li',{},el('strong',{text:f.handle}),el('p',{text:f.text}),f.likes==null?null:el('span',{text:`♥ ${fmt(f.likes)}`})))),
         r.voices.length?el('h3',{class:'phone-h',text:'THE INDUSTRY'}):null,
         ...r.voices.map(v=>el('article',{class:'message from-npc'},el('header',{},face(v.portraits,v.mood,'message-face'),el('strong',{text:`${v.who} · ${v.role}`})),el('p',{text:v.text}))))),
     el('button',{type:'button',class:'link-button',text:'Back to the laptop',onclick:()=>{rv=null;panel='laptop';renderPanel();}}));
@@ -1473,8 +1474,9 @@ function eraBlock(){
       el('span',{class:'muted',text:start.id===now.id?`You started here in ${state.startYear}.`:`You started in the ${start.label} (${state.startYear}).`})),
     el('div',{class:'era-meters'},
       meter('Market reach',r.marketReach,'How far a release can travel'),meter('Radio',r.radio,'How much radio matters'),
-      meter('Physical sales',r.physical,'Records, tapes and CDs'),meter('Digital publicity',r.digital,'Blogs, feeds and clips')),
+      meter('Physical sales',r.physical,'Records, tapes and CDs'),meter('Digital publicity',r.digital,V.term(state,'media'))),
     el('p',{class:'muted',text:`Recording: ${now.recording}. Formats: ${now.formats.map(f=>E.FORMATS[f]??f).join(', ')}.`}),
+    el('p',{class:'muted',text:`How people talk: ${V.LEXICON[V.band(y)].words.slice(0,5).join(', ')}. Popularity means ${V.term(state,'popularity').toLowerCase()}; discovery is ${V.term(state,'discovery').toLowerCase()}; promotion is ${V.term(state,'promotion').toLowerCase()}; the charts are ${V.term(state,'charts').toLowerCase().replace('heat check','Heat Check')}.`}),
     recent.length?el('p',{class:'muted',text:`Out now: ${recent.map(t=>`${t.label} (${t.from})`).join(', ')}.`}):null,
     next.length?el('p',{class:'muted',text:`Coming: ${next.map(t=>`${t.label} (${t.from})`).join(', ')}.`}):null);
 }
@@ -1499,8 +1501,8 @@ const LAPTOP={
       const action=s.status==='recorded'?el('div',{class:'song-actions'},M.mixBlocked(state,s)?null:choice('Mix','Free · console or engineer',null,()=>openMix(s.id),'small'),choice('Release','Cover, date, feature',C.blocked(state,'release',s.id),()=>openRelease(s.id),'hot small'))
         :s.status==='written'?el('span',{class:'song-tag',text:'Record it at the mic'})
         :s.status==='scheduled'?el('span',{class:'song-tag',text:`Out ${monthName(s.prep?.month??state.month)}`})
-        :(s.album?state.albums[s.album-1]?.reactions:s.reactions)?choice('Reactions','Review and the feed',null,()=>showReactions(s.album?{album:s.album}:{songId:s.id}),'small'):null;
-      const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],['Streams',s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
+        :(s.album?state.albums[s.album-1]?.reactions:s.reactions)?choice('Reactions',`Review and ${V.term(state,'feedback').toLowerCase()}`,null,()=>showReactions(s.album?{album:s.album}:{songId:s.id}),'small'):null;
+      const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],[V.term(state,'Plays'),s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
       return el('li',{class:`song ${s.status}`},
         el('div',{class:'song-head'},s.cover?coverArt(s.cover,s.title,'thumb'):null,el('div',{class:'song-title'},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${partsText(s)}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${N.CAMPAIGNS[s.campaign]?.label.toLowerCase()??'campaign'}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status==='scheduled'?`announced${s.prep?.feature?` · featuring ${R.rival(s.prep.feature).name}`:''}`:s.status}${s.feature?` · featuring ${s.feature.name}`:''}`})),action),
         el('dl',{},...numbers.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:String(v)})))));
@@ -1508,8 +1510,8 @@ const LAPTOP={
   },
   stats:()=>{
     const st=state.stats,streaming=state.songs.reduce((n,s)=>n+(s.status==='released'?s.monthlyStreams:0),0);
-    return el('div',{},el('dl',{class:'stat-grid four'},...[['Fans',fmt(state.fans)],['Cash',money(state.cash)],['Streams this month',fmt(streaming)],['Payout this month',money(streaming*(state.deal?C.GROSS_PER_STREAM*state.deal.royalty/100:C.PAYOUT_PER_STREAM))],
-        ['Lifetime streams',fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
+    return el('div',{},el('dl',{class:'stat-grid four'},...[['Fans',fmt(state.fans)],['Cash',money(state.cash)],[`${V.term(state,'Plays')} this month`,fmt(streaming)],['Payout this month',money(streaming*(state.deal?C.GROSS_PER_STREAM*state.deal.royalty/100:C.PAYOUT_PER_STREAM))],
+        [`Lifetime ${V.term(state,'unit')}`,fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
         ['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[['Paid to Julian',money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
       eraBlock(),
@@ -1523,7 +1525,7 @@ const LAPTOP={
       press.length?el('ul',{class:'press'},...press.map(e=>el('li',{class:e.viral?'viral':null},
         el('span',{text:`${monthName(e.month)} · ${I.outlet(e.outlet)?.name??''}`}),el('strong',{text:e.headline}),
         e.quote?el('q',{text:e.quote}):null,
-        el('small',{text:[`${e.landed}% of answers landed`,`+${fmt(e.fans)} fans`,e.streams?`+${fmt(e.streams)} streams`:null,e.freestyle?`freestyle ${e.freestyle}`:null].filter(Boolean).join(' · ')}))))
+        el('small',{text:[`${e.landed}% of answers landed`,`+${fmt(e.fans)} fans`,e.streams?`+${fmt(e.streams)} ${V.term(state,'unit')}`:null,e.freestyle?`freestyle ${e.freestyle}`:null].filter(Boolean).join(' · ')}))))
         :el('p',{class:'muted',text:'No press yet. Head out the door to the radio station.'}));
   },
   log:()=>el('ol',{class:'log'},...state.log.slice(0,40).map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text))))
@@ -1534,7 +1536,7 @@ function showReport(before){
   // Your label's money has its own row, so take it out of streaming income.
   const d=$('report'),income=state.stats.earnings-before.earnings-(state.imprint&&state.imprint.founded<=before.month?Math.max(0,state.imprint.lastNet??0):0),streams=state.stats.lifetimeStreams-before.streams;
   const recouped=before.recouped===null?0:(state.deal?state.deal.recouped:state.pastDeals?.at(-1)?.recouped??before.recouped)-before.recouped;
-  const rows=[['Streams',fmt(streams)],['Streaming income',money(income)],...(recouped?[['Paid back to the label',money(recouped)]]:[]),...(state.deal&&before.satisfaction!==null&&state.deal.label===before.deal?[[`${L.label(state.deal.label).exec.name}'s satisfaction`,`${Math.round(state.deal.satisfaction)} (${signed(state.deal.satisfaction-before.satisfaction)})`,state.deal.satisfaction<35?'down':'']]:[]),...(state.manager&&before.managerEarned!==null&&state.manager.earned>before.managerEarned?[['Julian\'s cut','−'+money(state.manager.earned-before.managerEarned)]]:[]),...(state.imprint?.lastNet!==undefined&&state.imprint.founded<before.month+1?[[state.imprint.name,money(state.imprint.lastNet),state.imprint.lastNet<0?'down':'']]:[]),['Rent and bills','−$'+C.LIVING_COST],
+  const rows=[[V.term(state,'Plays'),fmt(streams)],[V.term(state,'income'),money(income)],...(recouped?[['Paid back to the label',money(recouped)]]:[]),...(state.deal&&before.satisfaction!==null&&state.deal.label===before.deal?[[`${L.label(state.deal.label).exec.name}'s satisfaction`,`${Math.round(state.deal.satisfaction)} (${signed(state.deal.satisfaction-before.satisfaction)})`,state.deal.satisfaction<35?'down':'']]:[]),...(state.manager&&before.managerEarned!==null&&state.manager.earned>before.managerEarned?[['Julian\'s cut','−'+money(state.manager.earned-before.managerEarned)]]:[]),...(state.imprint?.lastNet!==undefined&&state.imprint.founded<before.month+1?[[state.imprint.name,money(state.imprint.lastNet),state.imprint.lastNet<0?'down':'']]:[]),['Rent and bills','−$'+C.LIVING_COST],
     ['Fans',`${fmt(state.fans)} (${signed(state.fans-before.fans,fmt)})`],['Cash',money(state.cash),state.cash<0?'down':''],
     ['Hype',`${Math.round(state.hype)} (${signed(state.hype-before.hype)})`],['Respect',`${Math.round(state.respect)} (${signed(state.respect-before.respect)})`]];
   const events=state.log.filter(e=>e.month===before.month&&e.tone!=='month').reverse();

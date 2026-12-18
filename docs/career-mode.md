@@ -1256,7 +1256,7 @@ Lines are templates with `{you}`, `{song}`, `{outlet}` and so on.
 
 1. **Built.** **The era engine.** `era.js`: the table, interpolation and the technology timeline; every `ERA_RULES` reader switched over; the current era in the HUD and the laptop's Career tab; transition news. Balance sims re-checked.
 2. **Built.** **The hub and the inbox.** `inbox.js` with migration, threads, replies, expiry and contacts; the phone overlay becomes the hub with era device art and words; Tez, Kade, the labels, Julian and the rivals write into it.
-3. **Era-aware dialogue and language.** `voice.js`: the word banks, dialogue events with their variations, a profile and generation for every NPC, `term()` across the interface, era interview questions and regional colour. Tez, Kade, the rivals, Theo, Julian, the hosts, the critics and the fan feed are rewritten as events. Done before the media and feed slices so those are written era-aware from the start.
+3. **Built.** **Era-aware dialogue and language.** `voice.js`: the word banks, dialogue events with their variations, a profile and generation for every NPC, `term()` across the interface, era interview questions and regional colour. Tez, Kade, the rivals, Theo, Julian, the hosts, the critics and the fan feed are rewritten as events. Done before the media and feed slices so those are written era-aware from the start.
 4. **Media outlets and news.** The seven outlets, public events, per-outlet reactions, interview quotes as headlines, publicity speed by era, `media/cards.webp` frames and the new press faces.
 5. **Public image and controversy.** `state.image`, backlash, virality rolls, decay and fatigue, apologies, brand and label reactions.
 6. **The public feed and The Wave.** One event stream shown as bulletin, magazine, forum or feed by year; followers, posts with diminishing returns, NPC posts, clips.
@@ -1285,6 +1285,46 @@ Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's
   - **News:** your deal, the rivalries, city news and your own notifications.
 - **Reading is free.** Opening a thread marks only that contact's messages read, in the list where they are stored. The badge counts unread messages, new invites, rivalry developments and a waiting meeting.
 - **Not yet.** One skin for every device. Message kinds and icons (`comms/icons.webp`), private beef by text, and producers or collaborators sending invites come with later slices. Dialogue isn't era-aware yet; that is slice 3.
+
+**How slice 3 plays (`voice.js`).** Characters talk like their year, their generation, their city and themselves.
+
+- **The resolver.** `line(state, event, {speaker, vars, emotion})` picks a line in a fixed order:
+  1. the speaker's own lines
+  2. lines for their style (purist, provocateur, veteran, friend, battle, business, independent, commercial)
+  3. the era's lines, falling back to the nearest era that has lines the year allows
+  4. a line for any year
+
+  Picks are seeded from the career, the month and the event, so they never use up the game's dice. `say()` also skips the last few lines that speaker used. The caller decides what an event does; the text never does.
+- **Personality changes the line.**
+  - Low directness softens bad news ("Lowkey, …", "Real talk, …").
+  - High expressiveness adds exclamation marks.
+  - Funny characters sometimes add a joke in the words of their era.
+  - Speakers with a high profanity rating sometimes open with "Damn." (and nothing stronger).
+  - Informal speakers use their hometown's words: "bruv" and "the ends" in London, "joe" in Chicago, "B" and "son" in New York.
+- **Generations.** Each of the 26 profiles has a "came up" year relative to your start, and an adaptability rating. In a 2026 career, Ray Booker still talks like the early 2000s and Tasha talks like 2026. In a 1984 career, nobody talks earlier than the 1980s.
+- **Nothing before its year.** `LATE` lists about 30 words with the year they become possible: viral, followers, DM, streams, playlists, blogs, podcasts, email, "text me back", no cap, the circuits and so on. Every line is checked before it is said. Plain lists of lines (rival headlines, reviews, the feed) are filtered the same way.
+- **What's rewritten:**
+  - Tez's guide lines.
+  - Kade's hello, first-release message and hurt silence: "Called you three times" in the 1980s, "Paged you three times" in the 1990s, "Left on read" in the 2010s.
+  - Julian's pitch, which goes "on the radio and into the stores" before streaming.
+  - The label head's and Theo's release verdicts, and Danny Vance's calls.
+  - Rival headlines, which gain older alternatives.
+- **New:**
+  - A breakout puts a headline in the city news in that year's words ("Local MC Turns Heads…" in 1985, "…Goes Viral, Attracts Growing Industry Interest" in 2026), and Tez calls.
+  - After a release, your day one, a rival who's paying attention and your manager may react, each in their own voice. That happens a few times a year at most, so the real conversations aren't pushed out of the phone.
+- **The feed changes form.** Up to 1997 it is street reaction ("Overheard at the record store", no likes). From 1998 it is forum talk (usernames), from 2008 social media (@handles and likes), and from 2033 the circuits.
+- **Interview debates by era.** Twelve new questions run from "What makes your crew different…" (1980–92) and "Do you feel pressure to change your sound for commercial radio?" (1990–2002) to "Where do you draw the line between human creativity and synthetic music production?" (2030 on). Each show leads its open questions with one debate from the year. Their answers use the existing approaches, and some take stances the media remembers.
+- **The interface's words.** `term()` sets the words, with years following the technology:
+  - The month report's sales line: "Record and tape sales", then "CD and digital sales", then "Streams" from 2011.
+  - The income line, the song and Career numbers, and the "first month" line on the reactions screen.
+  - The feed's title, the release toast and the interview chips.
+  - The end-month button: "record and tape sales pay out".
+  - The Drop's question: "Why should people buy…", "stream…" from 2011.
+  - The laptop's industry card, which now also lists how people talk, what popularity means, how people discover music, how promotion works and what the charts are.
+- **Not yet.**
+  - Interview hosts' reactions and most rival taunts are still written once for every year. Two hosts of different generations arguing on air comes with the media slice.
+  - Profiles shape the line through their style and the numbers above. There are no per-character word lists yet.
+  - Campaign names ("Playlist push") are left for the campaigns slice.
 
 ---
 

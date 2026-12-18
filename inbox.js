@@ -87,7 +87,8 @@ export function threads(state){
   const push=(id,fallback,m,src,business=false,text=m.text)=>thread(id,fallback).messages.push({month:m.month,text,unread:!!m.unread,choice:m.choice??null,answered:m.answered??null,via:via(state,m.month,business),src,ref:m});
   // Tez: his tips, and whatever he has still to say.
   const tez=(state.messages??[]).filter(m=>m.from===PRODUCER.id),pending=!!state.guide?.unread;
-  tez.forEach((m,i)=>push(TEZ,{name:PRODUCER.name,role:PRODUCER.role},{...m,unread:pending&&i===0},'guide'));
+  tez.forEach((m,i)=>push(TEZ,{name:PRODUCER.name,role:PRODUCER.role},{...m,unread:!!m.unread||pending&&i===0},'guide',false,m.text));
+  const tezMsgs=map.get(TEZ)?.messages??[];tezMsgs.forEach((x,i)=>{x.ref=tez[i];});
   // Kade and the rivals.
   for(const m of state.rivals?.messages??[]){const r=R.rival(m.from);if(r)push(m.from,{name:r.name,role:'Rival',portraits:r.portraits},m,'rivals');}
   // Theo texts; your label's executive, where the message is theirs, emails.
@@ -105,7 +106,7 @@ export const thread=(state,id)=>threads(state).find(t=>t.id===id)??null;
 // Reading is free. Opening a thread marks it read where it is stored.
 export function read(state,id){
   const t=thread(state,id);if(!t)return;
-  for(const m of t.messages){if(m.src==='guide'){if(m.unread&&state.guide)state.guide.unread=null;}else m.ref.unread=false;}
+  for(const m of t.messages){if(m.src==='guide'&&m.unread&&state.guide)state.guide.unread=null;if(m.ref)m.ref.unread=false;}
 }
 export function unreadMessages(state){return threads(state).reduce((n,t)=>n+t.unread,0);}
 

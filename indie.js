@@ -1,5 +1,6 @@
 // The independent path: Julian Hale as your manager, and the marketing and studio time an independent pays for.
 // Pure rules on the career state. docs/career-mode.md section 5 (slice 5) has the plan.
+import * as V from './voice.js';
 import {addLog,bizSkill,discounted,stature,MANAGER_CUT} from './career.js';
 
 const round=Math.round;
@@ -36,7 +37,7 @@ export function monthly(state){
   if(state.manager&&!independent(state)){message(state,LINES.label);addLog(state,'Julian Hale stepped aside: your label runs the business now.','info');state.manager=null;I.fired=m;return;}
   if(!state.manager&&independent(state)&&state.fans>=3000&&!offerOpen(state)){
     const last=Math.max(I.declined??-99,I.fired??-99);
-    if(I.offered===null||(m-last>=12&&last>=I.offered)){const first=I.offered===null;I.offered=m;message(state,first?LINES.hello:LINES.again,'hire');addLog(state,'Julian Hale, an artist manager, wants to work with you.','info');}
+    if(I.offered===null||(m-last>=12&&last>=I.offered)){const first=I.offered===null;I.offered=m;message(state,V.say(state,first?'manager_hello':'manager_again',{speaker:'julian-hale'}),'hire');addLog(state,'Julian Hale, an artist manager, wants to work with you.','info');}
   }
   // His advice: what to spend money on.
   if(state.manager&&!I.tips.campaign&&state.cash>=campaignCost(state,'playlist')*2){I.tips.campaign=true;message(state,'You have money in the bank. Put some behind your next release: a playlist push pays for itself in fans.');}
@@ -64,7 +65,7 @@ export function fire(state){
 // What Julian changes, for the screens.
 export function managerCard(state){
   return {...MANAGER,hired:!!state.manager,since:state.manager?.since??null,earned:state.manager?.earned??0,cut:MANAGER_CUT,
-    perks:['Books rooms up to 1,200 and fills them 25% better','Pitches every release to playlists: +5% new listeners','Runs your business like a 85 Business IQ: cheaper studio time and campaigns, better odds when you sign artists'],
+    perks:['Books rooms up to 1,200 and fills them 25% better',`Pitches every release ${V.term(state,'pitch')}: +5% new listeners`,'Runs your business like a 85 Business IQ: cheaper studio time and campaigns, better odds when you sign artists'],
     offer:offerOpen(state)};
 }
 
