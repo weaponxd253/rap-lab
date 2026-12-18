@@ -601,3 +601,42 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint,body.inte
 .offer-benefits{font-size:12px;color:var(--muted)}
 .offer-benefits span{color:var(--text)}
 @media (max-width:640px){.label-card{grid-template-columns:72px 1fr}.label-logo{width:72px;height:72px;padding:6px}.label-logo b{font-size:12px}.offer-terms{grid-template-columns:1fr}.offer-exec{grid-template-columns:90px 1fr}.offer-exec .battle-face{width:90px;height:90px}}
+/* contract negotiation */
+.negotiate .iv-box{border-top-color:#c8b25a;width:min(980px,calc(100% - 24px))}
+.ng-logo{width:auto;height:44px;padding:4px 10px;align-self:center}
+.ng-logo b{font-size:13px;padding:3px 0}
+.ng-terms{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 18px;margin:0 0 10px}
+.ng-term{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:6px}
+.ng-term.moved .ng-label strong{color:#e8cf6a}
+.ng-label{display:flex;flex-direction:column;min-width:0}
+.ng-label strong{font-size:13px;font-weight:600}
+.ng-label small{font-size:10px;color:var(--muted)}
+.ng-label small.firm{color:var(--orange)}
+.ng-step{display:flex;align-items:center;gap:6px}
+.ng-step button{width:30px;height:30px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:16px;cursor:pointer}
+.ng-step button:disabled{opacity:.35;cursor:default}
+.ng-step output{min-width:104px;text-align:center;font-weight:700;font-size:13px}
+.ng-seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.ng-seg button{background:var(--panel2);color:var(--muted);border:0;border-left:1px solid var(--line);padding:6px 10px;font-size:12px;cursor:pointer}
+.ng-seg button:first-child{border-left:0}
+.ng-seg button[aria-checked=true]{background:var(--lime-dark);color:var(--lime);font-weight:700}
+.ng-traps{display:flex;flex-direction:column;gap:6px;margin:6px 0 8px}
+.ng-trap{display:flex;gap:8px;align-items:flex-start;font-size:12px;background:#2b1a12;border:1px solid #6b3a22;border-radius:6px;padding:6px 9px;cursor:pointer}
+.ng-trap span{display:flex;flex-direction:column}
+.ng-trap strong{color:var(--orange)}
+.ng-trap small{color:var(--muted)}
+.ng-lawyer{display:flex;align-items:center;gap:9px;font-size:12px;line-height:1.45;margin:6px 0 10px;color:var(--muted)}
+.ng-lawyer b{color:var(--text)}
+.ng-lawyer .ghost-button{margin-left:auto;white-space:nowrap}
+.ng-odds{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;font-size:13px;margin-bottom:10px}
+.ng-odds b{color:#e8cf6a}
+.ng-odds .muted{grid-column:1/-1;font-size:11px}
+.ng-odds .track i{background:#e8cf6a}
+.deal-card{border-color:#5d7043}
+.deal-card header{display:flex;gap:10px;align-items:center}
+.deal-card .label-logo{width:54px;height:54px;padding:4px}
+.deal-card .label-logo b{font-size:9px}
+.deal-card header div{display:flex;flex-direction:column}
+.deal-card header span{font-size:11px;color:var(--muted)}
+@media (max-width:760px){.ng-terms{grid-template-columns:1fr}.ng-step output{min-width:80px}}
+@media (max-width:640px){.negotiate .iv-progress{display:block;font-size:10px;letter-spacing:.6px;white-space:nowrap}.negotiate .iv-top{gap:8px}.ng-logo{height:36px}}

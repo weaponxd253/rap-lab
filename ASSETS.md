@@ -17,7 +17,7 @@ All rooms are 1672×941 and drawn front-on. Scenes use them at 1:1, so character
 | `backgrounds/podcast-purple.webp` | Purple velvet podcast set | Spill Session (pop culture podcast) | Yes |
 | `backgrounds/radio-national.webp` | National radio studio | Pulse 104 Mornings and its freestyle | Yes |
 | `backgrounds/label-office.webp` | Label executive office | Foundation Records' office | Yes: Foundation showcases |
-| `backgrounds/label-boardroom.webp` | Skyline boardroom with platinum plaques | Sterling Music Group's office | No |
+| `backgrounds/label-boardroom.webp` | Skyline boardroom with platinum plaques | Sterling Music Group's office | Yes: negotiating with Sterling |
 | `backgrounds/label-loft.webp` | Brick loft office with vinyl | Concrete Crown Records (Bishop) | Yes: Concrete Crown showcases |
 | `backgrounds/label-creative.webp` | Office with whiteboard and purple posters | Crossline Entertainment | Yes: Crossline showcases |
 | `backgrounds/label-lobby.webp` | Label lobby with reception desk | The "Record label" city pin, and Neon District Music | Yes: Sterling and Neon District showcases |
@@ -72,7 +72,7 @@ Portrait strips in `assets/rivals/<id>/portraits.webp` (neutral, positive, negat
 
 ## Label executives and industry
 
-Portrait strips in `assets/execs/<id>/portraits.webp` (neutral, pleased, skeptical). Listed in `labels.js`; `labels.test.js` checks each file exists. The four label heads appear on label cards, showcases and offers, and Theo Banks texts you. Andrea Wells and Julian Hale wait for later slices. Bishop uses his rival strip.
+Portrait strips in `assets/execs/<id>/portraits.webp` (neutral, pleased, skeptical). Listed in `labels.js`; `labels.test.js` checks each file exists. The four label heads appear on label cards, showcases and offers, and Theo Banks texts you. Andrea Wells reviews contracts at the negotiating table. Julian Hale waits for slice 5. Bishop uses his rival strip.
 
 | Folder | Character | Role |
 |---|---|---|

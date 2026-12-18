@@ -155,6 +155,8 @@ export function monthly(state,random=Math.random){
       r.stage='watching';
       message(state,l.id,L.messages.some(x=>x.label)?pick(WATCHING[l.id],random):`Theo Banks, A&R. I keep an ear on the street for the labels. ${pick(WATCHING[l.id],random)}`);
     }
+    if(state.deal){if(r.stage!=='signed'&&r.stage!=='unknown'&&r.interest<STAGES.watching-8)r.stage='unknown';continue;}
+    if(r.stage==='signed')r.stage='watching';
     const showcaseAt=STAGES.invite-(skill(ratingOf(state,'freestyle'))>=.6?5:0);
     if(r.stage==='watching'&&r.interest>=showcaseAt&&!r.cooldown&&r.invite===null&&!r.showcased){r.invite=state.month;message(state,l.id,`${l.short} wants to see you in person. ${l.exec.name} is asking for a showcase. Don't sit on it, invites go cold.`);addLog(state,`${l.short} invited you to a showcase.`,'good');}
     const ready=r.showcased!==null||(l.id==='sterling'&&r.interest>=85);
@@ -201,8 +203,8 @@ export function skipShowcase(state){
 }
 
 // ---------- offers ----------
-// What the industry thinks you're worth, in dollars: a rough read of fans, respect and hype.
-export function marketValue(state){return state.fans*2+state.respect*400+state.hype*250;}
+// What the industry thinks you're worth, in dollars: fans count for less as they grow (10K about $40K, 1M about $1M), plus respect and hype.
+export function marketValue(state){return 40000*(state.fans/1e4)**.7+state.respect*400+state.hype*250;}
 const STYLE={
   sterling:{money:1.3,royalty:[16,20],masters:'label',marketing:.5,control:'low',months:48,commit:{n:3,unit:'album'},benefits:['Pro studio','National radio push','Playlist placement','In-house producers']},
   crown:{money:.9,royalty:[18,24],masters:'label',marketing:.35,control:'medium',months:48,commit:{n:3,unit:'album'},benefits:['Pro studio','Mentorship from Bishop','Showcase tours']},
@@ -215,6 +217,8 @@ export const DEAL_TYPES={
   distribution:{label:'Distribution deal',blurb:'They get your music everywhere. You keep the masters and most of the money, but there\'s no advance to speak of and no marketing.'},
   traditional:{label:'Traditional recording deal',blurb:'An advance, a royalty and albums owed. The label pays for recording and marketing, then recoups it from your share.'}
 };
+// How long a deal runs: months for each album or single owed.
+export function termMonths(type,unit,n){return n*(type==='distribution'?24:unit==='single'?6:16);}
 const roundTo=(n,step)=>Math.max(step,Math.round(n/step)*step);
 export function makeOffer(state,id){
   const l=label(id),st=STYLE[id],value=marketValue(state)*(.6+.6*state.labels.rel[id].interest/100);
@@ -222,9 +226,9 @@ export function makeOffer(state,id){
   if(id==='neon'&&state.fans<20000)type='single';
   if((id==='foundation'||id==='crossline')&&skill(ratingOf(state,'business'))>=.6&&state.fans>=5000)type='distribution';
   const [lo,hi]=st.royalty,royalty=round(lo+(hi-lo)*fit(state,id));
-  const terms=type==='single'?{advance:roundTo(value*st.money*.25,1000),royalty,commit:{n:2,unit:'single'},masters:'label',marketing:roundTo(value*.15,1000),control:'medium',months:12}
-    :type==='distribution'?{advance:roundTo(value*.08,500),royalty:80,commit:{n:1,unit:'album'},masters:'artist',marketing:0,control:'high',months:24}
-    :{advance:roundTo(value*st.money,5000),royalty,commit:{...st.commit},masters:st.masters,marketing:roundTo(value*st.marketing,5000),control:st.control,months:st.months};
+  const terms=type==='single'?{advance:roundTo(value*st.money*.25,1000),royalty,commit:{n:2,unit:'single'},masters:'label',marketing:roundTo(value*.15,1000),control:'medium',months:termMonths('single','single',2)}
+    :type==='distribution'?{advance:roundTo(value*.08,500),royalty:80,commit:{n:1,unit:'album'},masters:'artist',marketing:0,control:'high',months:termMonths('distribution','album',1)}
+    :{advance:roundTo(value*st.money,5000),royalty,commit:{...st.commit},masters:st.masters,marketing:roundTo(value*st.marketing,5000),control:st.control,months:termMonths('traditional',st.commit.unit,st.commit.n)};
   const benefits=type==='distribution'?['Worldwide distribution','Release scheduling']:st.benefits;
   const money=n=>n>=1e6?`$${(n/1e6).toFixed(1)}M`:`$${round(n/1000)}K`;
   return {id:`${id}-${state.month}`,label:id,type,month:state.month,expires:state.month+OFFER_MONTHS,terms,benefits,
@@ -232,7 +236,7 @@ export function makeOffer(state,id){
 }
 
 // ---------- what the screens show ----------
-export const STAGE_LABEL={unknown:'Not watching',watching:'Watching',invited:'Showcase invite',offered:'Offer on the table'};
+export const STAGE_LABEL={signed:'Your label',unknown:'Not watching',watching:'Watching',invited:'Showcase invite',offered:'Offer on the table'};
 // The strongest reason a label isn't more interested, in Theo's words.
 export function advice(state,id){
   const l=label(id),s=signals(state,id),f=fit(state,id);
@@ -248,9 +252,9 @@ function topNeeds(state,recipe){
 }
 export function card(state,id){
   const L=ensure(state),l=label(id),r=L.rel[id],offer=L.offers.find(o=>o.label===id)??null;
-  const stage=offer?'offered':r.invite!==null?'invited':r.stage==='offered'?'watching':r.stage;
+  const stage=state.deal?.label===id?'signed':offer?'offered':r.invite!==null?'invited':r.stage==='offered'?'watching':r.stage==='signed'?'watching':r.stage;
   return {...l,interest:round(r.interest),stage,stageLabel:STAGE_LABEL[stage],invite:r.invite!==null,inviteLeft:r.invite!==null?r.invite+INVITE_MONTHS-state.month:0,
-    offer,showcased:r.showcased,advice:stage==='unknown'||stage==='watching'?advice(state,id):null,fit:round(fit(state,id)*100)};
+    offer,showcased:r.showcased,advice:!state.deal&&(stage==='unknown'||stage==='watching')?advice(state,id):null,fit:round(fit(state,id)*100)};
 }
 export const cards=state=>LABELS.map(l=>card(state,l.id));
 export const unread=state=>(state.labels?.messages??[]).filter(m=>m.unread).length;

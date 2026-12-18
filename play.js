@@ -8,6 +8,7 @@ import * as G from './guide.js';
 import * as I from './interview.js';
 import * as R from './rivals.js';
 import * as L from './labels.js';
+import * as K from './contracts.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
@@ -59,7 +60,7 @@ export function closePlay(){
   if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
   document.body.classList.remove('show-mode','interview-mode');closePanel();
   if($('report').open)$('report').close();
-  $('intro').hidden=true;endTalk('closed');$('interview').hidden=true;ivFreestyle=false;
+  $('intro').hidden=true;endTalk('closed');$('interview').hidden=true;$('negotiate').hidden=true;ngOffer=null;ngSigned=null;ivFreestyle=false;
 }
 function switchTo(key,data){
   for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
@@ -182,6 +183,102 @@ function showShowcase(out){
   d.showModal();
 }
 
+// ---------- contract negotiation ----------
+// Across the desk in the label's office: six terms, the odds as your Business IQ reads them, the fine print, and the executive's patience.
+let ngOffer=null,ngAsk=null,ngReply=null,ngSigned=null;
+const cap=t=>t[0].toUpperCase()+t.slice(1);
+function enterNegotiation(offerId){
+  if(busy)return;
+  let o;try{o=K.open(state,offerId);}catch(e){toast(e.message);return;}
+  save();ngOffer=offerId;ngAsk=K.startingAsk(o);ngReply=null;ngSigned=null;closePanel();
+  fadeThrough(()=>{if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
+    document.body.classList.add('interview-mode');showNegotiation();render();},150);
+}
+function showNegotiation(){
+  const o=state.labels.offers.find(x=>x.id===ngOffer),l=L.label(o?.label??ngSigned?.label);
+  $('negotiate').hidden=false;$('ng-room').style.backgroundImage=`url("${l.office}")`;
+  $('ng-logo').replaceChildren(l.logo?el('img',{src:l.logo,alt:''}):el('b',{text:l.name.toUpperCase()}));
+  $('ng-title').textContent=l.name;$('ng-meta').textContent=o?`${L.DEAL_TYPES[o.type].label} · good for ${o.expires-state.month} more month${o.expires-state.month===1?'':'s'} · ${K.STYLES[l.id].difficulty} to negotiate`:'Signed';
+  const ex=$('ng-exec');ex.querySelector('.iv-portrait').style.backgroundImage=`url("${l.exec.portraits}")`;ex.querySelector('figcaption').textContent=l.exec.name;
+  const you=$('ng-you');you.querySelector('.iv-portrait').style.backgroundImage=`url("${lookFor(state.build).portraits}")`;you.querySelector('figcaption').textContent=artistName(state.build);
+  renderNegotiation();
+}
+function ngBox(...kids){$('ng-box').replaceChildren(...kids.filter(Boolean));}
+function ngFaces(exec,you){$('ng-exec').querySelector('.iv-portrait').style.backgroundPosition=`${EXPRESSION_X[exec]} 0`;$('ng-you').querySelector('.iv-portrait').style.backgroundPosition=`${EXPRESSION_X[you]} 0`;}
+function renderNegotiation(){
+  const box=$('ng-box');
+  if(ngSigned){
+    const d=K.dealCard(state),l=L.label(d.label);$('ng-patience').textContent='';ngFaces('pleased','pleased');
+    ngBox(el('div',{class:'eyebrow',text:'SIGNED'}),el('h3',{class:'iv-headline',text:`You're signed to ${l.name}.`}),
+      el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(K.STYLES[l.id].lines.yes)),
+      el('p',{class:'muted',text:`${d.advance?`${money(d.advance)} is in your account. It's an advance against your royalties: your ${d.royalty}% pays it back first. `:''}${d.studio==='pro'?'You record in the label\'s studio now, and they cover it (it goes on your balance). ':''}${d.marketing?`Every release gets a ${money(d.marketing)} marketing push${d.control==='low'?', or less if it isn\'t commercial':''}. `:''}The deal runs ${d.months} months.`}),
+      ngSigned.called?el('p',{class:'warn',text:ngSigned.called}):null,
+      el('button',{type:'button',class:'cta',text:'Head home',onclick:exitNegotiation}));
+    box.querySelector('button')?.focus({preventScroll:true});return;
+  }
+  const o=state.labels.offers.find(x=>x.id===ngOffer);
+  if(!o){exitNegotiation();return;}
+  const l=L.label(o.label),n=o.neg,t=o.terms,base=K.startingAsk(o),firm=K.firmTerms(state,o.id);
+  const c=K.chance(state,o.id,ngAsk),est=K.estimate(state,c),changed=K.TERMS.some(({id})=>ngAsk[id]!==base[id])||ngAsk.strike.length;
+  $('ng-patience').textContent=n.agreed?'Deal agreed':`Patience ${'●'.repeat(n.patience)}${'○'.repeat(Math.max(0,K.STYLES[l.id].patience-n.patience))}`;
+  ngFaces(ngReply?.expression??(n.agreed?'pleased':!changed?'neutral':c>=.6?'neutral':'skeptical'),n.agreed?'pleased':'neutral');
+  const set=(id,v)=>{ngAsk={...ngAsk,[id]:v};ngReply=null;renderNegotiation();};
+  const unit=t.commit.unit,maxCommit=unit==='single'?2:4;
+  const row=term=>{
+    const {id}=term,v=ngAsk[id],moved=v!==base[id],lock=n.agreed;
+    let control;
+    if(term.kind==='choice')control=el('div',{class:'ng-seg',role:'radiogroup','aria-label':term.label},...term.options.map(x=>el('button',{type:'button',role:'radio','aria-checked':String(v===x),disabled:lock,text:K.CHOICE_LABEL[x],onclick:()=>set(id,x)})));
+    else{
+      const step=id==='royalty'||id==='commit'?1:K.moneyStep(base[id]||1000),min=id==='commit'?1:0,max=id==='commit'?maxCommit:id==='royalty'?95:Infinity;
+      const shown=id==='royalty'?`${v}%`:id==='commit'?`${v} ${unit}${v===1?'':'s'} · ${L.termMonths(o.type,unit,v)} mo`:v?money(v):'None';
+      control=el('div',{class:'ng-step'},el('button',{type:'button','aria-label':`Less ${term.label}`,disabled:lock||v-step<min,text:'−',onclick:()=>set(id,Math.max(min,v-step))}),
+        el('output',{text:shown}),el('button',{type:'button','aria-label':`More ${term.label}`,disabled:lock||v+step>max,text:'+',onclick:()=>set(id,Math.min(max,v+step))}));
+    }
+    return el('div',{class:`ng-term${moved?' moved':''}`},el('span',{class:'ng-label'},el('strong',{text:id==='commit'?`${cap(unit)}s owed`:term.label}),
+      moved?el('small',{text:`Offer: ${term.kind==='choice'?K.CHOICE_LABEL[base[id]]:id==='royalty'?base[id]+'%':id==='commit'?base[id]:money(base[id])}`}):firm.includes(id)?el('small',{class:'firm',text:'Won\'t move'}):null),control);
+  };
+  const traps=n.revealed.filter(k=>n.traps.includes(k)),hidden=n.traps.length-traps.length;
+  const fee=K.lawyerFee(o);
+  ngBox(
+    el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(ngReply?.line??(n.agreed?'We have a deal. Sign when you\'re ready.':n.rounds?'Well?':l.pitch))),
+    el('div',{class:'ng-terms'},...K.TERMS.map(row)),
+    el('p',{class:'offer-benefits'},el('span',{text:'Included: '}),document.createTextNode(o.benefits.join(' · ')),document.createTextNode(` · Recoupable: the advance${o.type==='distribution'?'':' and recording costs'}`)),
+    traps.length?el('div',{class:'ng-traps'},...traps.map(k=>el('label',{class:'ng-trap'},el('input',{type:'checkbox',checked:ngAsk.strike.includes(k),disabled:n.agreed,onchange:e=>set('strike',e.target.checked?[...ngAsk.strike,k]:ngAsk.strike.filter(x=>x!==k))}),
+      el('span',{},el('strong',{text:`Strike: ${K.TRAPS[k].label}`}),el('small',{text:K.TRAPS[k].text}))))):null,
+    n.lawyer?el('p',{class:'ng-lawyer'},face(K.LAWYER.portraits,'neutral','message-face'),el('span',{},el('b',{text:`${K.LAWYER.name}: `}),document.createTextNode(n.lawyer.lines.join(' '))))
+      :el('div',{class:'ng-lawyer'},face(K.LAWYER.portraits,'neutral','message-face'),el('span',{text:`${K.LAWYER.name} can read the fine print for ${money(fee)}.`}),
+        el('button',{type:'button',class:'ghost-button small',disabled:state.cash<fee,text:state.cash<fee?`Can't afford ${money(fee)}`:'Hire her',onclick:()=>{try{K.hireLawyer(state,o.id);save();render();renderNegotiation();}catch(e){toast(e.message);}}})),
+    el('div',{class:'ng-odds'},
+      el('span',{},'Acceptance chance ',el('b',{text:n.agreed?'Agreed':changed?est.text:'It\'s their offer'})),
+      est.exact&&changed&&!n.agreed?el('div',{class:'track'},el('i',{style:{width:`${Math.round(c*100)}%`}})):null,
+      el('span',{class:'muted',text:hidden&&!n.lawyer?'There may be more in the fine print.':`Business IQ ${C.strength(state.build,{business:1})>=70?'reads the room well':'gives you a rough read'}.`})),
+    el('div',{class:'iv-actions'},
+      n.agreed?el('button',{type:'button',class:'cta',text:'Sign the deal',onclick:signDeal})
+        :el('button',{type:'button',class:'cta',disabled:!changed,text:'Submit counteroffer',onclick:submitCounter}),
+      !n.agreed?el('button',{type:'button',class:'ghost-button',text:changed?'Reset to their offer':'Sign as is',onclick:()=>{if(changed){ngAsk=K.startingAsk(o);ngReply=null;renderNegotiation();}else signDeal();}}):null,
+      el('button',{type:'button',class:'ghost-button',text:'Walk away',onclick:()=>{if(confirm(`Turn down ${l.short}? They won't come back for a while.`)){K.decline(state,o.id);save();exitNegotiation();}}})));
+}
+function submitCounter(){
+  let r;try{r=K.counter(state,ngOffer,ngAsk);}catch(e){toast(e.message);return;}
+  save();ngReply=r;
+  const o=state.labels.offers.find(x=>x.id===ngOffer);
+  if(r.result==='walked'){const l=L.label(ngOffer.split('-')[0]);ngFaces('skeptical','skeptical');
+    $('ng-box').replaceChildren(el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(r.line)),el('p',{class:'warn',text:`${l.short} pulled the offer. They won't come back for a while.`}),el('button',{type:'button',class:'cta',text:'Head home',onclick:exitNegotiation}));
+    $('ng-patience').textContent='Offer withdrawn';render();return;}
+  ngAsk=K.startingAsk(o);renderNegotiation();render();
+}
+function signDeal(){
+  const o=state.labels.offers.find(x=>x.id===ngOffer),l=L.label(o.label),t=o.terms;
+  if(!confirm(`Sign with ${l.name}? ${t.advance?money(t.advance)+' advance, ':''}${t.royalty}% royalty, ${t.commit.n} ${t.commit.unit}${t.commit.n===1?'':'s'} over ${t.months} months, masters: ${K.CHOICE_LABEL[t.masters].toLowerCase()}.`))return;
+  try{ngSigned={label:o.label,...K.sign(state,o.id)};}catch(e){toast(e.message);return;}
+  save();render();renderNegotiation();
+}
+async function exitNegotiation(){
+  ngOffer=null;ngAsk=null;ngReply=null;ngSigned=null;
+  await fadeThrough(()=>{$('negotiate').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('door'));render();}},150);
+}
+$('ng-leave').onclick=()=>exitNegotiation();
+
 $('play-menu').onclick=()=>{location.hash='';};
 $('hud-phone').onclick=()=>{if(busy)return;panel==='phone'?closePanel():openPanel('phone');};
 $('hud-end').onclick=()=>endMonth();
@@ -189,7 +286,7 @@ $('hud-end').onclick=()=>endMonth();
 function endMonth(){
   if(busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase)return;
   closePanel();
-  const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings};
+  const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings,recouped:state.deal?.recouped??null};
   R.monthly(state);L.monthly(state);C.endMonth(state);save();render();showReport(before);
 }
 function retire(){
@@ -464,8 +561,9 @@ const PANELS={
   },
   mic:()=>{
     const written=state.songs.filter(s=>s.status==='written');
-    return frame('Mic',`Record a demo at home for $${C.HOME_RECORDING_COST}. Your recording strength: ${C.strength(state.build,C.RECORD_RECIPE)}.`,
-      written.length?el('div',{class:'choices'},...written.map(s=>choice(`Record "${s.title}"`,`${C.songType(s).label}${s.target?` at ${R.rival(s.target).name}`:''} · draft ${Math.round(s.pen*100)} · ${cost('record',`$${C.HOME_RECORDING_COST}`)}`,C.blocked(state,'record',s.id),()=>recordSong(s.id))))
+    const pro=state.deal?.studio==='pro',price=pro?`label pays (+${money(state.deal.recording)} owed)`:`$${C.HOME_RECORDING_COST}`;
+    return frame('Mic',`${pro?`Record in ${L.label(state.deal.label).short}'s studio. No bedroom limits, and the label covers it: it goes on what you owe.`:`Record a demo at home for $${C.HOME_RECORDING_COST}.`} Your recording strength: ${C.strength(state.build,C.RECORD_RECIPE)}.`,
+      written.length?el('div',{class:'choices'},...written.map(s=>choice(`Record "${s.title}"`,`${C.songType(s).label}${s.target?` at ${R.rival(s.target).name}`:''} · draft ${Math.round(s.pen*100)} · ${cost('record',price)}`,C.blocked(state,'record',s.id),()=>recordSong(s.id))))
         :el('p',{class:'muted',text:'Nothing to record yet. Write a song at the notebook first.'}));
   },
   laptop:()=>{
@@ -514,6 +612,7 @@ const PANELS={
   labels:()=>{
     const list=L.cards(state);
     const out=frame('Record labels','Five labels, five ideas of what an artist should be. The biggest deal isn\'t always the best one.',
+      dealCard(),
       el('div',{class:'label-cards'},...list.map(labelCard)));
     L.readMessages(state);save();queueMicrotask(badge);
     return out;
@@ -536,7 +635,9 @@ const PANELS={
           row('Marketing budget',t.marketing?money(t.marketing):'None'),row('Creative control',t.control[0].toUpperCase()+t.control.slice(1)),
           row('Length',`${t.months} months`),row('Recoupable','The advance and recording costs')),
         el('p',{class:'offer-benefits'},el('span',{text:'Included: '}),document.createTextNode(o.benefits.join(' · '))),
-        el('p',{class:'warn',text:'Negotiating and signing come in the next update. For now, offers show you what the industry thinks you\'re worth.'}),
+        o.neg?.agreed?el('p',{class:'up',text:'You agreed these terms at the table. Go back to sign.'}):o.neg?.rounds?el('p',{class:'muted',text:`You've already countered. ${l.exec.name}'s patience: ${o.neg.patience} more.`}):null,
+        el('div',{class:'iv-actions'},choice(`Meet ${l.exec.name}`,'Negotiate the terms across the desk, then sign or walk. Costs no action.',state.deal?'You\'re already signed.':null,()=>enterNegotiation(o.id),'hot small'),
+          choice('Turn it down','They won\'t come back for a while.',null,()=>{if(confirm(`Turn down ${l.short}?`)){K.decline(state,o.id);save();offerView=null;panel='labels';renderPanel();}},'small')),
         el('button',{type:'button',class:'link-button',text:'Back to the labels',onclick:()=>{offerView=null;panel='labels';renderPanel();}})));
   },
   phone:()=>{
@@ -551,6 +652,7 @@ const PANELS={
         ...tez.map((m,i)=>el('p',{class:i?'older':null,text:m.text}))):null,
       dayOne(),
       rivalRow(),
+      dealCard(),
       scoutThread(),
       cityNews(),
       el('article',{class:'message'},el('header',{},el('strong',{text:'The Underground'}),el('span',{text:C.dateLabel(state)})),
@@ -635,6 +737,17 @@ function labelCard(c){
       c.advice?el('p',{class:'label-advice'},el('b',{text:'Theo: '}),document.createTextNode(c.advice)):null,
       action));
 }
+// Your deal at a glance: time left, what you still owe, and the fine print you know about.
+function dealCard(){
+  const d=K.dealCard(state);if(!d)return null;
+  return el('article',{class:'message deal-card'},el('header',{},logo(d),el('div',{},el('strong',{text:`${d.name} · ${d.typeLabel}`}),el('span',{text:`Signed ${monthName(d.signed)} with ${d.exec.name}`}))),
+    el('dl',{class:'offer-terms'},...[['Time remaining',`${d.left} month${d.left===1?'':'s'}${d.extended?' (extended)':''}`],['Unrecouped balance',d.balance?money(d.balance):'Recouped'],
+      ['Royalty',`${d.royalty}%`],[`${cap(d.commit.unit)}s owed`,d.commit.unit==='single'?`${d.delivered} of ${d.commit.n} out`:String(d.commit.n)],
+      ['Masters',K.CHOICE_LABEL[d.masters]],['Marketing per release',d.marketing?money(d.marketing):'None'],['Creative control',cap(d.control)],['Earned in royalties',money(d.earned)]]
+      .map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{class:k==='Unrecouped balance'&&d.balance?'down':null,text:v})))),
+    d.traps.some(x=>x.known)?el('p',{class:'warn',text:`In the fine print: ${d.traps.filter(x=>x.known).map(x=>x.label.toLowerCase()).join(', ')}.`}):null,
+    d.commit.unit==='album'?el('p',{class:'muted',text:'Albums arrive in a later update. Until then the deal runs its full term.'}):null);
+}
 // Theo's texts about who's watching.
 function scoutThread(){
   const msgs=(state.labels?.messages??[]).slice(0,3),c=L.cards(state),watching=c.filter(x=>x.stage!=='unknown');
@@ -680,7 +793,7 @@ const LAPTOP={
   },
   stats:()=>{
     const st=state.stats,streaming=state.songs.reduce((n,s)=>n+(s.status==='released'?s.monthlyStreams:0),0);
-    return el('div',{},el('dl',{class:'stat-grid four'},...[['Fans',fmt(state.fans)],['Cash',money(state.cash)],['Streams this month',fmt(streaming)],['Payout this month',money(streaming*C.PAYOUT_PER_STREAM)],
+    return el('div',{},el('dl',{class:'stat-grid four'},...[['Fans',fmt(state.fans)],['Cash',money(state.cash)],['Streams this month',fmt(streaming)],['Payout this month',money(streaming*(state.deal?C.GROSS_PER_STREAM*state.deal.royalty/100:C.PAYOUT_PER_STREAM))],
         ['Lifetime streams',fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—']].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
@@ -702,7 +815,8 @@ const LAPTOP={
 // ---------- month report ----------
 function showReport(before){
   const d=$('report'),income=state.stats.earnings-before.earnings,streams=state.stats.lifetimeStreams-before.streams;
-  const rows=[['Streams',fmt(streams)],['Streaming income',money(income)],['Rent and bills','−$'+C.LIVING_COST],
+  const recouped=before.recouped===null?0:(state.deal?state.deal.recouped:state.pastDeals?.at(-1)?.recouped??before.recouped)-before.recouped;
+  const rows=[['Streams',fmt(streams)],['Streaming income',money(income)],...(recouped?[['Paid back to the label',money(recouped)]]:[]),['Rent and bills','−$'+C.LIVING_COST],
     ['Fans',`${fmt(state.fans)} (${signed(state.fans-before.fans,fmt)})`],['Cash',money(state.cash),state.cash<0?'down':''],
     ['Hype',`${Math.round(state.hype)} (${signed(state.hype-before.hype)})`],['Respect',`${Math.round(state.respect)} (${signed(state.respect-before.respect)})`]];
   const events=state.log.filter(e=>e.month===before.month&&e.tone!=='month').reverse();

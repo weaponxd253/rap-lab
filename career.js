@@ -9,7 +9,10 @@ export const START_CASH=1500;
 export const LIVING_COST=150;  // still living at home
 export const HOME_RECORDING_COST=75;
 export const HOME_STUDIO_QUALITY=.9;   // bedroom recordings top out below a real studio
+export const PRO_STUDIO_QUALITY=.96;   // a label's studio: better, still not magic
 export const PAYOUT_PER_STREAM=.0035;  // independent, after the distributor's cut
+export const GROSS_PER_STREAM=.004;    // what a stream earns before anyone's cut; a deal's royalty is a share of this
+export const MASTERS_VALUE_PER_STREAM=.003;  // catalogue value of a stream on a master you own, for the legacy
 export const VENUE_CAPACITY=400;
 export const BROKE_MONTHS_LIMIT=6;
 export const ENERGY={write:20,record:20,release:10,perform:30,interview:15,rest:-45};
@@ -76,7 +79,7 @@ export function blocked(state,action,songId){
     const song=state.songs.find(s=>s.id===songId);
     if(!song)return 'Pick a song.';
     if(action==='record'&&song.status!=='written')return 'Already recorded.';
-    if(action==='record'&&state.cash<HOME_RECORDING_COST)return `Recording costs $${HOME_RECORDING_COST}.`;
+    if(action==='record'&&state.deal?.studio!=='pro'&&state.cash<HOME_RECORDING_COST)return `Recording costs $${HOME_RECORDING_COST}.`;
     if(action==='release'&&song.status!=='recorded')return 'Record it first.';
   }
   return null;
@@ -102,10 +105,11 @@ export function draft(state,type,recipe,random=Math.random,{variance,...extra}={
 }
 export function record(state,songId,random=Math.random){
   spend(state,'record',songId);
-  const song=state.songs.find(s=>s.id===songId),take=roll(state.build,RECORD_RECIPE,random);
-  state.cash-=HOME_RECORDING_COST;
-  song.quality=Math.round(100*(.6*song.pen+.4*take)*HOME_STUDIO_QUALITY);song.status='recorded';
-  addLog(state,`Recorded "${song.title}" at home. Quality ${song.quality}.`,song.quality>=70?'good':'info');
+  const song=state.songs.find(s=>s.id===songId),take=roll(state.build,RECORD_RECIPE,random),deal=state.deal,pro=deal?.studio==='pro';
+  // Signed: the label books the pro studio and adds the cost to what you owe. Otherwise it's the bedroom, on you.
+  if(pro)deal.balance+=deal.recording;else state.cash-=HOME_RECORDING_COST;
+  song.quality=Math.round(100*(.6*song.pen+.4*take)*(pro?PRO_STUDIO_QUALITY:HOME_STUDIO_QUALITY));song.status='recorded';
+  addLog(state,`Recorded "${song.title}" ${pro?'in the label\'s studio':'at home'}. Quality ${song.quality}.`,song.quality>=70?'good':'info');
   return song;
 }
 export function release(state,songId,random=Math.random){
@@ -121,6 +125,10 @@ export function release(state,songId,random=Math.random){
   // New listeners: local and playlist reach, plus word of mouth from your fans.
   let discovery=(2000*(1+state.hype/25)*era.reach+state.fans*.25*(1+state.hype/50))*quality;
   // A breakout puts the song in front of a huge new audience. Hitmaking drives the odds.
+  // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
+  const deal=state.deal,push=deal?marketingPush(deal,song):0;
+  if(deal){discovery*=1+push;song.masters=deal.masters;song.label=deal.label;if(push&&deal.traps.includes('recoupMarketing'))deal.balance+=Math.round(deal.marketing/2);
+    if(deal.commit.unit==='single')deal.delivered++;}
   const breakoutChance=skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(q/80);
   if(random()<breakoutChance){discovery+=1e5*10**random()*era.virality*quality;song.breakout=true;state.stats.breakouts++;state.hype=clamp(state.hype+20,0,100);}
   state.hype=clamp(state.hype+q/100*15,0,100);state.loyalty=clamp(state.loyalty+t.loyalty,0,100);
@@ -129,6 +137,33 @@ export function release(state,songId,random=Math.random){
   state.stats.releases++;const year=Math.floor(state.month/12);if(!state.stats.releaseYears.includes(year))state.stats.releaseYears.push(year);
   addLog(state,song.breakout?`"${song.title}" is blowing up. It's everywhere.`:`Released "${song.title}". Critics: ${song.critic}. Respect ${respectChange>=0?'+':''}${respectChange.toFixed(1)}.`,song.breakout||respectChange>2?'good':respectChange<-2?'bad':'info');
   return song;
+}
+// How much a label's marketing adds to a release's reach: about +12% on $60K, approaching +50% on a huge budget.
+export function marketingPush(deal,song){
+  if(!deal.marketing)return deal.type==='distribution'?.15:0;
+  const full=deal.control!=='low'||songType(song)===SONG_TYPES.commercial;
+  return .5*deal.marketing/(deal.marketing+2e5)*(full?1:.4);
+}
+// What streams pay you this month: everything after the distributor independent, or your royalty under a deal, which first pays back what you owe.
+export function payout(state,streams){
+  const deal=state.deal;
+  if(!deal)return {income:Math.round(streams*PAYOUT_PER_STREAM),recouped:0};
+  const share=streams*GROSS_PER_STREAM*deal.royalty/100,recouped=Math.min(deal.balance,share);
+  deal.balance=Math.round(deal.balance-recouped);deal.recouped+=Math.round(recouped);deal.earned+=Math.round(share-recouped);
+  return {income:Math.round(share-recouped),recouped:Math.round(recouped)};
+}
+// The term runs out, or a single deal is delivered. An unrecouped deal with a label-only option gets extended once.
+function dealMonth(state){
+  const d=state.deal;if(!d)return;
+  const done=d.commit.unit==='single'?d.delivered>=d.commit.n||state.month>=d.ends:state.month>=d.ends;
+  if(!done)return;
+  if(d.traps.includes('option')&&!d.extended&&d.balance>0){
+    d.extended=true;d.ends=state.month+12;if(!d.revealed.includes('option'))d.revealed.push('option');
+    addLog(state,'The label used its option: your deal runs another 12 months. It was in the fine print.','bad');return;
+  }
+  (state.pastDeals??=[]).push({label:d.label,type:d.type,signed:d.signed,ended:state.month,advance:d.advance,earned:d.earned,recouped:d.recouped,balance:d.balance});
+  state.deal=null;
+  addLog(state,d.balance>0?`Your deal is over. You never recouped: $${d.balance.toLocaleString('en-US')} still on their books, which they write off.`:'Your deal is over. You\'re a free agent.','info');
 }
 // How many people come to a show at the underground venue right now.
 export function expectedCrowd(state){return Math.round(Math.min(VENUE_CAPACITY,30+state.fans*.03+state.hype*2));}
@@ -163,7 +198,7 @@ export function endMonth(state){
     s.fanStreams=Math.round(s.fanStreams*s.decay);s.discoveryStreams=Math.round(s.discoveryStreams*s.decay);s.monthlyStreams=s.fanStreams+s.discoveryStreams;
   }
   const market=(ERA_RULES[state.build.era]??ERA_RULES['2020s']).market,newFans=newListeners*(1-Math.min(1,state.fans/market))**2;
-  const income=Math.round(streams*PAYOUT_PER_STREAM);
+  const {income,recouped}=payout(state,streams);
   state.fans+=Math.round(newFans);state.cash+=income-LIVING_COST;state.stats.earnings+=income;state.stats.lifetimeStreams+=streams;
   const lastRelease=Math.max(-99,...state.songs.filter(s=>s.status==='released').map(s=>s.releasedMonth));
   if(state.month-lastRelease>3)state.fans=Math.round(state.fans*(.97+.02*state.loyalty/100));
@@ -173,8 +208,9 @@ export function endMonth(state){
   state.hype=Math.round(state.hype*.85*10)/10;state.energy=clamp(state.energy+30,0,100);
   state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);state.stats.peakRespect=Math.max(state.stats.peakRespect,state.respect);
   state.monthsBroke=state.cash<0?state.monthsBroke+1:0;
-  addLog(state,`${dateLabel(state)} wrap-up: ${streams.toLocaleString('en-US')} streams, $${income} in, $${LIVING_COST} rent and bills.`,'month');
+  addLog(state,`${dateLabel(state)} wrap-up: ${streams.toLocaleString('en-US')} streams, $${income} in${recouped?`, $${recouped} to the label`:''}, $${LIVING_COST} rent and bills.`,'month');
   state.month++;state.actionsLeft=ACTIONS_PER_MONTH;
+  dealMonth(state);
   if(state.month%12===0)addLog(state,`Birthday. You're ${age(state)}.`,'info');
   if(state.monthsBroke>=BROKE_MONTHS_LIMIT){state.ended='broke';state.legacy=legacy(state);addLog(state,'Broke for six months straight. The career is over.','bad');}
   else if(state.monthsBroke===3)addLog(state,'Three months in the red. Three more and it is over.','bad');
@@ -182,6 +218,10 @@ export function endMonth(state){
 export function canRetire(state){return !state.ended&&state.month>=RETIRE_AFTER_MONTHS;}
 export function retire(state){if(!canRetire(state))throw new Error(`You can retire after ${RETIRE_AFTER_MONTHS/12} years.`);state.ended='retired';state.legacy=legacy(state);addLog(state,'You stepped away from the mic.','info');return state.legacy;}
 
+// What the masters you own are worth: streams on songs you own outright, half for shared ones.
+export function catalogue(state){
+  return Math.round(state.songs.filter(s=>s.status==='released'&&s.masters!=='label').reduce((n,s)=>n+s.totalStreams*MASTERS_VALUE_PER_STREAM*(s.masters==='shared'?.5:1),0));
+}
 // Four pillars, each 0–100 against fixed benchmarks, weighted by the ambition.
 export function legacy(state){
   const log10=n=>Math.log10(Math.max(1,n));
@@ -191,7 +231,7 @@ export function legacy(state){
     reach:clamp(.7*100*(log10(state.stats.peakFans)-2)/5.7+.3*100*(log10(state.stats.lifetimeStreams)-5)/5,0,100),
     respect:clamp(.6*state.stats.peakRespect+.4*(top.length?top.reduce((a,b)=>a+b,0)/5:0),0,100),
     // $1K scores 0 and $50M scores 100.
-    wealth:clamp(100*(log10(state.stats.earnings)-3)/4.7,0,100),
+    wealth:clamp(100*(log10(state.stats.earnings+catalogue(state))-3)/4.7,0,100),
     // Twenty years with releases, a loyal base, and still being relevant at the end.
     longevity:clamp(.6*Math.min(100,state.stats.releaseYears.length*5)+.2*state.loyalty+.2*100*state.fans/Math.max(1,state.stats.peakFans),0,100)
   };

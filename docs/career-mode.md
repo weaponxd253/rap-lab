@@ -286,11 +286,23 @@ Distribution deals sit between the two. In the endgame you start your own imprin
    - offers waiting in the phone, shown but not yet signable
 
    How it plays now: interest drifts 15% of the way to its target each month, and moments add on top. The marks are 25 (Theo texts), 50 (a showcase invite, or 45 with a Freestyle rating of 80 or more) and 70 (an offer, which needs a showcase first unless Sterling's interest is 85 or more). Invites and offers last two months. Showcase grades move interest by S +16, A +11, B +5, C −6, D −14, and a bad one or walking out closes the door for six months. Showcases happen in the lobby (Sterling and Neon District), the loft (Concrete Crown), the creative office (Crossline) and the office (Foundation). The boardroom and the meeting room wait for negotiation. In simulated careers with a full build, the label that fits best notices you in about 5 months, invites you in about 10 and offers in 1½–2 years; Sterling usually takes 3–7 years unless you're a hitmaker. A build that spent no points gets nothing.
-2. **Contracts and negotiation.**
+2. **Contracts and negotiation** (`contracts.js`). **Built.**
    - single, distribution and traditional deals
    - the six terms, ceilings, acceptance chance, patience, hidden terms
    - Andrea's review
    - signing, with an advance, royalties and recoupment
+
+   How it plays now: "Meet" on an offer opens the executive's office (Sterling's boardroom, the loft, the creative office, the lobby, Foundation's office) with their portrait across from yours. Meeting costs no action.
+   - **Ceilings.** The first sit-down fixes each term's hidden ceiling from the label's style, its interest (60 interest gives 40% of its full give, 100 gives all of it) and a competing offer (+25%). Victor never moves on masters unless he's past full give, and Foundation's masters are already yours.
+   - **Odds.** Each term's push past the offer, weighted by how much that executive cares about it, lowers the odds. Going past a ceiling collapses them, and each earlier round costs 5%. Business IQ adds up to 12 points. It also sets what you see: a base rating reads "Hard to say", 94 and up shows the percentage and which terms won't move.
+   - **Outcomes.** A yes makes your ask the deal. A no costs a point of patience, or two for an insulting ask, and the executive comes back halfway on what they can give. They give in on a choice term only if it matters little to them. At zero patience they walk, the label cools for a year, and interest drops 15.
+   - **Hidden clauses** are a label-only option (an extra 12 months if you're unrecouped), recoupable marketing (half of each push goes on your balance) and a right to shelve (it bites in slice 3). Each executive has their own odds of slipping them in. A strong Business IQ spots each one on the spot, and Andrea finds them all for 2% of the advance ($1,500–$20,000), names the term with the most room and the ones that won't move. Striking a clause is part of a counter and costs 7 points of odds.
+   - **Under a deal.** The advance is paid as cash and is the opening balance. The label's studio records at 96% of perfect instead of the bedroom's 90%, with $2,500 per song added to the balance. Marketing adds about 12% reach per release on $60K and approaches 50% on a huge budget; with low creative control, non-commercial songs get 40% of it. Your royalty is a share of $0.004 a stream, against an independent's $0.0035, and it pays the balance back first.
+   - **Length.** Each album owed is 16 months (24 on a distribution deal), so negotiating fewer albums shortens the deal. A single deal ends when both singles are out. Albums themselves come with slice 3; until then an album deal runs its full term.
+   - **When it ends,** the balance is written off. Songs keep the masters they were released under. Masters you own add catalogue value ($0.003 a stream, half for shared) to the Wealth pillar of the legacy.
+   - **Stances.** Signing away your masters after telling a show you own them costs 4 respect.
+
+   In simulated ten-year careers that sign every offer as it comes, signed artists end with 2–5 times the fans of the same build staying independent, earn more (mostly advances) and score 2–3 legacy points higher. Independents keep far more catalogue value. Slice 3's obligations, satisfaction and drops are the counterweight.
 3. **Life on a label.**
    - albums
    - the pro studio, marketing budgets, obligations, satisfaction
