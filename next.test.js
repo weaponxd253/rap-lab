@@ -12,9 +12,9 @@ const r=()=>.5;
 test('a new career follows Tez: write, then record, then release, each with a next action and its cost',()=>{
   const s=fresh();G.startGuide(s);
   let o=Nx.objectives(s);assert.equal(o.main.guide.step,1);assert.equal(o.main.spot,'notebook');
-  let n=Nx.next(s);assert.equal(n.spot,'notebook');assert.match(n.cost,/1 action · −20 energy/);
+  let n=Nx.next(s);assert.equal(n.spot,'notebook');assert.match(n.cost,/^1 action · −20 energy$/);
   C.write(s,'lyrical',r);G.advance(s);
-  n=Nx.next(s);assert.equal(n.spot,'mic');assert.match(n.text,/^Record a demo|^Record/);assert.match(n.cost,/\$75/);
+  n=Nx.next(s);assert.equal(n.spot,'mic');assert.match(n.text,/^Record a demo|^Record/);assert.match(n.cost,/^2 actions · −25 energy · \$75$/);
   C.record(s,s.songs[0].id,r);G.advance(s);
   assert.equal(Nx.next(s).spot,'laptop');
 });
@@ -40,8 +40,18 @@ test('next leads past what is blocked: no actions means end the month, no energy
 test('every blocked activity says why and what to do',()=>{
   const s=fresh();s.energy=10;
   assert.deepEqual(Nx.why(s,'perform'),{reason:'Not enough energy: needs 30, you have 10. Rest at the bed first.',fix:'rest'});
-  s.actionsLeft=0;assert.equal(Nx.why(s,'write').fix,'end');assert.match(Nx.why(s,'write').reason,/End the month/);
-  s.actionsLeft=1;s.energy=100;assert.equal(Nx.why(s,'write'),null);assert.match(Nx.why(s,'rest').reason,/fully rested/);
+  s.actionsLeft=0;assert.equal(Nx.why(s,'write').fix,'end');assert.match(Nx.why(s,'write').reason,/End the week/);
+  s.actionsLeft=1;s.energy=100;assert.equal(Nx.why(s,'record',(C.write(s,'lyrical',r),s.songs[0].id)).fix,'end');s.actionsLeft=0;
+  s.actionsLeft=1;s.energy=100;s.songs.length=0;assert.equal(Nx.why(s,'write'),null);assert.match(Nx.why(s,'rest').reason,/fully rested/);
+});
+
+test('a second single inside eight weeks is advised against, with the wait',()=>{
+  const s=fresh();Box.refresh(s);for(const x of Box.ensure(s).invites)x.used=true;s.cash=1e4;
+  const w=C.write(s,'lyrical',r);C.record(s,w.id,r);C.release(s,w.id,r);
+  s.actionsLeft=7;s.energy=100;const v=C.write(s,'commercial',r);C.record(s,v.id,r);
+  const x=Nx.candidates(s).find(c=>c.id===`release:${v.id}`);
+  assert.match(x.detail,/wait 8 weeks for the full spotlight/);assert.ok(x.urgency<40);
+  C.endWeek(s);C.endWeek(s);assert.equal(Nx.spotlight(s),6);
 });
 
 test('alerts count waiting songs, low energy and what is due this month',()=>{

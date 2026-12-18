@@ -12,7 +12,13 @@ import * as Feed from './feed.js';
 import * as Camp from './campaigns.js';
 import * as Charts from './charts.js';
 
-export const ACTIONS_PER_MONTH=3;
+// Time moves in weeks, four to a month (docs/career-mode.md 16K). Money, streams and reports stay monthly.
+export const WEEKS_PER_MONTH=4;
+export const ACTIONS_PER_WEEK=7;
+// What each activity costs in actions. Looking at messages, charts and news is free.
+export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1};
+export const actionCost=action=>ACTION_COST[action]??1;
+export const WEEK_RECOVERY=12;   // energy back at the end of every week
 export const RETIRE_AFTER_MONTHS=36;
 export const START_CASH=1500;
 export const LIVING_COST=150;  // still living at home
@@ -26,7 +32,7 @@ export const PRO_SESSION_COST=1000;    // a day in the pro studio, before Busine
 export const ELITE_SESSION_COST=3000;  // a day in the elite studio
 export const MANAGER_CUT=.15;          // Julian's share of streaming and show money
 export const BROKE_MONTHS_LIMIT=6;
-export const ENERGY={write:20,record:20,release:10,perform:30,interview:15,rest:-45};
+export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-20};
 
 // Attribute recipes from docs/career-mode.md.
 export const SONG_TYPES={
@@ -66,12 +72,25 @@ function title(random){return `${TITLE_A[Math.floor(random()*TITLE_A.length)]} $
 export function startCareer(build,{ambition='balanced',artistId='draft'}={}){
   const era=ERAS.find(e=>e.id===build.era)??ERAS[4];
   const state={version:1,artistId,build:structuredClone(build),ambition:AMBITIONS[ambition]?ambition:'balanced',startYear:era.year,month:0,
-    fans:0,hype:5,respect:10,loyalty:40,cash:START_CASH,energy:100,actionsLeft:ACTIONS_PER_MONTH,monthsBroke:0,nextSongId:1,
+    fans:0,hype:5,respect:10,loyalty:40,cash:START_CASH,energy:100,week:0,actionsLeft:ACTIONS_PER_WEEK,showsThisMonth:0,monthsBroke:0,nextSongId:1,
     songs:[],log:[],pendingShow:false,ended:null,legacy:null,
     stats:{peakFans:0,peakRespect:10,lifetimeStreams:0,earnings:0,releases:0,shows:0,breakouts:0,releaseYears:[],bestGrade:null}};
   addLog(state,`Day one. ${build.name.trim()||'THE UNKNOWN'} sets up in a bedroom studio in ${build.scene}, ${era.year}.`,'info');
   return state;
 }
+export const weekOf=state=>state.week??0;
+// Saves from before weekly turns: the month starts at its first week with a fresh week of actions,
+// and released songs remember their week.
+export function ensureWeeks(state){
+  if(state.week!=null)return false;
+  state.week=0;state.actionsLeft=ACTIONS_PER_WEEK;state.showsThisMonth=0;
+  for(const s of state.songs??[])if(s.status==='released'&&s.releasedMonth!=null)s.releasedWeek=s.releasedMonth*WEEKS_PER_MONTH;
+  return true;
+}
+// Weeks since the career began: four to a month.
+export const weekIndex=state=>state.month*WEEKS_PER_MONTH+weekOf(state);
+export const weekLabel=state=>`Week ${weekOf(state)+1} of ${WEEKS_PER_MONTH}`;
+export const lastWeek=state=>weekOf(state)>=WEEKS_PER_MONTH-1;
 export function dateLabel(state){const d=new Date(Date.UTC(state.startYear,state.month,1));return d.toLocaleString('en-US',{month:'short',year:'numeric',timeZone:'UTC'});}
 export function age(state){return 18+Math.floor(state.month/12);}
 // Respect is hard to earn at the top: gains shrink as it rises. Losses land in full.
@@ -145,7 +164,8 @@ export function blocked(state,action,songId){
   if(state.pendingBattle)return 'Finish the battle first.';
   if(state.pendingShowcase)return 'Finish the showcase first.';
   if(state.pendingTake)return 'Finish the recording session first.';
-  if(state.actionsLeft<=0)return 'No actions left this month. End the month to start fresh.';
+  if(state.actionsLeft<=0)return 'No actions left this week. End the week to start fresh.';
+  if(state.actionsLeft<actionCost(action))return `Not enough actions: needs ${actionCost(action)}, you have ${state.actionsLeft}. End the week to start fresh.`;
   if(action!=='rest'&&state.energy<ENERGY[action])return `Not enough energy: needs ${ENERGY[action]}, you have ${Math.round(state.energy)}. Rest at the bed first.`;
   if(action==='rest'&&state.energy>=100)return 'Already fully rested (100 energy).';
   if((action==='record'||action==='release')&&songId!==undefined){
@@ -159,7 +179,7 @@ export function blocked(state,action,songId){
 }
 export function spend(state,action){
   const reason=blocked(state,action,arguments[2]);if(reason)throw new Error(reason);
-  state.actionsLeft--;state.energy=clamp(state.energy-ENERGY[action],0,100);
+  state.actionsLeft-=actionCost(action);state.energy=clamp(state.energy-ENERGY[action],0,100);
 }
 
 export function write(state,type,random=Math.random){
@@ -185,7 +205,7 @@ export function startRecord(state,songId,{booked=false,beat=null,room=null}={}){
   const song=state.songs.find(s=>s.id===songId);
   if(!B.find(state,beat,song?.type))throw new Error('You don\'t have that beat.');
   const why=roomBlocked(state,songId,room);if(why)throw new Error(why);
-  state.actionsLeft--;state.energy=clamp(state.energy-ENERGY.record,0,100);
+  state.actionsLeft-=actionCost('record');state.energy=clamp(state.energy-ENERGY.record,0,100);
   const cost=roomCost(state,room);
   // Signed: the label books its studio and adds the cost to what you owe. Independent: you pay the room.
   if(labelRoom(state))state.deal.balance+=state.deal.recording;
@@ -240,10 +260,12 @@ export function release(state,songId,random=Math.random,{scheduled=false}={}){
   const song=state.songs.find(s=>s.id===songId),t=songType(song);
   // Critics compare the song with what they now expect from you.
   song.critic=clamp(criticScore(song,random)+Rel.criticBonus(state,song)+Camp.critic(state),0,100);
-  const expectation=35+state.respect*.5,respectChange=clamp((song.critic-expectation)/8,-6,8);
+  // A release crowded by others gets less of the critics' attention too.
+  const att=attention(state),expectation=35+state.respect*.5,respectChange=clamp((song.critic-expectation)/8,-6,8)*att;
   changeRespect(state,respectChange);
-  recoupPush(state,launch(state,song,random));Camp.spend(state,song.title,[song]);B.afterRelease(state,song,random);Rel.onRelease(state,song);
-  state.hype=clamp(state.hype+song.quality/100*15,0,100);state.loyalty=clamp(state.loyalty+t.loyalty+loyaltyPull(song),0,100);
+  song.releasedWeek=weekIndex(state);
+  recoupPush(state,launch(state,song,random,{fans:att,discovery:att,odds:att}));Camp.spend(state,song.title,[song]);B.afterRelease(state,song,random);Rel.onRelease(state,song);
+  state.hype=clamp(state.hype+song.quality/100*15*att,0,100);state.loyalty=clamp(state.loyalty+(t.loyalty+loyaltyPull(song))*att,0,100);
   if(state.deal?.commit.unit==='single')state.deal.delivered++;
   countRelease(state);
   addLog(state,song.breakout?`"${song.title}" is blowing up. It's everywhere.`:`Released "${song.title}". Critics: ${song.critic}. Respect ${respectChange>=0?'+':''}${respectChange.toFixed(1)}.`,song.breakout||respectChange>2?'good':respectChange<-2?'bad':'info');
@@ -252,6 +274,12 @@ export function release(state,songId,random=Math.random,{scheduled=false}={}){
 }
 // With recoupable marketing in the contract, half of each push goes on what you owe.
 function recoupPush(state,push){const d=state.deal;if(push&&d?.marketing&&d.traps.includes('recoupMarketing'))d.balance+=Math.round(d.marketing/2);}
+// Releases close together split the audience: each other song out in the last eight weeks takes a share.
+export const ATTENTION_WINDOW=2*WEEKS_PER_MONTH;   // about the gap between singles in the real business
+export function attention(state){
+  const now=weekIndex(state),recent=state.songs.filter(s=>s.status==='released'&&now-(s.releasedWeek??s.releasedMonth*WEEKS_PER_MONTH)<ATTENTION_WINDOW).length;
+  return 1/(1+recent);
+}
 function countRelease(state){state.stats.releases++;const year=Math.floor(state.month/12);if(!state.stats.releaseYears.includes(year))state.stats.releaseYears.push(year);}
 // A song's first month out: fan streams, new listeners, the label's push and a chance to break out.
 // share scales both for tracks on an album, which split attention; breakout:false skips the roll.
@@ -259,7 +287,7 @@ function countRelease(state){state.stats.releases++;const year=Math.floor(state.
 const reach=(song,p)=>.5*song.quality+.3*p.hook+.2*p.production;
 // Loyal fans stay for the words and the way you say them.
 const loyaltyPull=song=>{const p=songParts(song);return clamp(((p.lyrics+p.delivery)/2-60)/20,-1,2);};
-function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakout=true}={}){
+function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakout=true,odds=1}={}){
   const t=songType(song),era=E.rules(state),q=song.quality,p=songParts(song);
   // First-month streams come from two places. Fans stream it, but only new listeners can become new fans.
   // New listeners hear the hook and the production first; fans hear the whole song.
@@ -274,7 +302,7 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   // Independent (or distributed): a campaign you paid for, and a manager pitching playlists.
   if(!deal||deal.type==='distribution'){const cp=Camp.push(state,song);discovery*=1+cp+(state.manager?.05:0);if(cp)song.campaignPush=cp;}
   // A breakout puts the song in front of a huge new audience. Hitmaking drives the odds.
-  const breakoutChance=breakout?skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(reach(song,p)/80)*Camp.breakout(state,song):0;
+  const breakoutChance=breakout?skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(reach(song,p)/80)*Camp.breakout(state,song)*odds:0;
   if(random()<breakoutChance){discovery+=1e5*10**random()*era.virality*catchy;song.breakout=true;state.stats.breakouts++;state.hype=clamp(state.hype+20,0,100);}
   song.fanStreams=Math.round(fanStreams);song.discoveryStreams=Math.round(discovery);song.monthlyStreams=song.fanStreams+song.discoveryStreams;
   song.decay=.55+.3*q/100;song.status='released';song.releasedMonth=state.month;
@@ -368,7 +396,9 @@ export function endDeal(state,reason){
 }
 // How many people come to a show at the underground venue right now.
 // A manager books bigger rooms, and fills them.
-export function expectedCrowd(state){const m=!!state.manager;return Math.round(Math.min(m?BOOKED_CAPACITY:VENUE_CAPACITY,(30+state.fans*.03+state.hype*2)*(m?1.25:1)));}
+// The same town only turns out so often: each show already played this month draws 35% fewer.
+export const REPEAT_CROWD=.65;
+export function expectedCrowd(state){const m=!!state.manager;return Math.round(Math.min(m?BOOKED_CAPACITY:VENUE_CAPACITY,(30+state.fans*.03+state.hype*2)*(m?1.25:1))*REPEAT_CROWD**(state.showsThisMonth??0));}
 // How strong the artist is at a recipe, 0–100, before the dice. The average of what a roll gives.
 export function strength(build,recipe){return Math.round(100*Math.max(0,Math.min(1,Object.entries(recipe).reduce((n,[id,w])=>n+w*skill(rating(build,id)),0))));}
 // A show is two steps: start it (spends the action), then apply the freestyle result from the minigame.
@@ -387,17 +417,31 @@ export function finishShow(state,result,random=Math.random){
   state.loyalty=clamp(state.loyalty+(result.performance>=.62?2:-1),0,100);
   const rank=g=>GRADES.findIndex(x=>x.grade===g);
   if(!state.stats.bestGrade||rank(result.grade)<rank(state.stats.bestGrade))state.stats.bestGrade=result.grade;
+  state.showsThisMonth=(state.showsThisMonth??0)+1;
   addLog(state,`Show at the underground: ${crowd} people, grade ${result.grade}. +${newFans} fans, $${fee}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
   return {crowd,fee:fee-cut,cut,newFans};
 }
 export function cancelShow(state){if(state.pendingShow){state.pendingShow=false;addLog(state,'You left before the show. The slot is gone.','bad');}}
 export function rest(state){spend(state,'rest');addLog(state,'Took time to rest and reset.','info');}
 
+// A session left open when the week ends is finished with quick takes.
+function closeWeek(state){
+  cancelShow(state);
+  if(state.pendingTake){const t=state.pendingTake,song=state.songs.find(x=>x.id===t.songId);state.pendingTake=null;if(song&&song.status==='written')finishRecord(state,song,{take:t.take??roll(state.build,RECORD_RECIPE,Math.random),room:t.room,beat:t.beat});}
+}
+// End the week. The month's last week ends the month: streams, pay, rent and the report.
+// Returns true when a month ended.
+export function endWeek(state){
+  if(state.ended)return false;
+  if(lastWeek(state)){endMonth(state);return true;}
+  closeWeek(state);
+  state.week=weekOf(state)+1;state.actionsLeft=ACTIONS_PER_WEEK;state.energy=clamp(state.energy+WEEK_RECOVERY,0,100);
+  return false;
+}
+// The end of the month. End week calls it on the last week; the sims and tests call it to skip straight to the next month.
 export function endMonth(state){
   if(state.ended)return;
-  cancelShow(state);
-  // A session left open at the end of the month is finished with quick takes.
-  if(state.pendingTake){const t=state.pendingTake,song=state.songs.find(x=>x.id===t.songId);state.pendingTake=null;if(song&&song.status==='written')finishRecord(state,song,{take:t.take??roll(state.build,RECORD_RECIPE,Math.random),room:t.room,beat:t.beat});}
+  closeWeek(state);
   let streams=0,newListeners=0;
   for(const s of state.songs){
     if(s.status!=='released'||s.monthlyStreams<1)continue;
@@ -412,12 +456,12 @@ export function endMonth(state){
   // Too many commercial releases in a row wears down respect, less so for versatile artists.
   const recent=state.songs.filter(s=>s.status==='released').slice(-8);
   if(recent.length>=5&&recent.filter(s=>s.type==='commercial').length/recent.length>.7)state.respect=clamp(state.respect-(1-skill(rating(state.build,'versatility'))*.8),0,100);
-  state.hype=Math.round(state.hype*.85*10)/10;state.energy=clamp(state.energy+30,0,100);
+  state.hype=Math.round(state.hype*.85*10)/10;state.energy=clamp(state.energy+WEEK_RECOVERY,0,100);
   state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);state.stats.peakRespect=Math.max(state.stats.peakRespect,state.respect);
   state.monthsBroke=state.cash<0?state.monthsBroke+1:0;
   if(state.monthsBroke===1&&!(state.milestones??[]).some(m=>m.kind==='broke'&&state.month-m.month<12))milestone(state,'broke');
   addLog(state,`${dateLabel(state)} wrap-up: ${streams.toLocaleString('en-US')} streams, $${income} in${recouped?`, $${recouped} to the label`:''}, $${LIVING_COST} rent and bills.`,'month');
-  state.month++;state.actionsLeft=ACTIONS_PER_MONTH;
+  state.month++;state.week=0;state.actionsLeft=ACTIONS_PER_WEEK;state.showsThisMonth=0;
   dealMonth(state);B.monthly(state);
   Img.monthly(state);Feed.monthly(state);
   // New technology and a new era arrive with the new year.

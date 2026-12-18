@@ -26,8 +26,8 @@ test('objectives follow the career: write, record, release, show',()=>{
   const song=C.write(s,'lyrical',r);assert.equal(G.advance(s),'write');assert.equal(G.current(s).id,'record');assert.equal(G.unread(s).key,'write');
   C.record(s,song.id,r);assert.equal(G.advance(s),'record');assert.equal(G.unread(s).visit,true);assert.match(G.unread(s).text[0],/Quality \d+/);
   C.release(s,song.id,r);assert.equal(G.advance(s),'release');
-  // The fourth action has to wait for next month: the objective says so.
-  assert.match(G.current(s).detail(s),/next month/);
+  // Out of actions, the objective says to wait for next week.
+  s.actionsLeft=0;assert.match(G.current(s).detail(s),/next week/);
   C.endMonth(s,r);C.startShow(s);C.finishShow(s,{grade:'A',performance:.8,hype:5,respect:3},r);
   assert.equal(G.advance(s),'show');assert.equal(G.current(s),null);assert.match(G.unread(s).text[0],/Grade A/);
   assert.equal(s.messages.length,5);assert.deepEqual(G.progress(s),{step:4,total:4});

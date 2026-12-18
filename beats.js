@@ -1,7 +1,7 @@
 // Beats: producers, the Beat Library, leases and exclusives, compatibility and the Production part of a song.
 // Pure rules on the career state (state.beats), like the rest of career mode. See docs/career-mode.md, section 14, step 2.
 import {rating,skill} from './freestyle.js';
-import {addLog,discounted,milestone} from './career.js';
+import {addLog,discounted,milestone,blocked as actionBlocked,spend} from './career.js';
 import {CAST,news} from './rivals.js';
 import {STYLES,PRODUCERS,HOUSE_BEAT,LABEL_BEATS,NAME_A,NAME_B} from './beat-data.js';
 export {STYLES,PRODUCERS,HOUSE_BEAT};
@@ -96,14 +96,15 @@ export function buyBlocked(state,beat,terms){
   if(beat.locked||relationship(state,beat.producer)<beat.need)return `${p.short} saves this one for people they know (relationship ${beat.need}).`;
   if(terms==='exclusive'&&relationship(state,beat.producer)<p.exclusiveRel)return `${p.short} only sells exclusives to artists they trust (relationship ${p.exclusiveRel}).`;
   if(unused(state).length>=STASH)return `You're sitting on ${STASH} beats. Use one first.`;
-  const cost=beat[terms];return state.cash<cost?`It costs ${'$'+cost.toLocaleString('en-US')}.`:null;
+  const cost=beat[terms];if(state.cash<cost)return `It costs ${'$'+cost.toLocaleString('en-US')}.`;
+  return actionBlocked(state,'beat');
 }
 export function buy(state,beatId,terms='lease'){
   if(terms!=='lease'&&terms!=='exclusive')throw new Error('Lease or exclusive?');
   const beat=PRODUCERS.flatMap(p=>catalogue(state,p.id)).find(x=>x.id===beatId);
   const why=buyBlocked(state,beat,terms);if(why)throw new Error(why);
   const b=ensure(state),cost=beat[terms];
-  state.cash-=cost;(state.stats.beats??=0);state.stats.beats+=cost;
+  spend(state,'beat');state.cash-=cost;(state.stats.beats??=0);state.stats.beats+=cost;
   b.bought.push(beat.id);if(b.bought.length>60)b.bought.splice(0,b.bought.length-60);
   const {lease,exclusive,need,sold,locked,...kept}=beat;
   const owned={...kept,terms,cost,boughtMonth:state.month,songId:null};

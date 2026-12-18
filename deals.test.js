@@ -25,7 +25,7 @@ test('an album needs 6 to 12 recorded songs and goes out in one action',()=>{
   assert.match(C.albumBlocked(s,ids.slice(0,5)),/at least 6/);
   const a=C.releaseAlbum(s,ids,seeded(3),'Night Shift');
   assert.equal(a.title,'Night Shift');assert.equal(a.tracks,8);
-  assert.equal(s.actionsLeft,C.ACTIONS_PER_MONTH-1);
+  assert.equal(s.actionsLeft,C.ACTIONS_PER_WEEK-C.actionCost('release'));
   assert.ok(ids.every(id=>{const x=s.songs.find(y=>y.id===id);return x.status==='released'&&x.album===a.id;}));
   assert.ok(a.streams>0);assert.equal(s.albums.length,1);
 });

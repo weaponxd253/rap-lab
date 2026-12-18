@@ -613,7 +613,7 @@ The world ages with the player: a 1994 start reaches the streaming era by 2014, 
 
 ## 9. Turns, growth and ageing
 
-**Turn**: one month. Each month the player picks up to 3 actions, limited by energy. Most months are one click, with a "skip to next event" button so a 20-year career stays quick.
+**Turn**: one week, four to a month, with seven actions a week, limited by energy (section 16K). The money and the month's report come at the end of each month. A "skip to next event" button (section 16K, slice 3) keeps a 20-year career quick.
 
 **Month resolution:**
 1. Resolve actions (rolls).
@@ -668,7 +668,7 @@ If a change breaks those, the rating sheet has stopped mattering, and the tests 
 
 Ship it in slices, each playable on its own:
 
-1. **Core loop**: monthly turns; actions are write, record, release, perform, rest; state is fans, hype, respect, cash, energy; recipes drive song quality; retire and get a Legacy score. Plus the balance simulation tests.
+1. **Core loop**: monthly turns (weekly since phase 7.5, section 16K); actions are write, record, release, perform, rest; state is fans, hype, respect, cash, energy; recipes drive song quality; retire and get a Legacy score. Plus the balance simulation tests.
 2. **Labels and contracts**: scouting, offers, negotiation, life on a label, and the independent path. Planned in detail in section 5.
 3. **Media**: radio freestyles and interviews. *First slice built: five outlets, six hosts, attribute-checked answers, a media image and on-air freestyles (section 6).*
 4. **Rivals and beef**: a fixed cast with personalities, relationships, rival reactions, diss tracks, battles and a living industry. Planned in detail in section 7.
@@ -1617,7 +1617,7 @@ Browser checks that play the game, not just open panels:
 
 A follow-up to the phase 7.5 brief moves the game from monthly to weekly turns. A month is too big a step for the number of systems now running. Money and reports stay monthly.
 
-- **The clock.** `state.week` counts weeks from the start, with four weeks to a month. Every month then ends on a week, and all the monthly code keeps working on that week. `state.month` stays, worked out from the week. "June 1996 · Week 2 of 4".
+- **The clock.** `state.month` stays as it was, and `state.week` (0–3) is the week inside it, four weeks to a month. `weekIndex()` counts weeks from the start (`month × 4 + week`). Every month ends on a week, and all the monthly code keeps working on that week. "June 1996 · Week 2 of 4".
 - **Actions.** Seven a week. Activities cost by their weight:
 
   | Activity | Actions |
@@ -1663,6 +1663,25 @@ A follow-up to the phase 7.5 brief moves the game from monthly to weekly turns. 
 - **Balance.** The simulation tests in `career.test.js` are run again on weeks. Fans, money and legacy over a career should land within today's ranges, with the numbers tuned until they do.
 - **Career length.** A 30-year career is 1,440 weeks. Advancing a month or to the next event keeps that playable; the default stays one week at a time.
 
+**How slice 2 plays.**
+- **The HUD** reads "Jan 2026 · Week 2 of 4 · 5 of 7 actions". The button is **End week**, and on the last week it becomes **End month**; its tooltip says what it does. End week is quick: a toast ("Week 3 of 4. 7 actions, energy 74.") and no report. The last week runs the whole month as before: the world's month, streams, pay, rent and the report.
+- **Action costs** are as in the table above, except that release costs 1 (the brief didn't list it). Buying a beat, mixing (each print or hire) and sitting down to negotiate an offer now take an action; the rounds of a negotiation after that are free. Every button shows its cost. With too few actions left, the reason says so: "Not enough actions: needs 2, you have 1. End the week to start fresh."
+- **Energy** costs: write 20, record 25, mix 10, release 10, a show 30, an interview 15, negotiating 5, a beat 0. Rest gives 20, and each week gives 12 back.
+- **Spacing.** Seven actions a week is far more room than three a month, so two rules stop careers from ballooning:
+  - **Releases share the spotlight.** Each other release in the last eight weeks takes a share (`C.attention`: one other → 50%, two → 33%). The share applies to fan streams, new listeners, the hype gain, loyalty, the breakout odds and the critics' effect on respect. Eight weeks is about the gap between singles in the real business. The release panel warns with the share and the wait, and `next.js` stops recommending a release until the spotlight is free.
+  - **Repeat shows draw less.** Each show already played this month cuts the crowd by 35% (`REPEAT_CROWD`). The expected crowd on the Underground button includes it and says why.
+- **Balance.** The reference autoplay in `career.test.js` now plays week by week. It keeps two songs in hand, releases when the spotlight is free and plays one show a month. Against the monthly game, over 10 years and 60 careers each:
+
+  | Build | Peak fans | Peak respect | Earnings | Releases |
+  |---|---|---|---|---|
+  | Hitmaker | 1.17M (was 0.99M) | 63 (63) | $1.30M ($1.09M) | 60 (58) |
+  | Pen-first | 357K (331K) | 81 (82) | $467K ($443K) | 60 (58) |
+  | Rookie | 27K (26K) | 27 (28) | $82K ($80K) | 60 (58) |
+
+  Never performing still goes broke every time. Flooding instead (a single every week) gives a hitmaker about the same fans, but a rookie goes broke most of the time on $75 demos.
+- **Old saves** start the month at week 1 with a full week of actions, and their released songs get a week (`C.ensureWeeks`).
+- **Still monthly until slice 3:** streams and fan growth, the charts, rivals, invites (they still run out at the end of a month), hype cooling and posting on the feed.
+
 ### What's new in the art
 
 All in `ASSETS.md`, "Career loop and interfaces": the HUD, stat, activity, notice, chart and social icons; frames, cards, the book spread, newspaper and chart sheets; browser frames; app and desktop icons; outlet logos; map pins; plaques and badges; the phone, pager and answering-machine states; the 1990s PC and the laptops; album covers; event scenes; rhythm notes and effects. The notes and effects are for the performance minigame later.
@@ -1672,7 +1691,7 @@ All in `ASSETS.md`, "Career loop and interfaces": the HUD, stat, activity, notic
 Weekly turns go straight after slice 1, because the calendar, the HUD and the charts all depend on the unit of time. The rest follow the brief's milestones.
 
 1. **Built.** **The HUD and what to do next.** The HUD bar, objectives, `next.js`, alerts, costs and reasons on every activity.
-2. **Weekly turns.** `state.week`, seven actions with the new costs, weekly energy, End week, monthly money and reports on the month's last week, migrating old saves, balance sims re-tuned.
+2. **Built.** **Weekly turns.** `state.week`, seven actions with the new costs, weekly energy, End week, monthly money and reports on the month's last week, migrating old saves, balance sims re-tuned.
 3. **The weekly world.** Streams, fans, the chart, rivals, invites and hype move weekly. Quarterly label reviews and industry trends, yearly awards and the career review. Advance a month, advance to the next event, interrupts, and delegating to a manager.
 4. **The apartment.** Hotspots for every object, hover and attention badges, back and Esc everywhere, the quick-access menu, the plaques wall and certifications, the city map from the door.
 5. **Technology and devices.** `tech.js`, buying and upgrading, objects that change with the year, arrival notices, migration.

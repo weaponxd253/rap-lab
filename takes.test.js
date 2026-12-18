@@ -71,9 +71,9 @@ test('delivery: a decent take lands on Quick record, a great one adds up to abou
   assert.ok(avg('mic',.2)>avg(null,1)+.2,'a perfect rookie take is still below a careless one from a great mic');
 });
 test('a session: book the room, take each section, keep the best, finish with the Delivery part',()=>{
-  const s=career('mic');const written=C.write(s,'commercial',seeded(2));s.actionsLeft=3;s.energy=100;
+  const s=career('mic');const written=C.write(s,'commercial',seeded(2));s.actionsLeft=7;s.energy=100;
   const t=T.startSession(s,written.id,{room:'local'});
-  assert.equal(s.actionsLeft,2);assert.equal(s.cash,50000-C.roomCost(s,'local'));assert.equal(t.room,'local');
+  assert.equal(s.actionsLeft,5);assert.equal(s.cash,50000-C.roomCost(s,'local'));assert.equal(t.room,'local');
   assert.match(C.blocked(s,'write'),/recording session/);assert.throws(()=>T.startSession(s,written.id));
   // Two takes of a section are included; the third costs energy and a fee.
   const play=(i,acc)=>{const take=T.beginTake(s,i);T.simulateTake(take,acc,seeded(i+5));return T.submitTake(s,i,take);};
@@ -93,12 +93,12 @@ test('a session left open at the end of the month is finished for you',()=>{
 });
 test('rooms set a soft ceiling: above it every point counts for a third',()=>{
   const s=career('artistry',{cash:1e6,fans:2e5});
-  const record=room=>{const w=C.write(s,'commercial',seeded(11));w.pen=1;s.actionsLeft=3;s.energy=100;return C.record(s,w.id,seeded(12345),{room}).quality;};
+  const record=room=>{const w=C.write(s,'commercial',seeded(11));w.pen=1;s.actionsLeft=7;s.energy=100;return C.record(s,w.id,seeded(12345),{room}).quality;};
   const home=record('home'),pro=record('pro');
   assert.ok(pro>home,`${pro} vs ${home}`);assert.ok(home>C.ROOMS.home.ceiling,'a great song still beats the room, just less');
   assert.ok(home<C.ROOMS.home.ceiling+(pro-C.ROOMS.home.ceiling)/2);
   // A modest song never meets the ceiling: a better room only brings a better engineer's mix.
-  const r=career(null,{cash:1e6,fans:2e5});const a=C.write(r,'lyrical',seeded(1)),b=C.write(r,'lyrical',seeded(1));r.actionsLeft=3;r.energy=100;
+  const r=career(null,{cash:1e6,fans:2e5});const a=C.write(r,'lyrical',seeded(1)),b=C.write(r,'lyrical',seeded(1));r.actionsLeft=7;r.energy=100;
   const qa=C.record(r,a.id,seeded(2)).quality,qb=C.record(r,b.id,seeded(2),{room:'elite'}).quality;
   assert.ok(qa<C.ROOMS.home.ceiling&&qb-qa>0&&qb-qa<=Math.ceil(100*.15*(.85-.5)),`${qa} → ${qb}`);
 });

@@ -111,7 +111,7 @@ export function hireBlocked(state,song,id){
   const why=mixBlocked(state,song);if(why)return why;
   if(!engineers(state,song).includes(id))return id==='ken'?'Ken mixes at the pro and elite studios.':'They only mix their own beats.';
   if(B.access(state,id))return B.access(state,id);
-  const f=fee(state,id);return state.cash<f?`It costs $${f.toLocaleString('en-US')}.`:null;
+  const f=fee(state,id);return state.cash<f?`It costs $${f.toLocaleString('en-US')}.`:C.blocked(state,'mix');
 }
 function apply(state,song,mix,by,play=null){
   song.parts={...song.parts,mix:Math.round(100*mix)};song.mix={by,...(play!=null?{play:Math.round(100*play)}:{})};
@@ -120,14 +120,15 @@ function apply(state,song,mix,by,play=null){
 }
 export function hire(state,songId,id){
   const song=state.songs.find(s=>s.id===songId),why=hireBlocked(state,song,id);if(why)throw new Error(why);
-  const f=fee(state,id),e=ENGINEERS[id];state.cash-=f;(state.stats.studio??=0);state.stats.studio+=f;
+  const f=fee(state,id),e=ENGINEERS[id];C.spend(state,'mix');state.cash-=f;(state.stats.studio??=0);state.stats.studio+=f;
   apply(state,song,engineerMix(state,id),id);
   if(id==='ken'){state.mixing??={};state.mixing.ken=clamp((state.mixing.ken??0)+KEN_REL,0,100);}
   C.addLog(state,`${e.name} mixed "${song.title}" for $${f.toLocaleString('en-US')}. Mix ${song.parts.mix}, quality ${song.quality}.`,'good');
   return song;
 }
 export function mixYourself(state,songId,settings){
-  const song=state.songs.find(s=>s.id===songId),why=mixBlocked(state,song);if(why)throw new Error(why);
+  const song=state.songs.find(s=>s.id===songId),why=mixBlocked(state,song)??C.blocked(state,'mix');if(why)throw new Error(why);
+  C.spend(state,'mix');
   const {mix,play}=ownMix(state,song,settings);
   apply(state,song,mix,'you',play);
   C.addLog(state,`Mixed "${song.title}" yourself. Mix ${song.parts.mix}, quality ${song.quality}.`,mix>=.75?'good':'info');
