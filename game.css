@@ -968,3 +968,43 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint,body.inte
 .era-meter b{display:block;height:100%;background:var(--lime)}
 .era-meter strong{color:var(--text);text-align:right}
 @media (max-width:760px){.era-meters{grid-template-columns:1fr}}
+
+/* ---------- the communication hub (inbox.js) ---------- */
+.spot-panel.phone{width:min(420px,calc(100% - 24px))}
+.hud-phone i{font-style:normal}
+.hub-top{display:flex;align-items:center;gap:12px;margin:-4px 0 10px}
+.hub-top p{margin:0;font-size:12px}
+.hub-device{flex:none;width:56px;height:56px;border-radius:12px;background:#e9ebe4 url("assets/comms/devices.webp") no-repeat;background-size:300% 200%;box-shadow:inset 0 0 0 1px #0002}
+.hub-device.landline{background-image:url("assets/comms/landline.webp");background-size:cover;background-position:center}
+.hub-tabs{display:flex;gap:4px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.hub-tab{flex:1;white-space:nowrap;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font:inherit;font-size:12px;padding:8px 4px;cursor:pointer;position:relative}
+.hub-tab.on{color:var(--text);border-bottom-color:var(--lime)}
+.hub-tab b{display:inline-block;margin-left:5px;min-width:16px;height:16px;border-radius:8px;background:var(--orange);color:#1b120c;font-size:10px;line-height:16px}
+.hub-empty{padding:18px 0;text-align:center}
+.hub-threads,.hub-contacts ul{list-style:none;margin:0;padding:0}
+.hub-thread,.hub-contact{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left;padding:10px 2px;cursor:pointer}
+.hub-thread:hover,.hub-contact:not(:disabled):hover{background:var(--panel2)}
+.hub-contact:disabled{cursor:default;opacity:1}
+.hub-thread .message-face,.hub-contact .message-face{width:38px;height:38px}
+.hub-thread-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hub-thread-text strong{font-size:13px}
+.hub-thread-text small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hub-thread.unread .hub-thread-text small{color:var(--text)}
+.hub-thread-meta{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:11px;color:var(--muted)}
+.hub-thread-meta em{font-style:normal;color:var(--lime)}
+.hub-thread-meta b{min-width:16px;height:16px;border-radius:8px;background:var(--orange);color:#1b120c;font-size:10px;line-height:16px;text-align:center}
+.hub-back{margin-bottom:8px}
+.hub-convo-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.hub-convo-head .message-face{width:44px;height:44px}
+.hub-convo-head div{display:flex;flex-direction:column;font-size:13px}
+.hub-convo-head span{color:var(--muted);font-size:12px}
+.hub-bubbles{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:8px}
+.bubble{background:var(--panel2);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 12px;max-width:92%}
+.bubble small{font-size:10px;letter-spacing:.6px;color:var(--muted);text-transform:uppercase}
+.bubble p{margin:3px 0 0;font-size:13px;line-height:1.45}
+.hub-replies{margin-top:6px}
+.message.invite.spent{opacity:.55}
+.hub-standing{flex:none;width:110px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.hub-standing .track{display:block;width:100%;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.hub-standing .track i{display:block;height:100%;background:var(--lime)}
+.hub-standing em{font-style:normal;font-size:11px;color:var(--muted);text-align:right}

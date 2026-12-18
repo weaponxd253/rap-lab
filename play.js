@@ -19,6 +19,7 @@ import * as T from './takes.js';
 import * as M from './mixing.js';
 import * as Rel from './release.js';
 import * as E from './era.js';
+import * as Box from './inbox.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -104,6 +105,7 @@ const rest=()=>act('rest',()=>{const before=state.energy;C.rest(state);return st
 async function perform(){
   if(busy)return;
   try{C.startShow(state);}catch(e){toast(e.message);return;}
+  Box.spend(state,'gig');
   closePanel();save();busy=true;render();
   const h=home();if(h){h.setControls(false);await h.act('perform');}
   busy=false;if(active)goToShow();
@@ -768,6 +770,7 @@ const firstName=h=>h.name.split(' ')[0];
 async function bookInterview(id){
   if(busy)return;
   try{I.startInterview(state,id);}catch(e){toast(e.message);return;}
+  Box.spend(state,'interview',id);
   closePanel();save();busy=true;render();
   const h=home();if(h){h.setControls(false);await h.act('perform');}
   busy=false;if(active)await fadeThrough(()=>enterInterview(),150);
@@ -884,7 +887,7 @@ async function showUnread(){
   if(m.visit&&h){await wait(500);await h.visit(PRODUCER_LOOK);}
   else{$('hud-phone').classList.add('ring');await wait(reducedMotion()?0:1100);$('hud-phone').classList.remove('ring');}
   if(!active){busy=false;return;}
-  const answer=await talk(m,{via:m.visit?'At your door':state.startYear<2000?'On the phone':'Text message',skippable:m.key==='hello'});
+  const answer=await talk(m,{via:m.visit?'At your door':Box.via(state,state.month),skippable:m.key==='hello'});
   if(answer==='closed')return;
   if(answer==='skip'){G.skip(state);toast('Tips off. You\'re on your own. Tez is still in your phone.');}else G.markRead(state);
   save();
@@ -953,6 +956,7 @@ function render(){
     meter('Energy',state.energy),meter('Hype',state.hype),meter('Respect',state.respect));
   badge();
   $('hud-phone').disabled=busy;
+  const dev=Box.device(state);$('hud-phone-word').textContent=dev.hud;$('hud-phone').setAttribute('aria-label',dev.label);
   const step=G.current(state),goal=showing?null:step?.spot??null;
   const h=home();if(h&&h.goalId!==goal)h.setGoal(goal);
   const o=$('objective');o.hidden=!step||showing;
@@ -971,9 +975,9 @@ function render(){
   $('action-hint').className='action-hint '+(state.actionsLeft?latest?.tone??'':'');
   if(panel)renderPanel();
 }
-// The phone's count: a gig to book, Tez, and anything new from your rivals.
+// The phone's count: unread messages and invites, rivalry developments and a meeting to go to.
 function badge(){
-  const waiting=(C.blocked(state,'perform')?0:1)+(G.unread(state)?1:0)+R.unseen(state)+L.unread(state)+N.unread(state)+(state.deal?.meeting&&!state.deal.meetingSeen?1:0);
+  const waiting=Box.badge(state)+Object.values(state.rivals?.rel??{}).filter(r=>!r.seen).length+(state.deal?.meeting&&!state.deal.meetingSeen?1:0);
   $('phone-badge').hidden=!waiting;$('phone-badge').textContent=String(waiting);
 }
 // From the object bar: walk over, then open the object's panel. Without the scene, open it straight away.
@@ -1145,42 +1149,8 @@ const PANELS={
           choice('Turn it down','They won\'t come back for a while.',null,()=>{if(confirm(`Turn down ${l.short}?`)){K.decline(state,o.id);save();offerView=null;panel='labels';renderPanel();}},'small')),
         el('button',{type:'button',class:'link-button',text:'Back to the labels',onclick:()=>{offerView=null;panel='labels';renderPanel();}})));
   },
-  phone:()=>{
-    const gig=C.blocked(state,'perform'),first=!state.stats.shows;
-    const news=state.log.filter(e=>e.tone!=='month').slice(0,6);
-    const tez=(state.messages??[]).filter(m=>m.from===G.PRODUCER.id).slice(0,3);
-    return frame('Phone',null,
-      el('h3',{class:'phone-h',text:'MESSAGES'}),
-      tez.length?el('article',{class:'message from-npc'},el('header',{},
-          el('span',{class:'message-face','aria-hidden':'true',style:{backgroundImage:`url("${PRODUCER_LOOK.portraits}")`}}),
-          el('strong',{text:`${G.PRODUCER.name} · ${G.PRODUCER.role}`}),el('span',{text:monthName(tez[0].month)})),
-        ...tez.map((m,i)=>el('p',{class:i?'older':null,text:m.text}))):null,
-      dayOne(),
-      julianThread(),
-      rivalRow(),
-      dealCard(),
-      scoutThread(),
-      cityNews(),
-      el('article',{class:'message'},el('header',{},el('strong',{text:'The Underground'}),el('span',{text:C.dateLabel(state)})),
-        el('p',{text:first?`Heard you've been writing. We've got an open slot this month if you want to try your bars on a real crowd. Expect around ${C.expectedCrowd(state)} people. Pays cash at the door.`
-          :`Slot's open again this month. Around ${C.expectedCrowd(state)} people should come through. Same deal: cash at the door.`}),
-        choice('Book the show',gig?'':cost('perform'),gig,perform,'hot')),
-      invite(),
-      el('h3',{class:'phone-h',text:'NOTIFICATIONS'}),
-      el('ul',{class:'log'},...news.map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text)))));
-  }
+  phone:()=>hubPanel()
 };
-// Your day one's texts, and his one ask.
-function dayOne(){
-  const kade=R.rival(R.DAY_ONE),msgs=(state.rivals?.messages??[]).filter(m=>m.from===R.DAY_ONE).slice(0,3);if(!msgs.length)return null;
-  const ask=R.kadeAsk(state),card=el('article',{class:`message from-npc${msgs.some(m=>m.unread)?' unread':''}`},el('header',{},face(kade.portraits,R.card(state,R.DAY_ONE).expression,'message-face'),
-      el('strong',{text:`${kade.name} · ${{friend:'Day one',artist:'Your artist'}[state.rivals.rel[R.DAY_ONE].status]??'Rival'}`}),el('span',{text:monthName(msgs[0].month)})),
-    ...msgs.map((m,i)=>el('p',{class:i?'older':null,text:m.text})),
-    ask?el('div',{class:'iv-actions'},choice('You\'re on','He opens your next show at the Underground.',null,()=>{R.answerKade(state,true);save();render();},'hot small'),
-      choice('Not right now','He won\'t take it well.',null,()=>{if(confirm('Tell Kade no? Your day one will remember it.')){R.answerKade(state,false);save();render();}},'small')):null);
-  R.readMessages(state);queueMicrotask(badge);
-  return card;
-}
 // One rival: where it stands, who the public is siding with, the latest, and what you can do about it.
 function rivalCard(c){
   const meter=(label,v,cls='')=>el('div',{class:`rival-meter ${cls}`},el('span',{text:label}),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${v}%`}})),el('b',{text:String(v)}));
@@ -1276,21 +1246,6 @@ function labelmatesBlock(){
     ...v.labelmates.map(m=>el('span',{class:'label-roster'},face(m.portraits,m.intensity>=30?'skeptical':'neutral','message-face'),document.createTextNode(`${m.name} · ${m.level}`))),
     el('small',{class:v.priority?'down':'up',text:v.priority?`The label is backing ${v.priority}: your marketing push is down by a third until you outsell them.`:'The label is backing you: full marketing on every release.'}));
 }
-// Julian Hale: the offer to manage you, and once he does, what he's earned.
-function julianThread(){
-  const msgs=(state.indie?.messages??[]).slice(0,3);if(!msgs.length)return null;
-  const j=N.managerCard(state);
-  const out=el('article',{class:`message from-npc${msgs.some(m=>m.unread)?' unread':''}`},
-    el('header',{},face(j.portraits,j.hired?'pleased':'neutral','message-face'),el('strong',{text:`${j.name} · ${j.hired?'Your manager':j.role}`}),el('span',{text:monthName(msgs[0].month)})),
-    ...msgs.map((m,i)=>el('p',{class:i?'older':null,text:m.text})),
-    j.offer?el('ul',{class:'news-list'},...j.perks.map(p=>el('li',{class:'up',text:p}))):null,
-    j.offer?el('div',{class:'iv-actions'},choice('Hire Julian',`He takes ${j.cut*100}% of streaming and show money.`,null,()=>{try{N.hire(state);save();render();}catch(e){toast(e.message);}},'hot small'),
-      choice('Not now','He\'ll ask again in a year.',null,()=>{N.decline(state);save();render();},'small')):null,
-    j.hired?el('p',{class:'muted',text:`Managing you since ${monthName(j.since)}. Paid ${money(j.earned)} so far. Your business runs at an 85 Business IQ.`}):null,
-    j.hired?el('div',{class:'iv-actions'},choice('Let him go','Run your own business again.',null,()=>{if(confirm('Let Julian go?')){N.fire(state);save();render();}},'small')):null);
-  N.readMessages(state);queueMicrotask(badge);
-  return out;
-}
 // Independent: pay to push your next release.
 function campaignBlock(){
   if(!N.independent(state))return null;
@@ -1326,28 +1281,95 @@ function imprintBlock(){
       el('div',{class:'prospect-offers'},...p.offers.map(o=>choice(o.label,`${money(o.advance)} · ${o.royalty}% · ${odds(o.chance)}`,o.blocked,()=>{try{const r=P.offer(state,p.id,o.id);toast(r.signed?`${r.name} signed with ${v.name}.`:`${r.name} passed.`);save();render();renderPanel();}catch(e){toast(e.message);}},o.id==='generous'?'hot small':'small')))))):el('p',{class:'muted',text:'Nobody on the list right now.'}),
     sharp?null:el('p',{class:'muted',text:'A higher Business IQ, or Julian, would tell you their real odds.'}));
 }
-// Theo's texts about who's watching.
-function scoutThread(){
-  const msgs=(state.labels?.messages??[]).slice(0,3),c=L.cards(state),watching=c.filter(x=>x.stage!=='unknown');
-  return el('article',{class:`message from-npc labels-link${msgs.some(m=>m.unread)?' unread':''}`},
-    el('header',{},face(L.SCOUT.portraits,msgs.length?'pleased':'neutral','message-face'),el('strong',{text:msgs.length?`${L.SCOUT.name} · ${L.SCOUT.role}`:'Record labels'}),el('span',{text:msgs.length?monthName(msgs[0].month):watching.length?`${watching.length} watching`:'Nobody yet'})),
-    ...(msgs.length?msgs.map((m,i)=>el('p',{class:i?'older':null,text:m.text})):[el('p',{class:'muted',text:'No label knows your name yet. Keep releasing, performing and showing up.'})]),
-    el('button',{type:'button',class:'link-button',text:'Open the labels',onclick:()=>{panel='labels';renderPanel();}}));
-}
 // A face cut from a portrait strip.
 function face(url,expression,cls){return el('span',{class:cls,'aria-hidden':'true',style:{backgroundImage:`url("${url}")`,backgroundPosition:`${EXPRESSION_X[expression]??'0%'} 0`}});}
-// The biggest show that would have you on this month.
-function invite(){
-  const o=[...I.OUTLETS].reverse().find(o=>!I.outletBlocked(state,o.id));if(!o)return null;
-  const h=I.HOSTS[o.hosts[0]],why=C.blocked(state,'interview');
-  const text={corner:`${h.name} here, from ${o.station}. The city's been asking about you. Come sit down with me on The Corner this month.`,
-    offrecord:'Yo, we want you on Off the Record. No script, no PR, just talk. Pull up.',
+// ---------- the communication hub (inbox.js) ----------
+// hubTab: which tab is showing. hubThread: the open conversation, or null for the list.
+let hubTab='messages',hubThread=null;
+function deviceArt(d,cls='hub-device'){
+  if(d.cell==null)return el('span',{class:`${cls} landline`,role:'img','aria-label':d.label});
+  return el('span',{class:cls,role:'img','aria-label':d.label,style:{backgroundPosition:`${(d.cell%3)*50}% ${Math.floor(d.cell/3)*100}%`}});
+}
+function hubPanel(){
+  const d=Box.device(state),list=Box.threads(state),inv=Box.invites(state);
+  const unread=list.reduce((n,t)=>n+t.unread,0),fresh=inv.filter(x=>x.unread&&!x.used&&!x.expired).length;
+  const tab=(id,label,n)=>el('button',{type:'button',class:`hub-tab${hubTab===id?' on':''}`,'aria-pressed':String(hubTab===id),onclick:()=>{hubTab=id;hubThread=null;renderPanel();}},
+    document.createTextNode(label),n?el('b',{text:String(n)}):null);
+  const body=hubTab==='invites'?hubInvites(inv):hubTab==='contacts'?hubContacts():hubTab==='news'?hubNews():hubThread?hubConversation(hubThread):hubThreads(list,d);
+  if(hubTab==='invites'&&fresh){Box.readInvites(state);queueMicrotask(()=>{save();badge();});}
+  return frame(d.label,`${E.year(state)} · ${d.inbox}`,
+    el('div',{class:'hub-top'},deviceArt(d),el('p',{class:'muted',text:{landline:'Messages wait on the machine by the door.',pager:'A number on a pager means call back. Messages wait on the machine.',brick:'Calls, voicemail and the odd page.',flip:'Texts, voicemail and email for the business side.',keyboard:'Texts, email and push mail.',smartphone:'DMs, texts and email.',modern:'DMs, notifications and email.'}[d.id]})),
+    el('nav',{class:'hub-tabs','aria-label':'Phone'},tab('messages',d.id==='landline'?'Machine':'Messages',unread),tab('invites','Invites',fresh),tab('contacts','Contacts'),tab('news','News')),
+    ...[].concat(body).filter(Boolean));
+}
+// Everyone who has written, newest and unread first.
+function hubThreads(list,d){
+  if(!list.length)return el('p',{class:'muted hub-empty',text:d.id==='landline'?'No messages on the machine.':'Nobody has written yet.'});
+  return el('ul',{class:'hub-threads'},...list.map(t=>el('li',{},el('button',{type:'button',class:`hub-thread${t.unread?' unread':''}`,onclick:()=>{hubThread=t.id;Box.read(state,t.id);save();renderPanel();queueMicrotask(badge);}},
+    t.portraits?face(t.portraits,t.expression??'neutral','message-face'):el('span',{class:'message-face'}),
+    el('span',{class:'hub-thread-text'},el('strong',{text:t.name}),el('small',{text:t.latest.text})),
+    el('span',{class:'hub-thread-meta'},el('em',{text:t.latest.via}),el('small',{text:monthName(t.latest.month)}),t.unread?el('b',{text:String(t.unread)}):null)))));
+}
+// One conversation: the messages, how each arrived, and what you can say back.
+function hubConversation(id){
+  const t=Box.thread(state,id);if(!t){hubThread=null;return hubThreads(Box.threads(state),Box.device(state));}
+  const j=id===N.MANAGER.id?N.managerCard(state):null;
+  return [el('button',{type:'button',class:'link-button hub-back',text:'‹ All messages',onclick:()=>{hubThread=null;renderPanel();}}),
+    el('header',{class:'hub-convo-head'},t.portraits?face(t.portraits,t.expression??'pleased','message-face'):null,el('div',{},el('strong',{text:t.name}),el('span',{text:t.role??''}))),
+    el('ol',{class:'hub-bubbles'},...t.messages.slice(0,8).reverse().map(m=>el('li',{class:'bubble'},el('small',{text:`${m.via} · ${monthName(m.month)}`}),el('p',{text:m.text})))),
+    j?.offer?el('ul',{class:'news-list'},...j.perks.map(p=>el('li',{class:'up',text:p}))):null,
+    j?.hired?el('p',{class:'muted',text:`Managing you since ${monthName(j.since)}. Paid ${money(j.earned)} so far.`}):null,
+    hubReplies(id)];
+}
+function hubReplies(id){
+  const r=Box.replies(state,id);if(!r.length)return null;
+  const run=fn=>()=>{try{fn();save();render();}catch(e){toast(e.message);}};
+  const go={'kade-yes':()=>R.answerKade(state,true),'kade-no':()=>R.answerKade(state,false),hire:()=>N.hire(state),decline:()=>N.decline(state),fire:()=>N.fire(state),
+    reach:()=>R.reachOut(state,id),labels:()=>{panel='labels';},rivals:()=>{panel='rivals';},deal:()=>{hubTab='news';},meeting:()=>enterMeeting()};
+  return el('div',{class:'iv-actions hub-replies'},...r.map((x,i)=>choice(x.label,x.detail,x.blocked??null,x.confirm?()=>{if(confirm(x.confirm))run(go[x.id])();}:run(go[x.id]),i===0&&!x.blocked?'hot small':'small')));
+}
+// What an invite says, by who sent it.
+function inviteText(x){
+  if(x.kind==='gig')return !state.stats.shows?`Heard you've been writing. We've got an open slot this month if you want to try your bars on a real crowd. Expect around ${C.expectedCrowd(state)} people. Pays cash at the door.`
+    :`Slot's open again this month. Around ${C.expectedCrowd(state)} people should come through. Same deal: cash at the door.`;
+  const o=I.outlet(x.from),h=I.HOSTS[x.host];
+  return {corner:`${h.name} here, from ${o.station}. The city's been asking about you. Come sit down with me on The Corner.`,
+    offrecord:`Yo, we want you on ${I.outletType(state,o)==='Underground radio show'?'the show':'Off the Record'}. No script, no PR, just talk. Pull up.`,
     drop:`Danny Vance, ${o.station}. That new one's getting calls, and people have OPINIONS about you. Come through The Drop and let's talk about it.`,
     spill:'Tasha from Spill Session. Everybody has questions about you, babe. Come answer them.',
     pulse:'Dana Ruiz, Pulse 104 Mornings. We\'d love to have you on the national show.'}[o.id];
-  return el('article',{class:'message from-npc'},el('header',{},face(h.portraits,'neutral','message-face'),el('strong',{text:`${h.name} · ${o.name}`}),el('span',{text:C.dateLabel(state)})),
-    el('p',{text}),choice('Book the interview',why||cost('interview'),why,()=>bookInterview(o.id),'hot'),
-    el('button',{type:'button',class:'link-button',text:'See every show',onclick:()=>{panel='media';renderPanel();}}));
+}
+function hubInvites(inv){
+  if(!inv.length)return el('p',{class:'muted hub-empty',text:'No invites right now.'});
+  return inv.map(x=>{
+    const gig=x.kind==='gig',o=gig?null:I.outlet(x.from),h=gig?null:I.HOSTS[x.host];
+    const why=gig?C.blocked(state,'perform'):x.blocked||C.blocked(state,'interview');
+    const status=x.used?'Booked':x.expired?'Expired':x.left<=0?'Ends this month':`Open until ${monthName(x.expires)}`;
+    return el('article',{class:`message from-npc invite${x.used||x.expired?' spent':''}`},
+      el('header',{},gig?null:face(h.portraits,'neutral','message-face'),el('strong',{text:gig?'The Underground':`${h.name} · ${o.name}`}),el('span',{text:`${x.via} · ${status}`})),
+      el('p',{text:inviteText(x)}),
+      x.used||x.expired?null:gig?choice('Book the show',why||cost('perform'),why,perform,'hot')
+        :choice('Book the interview',why||cost('interview'),why,()=>bookInterview(o.id),'hot'),
+      gig?null:el('button',{type:'button',class:'link-button',text:'See every show',onclick:()=>{panel='media';renderPanel();}}));
+  });
+}
+// Everyone in your phone, and where you stand with them.
+function hubContacts(){
+  const list=Box.contacts(state),groups=[...new Set(list.map(c=>c.group))],talked=new Set(Box.threads(state).map(t=>t.id));
+  return groups.map(g=>el('section',{class:'hub-contacts'},el('h3',{class:'phone-h',text:g.toUpperCase()}),
+    el('ul',{},...list.filter(c=>c.group===g).map(c=>el('li',{},
+      el('button',{type:'button',class:'hub-contact',disabled:!talked.has(c.id),title:talked.has(c.id)?'Open the conversation':'No messages yet',onclick:()=>{hubTab='messages';hubThread=c.id;Box.read(state,c.id);save();renderPanel();queueMicrotask(badge);}},
+        face(c.portraits,c.expression??'neutral','message-face'),
+        el('span',{class:'hub-thread-text'},el('strong',{text:c.name}),el('small',{text:c.role})),
+        el('span',{class:'hub-standing'},c.n==null?null:el('span',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${c.n}%`}})),el('em',{text:c.n==null?c.word:`${c.n} · ${c.word}`}))))))));
+}
+// The deal, the rivalries, the city and your own news.
+function hubNews(){
+  const news=state.log.filter(e=>e.tone!=='month').slice(0,6);
+  return [dealCard(),rivalRow(),cityNews(),
+    el('button',{type:'button',class:'link-button',text:'Open the labels',onclick:()=>{panel='labels';renderPanel();}}),
+    el('h3',{class:'phone-h',text:'NOTIFICATIONS'}),
+    el('ul',{class:'log'},...news.map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text))))];
 }
 
 // ---------- release day (release.js) ----------

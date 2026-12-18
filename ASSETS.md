@@ -118,8 +118,8 @@ Transparent WebP sheets for section 15, to be cut into single pieces when they'r
 
 | File | What's on it | Planned use |
 |---|---|---|
-| `comms/landline.webp` | Beige desk phone and cassette answering machine | The 1980s communication hub |
-| `comms/devices.webp` | Pager, brick phone, flip phone, keyboard phone, early smartphone, modern smartphone (3×2) | The hub's device skin, by year |
+| `comms/landline.webp` | Beige desk phone and cassette answering machine | The hub before 1987 (`inbox.js`) |
+| `comms/devices.webp` | Pager, brick phone, flip phone, keyboard phone, early smartphone, modern smartphone (3×2) | The hub's device art by year (`inbox.js`): pager 1987, brick 1993, flip 1999, keyboard 2005, smartphone 2009, modern 2017 |
 | `comms/icons.webp` | 4×4: incoming call, missed call, voicemail, chat, mail, page, sent, new contact, record deal, collab, interview, breaking news, diss, growth, contract, business alert | Message kinds in the inbox |
 | `comms/apps.webp` | 3×2: forum computer, radio and podcast, Flashline, reposts, streaming, the web | Hub app tiles and outlet badges |
 | `media/formats.webp` | 3×4: cassette, vinyl, LP sleeve, CD case, CD, mixtape stack, MP3 player, download, upload, streaming, playlist, music video | Release formats and revenue by era |
