@@ -607,7 +607,7 @@ The era already sets the start year. In career mode it changes the rules:
 | 2020s | Streaming, short-form video | 0.95× | Very high | Hitmaking gets a virality bonus; independence is viable |
 | Future | Open sandbox | 1.0× | Extreme | Fast fame and fast decline |
 
-The world ages with the player: a 1994 start reaches the streaming era by 2014, and the rules shift under you. Adapting (Versatility) becomes a skill.
+The world ages with the player: a 1994 start reaches the streaming era by 2014, and the rules shift under you. Adapting (Versatility) becomes a skill. Section 15 plans how (the era engine).
 
 ---
 
@@ -675,6 +675,7 @@ Ship it in slices, each playable on its own:
 5. **Background, era rules, growth and ageing**.
 6. **End card and Hall of fame**.
 7. **Making music**: beats, a songwriting minigame, recording takes, mixing and release prep. Planned in detail in section 14.
+8. **Communication, media and eras**: the era engine, an inbox that changes device with the years, outlets with opinions, public image, a public feed, era-aware campaigns and the charts foundation. Planned in detail in section 15.
 
 Slice 1 is the one to get right: if writing a commercial song with a Hitmaker build doesn't feel different from writing one with a Pen Architect build, the later layers won't fix it.
 
@@ -960,6 +961,194 @@ Then **reactions**: a review line chosen by score band, a short social feed of f
 
 Each slice keeps the sims honest: the archetypes should still separate (Pen Architects win respect, Hitmakers win reach), and a player who plays every minigame well should beat Quick versions by a clear but bounded margin, about 10–15% song quality, not a different game.
 
+## 15. Communication, media and eras
+
+The world moves with the calendar. A 1994 artist pages their producer, waits on magazine reviews and sells tapes outside the venue. The same artist, still going in 2016, answers DMs and watches a clip go viral overnight. This section builds the systems for that: one era engine, one inbox, one stream of public events, all shown differently by year. It's also the base for the living industry that comes after (NPC albums and real charts).
+
+### What exists today
+
+- **Eras** are fixed at character creation (`build.era`, the start year). `ERA_RULES` in `career.js` (reach, virality, market size) is read in four places, always for the starting era. Section 8 promised that "the world ages with the player"; nothing does yet.
+- **Messages** live in four lists: Tez's guide messages (`state.messages`), rivals (`state.rivals.messages`), Theo and the label heads (`state.labels.messages`) and Julian (`state.indie.messages`). The phone panel stitches them together in a fixed order, along with gig and interview invites built on the fly.
+- **Public events**: city news (`state.rivals.news`), the log, interview press quotes (`state.media.press`), media traits (`state.media.traits`: controversial and so on) and slice 6's review and fan feed.
+- **Promotion**: three independent campaigns (`indie.js`) and the label's marketing push.
+
+Nothing here gets thrown away. Each slice moves one of these onto the new base and keeps old saves loading.
+
+### 15A. The era engine (`era.js`)
+
+Two ideas, kept apart:
+
+- **Starting era**: what the player picked. It stays on the build, keeps the influences and the start year, and shows on the end card.
+- **Current era**: worked out from the in-game year (`startYear + month / 12`). Nothing about it is saved, so old saves load as they are.
+
+`era.js` becomes the only place that answers "what's possible right now". Each era defines:
+
+| | 1980s | 1990s | 2000s | 2010s | 2020s | Future |
+|---|---|---|---|---|---|---|
+| Market reach | 30 | 55 | 80 | 90 | 100 | 100 |
+| Radio importance | 95 | 90 | 80 | 55 | 35 | 20 |
+| Physical sales | 100 | 95 | 85 | 60 | 30 | 15 |
+| Digital publicity | 0 | 0 | 30 | 80 | 100 | 100 |
+
+(Game-balance values, not history.) The existing `reach`, `virality` and `market` numbers move in here too, along with the era's communication devices, media channels, release formats, promotion channels, revenue sources, publicity speed (how many months news takes to spread), recording technology, contract types on offer and what the market wants (the type bonus the 2020s already give Hitmaking).
+
+**Year by year, not by decade.** Rules interpolate between eras over a few years, and each piece of technology has its own year: pagers about 1987, voicemail 1990, music magazines matter from the start but peak in the 1990s, forums 1998, text messages 1999, blogs 2003, the social feed 2008, smartphones 2009, streaming 2011, video podcasts 2014, livestreams 2016, short-form video 2019, immersive concerts 2033. A rule never jumps on 1 January of a new decade.
+
+**Balance.** The archetype sims start in 2026 and play ten years, so they now cross into the future rules from 2030. The era interpolation has to keep their results inside the current bands, or the bands get re-tuned once on purpose. A 1984 start should be a real handicap on reach that time slowly lifts, which is the point.
+
+### 15B. The communication hub
+
+The phone button becomes the **hub**. Its name, skin and verbs follow the year; the messages underneath don't change.
+
+| Years | Device (`comms/`) | A producer's session invite arrives as |
+|---|---|---|
+| to 1987 | Desk phone and answering machine (`landline`) | A message on the machine |
+| 1988–96 | Pager, voicemail; a brick phone once you're rich | A page with a number to call back |
+| 1997–2006 | Flip phone; the computer (`computer-desk`) for forums and email | A text |
+| 2007–09 | Keyboard phone | A text or an email |
+| 2010–22 | Smartphone, career apps | A direct message |
+| 2023 on | Modern smartphone, then a fictional next device | A notification |
+
+The first version reuses today's phone overlay for every era with the device art in the header and era words ("Answering machine · 3 new"). Distinct skins come later.
+
+### 15C. Messages and contacts (`inbox.js`)
+
+One inbox replaces the four lists: `state.inbox = {threads: {contactId: [...]}}`. Each message has a kind (one icon from `comms/icons.webp`: call, missed call, voicemail, chat, mail, page, deal, collab, interview, news, diss, contract and so on), a sender, a month, read and unread, optional replies and an optional expiry ("Studio's free Thursday. Let me know by the end of the month."). An old save's four lists are copied in once.
+
+- **Conversations** keep their history. Replies are choices, the way Kade's ask works today, and they can move a relationship.
+- **Invites that expire**: collabs, producer offers, label meetings, interviews and gigs. Today's invites are generated each time the phone opens; they become real messages that arrive once and run out.
+- **Private beef and making up**: a rival can text before they go public, and you can make peace in private. That's quieter than on the radio: smaller swings, no audience.
+- **Reading costs nothing.** Only answering with an action spends one.
+
+**Contacts**: everyone you know, with one 0–100 number and a word for it. Producers read their beat relationship, rivals their mutual respect, Kade his friendship, labels their interest, the manager their satisfaction. For example: Tez Morrow, producer, 86, trusted creative partner; Young Kade, day one, 74, close friendship; Nyx, artist, 58, competitive respect; Bishop, label founder, 42, developing connection.
+
+**Mateo Reyes** (`execs/mateo-reyes`) is in the brief's contact list as the manager, but Julian Hale already manages independents. See the open questions.
+
+### 15D. The public feed
+
+One stream of **public events** underneath (`state.publicFeed`): releases, announcements, features, beef, interview quotes, label news, chart moves. Each event has who, what, reach and tone. Each era shows the same events in its own place, at its own speed:
+
+| Era | Where people hear it | Speed |
+|---|---|---|
+| 1980s | Local scene bulletin, radio shout-outs | Weeks; local first |
+| 1990s | Magazines and radio | A month or two |
+| 2000s | Forums and blogs | A month |
+| 2010s | Early social feed | Days |
+| 2020s | **The Wave**, the full social network | Hours |
+| Future | A fictional next platform | Instant |
+
+**The Wave** (2008 on, full features from about 2020): a public feed and a following feed, artist profiles with followers, likes, comments and reposts, your own posts, NPC posts (rivals, Imani Cole, the outlets), song and collab announcements, rival callouts and interview clips. Every post comes from a real event in the career; nothing is invented to fill space.
+
+**Posting** is free but limited: one or two posts a month count, and repeating yourself gets less each time. Followers are a separate number from fans and only exist once the feed does.
+
+### 15E. Media and industry news
+
+Seven fictional outlets with an angle each. Each event gets reactions from the outlets that care, so one event reads differently in each:
+
+| Outlet | Cares about | Face | Card (`media/cards.webp`) |
+|---|---|---|---|
+| The Vinyl Room | Authenticity and history | Reggie Holloway | Red magazine |
+| The Spotlight | Celebrity and popular artists | — | Blue magazine |
+| The National Frequency | National music coverage | Dana Ruiz (Pulse 104) | News card |
+| Culture Wire | Investigations | Simone Okafor | Browser window |
+| Flashline | Gossip and controversy | Imani Cole | Social post |
+| The Daily Current | Mainstream news | — | Newspaper clipping |
+| Business Frequency | Ownership and the business | — | News card |
+
+For example, turning down Sterling's offer: The Vinyl Room calls it "an important victory for artistic independence", Flashline asks whether Nova Kane is throwing away the biggest opportunity of their career, and Business Frequency says a rising artist is putting long-term ownership ahead of a cheque.
+
+Interviews already have hosts and answers. Their quotes become public events, so what you said on The Corner can be on a magazine cover a month later. In 2020 the same quote is a clip by evening. Outlets come and go by year: blogs from 2003, Flashline as a blog in 2005 and an app later. Rooms for appearances: `magazine-office`, `tv-studio`, `blog-office`, `podcast-studio`, `radio-classic`.
+
+### 15F. Public image, controversy and virality
+
+Hype, respect, fans and loyalty stay as they are. New, in `state.image`, all 0–100 unless marked:
+
+| Metric | What it is | Moved by |
+|---|---|---|
+| Followers (a count) | Your online audience, once there is one | Posts, clips, virality |
+| Public sentiment | Liked or disliked (−50 to +50) | Apologies, wins, scandals |
+| Controversy | Attention from divisive moments | Heated answers, disses, scandals; decays |
+| Mainstream appeal | Reach beyond hip-hop | Commercial hits, TV, The Spotlight |
+| Street credibility | Standing in the underground | Battles, the Underground, The Vinyl Room |
+| Industry reputation | Professional standing | Contracts kept, shows played, labels' view |
+
+The existing media traits feed these, so old saves start somewhere sensible.
+
+**Controversy is a loan, not free money.** It brings attention that turns into hype and streams, but every point also has a chance of a backlash, which costs sentiment, labels' patience and brand deals. It wears off by itself, and the same move gives less each time (fatigue). An apology or clarification brings it down and costs some respect.
+
+**Virality depends on the year.** A heated interview in 1994 spreads over weeks through radio and magazines and stays mostly local. In 2026 it can become clips, responses and national headlines within the month. Each controversial event rolls for going viral using the era's virality and the controversy level. Rivals answer it, the outlets amplify it, and labels and brands react.
+
+### 15G. Release campaigns
+
+This replaces the three independent campaigns in slice 6's release panel with a menu of channels. Each channel has its own price, which scales with stature, and the era decides which are open:
+
+| Channel | Available | Pushes |
+|---|---|---|
+| Radio promotion | Always (strongest early) | Mainstream appeal, discovery |
+| Street team and flyers | Always | Local fans, street cred |
+| Music magazine campaign | to about 2012 | Respect, critics |
+| Music blog campaign | 2003–2016 | Discovery among heads |
+| Social media campaign | 2008 on | Followers, discovery |
+| Viral video campaign | 2014 on | Breakout odds |
+| Livestream promotion | 2016 on | Loyalty, followers |
+| Immersive digital concert | 2033 on | Everything, at a price |
+
+Tick the channels you want; the panel shows the total. Campaigns **boost what the song already does** and never buy streams outright. How much each one adds depends on song quality, how well the channel fits the song and your audience, timing (clashes from slice 6), budget, how big you already are (diminishing returns), and the era's weight for that channel. Labels run their own campaigns with the marketing money in your contract, and you see what they chose.
+
+### 15H. The charts foundation
+
+A screen for the rankings, built only on numbers the simulation already makes:
+
+- Your discography and career profile, with month-by-month growth.
+- Latest and upcoming releases: yours, the scheduled ones, and rivals' planned drops (slice 6's `nextDrop`).
+- Trending artists: you and the rival cast ranked by real fan growth.
+- Top singles: your released songs by monthly streams. Rival songs only show up once the living industry gives them real songs.
+
+Rohan Mehta's blog grows into this screen over the years: a list on a web page in 2004, an app in 2014.
+
+**The name.** "Rap Radar" is the name of a real hip-hop outlet, so the screen needs a fictional name. Working name: **Heat Check**.
+
+### 15I. The years move on
+
+As the calendar turns, new technology arrives one piece at a time, each with a news item and a message from someone who'd know ("Everybody's got a pager now. Get one."). The landmarks:
+
+1. **1984, first performances.** Phone calls, local promoters, records and tapes.
+2. **1994, growing influence.** Magazines, mixtapes, bigger commercial deals.
+3. **2004, the digital turn.** Mobile phones, forums, blogs, digital sales.
+4. **2014, social media.** Smartphones, streaming, talking to fans directly.
+5. **2026, the modern industry.** Podcasts, viral promotion, data-driven campaigns.
+6. **2036, a fictional future.** Immersive shows and new production technology.
+
+Fans, contacts, the catalogue, contracts, messages and rivalry history all carry across. Only how they're shown and which options exist change. Earlier media (magazines, the bulletin) stays in the archive.
+
+### 15J. Integration and the tests every slice keeps
+
+- Old saves load: the era is worked out, and the old message lists and traits are copied in once.
+- Era rules are enforced: no texting in 1985, and no NPC uses technology that isn't out yet.
+- Messages arrive once (no duplicates when the panel reopens) and expiring ones expire.
+- Posts and headlines come from real events.
+- Reading costs no action; answering with an action does.
+- Campaigns charge exactly their total.
+- Public moments move the right relationships.
+- Rivalries don't escalate forever.
+- Posting can't be farmed.
+- Era transitions keep every record.
+- Movement, recording and the freestyle work as before; the browser checks and balance sims all pass.
+
+### Build in slices
+
+1. **The era engine.** `era.js`: the table, interpolation and the technology timeline; every `ERA_RULES` reader switched over; the current era in the HUD and the laptop's Career tab; transition news. Balance sims re-checked.
+2. **The hub and the inbox.** `inbox.js` with migration, threads, replies, expiry and contacts; the phone overlay becomes the hub with era device art and words; Tez, Kade, the labels, Julian and the rivals write into it.
+3. **Media outlets and news.** The seven outlets, public events, per-outlet reactions, interview quotes as headlines, publicity speed by era, `media/cards.webp` frames and the new press faces.
+4. **Public image and controversy.** `state.image`, backlash, virality rolls, decay and fatigue, apologies, brand and label reactions.
+5. **The public feed and The Wave.** One event stream shown as bulletin, magazine, forum or feed by year; followers, posts with diminishing returns, NPC posts, clips.
+6. **Release campaigns.** Era-gated channels in the release panel, the budget, effects that scale with the song; labels' own campaigns shown.
+7. **The charts foundation.** Heat Check (working name): discography, growth, latest and upcoming releases, trending artists, top singles from real data.
+
+Slices 2–7 can be reordered, but 1 comes first: everything else asks it what's available.
+
+---
+
 ## Open questions
 
 - **Turn length**: monthly (more control, more clicks) or quarterly (faster careers)?
@@ -967,3 +1156,6 @@ Each slice keeps the sims honest: the archetypes should still separate (Pen Arch
 - **Tone**: how far should heat and street events go? Keeping consequences in the music and business is the safer default.
 - **Saves**: one active career, or one per saved artist?
 - **Replaying**: can a retired artist start a new career with their grown ratings?
+- **Mateo Reyes**: the phase 7 brief lists him as your manager, but Julian Hale already manages independents. Options: a second manager to choose between (cheaper, street-level, less pull), Julian's replacement, or a different role (road manager, or a host at The Spotlight).
+- **The Wave and Wave 97.1**: the social network shares a word with Danny Vance's radio station. Keep both, or rename one?
+- **Heat Check**: the working name for the charts screen, because "Rap Radar" is a real outlet.
