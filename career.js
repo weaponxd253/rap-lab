@@ -9,15 +9,13 @@ export const RETIRE_AFTER_MONTHS=36;
 export const START_CASH=1500;
 export const LIVING_COST=150;  // still living at home
 export const HOME_RECORDING_COST=75;
-export const HOME_STUDIO_QUALITY=.9;   // bedroom recordings top out below a real studio
-export const PRO_STUDIO_QUALITY=.96;   // a label's studio: better, still not magic
-export const SESSION_QUALITY=.92;      // a day you book yourself: a real room, without the label's months and engineers
 export const PAYOUT_PER_STREAM=.0035;  // independent, after the distributor's cut
 export const GROSS_PER_STREAM=.004;    // what a stream earns before anyone's cut; a deal's royalty is a share of this
 export const MASTERS_VALUE_PER_STREAM=.003;  // catalogue value of a stream on a master you own, for the legacy
 export const VENUE_CAPACITY=400;
 export const BOOKED_CAPACITY=1200;    // the rooms a manager can book
-export const PRO_SESSION_COST=1500;    // a day in the pro studio, before Business IQ
+export const PRO_SESSION_COST=1000;    // a day in the pro studio, before Business IQ
+export const ELITE_SESSION_COST=3000;  // a day in the elite studio
 export const MANAGER_CUT=.15;          // Julian's share of streaming and show money
 export const BROKE_MONTHS_LIMIT=6;
 export const ENERGY={write:20,record:20,release:10,perform:30,interview:15,rest:-45};
@@ -83,6 +81,53 @@ export const proSessionCost=state=>discounted(state,PRO_SESSION_COST*stature(sta
 // The label's studio, or one you can book yourself.
 export const labelStudio=state=>state.deal?.studio==='pro';
 
+// ---------- where you record ----------
+// Each room sets a soft ceiling on a song's quality: above it, every point counts for a third (docs/career-mode.md, section 14).
+export const ROOMS={
+  home:{label:'Bedroom studio',short:'at home',ceiling:75,art:'bedroom'},
+  local:{label:'Otis\'s studio',short:'at Otis\'s',ceiling:92,art:'booth'},
+  pro:{label:'Pro studio',short:'in the pro studio',ceiling:97,art:'booth'},
+  elite:{label:'Elite studio',short:'in the elite studio',ceiling:100,art:'booth-elite'}
+};
+export const LOCAL_SESSION_COST=200;
+export const ELITE_LABELS=['sterling','crown','crossline'];
+// Home equipment, bought from the laptop. Each step lifts the bedroom ceiling, from 75 up to 85.
+export const GEAR=[
+  {id:'interface',label:'Audio interface',cost:300,step:1,blurb:'Clean signal in. No more hiss.'},
+  {id:'headphones',label:'Studio headphones',cost:350,step:1,blurb:'Hear what you\'re actually saying.'},
+  {id:'mic',label:'Condenser microphone',cost:900,step:2,blurb:'The single biggest jump from a bedroom sound.'},
+  {id:'treatment',label:'Acoustic treatment',cost:1200,step:2,blurb:'Foam and bass traps. The room stops talking back.'},
+  {id:'monitors',label:'Studio monitors',cost:1800,step:2,blurb:'Flat speakers. Mixes that travel.'},
+  {id:'software',label:'Production software',cost:2500,step:2,blurb:'A real session, plugins and all.'}
+];
+export const homeCeiling=state=>ROOMS.home.ceiling+GEAR.filter(g=>(state.gear??[]).includes(g.id)).reduce((n,g)=>n+g.step,0);
+export function gearBlocked(state,id){const g=GEAR.find(x=>x.id===id);if(!g)return 'Unknown gear.';if((state.gear??[]).includes(id))return 'You have it.';return state.cash<discounted(state,g.cost)?`It costs $${discounted(state,g.cost).toLocaleString('en-US')}.`:null;}
+export function buyGear(state,id){
+  const why=gearBlocked(state,id);if(why)throw new Error(why);
+  const g=GEAR.find(x=>x.id===id),cost=discounted(state,g.cost);state.cash-=cost;(state.gear??=[]).push(id);(state.stats.gear??=0);state.stats.gear+=cost;
+  addLog(state,`Bought ${g.label.toLowerCase()} for $${cost.toLocaleString('en-US')}. Home recordings now top out around ${homeCeiling(state)}.`,'good');
+  return g;
+}
+// Signed to a label with its own studio: the label books the room. The majors and the boutique labels book an elite one.
+export const labelRoom=state=>labelStudio(state)?(ELITE_LABELS.includes(state.deal.label)?'elite':'pro'):null;
+export const roomCeiling=(state,room)=>room==='home'?homeCeiling(state):ROOMS[room].ceiling;
+export const eliteSessionCost=state=>discounted(state,ELITE_SESSION_COST*stature(state)**.8,250);
+export function roomCost(state,room){
+  if(labelRoom(state)===room)return 0;
+  return room==='home'?HOME_RECORDING_COST:room==='local'?discounted(state,LOCAL_SESSION_COST):room==='pro'?proSessionCost(state):eliteSessionCost(state);
+}
+// The rooms you could record in, best last.
+export function rooms(state){const l=labelRoom(state);return l?[l]:['home','local','pro','elite'];}
+// Why you can't record this song in this room, or null.
+export function roomBlocked(state,songId,room){
+  if(!ROOMS[room])return 'Pick a room.';
+  const l=labelRoom(state);if(l&&room!==l)return 'Your label books the studio.';
+  const why=blocked(state,'record',songId);if(why&&!/^Recording costs/.test(why))return why;
+  if(room==='elite'&&!l&&state.fans<1e5&&state.respect<50)return 'The elite studio books stars: 100K fans or 50 respect.';
+  const cost=roomCost(state,room);return cost&&state.cash<cost?`${room==='home'?'Recording':'A session'} costs $${cost.toLocaleString('en-US')}.`:null;
+}
+const softCeiling=(raw,ceiling)=>raw<=ceiling?raw:ceiling+(raw-ceiling)/3;
+
 // Why an action can't be taken right now, or null if it can.
 export function blocked(state,action,songId){
   if(state.ended)return 'This career has ended.';
@@ -90,6 +135,7 @@ export function blocked(state,action,songId){
   if(state.pendingInterview)return 'Finish the interview first.';
   if(state.pendingBattle)return 'Finish the battle first.';
   if(state.pendingShowcase)return 'Finish the showcase first.';
+  if(state.pendingTake)return 'Finish the recording session first.';
   if(state.actionsLeft<=0)return 'No actions left this month.';
   if(action!=='rest'&&state.energy<ENERGY[action])return 'Not enough energy. Rest first.';
   if(action==='rest'&&state.energy>=100)return 'Already fully rested.';
@@ -97,7 +143,7 @@ export function blocked(state,action,songId){
     const song=state.songs.find(s=>s.id===songId);
     if(!song)return 'Pick a song.';
     if(action==='record'&&song.status!=='written')return 'Already recorded.';
-    if(action==='record'&&state.deal?.studio!=='pro'&&state.cash<HOME_RECORDING_COST)return `Recording costs $${HOME_RECORDING_COST}.`;
+    if(action==='record'&&!labelStudio(state)&&state.cash<HOME_RECORDING_COST)return `Recording costs $${HOME_RECORDING_COST}.`;
     if(action==='release'&&song.status!=='recorded')return 'Record it first.';
   }
   return null;
@@ -122,24 +168,37 @@ export function draft(state,type,recipe,random=Math.random,{variance,...extra}={
   return song;
 }
 // Why you can't book the pro studio yourself for this song, or null.
-export function sessionBlocked(state,songId){
-  if(labelStudio(state))return 'Your label books the studio.';
-  const why=blocked(state,'record',songId);if(why&&!/^Recording costs/.test(why))return why;
-  const cost=proSessionCost(state);return state.cash<cost?`A session costs $${cost.toLocaleString('en-US')}.`:null;
+export function sessionBlocked(state,songId){return labelStudio(state)?'Your label books the studio.':roomBlocked(state,songId,'pro');}
+// Recording, step one: pick the room and the beat, pay, and spend the action. The take comes after (takes.js, or a quick roll).
+// booked: the old way to ask for the pro studio. Signed to a label with its own studio, it's always the label's room.
+export function startRecord(state,songId,{booked=false,beat=null,room=null}={}){
+  room=labelRoom(state)??(booked?'pro':room??'home');
+  const song=state.songs.find(s=>s.id===songId);
+  if(!B.find(state,beat,song?.type))throw new Error('You don\'t have that beat.');
+  const why=roomBlocked(state,songId,room);if(why)throw new Error(why);
+  state.actionsLeft--;state.energy=clamp(state.energy-ENERGY.record,0,100);
+  const cost=roomCost(state,room);
+  // Signed: the label books its studio and adds the cost to what you owe. Independent: you pay the room.
+  if(labelRoom(state))state.deal.balance+=state.deal.recording;
+  else{state.cash-=cost;if(room!=='home'){(state.stats.studio??=0);state.stats.studio+=cost;}}
+  return {song,room,beat,cost};
 }
-// booked: you pay for a pro session yourself (independent). Signed to a label with its own studio, it's always the pro studio.
-// beat: the id of a beat you own (beats.js); without one, the song goes on Tez's house loop.
-export function record(state,songId,random=Math.random,{booked=false,beat=null}={}){
-  if(!B.find(state,beat,state.songs.find(s=>s.id===songId)?.type))throw new Error('You don\'t have that beat.');
-  if(booked){const why=sessionBlocked(state,songId);if(why)throw new Error(why);state.actionsLeft--;state.energy=clamp(state.energy-ENERGY.record,0,100);}
-  else spend(state,'record',songId);
-  const song=state.songs.find(s=>s.id===songId),take=roll(state.build,RECORD_RECIPE,random),deal=state.deal,label=labelStudio(state),pro=label||booked;
-  // Signed: the label books the pro studio and adds the cost to what you owe. Independent: the bedroom, or a session you pay for.
-  if(label)deal.balance+=deal.recording;else if(booked){const cost=proSessionCost(state);state.cash-=cost;(state.stats.studio??=0);state.stats.studio+=cost;}else state.cash-=HOME_RECORDING_COST;
-  const prod=B.use(state,song,beat);
-  song.quality=Math.round(100*B.blend(song.type,.6*song.pen+.4*take,prod)*(label?PRO_STUDIO_QUALITY:booked?SESSION_QUALITY:HOME_STUDIO_QUALITY));song.status='recorded';if(booked)song.studio='pro';
-  addLog(state,`Recorded "${song.title}" on "${song.beat.name}" ${label?'in the label\'s studio':booked?'in the pro studio':'at home'}. Production ${prod}, quality ${song.quality}.`,song.quality>=70?'good':'info');
+// How far a take can go on this beat: a beat that fits you lets you reach further.
+export const takeCeiling=(state,beat,type)=>.75+.25*B.compatibility(state.build,B.find(state,beat,type)??B.house(type));
+// Recording, step two: the take (0–1) becomes the song's Delivery part, and the room's soft ceiling caps the quality.
+export function finishRecord(state,song,{take,room,beat}){
+  const prod=B.use(state,song,beat),delivery=Math.max(0,Math.min(take,takeCeiling(state,beat,song.type)));
+  song.parts={...(song.parts??{}),delivery:Math.round(100*delivery)};
+  const raw=100*B.blend(song.type,.6*song.pen+.4*delivery,prod);
+  song.quality=Math.round(softCeiling(raw,roomCeiling(state,room)));song.status='recorded';song.room=room;
+  if(room==='pro'||room==='elite')song.studio=room;
+  addLog(state,`Recorded "${song.title}" on "${song.beat.name}" ${labelRoom(state)?'in the label\'s studio':ROOMS[room].short}. Delivery ${song.parts.delivery}, production ${prod}, quality ${song.quality}.`,song.quality>=70?'good':'info');
   return song;
+}
+// Quick record: one click, the take rolls around your recording strength (about a 60% session in the booth).
+export function record(state,songId,random=Math.random,options={}){
+  const {song,room,beat}=startRecord(state,songId,options);
+  return finishRecord(state,song,{take:roll(state.build,RECORD_RECIPE,random),room,beat});
 }
 export function release(state,songId,random=Math.random){
   spend(state,'release',songId);
@@ -293,6 +352,8 @@ export function rest(state){spend(state,'rest');addLog(state,'Took time to rest 
 export function endMonth(state){
   if(state.ended)return;
   cancelShow(state);
+  // A session left open at the end of the month is finished with quick takes.
+  if(state.pendingTake){const t=state.pendingTake,song=state.songs.find(x=>x.id===t.songId);state.pendingTake=null;if(song&&song.status==='written')finishRecord(state,song,{take:t.take??roll(state.build,RECORD_RECIPE,Math.random),room:t.room,beat:t.beat});}
   let streams=0,newListeners=0;
   for(const s of state.songs){
     if(s.status!=='released'||s.monthlyStreams<1)continue;

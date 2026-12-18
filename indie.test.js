@@ -19,7 +19,8 @@ const recorded=(s,n=1,q=75)=>{const ids=[];for(let i=0;i<n;i++){s.songs.push({id
 
 test('an independent can book the pro studio: it costs more and sounds better',()=>{
   const home=career(),pro=career(),seed=()=>.5;
-  const a=C.record(home,written(home),seed),b=C.record(pro,written(pro),seed,{booked:true});
+  for(const s of [home,pro])for(const id of ['hitmaking','flow','delivery','technical'])s.build.picks[id]=1;
+  const a=C.record(home,written(home,1),seed),b=C.record(pro,written(pro,1),seed,{booked:true});
   assert.ok(b.quality>a.quality);assert.equal(b.studio,'pro');
   assert.equal(pro.cash,50000-C.proSessionCost(pro));
   pro.cash=100;assert.match(C.sessionBlocked(pro,written(pro)),/session costs/);

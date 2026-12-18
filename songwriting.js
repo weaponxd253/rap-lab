@@ -454,7 +454,9 @@ export function finish(state,session,random=Math.random){
   C.spend(state,'write');state.energy=clamp(state.energy-session.extraEnergy,0,100);
   const o=outcome(session,state.build),sd=typeof g.roll==='function'?g.roll(session):g.roll??.03,roll=normal(random)*sd;
   const pen=clamp(o.pen+roll,0,1),lyrics=session.type==='lyrical'?pen:clamp(o.lyricsPen+roll,0,1),hook=clamp(o.hookPen+roll,0,1);
-  const extra={pen,notebook:{game:g.label,picks:[...session.picks],play:Math.round(100*o.play)},parts:{lyrics:Math.round(100*lyrics),hook:Math.round(100*hook)},...(g.extra?.(session)??{})};
+  // The words, for the recording booth (takes.js): verses and the hook, with punchlines marked.
+  const lines=written(session).filter(r=>r.text&&/^(Verse|The verse|Your story|Hook|Chorus)/.test(r.section)).map((r,i)=>({section:r.section,text:r.text,...(/punchline/.test((g.item(session,session.picks[i])?.notes??[]).join(' '))?{punch:true}:{})}));
+  const extra={pen,lines,notebook:{game:g.label,picks:[...session.picks],play:Math.round(100*o.play)},parts:{lyrics:Math.round(100*lyrics),hook:Math.round(100*hook)},...(g.extra?.(session)??{})};
   if(session.subject&&session.type!=='diss'){extra.subject=session.bank;if(subjectInfo(session)?.career)extra.inspiration=subjectInfo(session).label;}
   const auth=authenticity(state,session);if(auth)extra.authentic=auth;
   if(g.title)extra.title=g.title(session,random);
