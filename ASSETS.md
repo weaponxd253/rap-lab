@@ -16,7 +16,12 @@ All rooms are 1672×941 and drawn front-on. Scenes use them at 1:1, so character
 | `backgrounds/podcast-red.webp` | Red leather podcast set | Off the Record (underground podcast) | Yes |
 | `backgrounds/podcast-purple.webp` | Purple velvet podcast set | Spill Session (pop culture podcast) | Yes |
 | `backgrounds/radio-national.webp` | National radio studio | Pulse 104 Mornings and its freestyle | Yes |
-| `backgrounds/label-office.webp` | Label executive office | Contract offers and negotiation | No |
+| `backgrounds/label-office.webp` | Label executive office | Foundation Records' office | No |
+| `backgrounds/label-boardroom.webp` | Skyline boardroom with platinum plaques | Sterling Music Group's office | No |
+| `backgrounds/label-loft.webp` | Brick loft office with vinyl | Concrete Crown Records (Bishop) | No |
+| `backgrounds/label-creative.webp` | Office with whiteboard and purple posters | Crossline Entertainment | No |
+| `backgrounds/label-lobby.webp` | Label lobby with reception desk | The "Record label" city pin, and Neon District Music | No |
+| `backgrounds/label-meeting.webp` | Small meeting room, contracts on the table | Contract review with the lawyer | No |
 | `backgrounds/venue.webp` | Underground venue | Freestyle booth, shows, beef | Yes |
 | `backgrounds/venue-mic.webp` | Mic stand cut from `venue.webp` | Drawn in front of the artist at (800, 300) | Yes |
 | `backgrounds/city-map.webp` | City map | Clickable hub | Yes: the opening titles, the door's "Where to?" map and the legacy screen |
@@ -54,7 +59,7 @@ Interview hosts only need a portrait strip (same format as below), in `assets/ho
 
 ## Rivals
 
-Portrait strips in `assets/rivals/<id>/portraits.webp` (neutral, positive, negative). Not in use yet; docs/career-mode.md section 7 plans them.
+Portrait strips in `assets/rivals/<id>/portraits.webp` (neutral, positive, negative). In use since the beef slices (docs/career-mode.md section 7). Bishop waits for labels.
 
 | Folder | Rival |
 |---|---|
@@ -64,6 +69,32 @@ Portrait strips in `assets/rivals/<id>/portraits.webp` (neutral, positive, negat
 | `rivals/nyx` | Nyx, the battle rap specialist |
 | `rivals/crash` | Crash, the controversy seeker |
 | `rivals/bishop` | Bishop, the industry mogul |
+
+## Label executives and industry
+
+Portrait strips in `assets/execs/<id>/portraits.webp` (neutral, pleased, skeptical). Not in use yet; docs/career-mode.md section 5 plans them. Bishop uses his rival strip.
+
+| Folder | Character | Role |
+|---|---|---|
+| `execs/victor-sterling` | Victor Sterling | Head of Sterling Music Group |
+| `execs/celeste-moreau` | Celeste Moreau | Head of Crossline Entertainment |
+| `execs/rafi-ortiz` | Rafael "Rafi" Ortiz | Head of Neon District Music |
+| `execs/marcus-reid` | Marcus Reid | Head of Foundation Records |
+| `execs/theo-banks` | Theo Banks | A&R scout, the scouting feed |
+| `execs/andrea-wells` | Andrea Wells | Entertainment lawyer |
+| `execs/julian-hale` | Julian Hale | Artist manager (independent path) |
+
+## Label logos
+
+Transparent WebP in `assets/labels/`, cropped to the artwork. Crossline's wordmark is black, so show logos on a light tile.
+
+| File | Label |
+|---|---|
+| `labels/sterling.webp` | Sterling Music Group |
+| `labels/concrete-crown.webp` | Concrete Crown Records |
+| `labels/crossline.webp` | Crossline Entertainment |
+| `labels/neon-district.webp` | Neon District Music |
+| — | Foundation Records: no logo yet |
 
 ### Art spec for new characters
 

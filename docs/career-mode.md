@@ -135,37 +135,184 @@ tail       = units decay ~35% a month, with a long tail for high-quality songs
 
 ---
 
-## 5. Contracts and labels
+## 5. Labels and contracts
 
-Contracts are where the business side becomes a game. Every deal is a set of terms the player can read and negotiate:
+The goal is not to sign with the biggest label. It is to land the best deal for the career you are building. Five labels want different artists, scout you as your career grows, and make offers you can negotiate across a desk. Signing brings money, a pro studio and reach, but it comes with obligations, an executive to keep happy and new sources of beef. Staying independent is just as viable: harder work, but you keep more.
 
-| Term | Range | Why it matters |
+All names are fictional. Logos are in `assets/labels/`, executives in `assets/execs/<id>/portraits.webp` (neutral, pleased, skeptical, the same strip format as hosts and rivals).
+
+### The five labels
+
+| Label | Executive | What they want | What they offer | Office | On the roster |
+|---|---|---|---|---|---|
+| **Sterling Music Group** (the major) | Victor Sterling | Hitmaking, fans, hype, streams | The biggest advances and marketing, national radio. Low royalty, the label owns masters, little creative control | Skyline boardroom (`label-boardroom`) | Rico V |
+| **Concrete Crown Records** (Bishop's label) | Bishop | Overall rating, professionalism, loyalty, potential (younger artists score higher) | Balanced money, long terms, strict obligations, real mentorship | Brick loft (`label-loft`) | None at first. Bishop signs a rival during your career |
+| **Crossline Entertainment** | Celeste Moreau | Creativity, versatility, originality (a varied catalogue) | High creative control, shared masters, mid money, multi-market pushes | Whiteboard office (`label-creative`) | None |
+| **Neon District Music** | Rafael "Rafi" Ortiz | Hype, viral interviews, trending releases. Heat doesn't scare them | Quick single deals, short terms, heavy promotion, pressure to stay loud | Label lobby (`label-lobby`) | Crash |
+| **Foundation Records** (the indie) | Marcus Reid | Lyricism, storytelling, respect, consistent song quality | Small advances, high royalties (35–50%), artist-owned masters, little marketing | Existing office (`label-office`) | Saint |
+
+Three other characters work around the labels:
+
+- **Theo Banks**, A&R scout. He is how labels find you: his texts are the scouting feed ("Sterling's asking about you after that show").
+- **Andrea Wells**, entertainment lawyer. For a fee she reviews an offer before you sign and points out the bad terms. Her meeting room is `label-meeting`.
+- **Julian Hale**, artist manager. He is for the independent path and slice 5. He takes a cut and handles bookings and distribution.
+
+Each label scores you on its own recipe, so the same artist means different things to different offices. A 72-overall lyrical rapper draws more interest from Foundation than an 85-overall hitmaker does. Sterling would take the hitmaker.
+
+### Scouting: labels come to you
+
+Nobody signs on day one. Each label keeps an **interest** score (0–100) in you. Every month it drifts toward a target:
+
+- **Fit (about 60%)**: your ratings weighted by the label's recipe, like the song recipes in `career.js`.
+- **Market (about 40%)**: fans on a log scale, hype, respect and recent song quality, weighted by what the label values.
+- **Moments**: a strong show, a viral freestyle, a big interview answer or a diss-track win gives a one-month bump to the labels that care about it. Heat costs interest at Sterling and Concrete Crown but adds some at Neon District.
+- **Connections** move interest up a little faster.
+
+Interest passes three marks:
+
+1. **25, watching.** Theo texts that a label is asking about you. The label appears on a new **Labels** panel in the phone with a meter.
+2. **50, invitation.** The label asks for a meeting, or a **showcase**: a freestyle minigame set in front of the executive. The grade moves interest a lot either way. Freestyle as a rating makes showcases easier and more frequent.
+3. **70, offer.** The executive makes an offer, which waits in the phone for two months. Two offers at once give you leverage.
+
+The rough pace: a strong build gets its first offer in year 1–2, an average one in year 2–3, a weak one perhaps never from Sterling. Foundation and Neon District come first, because they sign smaller artists.
+
+### Contract types
+
+| Type | When it shows up | Shape |
 |---|---|---|
-| Advance | $5K – $5M | Cash now, but it's a loan against your royalties |
-| Royalty rate | 12–25% (major), 30–50% (indie label) | Your share after recoupment |
-| Projects owed | 1–5 albums | How long you're locked in |
-| Masters | Label / shared / reverts after N years / yours | Big Wealth and Longevity effect |
-| Marketing budget | $ per release | Boosts reach |
-| Creative control | Low / medium / high | Low control: the label can force singles or shelve albums |
-| 360 cut | 0–30% of touring and merch | Takes from your show income |
+| **Single deal** | Early, mostly Neon District | 1–2 singles over 12 months, small advance, the label pays for recording and pushes the release |
+| **Distribution deal** | From any label, more often to independent artists with fans | No advance or a small one, you keep masters and 70–85% of royalties, no marketing |
+| **Traditional recording** | The main offer from the bigger labels | An advance, 15–25% royalty, 1–4 albums, the label owns masters, a marketing budget |
+| *Album deal* | Later | One album, mid terms |
+| *360 deal* | Later | Better advance and marketing, the label takes 10–30% of shows and merch |
+| *Joint venture* | Late career | Profit split 50/50 on your own imprint |
+| **Independent** | Always | No contract. The default |
 
-**Recoupment** is the trap that makes it interesting: your royalties first repay the advance, recording costs and part of marketing. A big advance can mean years of earning nothing on streams.
+Slice 2 builds single, distribution and traditional. The others follow once albums and touring exist.
 
-**Offers** appear when you cross thresholds: hype ≥ 60 and fans ≥ 50K for indie labels; fans ≥ 500K or a breakout hit for majors; respect ≥ 70 opens "artist-friendly" deals. Competing offers give leverage.
+### Negotiation
 
-**Negotiation**: the player can counter on one term per round. Success chance = 0.3 + 0.5 × skill(business) + leverage (hype, competing offers). Each failed counter risks the offer being pulled. High Business IQ is the difference between a predatory deal and a good one.
+An offer opens in the label's office. The executive sits across the desk, their portrait reacts to each counter (pleased, neutral, skeptical), and the terms panel sits over the room:
 
-**Label behaviour**: a label can drop you after two underperforming releases, shelve an album under low creative control, or push you to the front under a big marketing budget.
+```
+BISHOP · Concrete Crown Records          Traditional recording deal
+Advance            $150,000   [ − ]  [ + ]
+Royalty            25%        [ − ]  [ + ]
+Albums owed        2          1  2  3  4
+Masters            Label      Label | Shared | Artist
+Marketing budget   $40,000    [ − ]  [ + ]
+Creative control   Medium     Low | Medium | High
+Fixed: 36 months · recording costs recoupable
 
-### Going independent
+Included: pro studio · national radio push · in-house producers
+Acceptance chance  ███████░░░  ~68%     Difficulty: Hard
+[ Submit counteroffer ]   [ Sign as is ]   [ Walk away ]
+```
 
-- You keep 80–90% of revenue (a distributor takes the rest) and own your masters.
-- You pay for recording and marketing yourself.
-- Reach multiplier depends on era (section 8): very low in the 1980s–90s, workable in the 2010s, near-parity in the 2020s.
-- Business IQ scales marketing efficiency.
-- Leaving a label: wait out the term, buy out the contract, or get dropped. Masters only come with you if the contract says so.
+**The six negotiable terms** are advance, royalty, commitment (singles or albums), masters, marketing budget and creative control. Duration, recoupable costs and renewal options are shown but fixed in slice 2.
 
-A strong mid-to-late career arc is "sign young for reach, go independent once you have the fans and the business sense."
+**How it decides:**
+
+- Each offer has a hidden **ceiling** for every term. The ceiling comes from your market value (fans, hype, respect, sales), the label's interest, how much the label cares about that term (Foundation gives up masters easily, Sterling almost never) and any competing offer.
+- A counter is scored by how far it pushes past the opening offer toward, or beyond, the ceilings. That gives the acceptance chance.
+- **Business IQ** does three things. It sharpens the estimate (low Business IQ sees "Hard to say", high sees the exact percentage), it lifts the chance on each counter, and it reveals bad terms. It never raises the ceilings: an unknown rapper with 99 Business IQ still won't get millions.
+- **Patience**: each executive allows 2–4 rounds. A failed counter costs patience. The executive may come back halfway, hold firm, or walk away when patience runs out. Walking away cools that label's interest for a year.
+- **Hidden terms**, such as recoupable marketing, label-only renewal options and a right to shelve an album, can sit in an offer. High Business IQ spots them, otherwise Andrea finds them for a fee. Asking to strike one counts as a counter.
+- **Executive style**: Victor is generous on money and immovable on masters and control. Bishop is fair but punishes greed with low patience. Celeste trades money for control. Rafi offers fast, short and loud. Marcus has little money and plenty of give.
+- **Stances**: signing a deal that contradicts a stance from an interview ("I own my masters") gets called out on air, as stances already do.
+
+Other ratings feed the offers: Hitmaking raises commercial advances and promotion budgets, Versatility brings multi-market interest from Crossline and Sterling, Creativity gives leverage on control, Lyricism draws Foundation, Freestyle brings showcases, Stage helps future 360 and touring terms, and Delivery lifts showcase grades and recording confidence.
+
+### Life on a label
+
+A deal changes the monthly game:
+
+- **Pro studio**: recording happens in `pro-studio.webp` with no bedroom quality cap, paid by the label (recoupable).
+- **Royalties** replace the independent payout share. Your share first pays back the **unrecouped balance** (advance plus recoupable costs). The balance shows on the deal card.
+- **Marketing budget** multiplies reach on releases the label approves.
+- **Obligations** carry due dates: deliver a single, deliver an album, do a national radio interview, play a label showcase, a promo run. Missing one costs satisfaction, and enough misses can trigger a breach.
+- **Executive satisfaction** (0–100) moves with sales against expectations, met obligations, heat and public statements.
+- **Meetings**: the executive calls you in over poor sales, release strategy, a controversial interview, falling popularity, a budget increase, a creative disagreement, an extension offer or a labelmate rivalry. Each meeting is a short dialogue in their office: comply, negotiate (a Business IQ check), refuse, or push back hard and risk the relationship.
+- **The end of a deal**: the term ends, the label drops you (low satisfaction after two weak releases), or you buy out. Masters go with you only if the contract says so. As a deal nears its end, other labels can bid, and a strong year turns that into a bidding war.
+
+The deal card in the phone:
+
+```
+CONCRETE CROWN RECORDS · Traditional
+Time remaining        28 months
+Bishop's satisfaction 78/100
+Albums delivered      1 / 3
+Unrecouped balance    $85,000
+Next up: second album (due in 6 months) · Pulse 104 interview · label showcase
+```
+
+Albums don't exist yet. Slice 3 adds them first, because album commitments depend on them: a project of 6–12 written and recorded songs, released together, with quality and sales from the songs.
+
+### Contracts and beef
+
+Labels plug into `rivals.js`:
+
+- **Bishop arrives** with his first offer or a showcase invite. Turning him down, breaking a deal with him or criticising him starts a relationship as a powerful strategist rival. Working well with him makes him a mentor.
+- **Labelmates**: signing to Sterling makes Rico V a labelmate, and to Foundation, Saint. Labelmates compete for budget and release dates, and the executive's priority goes to whoever sells. A labelmate dissing you puts the label in the middle.
+- **The wrong deal**: Saint criticises a commercial major deal. Crash insults a labelmate. A rival gets a deal you wanted.
+- **Young Kade** can get a deal when you don't, or stay loyal if you bring him with you (slice 5).
+- **The executive's pressure**: Bishop, or any executive, demands you end a beef that is hurting sales. Comply, negotiate or refuse.
+- **Label against label**: industry feuds (`PAIRS`) gain label rivalries, and rivals sign, leave and get dropped.
+- **Bidding wars**: when your deal expires, labels compete, and the one you turn down may hold it against you.
+
+### Independent, and the mogul endgame
+
+Independent stays a real path:
+
+| | Independent | Signed |
+|---|---|---|
+| Recording | You pay; home studio until you buy time in the pro studio | The label pays (recoupable) |
+| Marketing | You buy it; Business IQ makes it cheaper | Label budget |
+| Creative freedom | Full | By contract |
+| Masters | Yours. They add catalogue value to Wealth and Legacy | By contract |
+| Exposure | Slower, depends on the era (section 8) | Radio and playlists |
+| Business | All on you; Julian Hale can take it on for a cut | Handled |
+| Schedule | Yours | Obligations |
+
+Distribution deals sit between the two. In the endgame you start your own imprint, sign rappers (Kade, a new face, even a former rival) and negotiate from the other side of the desk, as Bishop does.
+
+### Build slices
+
+1. **Labels and scouting** (`labels.js`).
+   - the five labels and their recipes
+   - monthly interest and the scouting texts from Theo
+   - the Labels panel in the phone
+   - a "Record label" pin on the city map that opens the lobby
+   - showcases with the freestyle minigame
+   - offers waiting in the phone, shown but not yet signable
+2. **Contracts and negotiation.**
+   - single, distribution and traditional deals
+   - the six terms, ceilings, acceptance chance, patience, hidden terms
+   - Andrea's review
+   - signing, with an advance, royalties and recoupment
+3. **Life on a label.**
+   - albums
+   - the pro studio, marketing budgets, obligations, satisfaction
+   - executive meetings
+   - drops, buyouts, renewals and bidding wars
+4. **Contracts meet beef.**
+   - Bishop arrives
+   - labelmates
+   - executive pressure over beefs
+   - Saint's criticism and Kade's deal
+   - label-versus-label feuds
+   - rivals signing and leaving
+5. **Independent and mogul.**
+   - Julian Hale
+   - paid marketing and pro studio time for independent artists
+   - masters as catalogue value
+   - your own imprint and signing artists
+
+**Balance tests** (`labels.test.js`, in the style of `career.test.js`):
+
+- A lyrical 72 draws more Foundation interest than a commercial 85.
+- Higher Business IQ gets better terms from the same offer, but never past the ceiling.
+- Over ten simulated years, net worth from a smart independent career and a smart signed career sits within the same range for most builds.
 
 ---
 
@@ -373,11 +520,7 @@ Slices 1 to 4 are built. Retirements, signings and alliances among rivals wait f
    - legacy entries
 3. **Battles.** **Built.** Freestyle battles against a rival, with Nyx as the specialist, at the Underground and on air.
 4. **Living industry.** **Built.** Rivals feuding with each other, the news feed, taking sides, and personalities shifting (a betrayed Loyalist becomes a Grudge Holder).
-5. **With labels:**
-   - Bishop arrives
-   - deals become a source of beef
-   - label, producer, promoter and sponsor reactions
-   - labelmate rivalries
+5. **With labels:** planned in section 5 as its slice 4 ("Contracts meet beef"). Producer, promoter and sponsor reactions come later.
 
 ---
 
@@ -473,7 +616,7 @@ If a change breaks those, the rating sheet has stopped mattering, and the tests 
 Ship it in slices, each playable on its own:
 
 1. **Core loop**: monthly turns; actions are write, record, release, perform, rest; state is fans, hype, respect, cash, energy; recipes drive song quality; retire and get a Legacy score. Plus the balance simulation tests.
-2. **Contracts and independence**: offers, terms, recoupment, negotiation, getting dropped.
+2. **Labels and contracts**: scouting, offers, negotiation, life on a label, and the independent path. Planned in detail in section 5.
 3. **Media**: radio freestyles and interviews. *First slice built: five outlets, six hosts, attribute-checked answers, a media image and on-air freestyles (section 6).*
 4. **Rivals and beef**: a fixed cast with personalities, relationships, rival reactions, diss tracks, battles and a living industry. Planned in detail in section 7.
 5. **Background, era rules, growth and ageing**.
