@@ -30,13 +30,15 @@ The game is one full-window page with four screens, switched by the URL hash:
   - **Beat Library** (from the laptop or the mic): lease or buy exclusives from Tez Morrow, Otis "Unc" Grant (once you have some respect) and Metro District (50K fans or a deal). Each beat has a style, BPM, quality, difficulty and a fit with your ratings; the song's production comes from its quality and that fit, so a cheap beat that suits you can beat an expensive one that doesn't. Leases are cheap but a rival may use the same beat. Buying and hits build the relationship, which opens their best beats, discounts and the odd free one. Signed artists get a beat from the label each month. Every beat can be previewed: it's synthesised in the browser from its style, the same every time.
   - **Laptop**: release recorded songs, see your career numbers, read the log, and retire once you can.
   - **Bed**: rest, or sleep through to next week.
-  - **Phone** (the nightstand): the same hub as the HUD's phone button, called by the year's device.
+  - **Phone** (the nightstand): the same hub as the HUD's phone button, called by the device you own.
   - **Wardrobe**: outfits are coming in a later update.
   - **Magazines**: your press and public image.
   - **Radio** (a speaker from 2014): the city's news and the chart.
   - **Calendar**: the month's four weeks, what falls due and what's ahead.
   - **Plaques**: once a record is certified, the wall of plaques and achievements. Certifications are counted at the end of each month in the year's units (tapes and records, then downloads, then streams), so a hit goes gold in any era. Sixteen achievements come with their own badges.
   - **Door**: the city map, with pins on the Underground (shows), radio and podcasts (interviews), the record labels, the pro studio and the Beat Lab; the record store, merch shop and Arena are marked for later.
+
+  **Devices** (`tech.js`): you own one phone and one computer, starting with what most people have in your year, and you buy newer ones at the electronics store on the map. Each one shows in the room. A phone behind the year means interview invites stay open half as long, the forums and The Wave need an online computer or a smartphone, and production software needs a computer. New devices are announced as they reach the shops, and a label sends you a phone if yours is behind.
 
   Each object shows a badge when something needs you there. The bar under the room opens the same screens without walking, and Esc or ← goes back a screen.
 

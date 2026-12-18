@@ -30,6 +30,7 @@ import * as Nx from './next.js';
 import * as World from './world.js';
 import * as S from './seasons.js';
 import * as A from './apartment.js';
+import * as Tech from './tech.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,PLAQUES,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -75,7 +76,9 @@ export async function openPlay(id){
 }
 // What the bedroom scene needs: the artist, where they start, the current objective and anyone who may visit.
 function homeData(spot){return {build:state.build,spot,goal:G.current(state)?.spot??null,guests:state.guide&&!state.guide.skipped?[PRODUCER_LOOK]:[],
-  objects:A.present(state),badges:A.attention(state),plaque:bestPlaque()};}
+  objects:A.present(state),badges:A.attention(state),plaque:bestPlaque(),devices:devices()};}
+// The phone and the desk's art in the room, from what you own.
+function devices(){const r=A.objects(state);return {phone:r.find(o=>o.id==='phone').art,desk:r.find(o=>o.id==='laptop').art};}
 // The plaque that hangs in the room: the best one you have.
 function bestPlaque(){const p=A.wall(state).plaques[0];return p?PLAQUES[Charts.plaqueArt(p.kind,p.level)]:null;}
 // Resolves with the bedroom scene once it has drawn, or null if it never does.
@@ -765,6 +768,7 @@ $('play-menu').onclick=()=>{location.hash='';};
 $('hud-phone').onclick=()=>{if(busy)return;panel==='phone'?closePanel():openPanel('phone');};
 $('hud-end').onclick=()=>endWeek();
 $('hud-due').onclick=()=>{if(!busy)go('phone');};
+$('hud-new').onclick=()=>{if(!busy){closePanel();openPanel('shop');}};
 $('hud-skip').onclick=()=>{if(stuck())return;panel==='skip'?closePanel():openPanel('skip');};
 
 // The year in review, on the report of the month a new year starts.
@@ -989,6 +993,7 @@ function render(){
   const st=Nx.status(state);
   $('hud-meta').textContent=`${st.word} · ${b.scene} · ${now.label}${now.id!==b.era?` (from the ${era?.label??''})`:''} · age ${C.age(state)}`;
   $('hud-date').textContent=C.dateLabel(state);
+  const fresh=Tech.unseen(state);$('hud-new').hidden=!fresh.length||showing;if(fresh.length){$('hud-new').textContent=`New: ${fresh[0].device.short.toLowerCase()}${fresh.length>1?` +${fresh.length-1}`:''}`;$('hud-new').title=Tech.noticeText(fresh[0].device);}
   const al=Nx.alerts(state);$('hud-due').hidden=!al.appointments;$('hud-due').textContent=al.appointments===1?'1 due this month':`${al.appointments} due this month`;
   $('hud-actions').textContent=state.pendingShow||state.pendingBattle||state.pendingShowcase?'On stage':state.pendingInterview?'On air':`${C.weekLabel(state)} · ${state.actionsLeft} of ${C.ACTIONS_PER_WEEK} actions`;
   $('hud-end').textContent=C.lastWeek(state)?'End month →':'End week →';$('hud-end').title=Nx.cost(state,'end');
@@ -1009,7 +1014,8 @@ function render(){
   if(h){if(h.goalId!==goal)h.setGoal(goal);
     const key=room.map(o=>`${o.id}:${o.label}:${o.verb}`).join('|');if(h.roomKey!==key){h.roomKey=key;h.setObjects(room);}
     const bk=JSON.stringify(att);if(h.badgeKey!==bk){h.badgeKey=bk;h.setBadges(att);}
-    const pl=bestPlaque();if(h.plaque!==pl)h.setPlaque(pl);}
+    const pl=bestPlaque();if(h.plaque!==pl)h.setPlaque(pl);
+    const dv=devices();if(JSON.stringify(h.devices)!==JSON.stringify(dv))h.setDevices(dv);}
   const o=$('objective');o.hidden=!main||showing||!!state.ended;
   if(main&&!o.hidden){
     const hud=id=>el('img',{class:'obj-icon',src:`assets/ui/hud/${id}.webp`,alt:'','aria-hidden':'true'});
@@ -1085,7 +1091,7 @@ const monthName=m=>C.dateLabel({startYear:state.startYear,month:m});
 function frame(title,sub,...body){
   return [el('header',{class:'panel-head'},panelBack.length?el('button',{class:'ghost-button panel-back',type:'button','aria-label':`Back to ${PANEL_NAMES[panelBack.at(-1)]??'the last screen'}`,text:'←',title:'Back (Esc)',onclick:back}):null,
     el('div',{},el('h2',{text:title}),sub?el('p',{text:sub}):null),
-    el('button',{class:'ghost-button panel-close',type:'button','aria-label':'Close',text:'✕',onclick:closePanel})),...body];
+    el('button',{class:'ghost-button panel-close',type:'button','aria-label':'Close',text:'✕',onclick:closePanel})),...body.filter(x=>x!=null&&x!==false)];
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
@@ -1093,7 +1099,7 @@ function renderPanel(){
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
-const PANEL_NAMES={laptop:'the laptop',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques'};
+const PANEL_NAMES={shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques'};
 const PANELS={
   notebook:()=>{
     const why=WR.startBlocked(state,'lyrical'),games=[['lyrical','Lyrical'],['commercial','Commercial'],['storytelling','Storytelling'],['experimental','Experimental']];
@@ -1138,7 +1144,8 @@ const PANELS={
   },
   laptop:()=>{
     const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['gear','Studio'],['stats','Career'],['press','Press'],['charts',Charts.form(state).name.replace(/^The /,'')],['log','Log']].map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
-    return frame('Laptop','Release your music and keep an eye on the numbers.',tabs,LAPTOP[laptopTab]());
+    const d=Tech.desk(state);
+    return frame(d.label,Tech.computer(state)?'Release your music and keep an eye on the numbers.':'No computer yet: your tapes, a notebook of numbers and the log. Releasing works the same.',tabs,LAPTOP[laptopTab]());
   },
   skip:()=>{
     const left=C.WEEKS_PER_MONTH-C.weekOf(state),m=state.manager,on=World.delegating(state);
@@ -1177,6 +1184,7 @@ const PANELS={
     return frame('Magazines',`${o.verb}. What's been written about you, and how you come across.`,LAPTOP.press());
   },
   calendar:()=>calendarPanel(),
+  shop:()=>shopPanel(),
   plaques:()=>plaquesPanel(),
   media:()=>frame('Radio and podcasts','Every interview is a chance to win people over, or to lose them. Answers roll against your skills, and the media remembers.',
     el('div',{class:'outlets'},...I.OUTLETS.map(o=>{
@@ -1503,6 +1511,7 @@ function hubInvites(inv){
     return el('article',{class:`message from-npc invite${x.used||x.expired?' spent':''}`},
       el('header',{},gig?null:face(h.portraits,'neutral','message-face'),el('strong',{text:gig?'The Underground':`${h.name} · ${o.name}`}),el('span',{text:`${x.via} · ${status}`})),
       el('p',{text:inviteText(x)}),
+      x.short&&!x.used&&!x.expired?el('p',{class:'muted',text:`They had trouble reaching you, so it's only open ${Tech.BEHIND_WEEKS} weeks. A newer phone fixes that.`}):null,
       x.used||x.expired?null:gig?choice('Book the show',why||cost('perform'),why,perform,'hot')
         :choice('Book the interview',why||cost('interview'),why,()=>bookInterview(o.id),'hot'),
       gig?null:el('button',{type:'button',class:'link-button',text:'See every show',onclick:()=>sub('media')}));
@@ -1628,8 +1637,33 @@ const PLACE_DO={
   media:{detail:()=>{const n=I.OUTLETS.filter(o=>!I.outletBlocked(state,o.id)).length;return n?`Interviews · ${n} open`:'Interviews · none open';},go:()=>sub('media')},
   studio:{detail:()=>C.labelStudio(state)?'Your label books it':`Sessions · ${money(C.proSessionCost(state))} a song`,go:()=>sub('mic')},
   beats:{detail:()=>`Beats · ${B.unused(state).length} in your stash`,go:()=>openBeats({back:'exit'})},
+  electronics:{detail:()=>{const n=Tech.unseen(state).length;return n?`Phones and computers · ${n} new`:'Phones and computers';},go:()=>sub('shop')},
   labels:{detail:()=>{const c=L.cards(state),n=c.filter(x=>x.stage!=='unknown').length,o=c.filter(x=>x.offer).length;return o?`Labels · ${o} offer${o>1?'s':''} waiting`:n?`Labels · ${n} watching`:'Labels · nobody watching yet';},go:()=>sub('labels')}
 };
+// The electronics store: a phone and a computer, the year's models. Each one replaces the last.
+function shopPanel(){
+  if(Tech.unseen(state).length)queueMicrotask(()=>{Tech.markSeen(state);save();render();});
+  const y=E.year(state),behind=Tech.phoneBehind(state),std=Tech.standard(y,'phone');
+  const slot=(id,title)=>{
+    const have=Tech.owned(state,id),list=Tech.inShops(state).filter(d=>d.slot===id&&(!have||d.tier>have.tier)).sort((a,b)=>b.tier-a.tier);
+    const next=Tech.DEVICES.filter(d=>d.slot===id&&d.from>y).sort((a,b)=>a.from-b.from)[0];
+    return el('section',{class:'shop-slot'},el('h3',{class:'phone-h',text:title}),
+      el('div',{class:'shop-have'},have?el('img',{src:`assets/devices/${have.art}.webp`,alt:''}):null,
+        el('div',{},el('strong',{text:have?`You have: ${have.label}`:'You have: nothing yet'}),el('small',{text:have?have.can:'Your numbers live in a notebook, and the music on tape.'}))),
+      list.length?el('div',{class:'choices'},...list.map(d=>{const why=Tech.buyBlocked(state,d.id);
+        return el('div',{class:'shop-item'},el('img',{src:`assets/devices/${d.art}.webp`,alt:''}),
+          choice(`${d.label} · ${money(d.price)}`,`${d.can}${d.standard!=null&&d.standard<=y?' Most people have one.':''}`,why,()=>buyDevice(d.id),'hot small'));})):el('p',{class:'muted',text:'Nothing newer in the shops this year.'}),
+      next?el('p',{class:'muted',text:`Coming: ${next.label.toLowerCase()} in ${next.from}.`}):null);
+  };
+  return frame('Electronics store','Buying takes no action. A new one replaces the old.',
+    behind?el('p',{class:'rl-warn',role:'note'},el('img',{class:'obj-icon',src:'assets/ui/hud/warning.webp',alt:'','aria-hidden':'true'}),`Most people carry a ${std.label.toLowerCase()} now. With an older phone, the shows can't reach you as easily: interview invites stay open ${Tech.BEHIND_WEEKS} weeks instead of ${Tech.REACH_WEEKS}.`):null,
+    slot('phone','PHONE'),slot('computer','COMPUTER'));
+}
+function buyDevice(id){
+  if(busy)return;
+  try{const d=Tech.buy(state,id);C.addLog(state,`Bought a ${d.label.toLowerCase()} for ${money(d.price)}.`,'good');save();toast(`Bought: ${d.label}. ${d.can}`);render();}
+  catch(e){toast(e.message);}
+}
 // The calendar: this week, the month's four weeks, and everything that falls due.
 function calendarPanel(){
   const w=C.weekOf(state),due=Nx.candidates(state).filter(x=>x.due!=null).sort((a,b)=>a.due-b.due);
@@ -1802,6 +1836,7 @@ function showReport(before,skipped=null){
   else if(state.monthsBroke)notes.push(`You're in the red. ${C.BROKE_MONTHS_LIMIT-state.monthsBroke} more months like this and it's over. Shows pay cash.`);
   if(!state.ended&&state.month===C.RETIRE_AFTER_MONTHS)notes.push('Three years in. You can retire from the laptop whenever you want.');
   if(!state.ended&&state.month%12===0)notes.push(`Happy birthday. You're ${C.age(state)}.`);
+  for(const n of Tech.unseen(state))if(n.month===state.month)notes.push(Tech.noticeText(n.device));
   const press=Press.fresh(state);
   if(state.chart?.note?.month===state.month)notes.push(`You're number ${state.chart.note.rank} on ${state.chart.note.name}'s trending list.`);
   {const im=state.image?.last;if(im&&im.month===state.month){if(im.backlash)notes.push('Backlash: the public turned on you. Sentiment and labels took the hit.');

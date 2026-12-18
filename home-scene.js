@@ -23,6 +23,8 @@ export const HOTSPOTS=[
   {id:'plaques',label:'Plaques',verb:'Achievements',rect:[1480,192,80,122],stand:{x:1505,y:730,face:'up'}},
   {id:'exit',label:'Door',verb:'The city',rect:[1590,640,82,290],stand:{x:1590,y:800,face:'right'}}
 ];
+export const DEVICE_ART=['desk-tapes','computer-retro-pc','computer-net-pc','computer-laptop-2000s','computer-laptop-2010s','computer-laptop-modern',
+  'phone-landline','phone-pager','phone-brick','phone-flip','phone-keyboard','phone-smartphone','phone-modern'];
 export const PLAQUES=['gold-single','platinum-single','multi-platinum','gold-album','platinum-album','diamond'];
 const IDLE={x:780,y:770,face:'down'},OFFSTAGE={x:W+140,y:800};
 const ACTION_SPOT={write:'notebook',record:'mic',release:'laptop',rest:'bed',perform:'exit'};
@@ -37,9 +39,10 @@ const inPanel=el=>!!el?.closest?.('input,select,textarea,dialog,.spot-panel');
 
 export class HomeScene extends Phaser.Scene{
   constructor(){super('home');}
-  init(data){this.build=data.build;this.look=lookFor(this.build);this.startSpot=data.spot||'idle';this.guests=data.guests??[];this.goalId=data.goal??null;this.objects=data.objects??null;this.badges=data.badges??{};this.plaque=data.plaque??null;this.guest=null;if(this.startSpot==='outside')this.controls=false;this.controls=true;this.walking=null;this.near=null;this.hovered=null;this.facing='down';}
+  init(data){this.build=data.build;this.look=lookFor(this.build);this.startSpot=data.spot||'idle';this.guests=data.guests??[];this.goalId=data.goal??null;this.objects=data.objects??null;this.badges=data.badges??{};this.plaque=data.plaque??null;this.devices=data.devices??null;this.guest=null;if(this.startSpot==='outside')this.controls=false;this.controls=true;this.walking=null;this.near=null;this.hovered=null;this.facing='down';}
   preload(){this.load.image('bg-bedroom','assets/backgrounds/bedroom.webp');this.load.image('wall-calendar','assets/ui/activities/calendar.webp');
-    for(const p of PLAQUES)this.load.image(`plaque-${p}`,`assets/ui/plaques/${p}.webp`);preloadLook(this,this.look);for(const g of this.guests)preloadLook(this,g);}
+    for(const p of PLAQUES)this.load.image(`plaque-${p}`,`assets/ui/plaques/${p}.webp`);
+    for(const d of DEVICE_ART)this.load.image(`dev-${d}`,`assets/devices/${d}.webp`);preloadLook(this,this.look);for(const g of this.guests)preloadLook(this,g);}
   create(){
     prepareLook(this,this.look);for(const g of this.guests)prepareLook(this,g);
     this.add.image(0,0,'bg-bedroom').setOrigin(0).setInteractive().on('pointerdown',p=>this.clickFloor(p));
@@ -48,6 +51,8 @@ export class HomeScene extends Phaser.Scene{
     this.add.image(1380,230,'wall-calendar').setDisplaySize(84,84).setDepth(2);
     this.plaqueArt=this.add.image(1520,253,'plaque-gold-single').setDepth(2).setVisible(false);
     this.badgeLayer=this.add.container(0,0).setDepth(28);
+    // What you own: the phone on the nightstand and the computer (or the tapes) on the desk, over the laptop in the art.
+    this.deskArt=this.add.image(1133,494,'dev-desk-tapes').setOrigin(.5,1).setDepth(2);this.phoneArt=this.add.image(428,502,'dev-phone-landline').setOrigin(.5,1).setDepth(2);
     this.outline=this.add.graphics().setDepth(5);
     // The current objective: a lime arrow bobbing over the object.
     this.goal=this.add.graphics().setDepth(29).fillStyle(0xd8f780,1).fillTriangle(-22,-30,22,-30,0,0).lineStyle(4,0x0b0c0b,1).strokeTriangle(-22,-30,22,-30,0,0).setVisible(false);
@@ -72,7 +77,7 @@ export class HomeScene extends Phaser.Scene{
     };
     this.input.keyboard.on('keydown',onKey);
     this.events.once('shutdown',()=>{this.input.keyboard.off('keydown',onKey);this.stopWalk();});
-    this.setObjects(this.objects);this.setBadges(this.badges);this.setPlaque(this.plaque);
+    this.setObjects(this.objects);this.setBadges(this.badges);this.setPlaque(this.plaque);this.setDevices(this.devices);
     if(this.startSpot==='door')this.walkTo(IDLE.x,IDLE.y,IDLE.face);else this.breathe();
   }
   // ---------- what's in the room ----------
@@ -93,6 +98,14 @@ export class HomeScene extends Phaser.Scene{
       const t=this.add.text(cx,cy,warn?'!':String(Math.min(n,9)),{fontFamily:FONT,fontSize:'30px',fontStyle:'700',color:'#0b0c0b'}).setOrigin(.5);
       this.badgeLayer.add([c,t]);
     }
+  }
+  // devices: {phone, desk}: art names from tech.js (files in assets/devices/). Null keeps the room as drawn.
+  setDevices(d){
+    this.devices=d;if(!this.deskArt)return;
+    const show=(img,name,size)=>{if(!name||!DEVICE_ART.includes(name)){img.setVisible(false);return;}img.setTexture(`dev-${name}`).setVisible(true);const t=img.texture.getSourceImage();
+      if(size.w)img.setDisplaySize(size.w,size.w*t.height/t.width);else img.setDisplaySize(size.h*t.width/t.height,size.h);};
+    const desk=d?.desk;show(this.deskArt,desk,desk==='desk-tapes'?{w:140}:/-pc$/.test(desk??'')?{h:118}:{w:132});
+    const ph=d?.phone;show(this.phoneArt,ph,ph==='phone-landline'?{h:58}:{h:40});
   }
   // The best plaque on the wall: one of PLAQUES, or null for the plain framed record.
   setPlaque(id){

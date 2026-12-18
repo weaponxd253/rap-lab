@@ -4,6 +4,7 @@
 // Only your posts, followers and what posting has done are stored (state.feed); the rest is read from where it already lives,
 // so older saves show their history as soon as they load.
 import * as E from './era.js';
+import * as Tech from './tech.js';
 import * as V from './voice.js';
 import * as Img from './image.js';
 import {OUTLETS as PRESS} from './media.js';
@@ -25,7 +26,13 @@ export const PLATFORMS=[
   {id:'wave',from:2020,name:'The Wave',tab:'The Wave',about:'Posts, reposts, clips and comments. News moves in hours.',lag:0,posting:true,full:true},
   {id:'circuit',from:2033,name:'The Circuit',tab:'Circuit',about:'Everything resonates across the circuits the moment it happens.',lag:0,posting:true,full:true}
 ];
-export const platform=(state,year=E.year(state))=>[...PLATFORMS].reverse().find(p=>year>=p.from);
+// The year's platform. Online ones (the forums and after) need a computer that's online or a smartphone (tech.js):
+// without one you hear about yourself the way the street does. A year given on its own is the year's platform.
+export const ONLINE_FROM=1998;
+export function platform(state,year=null){
+  const offline=year==null&&!Tech.online(state);year??=E.year(state);
+  return [...PLATFORMS].reverse().find(p=>year>=p.from&&!(offline&&p.from>=ONLINE_FROM));
+}
 // Followers exist once the feed does.
 export const social=state=>platform(state).posting===true;
 

@@ -16,7 +16,7 @@ test('the room by year: the phone, the radio and the magazines change, plaques w
   const at=y=>{const s=career();s.startYear=y;return Object.fromEntries(A.objects(s).map(o=>[o.id,o]));};
   const o84=at(1984),o96=at(1996),o15=at(2015);
   assert.equal(o84.phone.label,'Phone');assert.match(o84.phone.verb,/answering machine/);
-  assert.equal(o96.phone.label,'Cellphone');assert.match(o96.phone.verb,/answering machine/);
+  assert.equal(o96.phone.label,'Pager');   // the year's standard phone: you own what most people carryassert.match(o96.phone.verb,/answering machine/);
   assert.equal(o15.phone.label,'Smartphone');assert.doesNotMatch(o15.phone.verb,/answering/);
   assert.equal(o96.radio.label,'Radio');assert.equal(o15.radio.label,'Speaker');
   assert.match(o15.magazines.verb,/online/);assert.doesNotMatch(o96.magazines.verb,/online/);

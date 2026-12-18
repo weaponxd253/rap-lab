@@ -1559,6 +1559,35 @@ Certifications use the units of the year: tapes and records sold, then downloads
 - **Notifications.** When a technology arrives, the month report says so and so does the HUD ("New: home internet. The computer can go online now"). Each one is shown once.
 - **Old saves.** `ensure()` gives older saves everything that would have been free up to the current year, plus the devices that year makes standard.
 
+**How slice 5 plays (`tech.js`).** `era.js`'s `TECH` stays the world's timeline of channels and formats, which arrive on their own. `tech.js` is what you own: one phone and one computer at a time.
+
+| Device | Slot | In shops | Price | Most people have one |
+|---|---|---|---|---|
+| Landline and answering machine | Phone | Always | Free | Always |
+| Pager | Phone | 1987 | $150 | 1990 |
+| Mobile phone (the brick) | Phone | 1993 | $900 | Never: a luxury |
+| Flip phone | Phone | 1999 | $250 | 2002 |
+| Keyboard phone | Phone | 2005 | $300 | Never: for business |
+| Smartphone | Phone | 2009 | $500 | 2012 |
+| Phone (all screen) | Phone | 2017 | $800 | 2020 |
+| Home computer | Computer | 1990 | $1,500 | Never |
+| Computer with a modem | Computer | 1996 | $1,200 | 2000 |
+| Laptop (2000s) | Computer | 2004 | $1,000 | 2008 |
+| Laptop (2010s) | Computer | 2012 | $1,100 | 2014 |
+| Laptop (modern) | Computer | 2020 | $1,300 | 2022 |
+
+- **Starting out.** A new career, or an old save, has what most people have in its year: a 1984 artist has the landline and no computer, a 1994 one a pager, a 2004 one a flip phone and a computer with a modem, a 2026 one a modern phone and laptop. A device from after the current year is swapped back, so a save can't carry a smartphone into 1990.
+- **What they do.**
+  - **Reach.** With a phone older than the one most people carry this year, interview invites stay open three weeks instead of six, and the invite says why. The store warns you too.
+  - **Online.** The forums (from 1998) and The Wave (from 2008) need a computer that goes online or a smartphone. Without one, the feed is the scene and the magazines, the way the street hears about you.
+  - **Production software** (the last piece of studio gear) needs a computer.
+  - **The room.** The phone sits on the nightstand: the landline and answering machine, then whichever handset you own. The desk holds a stack of tapes until you own a computer, then the beige PC, the PC with a modem, or the era's laptop. The desk's panel is called Desk, Computer or Laptop to match. The HUD's phone button and the phone hub use the device you own.
+- **Buying** happens at the **electronics store**, a new pin on the city map. It takes no action, and a new device replaces the old one in its slot. You can't buy backwards.
+- **Arrivals.** When a device reaches the shops (January of its year), the log, the city news and the month report say so ("New: pager. Pagers are everywhere now. People can't book you if they can't reach you. $150 at the electronics store."). A lime "New: pager" chip appears under the date until you've looked at the store. Each arrival is told once, and not at all if you already own something better.
+- **Free devices.** A label (not a distribution deal) sends you the newest phone in the shops when yours is behind the year.
+- **Balance.** The reference careers have the year's standard devices, so nothing moves: hitmaker 1.25M fans and 67 respect, pen-first 375K and 85, rookie 28K and 28.
+- **Not yet.** The pager's numbers-only screen and calls on the move are slice 6 (the phone). The browser is slice 7. Julian handing you email isn't in yet, since email has no screen until then.
+
 ### 16D. The phone, and one way to send a message
 
 - **Frames by era.** Use `landline-states.webp` (idle, ringing, off the hook), `answering-machine.webp`, `pager.webp`, `frames/cellphone.webp`, `frames/flip.webp`, `frames/smartphones.webp` (four) and `app-icons.webp` on the smartphone home screen.
@@ -1716,7 +1745,7 @@ Weekly turns go straight after slice 1, because the calendar, the HUD and the ch
 2. **Built.** **Weekly turns.** `state.week`, seven actions with the new costs, weekly energy, End week, monthly money and reports on the month's last week, migrating old saves, balance sims re-tuned.
 3. **Built.** **The weekly world.** Streams, fans, the chart, rivals, invites and hype move weekly. Quarterly label reviews and industry trends, yearly awards and the career review. Advance a month, advance to the next event, interrupts, and delegating to a manager.
 4. **Built.** **The apartment.** Hotspots for every object, hover and attention badges, back and Esc everywhere, the quick-access menu, the plaques wall and certifications, the city map from the door.
-5. **Technology and devices.** `tech.js`, buying and upgrading, objects that change with the year, arrival notices, migration.
+5. **Built.** **Technology and devices.** `tech.js`, buying and upgrading, objects that change with the year, arrival notices, migration.
 6. **The phone.** Device frames, incoming calls and pages, the answering machine, history and contacts, `comms.js`.
 7. **The computer and browser.** Browser frames, navigation, the sites by year, profile and article pages.
 8. **Print.** Magazine and newspaper readers, covers, reviews, event coverage, the archive.

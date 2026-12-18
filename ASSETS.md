@@ -170,9 +170,9 @@ Planned in docs/career-mode.md section 16 (phase 7.5). Transparent WebP sheets u
 | `comms/frames/cellphone.webp` | Candybar phone, green screen | Mobile from 1997 (16D) |
 | `comms/frames/flip.webp` | Flip phone | Mobile from 2004 (16D) |
 | `comms/frames/smartphones.webp` | Four smartphones, early to modern | Mobile from 2009 (16D) |
-| `devices/computer-retro.webp` | Beige PC and CRT | The apartment's first computer |
-| `devices/computer-90s.webp` | Beige tower, CRT, speakers and modem | The computer with home internet (1996) |
-| `devices/laptops.webp` | Three laptops: 2000s, 2010s, modern | The computer from 2004 (16C) |
+| `devices/computer-retro.webp` | Beige PC and CRT | The apartment's first computer (in use: cut to `devices/computer-retro-pc.webp`) |
+| `devices/computer-90s.webp` | Beige tower, CRT, speakers and modem | The computer with home internet (1996) (in use: `devices/computer-net-pc.webp`) |
+| `devices/laptops.webp` | Three laptops: 2000s, 2010s, modern | The computer from 2004 (in use: `devices/computer-laptop-<2000s, 2010s, modern>.webp`). Cut phones are `devices/phone-<id>.webp` (from `comms/devices.webp` and `comms/landline.webp`), and `devices/desk-tapes.webp` is the mixtape stack from `media/formats.webp` for a desk with no computer |
 
 ### Pictures and effects
 
