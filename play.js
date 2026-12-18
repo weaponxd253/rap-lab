@@ -19,6 +19,8 @@ import * as T from './takes.js';
 import * as M from './mixing.js';
 import * as Rel from './release.js';
 import * as E from './era.js';
+import * as Box from './inbox.js';
+import * as V from './voice.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -97,13 +99,14 @@ async function act(action,run,popText,after=null){
 }
 const writeSong=type=>act('write',()=>C.write(state,type),s=>`"${s.title.toUpperCase()}"`);
 const recordSong=(id,beat,room)=>act('record',()=>C.record(state,id,Math.random,{beat,room}),s=>`QUALITY ${s.quality}`);
-const releaseSong=(id,plan={})=>act('release',()=>{Rel.prepare(state,id,plan);return R.releaseDiss(state,id);},s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} STREAMS`,s=>showReactions({songId:s.id}));
+const releaseSong=(id,plan={})=>act('release',()=>{Rel.prepare(state,id,plan);return R.releaseDiss(state,id);},s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} ${V.term(state,'unit').toUpperCase()}`,s=>showReactions({songId:s.id}));
 const releaseAlbum=(ids,title)=>act('release',()=>C.releaseAlbum(state,ids,Math.random,title),a=>`"${a.title.toUpperCase()}" IS OUT`,a=>showReactions({album:a.id}));
 const writeDiss=(id,strategy)=>act('write',()=>R.writeDiss(state,id,strategy),s=>`"${s.title.toUpperCase()}"`);
 const rest=()=>act('rest',()=>{const before=state.energy;C.rest(state);return state.energy-before;},n=>`+${n} ENERGY`);
 async function perform(){
   if(busy)return;
   try{C.startShow(state);}catch(e){toast(e.message);return;}
+  Box.spend(state,'gig');
   closePanel();save();busy=true;render();
   const h=home();if(h){h.setControls(false);await h.act('perform');}
   busy=false;if(active)goToShow();
@@ -768,6 +771,7 @@ const firstName=h=>h.name.split(' ')[0];
 async function bookInterview(id){
   if(busy)return;
   try{I.startInterview(state,id);}catch(e){toast(e.message);return;}
+  Box.spend(state,'interview',id);
   closePanel();save();busy=true;render();
   const h=home();if(h){h.setControls(false);await h.act('perform');}
   busy=false;if(active)await fadeThrough(()=>enterInterview(),150);
@@ -824,7 +828,7 @@ function offerFreestyle(){
   expressions(o.hosts[0],'pleased','neutral');$('iv-progress').textContent='Last thing';
   const fr=ATTRIBUTES.find(a=>a.id==='freestyle').options[state.build.picks.freestyle].rating;
   ivBox(el('p',{class:'iv-line'},el('b',{text:h.name}),document.createTextNode(`Before you go, we've got a beat cued up. ${o.audience>=1e5?'The whole country is listening.':'The city is listening.'} Let's hear what you've got, live.`)),
-    el('p',{class:'muted',text:`Your Freestyle rating is ${fr}. A great one can go viral. A bad one, everybody hears that too.`}),
+    el('p',{class:'muted',text:`Your Freestyle rating is ${fr}. A great one ${V.fits(state,'viral')?'can go viral':'gets the whole city talking'}. A bad one, everybody hears that too.`}),
     el('div',{class:'iv-actions'},el('button',{type:'button',class:'cta',text:'Take the beat',onclick:startRadioFreestyle}),
       el('button',{type:'button',class:'ghost-button',text:'Not today',onclick:()=>{I.declineFreestyle(state);save();wrapUp(null);}})));
 }
@@ -848,7 +852,7 @@ function wrapUp(freestyle){
     el('h3',{class:'iv-headline',text:out.headline}),
     out.quote?el('q',{class:'iv-quote',text:out.quote}):null,
     el('div',{class:'iv-results'},chip(out.fans,'fans',fmt),chip(out.hype,'hype'),chip(out.respect,'respect'),
-      out.streams?chip(out.streams,`streams for your latest song`,fmt):null,
+      out.streams?chip(out.streams,`${V.term(state,'unit')} for your latest song`,fmt):null,
       out.freestyle?el('span',{class:`chip-result ${out.viral?'up':''}`,text:`Freestyle ${out.freestyle}${out.viral?' · went viral':''}`}):null),
     el('ul',{class:'iv-recap'},...out.answers.map(a=>el('li',{class:a.success?'up':'down'},el('span',{text:a.success?'✓':'✕'}),document.createTextNode(`${I.APPROACHES[a.approach].label}: ${a.question}`)))),
     el('p',{class:'muted',text:out.image.length?`The media sees you as: ${out.image.join(' and ').toLowerCase()}.`:'The media hasn\'t made up its mind about you yet.'}),
@@ -884,7 +888,7 @@ async function showUnread(){
   if(m.visit&&h){await wait(500);await h.visit(PRODUCER_LOOK);}
   else{$('hud-phone').classList.add('ring');await wait(reducedMotion()?0:1100);$('hud-phone').classList.remove('ring');}
   if(!active){busy=false;return;}
-  const answer=await talk(m,{via:m.visit?'At your door':state.startYear<2000?'On the phone':'Text message',skippable:m.key==='hello'});
+  const answer=await talk(m,{via:m.visit?'At your door':Box.via(state,state.month),skippable:m.key==='hello'});
   if(answer==='closed')return;
   if(answer==='skip'){G.skip(state);toast('Tips off. You\'re on your own. Tez is still in your phone.');}else G.markRead(state);
   save();
@@ -953,6 +957,7 @@ function render(){
     meter('Energy',state.energy),meter('Hype',state.hype),meter('Respect',state.respect));
   badge();
   $('hud-phone').disabled=busy;
+  const dev=Box.device(state);$('hud-phone-word').textContent=dev.hud;$('hud-phone').setAttribute('aria-label',dev.label);
   const step=G.current(state),goal=showing?null:step?.spot??null;
   const h=home();if(h&&h.goalId!==goal)h.setGoal(goal);
   const o=$('objective');o.hidden=!step||showing;
@@ -971,9 +976,9 @@ function render(){
   $('action-hint').className='action-hint '+(state.actionsLeft?latest?.tone??'':'');
   if(panel)renderPanel();
 }
-// The phone's count: a gig to book, Tez, and anything new from your rivals.
+// The phone's count: unread messages and invites, rivalry developments and a meeting to go to.
 function badge(){
-  const waiting=(C.blocked(state,'perform')?0:1)+(G.unread(state)?1:0)+R.unseen(state)+L.unread(state)+N.unread(state)+(state.deal?.meeting&&!state.deal.meetingSeen?1:0);
+  const waiting=Box.badge(state)+Object.values(state.rivals?.rel??{}).filter(r=>!r.seen).length+(state.deal?.meeting&&!state.deal.meetingSeen?1:0);
   $('phone-badge').hidden=!waiting;$('phone-badge').textContent=String(waiting);
 }
 // From the object bar: walk over, then open the object's panel. Without the scene, open it straight away.
@@ -1060,7 +1065,7 @@ const PANELS={
   },
   bed:()=>frame('Bed','Rest to get your energy back, or sleep through to next month.',
     el('div',{class:'choices'},choice('Rest',`Recharge. ${cost('rest')}`,C.blocked(state,'rest'),rest),
-      choice('Sleep until next month',`Ends ${C.dateLabel(state)}: streaming pays out, and $${C.LIVING_COST} goes on rent and bills.`,null,endMonth,state.actionsLeft?'':'hot'))),
+      choice('Sleep until next month',`Ends ${C.dateLabel(state)}: ${V.term(state,'plays')} pay out, and $${C.LIVING_COST} goes on rent and bills.`,null,endMonth,state.actionsLeft?'':'hot'))),
   wardrobe:()=>{
     const look=lookFor(state.build);
     return frame('Wardrobe',null,el('div',{class:'wardrobe'},el('div',{class:'wardrobe-look',style:{backgroundImage:`url("${look.portraits}")`,backgroundPosition:`${EXPRESSION_X.neutral} 0`},role:'img','aria-label':look.name}),
@@ -1145,42 +1150,8 @@ const PANELS={
           choice('Turn it down','They won\'t come back for a while.',null,()=>{if(confirm(`Turn down ${l.short}?`)){K.decline(state,o.id);save();offerView=null;panel='labels';renderPanel();}},'small')),
         el('button',{type:'button',class:'link-button',text:'Back to the labels',onclick:()=>{offerView=null;panel='labels';renderPanel();}})));
   },
-  phone:()=>{
-    const gig=C.blocked(state,'perform'),first=!state.stats.shows;
-    const news=state.log.filter(e=>e.tone!=='month').slice(0,6);
-    const tez=(state.messages??[]).filter(m=>m.from===G.PRODUCER.id).slice(0,3);
-    return frame('Phone',null,
-      el('h3',{class:'phone-h',text:'MESSAGES'}),
-      tez.length?el('article',{class:'message from-npc'},el('header',{},
-          el('span',{class:'message-face','aria-hidden':'true',style:{backgroundImage:`url("${PRODUCER_LOOK.portraits}")`}}),
-          el('strong',{text:`${G.PRODUCER.name} · ${G.PRODUCER.role}`}),el('span',{text:monthName(tez[0].month)})),
-        ...tez.map((m,i)=>el('p',{class:i?'older':null,text:m.text}))):null,
-      dayOne(),
-      julianThread(),
-      rivalRow(),
-      dealCard(),
-      scoutThread(),
-      cityNews(),
-      el('article',{class:'message'},el('header',{},el('strong',{text:'The Underground'}),el('span',{text:C.dateLabel(state)})),
-        el('p',{text:first?`Heard you've been writing. We've got an open slot this month if you want to try your bars on a real crowd. Expect around ${C.expectedCrowd(state)} people. Pays cash at the door.`
-          :`Slot's open again this month. Around ${C.expectedCrowd(state)} people should come through. Same deal: cash at the door.`}),
-        choice('Book the show',gig?'':cost('perform'),gig,perform,'hot')),
-      invite(),
-      el('h3',{class:'phone-h',text:'NOTIFICATIONS'}),
-      el('ul',{class:'log'},...news.map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text)))));
-  }
+  phone:()=>hubPanel()
 };
-// Your day one's texts, and his one ask.
-function dayOne(){
-  const kade=R.rival(R.DAY_ONE),msgs=(state.rivals?.messages??[]).filter(m=>m.from===R.DAY_ONE).slice(0,3);if(!msgs.length)return null;
-  const ask=R.kadeAsk(state),card=el('article',{class:`message from-npc${msgs.some(m=>m.unread)?' unread':''}`},el('header',{},face(kade.portraits,R.card(state,R.DAY_ONE).expression,'message-face'),
-      el('strong',{text:`${kade.name} · ${{friend:'Day one',artist:'Your artist'}[state.rivals.rel[R.DAY_ONE].status]??'Rival'}`}),el('span',{text:monthName(msgs[0].month)})),
-    ...msgs.map((m,i)=>el('p',{class:i?'older':null,text:m.text})),
-    ask?el('div',{class:'iv-actions'},choice('You\'re on','He opens your next show at the Underground.',null,()=>{R.answerKade(state,true);save();render();},'hot small'),
-      choice('Not right now','He won\'t take it well.',null,()=>{if(confirm('Tell Kade no? Your day one will remember it.')){R.answerKade(state,false);save();render();}},'small')):null);
-  R.readMessages(state);queueMicrotask(badge);
-  return card;
-}
 // One rival: where it stands, who the public is siding with, the latest, and what you can do about it.
 function rivalCard(c){
   const meter=(label,v,cls='')=>el('div',{class:`rival-meter ${cls}`},el('span',{text:label}),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${v}%`}})),el('b',{text:String(v)}));
@@ -1276,21 +1247,6 @@ function labelmatesBlock(){
     ...v.labelmates.map(m=>el('span',{class:'label-roster'},face(m.portraits,m.intensity>=30?'skeptical':'neutral','message-face'),document.createTextNode(`${m.name} · ${m.level}`))),
     el('small',{class:v.priority?'down':'up',text:v.priority?`The label is backing ${v.priority}: your marketing push is down by a third until you outsell them.`:'The label is backing you: full marketing on every release.'}));
 }
-// Julian Hale: the offer to manage you, and once he does, what he's earned.
-function julianThread(){
-  const msgs=(state.indie?.messages??[]).slice(0,3);if(!msgs.length)return null;
-  const j=N.managerCard(state);
-  const out=el('article',{class:`message from-npc${msgs.some(m=>m.unread)?' unread':''}`},
-    el('header',{},face(j.portraits,j.hired?'pleased':'neutral','message-face'),el('strong',{text:`${j.name} · ${j.hired?'Your manager':j.role}`}),el('span',{text:monthName(msgs[0].month)})),
-    ...msgs.map((m,i)=>el('p',{class:i?'older':null,text:m.text})),
-    j.offer?el('ul',{class:'news-list'},...j.perks.map(p=>el('li',{class:'up',text:p}))):null,
-    j.offer?el('div',{class:'iv-actions'},choice('Hire Julian',`He takes ${j.cut*100}% of streaming and show money.`,null,()=>{try{N.hire(state);save();render();}catch(e){toast(e.message);}},'hot small'),
-      choice('Not now','He\'ll ask again in a year.',null,()=>{N.decline(state);save();render();},'small')):null,
-    j.hired?el('p',{class:'muted',text:`Managing you since ${monthName(j.since)}. Paid ${money(j.earned)} so far. Your business runs at an 85 Business IQ.`}):null,
-    j.hired?el('div',{class:'iv-actions'},choice('Let him go','Run your own business again.',null,()=>{if(confirm('Let Julian go?')){N.fire(state);save();render();}},'small')):null);
-  N.readMessages(state);queueMicrotask(badge);
-  return out;
-}
 // Independent: pay to push your next release.
 function campaignBlock(){
   if(!N.independent(state))return null;
@@ -1326,28 +1282,95 @@ function imprintBlock(){
       el('div',{class:'prospect-offers'},...p.offers.map(o=>choice(o.label,`${money(o.advance)} · ${o.royalty}% · ${odds(o.chance)}`,o.blocked,()=>{try{const r=P.offer(state,p.id,o.id);toast(r.signed?`${r.name} signed with ${v.name}.`:`${r.name} passed.`);save();render();renderPanel();}catch(e){toast(e.message);}},o.id==='generous'?'hot small':'small')))))):el('p',{class:'muted',text:'Nobody on the list right now.'}),
     sharp?null:el('p',{class:'muted',text:'A higher Business IQ, or Julian, would tell you their real odds.'}));
 }
-// Theo's texts about who's watching.
-function scoutThread(){
-  const msgs=(state.labels?.messages??[]).slice(0,3),c=L.cards(state),watching=c.filter(x=>x.stage!=='unknown');
-  return el('article',{class:`message from-npc labels-link${msgs.some(m=>m.unread)?' unread':''}`},
-    el('header',{},face(L.SCOUT.portraits,msgs.length?'pleased':'neutral','message-face'),el('strong',{text:msgs.length?`${L.SCOUT.name} · ${L.SCOUT.role}`:'Record labels'}),el('span',{text:msgs.length?monthName(msgs[0].month):watching.length?`${watching.length} watching`:'Nobody yet'})),
-    ...(msgs.length?msgs.map((m,i)=>el('p',{class:i?'older':null,text:m.text})):[el('p',{class:'muted',text:'No label knows your name yet. Keep releasing, performing and showing up.'})]),
-    el('button',{type:'button',class:'link-button',text:'Open the labels',onclick:()=>{panel='labels';renderPanel();}}));
-}
 // A face cut from a portrait strip.
 function face(url,expression,cls){return el('span',{class:cls,'aria-hidden':'true',style:{backgroundImage:`url("${url}")`,backgroundPosition:`${EXPRESSION_X[expression]??'0%'} 0`}});}
-// The biggest show that would have you on this month.
-function invite(){
-  const o=[...I.OUTLETS].reverse().find(o=>!I.outletBlocked(state,o.id));if(!o)return null;
-  const h=I.HOSTS[o.hosts[0]],why=C.blocked(state,'interview');
-  const text={corner:`${h.name} here, from ${o.station}. The city's been asking about you. Come sit down with me on The Corner this month.`,
-    offrecord:'Yo, we want you on Off the Record. No script, no PR, just talk. Pull up.',
+// ---------- the communication hub (inbox.js) ----------
+// hubTab: which tab is showing. hubThread: the open conversation, or null for the list.
+let hubTab='messages',hubThread=null;
+function deviceArt(d,cls='hub-device'){
+  if(d.cell==null)return el('span',{class:`${cls} landline`,role:'img','aria-label':d.label});
+  return el('span',{class:cls,role:'img','aria-label':d.label,style:{backgroundPosition:`${(d.cell%3)*50}% ${Math.floor(d.cell/3)*100}%`}});
+}
+function hubPanel(){
+  const d=Box.device(state),list=Box.threads(state),inv=Box.invites(state);
+  const unread=list.reduce((n,t)=>n+t.unread,0),fresh=inv.filter(x=>x.unread&&!x.used&&!x.expired).length;
+  const tab=(id,label,n)=>el('button',{type:'button',class:`hub-tab${hubTab===id?' on':''}`,'aria-pressed':String(hubTab===id),onclick:()=>{hubTab=id;hubThread=null;renderPanel();}},
+    document.createTextNode(label),n?el('b',{text:String(n)}):null);
+  const body=hubTab==='invites'?hubInvites(inv):hubTab==='contacts'?hubContacts():hubTab==='news'?hubNews():hubThread?hubConversation(hubThread):hubThreads(list,d);
+  if(hubTab==='invites'&&fresh){Box.readInvites(state);queueMicrotask(()=>{save();badge();});}
+  return frame(d.label,`${E.year(state)} · ${d.inbox}`,
+    el('div',{class:'hub-top'},deviceArt(d),el('p',{class:'muted',text:{landline:'Messages wait on the machine by the door.',pager:'A number on a pager means call back. Messages wait on the machine.',brick:'Calls, voicemail and the odd page.',flip:'Texts, voicemail and email for the business side.',keyboard:'Texts, email and push mail.',smartphone:'DMs, texts and email.',modern:'DMs, notifications and email.'}[d.id]})),
+    el('nav',{class:'hub-tabs','aria-label':'Phone'},tab('messages',d.id==='landline'?'Machine':'Messages',unread),tab('invites','Invites',fresh),tab('contacts','Contacts'),tab('news','News')),
+    ...[].concat(body).filter(Boolean));
+}
+// Everyone who has written, newest and unread first.
+function hubThreads(list,d){
+  if(!list.length)return el('p',{class:'muted hub-empty',text:d.id==='landline'?'No messages on the machine.':'Nobody has written yet.'});
+  return el('ul',{class:'hub-threads'},...list.map(t=>el('li',{},el('button',{type:'button',class:`hub-thread${t.unread?' unread':''}`,onclick:()=>{hubThread=t.id;Box.read(state,t.id);save();renderPanel();queueMicrotask(badge);}},
+    t.portraits?face(t.portraits,t.expression??'neutral','message-face'):el('span',{class:'message-face'}),
+    el('span',{class:'hub-thread-text'},el('strong',{text:t.name}),el('small',{text:t.latest.text})),
+    el('span',{class:'hub-thread-meta'},el('em',{text:t.latest.via}),el('small',{text:monthName(t.latest.month)}),t.unread?el('b',{text:String(t.unread)}):null)))));
+}
+// One conversation: the messages, how each arrived, and what you can say back.
+function hubConversation(id){
+  const t=Box.thread(state,id);if(!t){hubThread=null;return hubThreads(Box.threads(state),Box.device(state));}
+  const j=id===N.MANAGER.id?N.managerCard(state):null;
+  return [el('button',{type:'button',class:'link-button hub-back',text:'‹ All messages',onclick:()=>{hubThread=null;renderPanel();}}),
+    el('header',{class:'hub-convo-head'},t.portraits?face(t.portraits,t.expression??'pleased','message-face'):null,el('div',{},el('strong',{text:t.name}),el('span',{text:t.role??''}))),
+    el('ol',{class:'hub-bubbles'},...t.messages.slice(0,8).reverse().map(m=>el('li',{class:'bubble'},el('small',{text:`${m.via} · ${monthName(m.month)}`}),el('p',{text:m.text})))),
+    j?.offer?el('ul',{class:'news-list'},...j.perks.map(p=>el('li',{class:'up',text:p}))):null,
+    j?.hired?el('p',{class:'muted',text:`Managing you since ${monthName(j.since)}. Paid ${money(j.earned)} so far.`}):null,
+    hubReplies(id)];
+}
+function hubReplies(id){
+  const r=Box.replies(state,id);if(!r.length)return null;
+  const run=fn=>()=>{try{fn();save();render();}catch(e){toast(e.message);}};
+  const go={'kade-yes':()=>R.answerKade(state,true),'kade-no':()=>R.answerKade(state,false),hire:()=>N.hire(state),decline:()=>N.decline(state),fire:()=>N.fire(state),
+    reach:()=>R.reachOut(state,id),labels:()=>{panel='labels';},rivals:()=>{panel='rivals';},deal:()=>{hubTab='news';},meeting:()=>enterMeeting()};
+  return el('div',{class:'iv-actions hub-replies'},...r.map((x,i)=>choice(x.label,x.detail,x.blocked??null,x.confirm?()=>{if(confirm(x.confirm))run(go[x.id])();}:run(go[x.id]),i===0&&!x.blocked?'hot small':'small')));
+}
+// What an invite says, by who sent it.
+function inviteText(x){
+  if(x.kind==='gig')return !state.stats.shows?`Heard you've been writing. We've got an open slot this month if you want to try your bars on a real crowd. Expect around ${C.expectedCrowd(state)} people. Pays cash at the door.`
+    :`Slot's open again this month. Around ${C.expectedCrowd(state)} people should come through. Same deal: cash at the door.`;
+  const o=I.outlet(x.from),h=I.HOSTS[x.host];
+  return {corner:`${h.name} here, from ${o.station}. The city's been asking about you. Come sit down with me on The Corner.`,
+    offrecord:`Yo, we want you on ${I.outletType(state,o)==='Underground radio show'?'the show':'Off the Record'}. No script, no PR, just talk. Pull up.`,
     drop:`Danny Vance, ${o.station}. That new one's getting calls, and people have OPINIONS about you. Come through The Drop and let's talk about it.`,
     spill:'Tasha from Spill Session. Everybody has questions about you, babe. Come answer them.',
     pulse:'Dana Ruiz, Pulse 104 Mornings. We\'d love to have you on the national show.'}[o.id];
-  return el('article',{class:'message from-npc'},el('header',{},face(h.portraits,'neutral','message-face'),el('strong',{text:`${h.name} · ${o.name}`}),el('span',{text:C.dateLabel(state)})),
-    el('p',{text}),choice('Book the interview',why||cost('interview'),why,()=>bookInterview(o.id),'hot'),
-    el('button',{type:'button',class:'link-button',text:'See every show',onclick:()=>{panel='media';renderPanel();}}));
+}
+function hubInvites(inv){
+  if(!inv.length)return el('p',{class:'muted hub-empty',text:'No invites right now.'});
+  return inv.map(x=>{
+    const gig=x.kind==='gig',o=gig?null:I.outlet(x.from),h=gig?null:I.HOSTS[x.host];
+    const why=gig?C.blocked(state,'perform'):x.blocked||C.blocked(state,'interview');
+    const status=x.used?'Booked':x.expired?'Expired':x.left<=0?'Ends this month':`Open until ${monthName(x.expires)}`;
+    return el('article',{class:`message from-npc invite${x.used||x.expired?' spent':''}`},
+      el('header',{},gig?null:face(h.portraits,'neutral','message-face'),el('strong',{text:gig?'The Underground':`${h.name} · ${o.name}`}),el('span',{text:`${x.via} · ${status}`})),
+      el('p',{text:inviteText(x)}),
+      x.used||x.expired?null:gig?choice('Book the show',why||cost('perform'),why,perform,'hot')
+        :choice('Book the interview',why||cost('interview'),why,()=>bookInterview(o.id),'hot'),
+      gig?null:el('button',{type:'button',class:'link-button',text:'See every show',onclick:()=>{panel='media';renderPanel();}}));
+  });
+}
+// Everyone in your phone, and where you stand with them.
+function hubContacts(){
+  const list=Box.contacts(state),groups=[...new Set(list.map(c=>c.group))],talked=new Set(Box.threads(state).map(t=>t.id));
+  return groups.map(g=>el('section',{class:'hub-contacts'},el('h3',{class:'phone-h',text:g.toUpperCase()}),
+    el('ul',{},...list.filter(c=>c.group===g).map(c=>el('li',{},
+      el('button',{type:'button',class:'hub-contact',disabled:!talked.has(c.id),title:talked.has(c.id)?'Open the conversation':'No messages yet',onclick:()=>{hubTab='messages';hubThread=c.id;Box.read(state,c.id);save();renderPanel();queueMicrotask(badge);}},
+        face(c.portraits,c.expression??'neutral','message-face'),
+        el('span',{class:'hub-thread-text'},el('strong',{text:c.name}),el('small',{text:c.role})),
+        el('span',{class:'hub-standing'},c.n==null?null:el('span',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${c.n}%`}})),el('em',{text:c.n==null?c.word:`${c.n} · ${c.word}`}))))))));
+}
+// The deal, the rivalries, the city and your own news.
+function hubNews(){
+  const news=state.log.filter(e=>e.tone!=='month').slice(0,6);
+  return [dealCard(),rivalRow(),cityNews(),
+    el('button',{type:'button',class:'link-button',text:'Open the labels',onclick:()=>{panel='labels';renderPanel();}}),
+    el('h3',{class:'phone-h',text:'NOTIFICATIONS'}),
+    el('ul',{class:'log'},...news.map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text))))];
 }
 
 // ---------- release day (release.js) ----------
@@ -1398,7 +1421,7 @@ function releasePanel(){
     diss?null:el('section',{class:'rl-section'},el('h3',{class:'phone-h',text:'RELEASE DATE'}),
       el('div',{class:'rl-dates'},
         el('button',{type:'button',class:'rl-date','aria-pressed':String(rp.when==='now'),onclick:()=>{rp.when='now';renderPanel();}},el('strong',{text:`This month · ${C.dateLabel(state)}`}),el('span',{text:'Out today.'}),dropWarning(state.month)),
-        el('button',{type:'button',class:'rl-date','aria-pressed':String(rp.when==='next'),onclick:()=>{rp.when='next';renderPanel();}},el('strong',{text:`Next month · ${next}`}),el('span',{text:`Announce it now: fans pre-save it, +${Math.round(Rel.PRESAVE*100)}% fan streams.`}),dropWarning(state.month+1)))),
+        el('button',{type:'button',class:'rl-date','aria-pressed':String(rp.when==='next'),onclick:()=>{rp.when='next';renderPanel();}},el('strong',{text:`Next month · ${next}`}),el('span',{text:`Announce it now: fans pre-save it, +${Math.round(Rel.PRESAVE*100)}% from fans on release.`}),dropWarning(state.month+1)))),
     diss?null:el('section',{class:'rl-section'},el('h3',{class:'phone-h',text:'FEATURE'}),
       options.length?el('div',{class:'rl-features'},
         el('button',{type:'button',class:'rl-feature none','aria-pressed':String(!rp.feature),onclick:()=>{rp.feature=null;renderPanel();}},el('strong',{text:'Just you'}),el('span',{text:'No guest.'})),
@@ -1417,13 +1440,13 @@ function reactionsPanel(){
   const r=album?.reactions??song?.reactions;if(!r){rv=null;panel='laptop';return PANELS.laptop();}
   const title=album?.title??song.title,cover=album?.cover??song.cover;
   const streams=album?album.streams:song.monthlyStreams;
-  return frame(album?`"${title}" · the album`:`"${title}"`,`Out ${monthName(album?.month??song.releasedMonth)} · ${fmt(streams)} streams the first month${song?.feature?` · featuring ${song.feature.name}`:''}${song?.dropClash?` · dropped against ${song.dropClash.join(' and ')}`:''}`,
+  return frame(album?`"${title}" · the album`:`"${title}"`,`Out ${monthName(album?.month??song.releasedMonth)} · ${fmt(streams)} ${V.term(state,'unit')} the first month${song?.feature?` · featuring ${song.feature.name}`:''}${song?.dropClash?` · dropped against ${song.dropClash.join(' and ')}`:''}`,
     el('div',{class:'rx'},
       el('div',{class:'rx-left'},coverArt(cover,title,'large'),
         el('article',{class:`rx-review ${r.review.band}`},el('header',{},el('strong',{text:r.review.outlet}),el('b',{text:r.review.score.toFixed(1)})),el('p',{text:r.review.text}))),
       el('div',{class:'rx-right'},
-        el('h3',{class:'phone-h',text:'THE FEED'}),
-        el('ul',{class:'rx-feed'},...r.feed.map(f=>el('li',{},el('strong',{text:f.handle}),el('p',{text:f.text}),el('span',{text:`♥ ${fmt(f.likes)}`})))),
+        el('h3',{class:'phone-h',text:(r.feedLabel??'The feed').toUpperCase()}),
+        el('ul',{class:'rx-feed'},...r.feed.map(f=>el('li',{},el('strong',{text:f.handle}),el('p',{text:f.text}),f.likes==null?null:el('span',{text:`♥ ${fmt(f.likes)}`})))),
         r.voices.length?el('h3',{class:'phone-h',text:'THE INDUSTRY'}):null,
         ...r.voices.map(v=>el('article',{class:'message from-npc'},el('header',{},face(v.portraits,v.mood,'message-face'),el('strong',{text:`${v.who} · ${v.role}`})),el('p',{text:v.text}))))),
     el('button',{type:'button',class:'link-button',text:'Back to the laptop',onclick:()=>{rv=null;panel='laptop';renderPanel();}}));
@@ -1451,8 +1474,9 @@ function eraBlock(){
       el('span',{class:'muted',text:start.id===now.id?`You started here in ${state.startYear}.`:`You started in the ${start.label} (${state.startYear}).`})),
     el('div',{class:'era-meters'},
       meter('Market reach',r.marketReach,'How far a release can travel'),meter('Radio',r.radio,'How much radio matters'),
-      meter('Physical sales',r.physical,'Records, tapes and CDs'),meter('Digital publicity',r.digital,'Blogs, feeds and clips')),
+      meter('Physical sales',r.physical,'Records, tapes and CDs'),meter('Digital publicity',r.digital,V.term(state,'media'))),
     el('p',{class:'muted',text:`Recording: ${now.recording}. Formats: ${now.formats.map(f=>E.FORMATS[f]??f).join(', ')}.`}),
+    el('p',{class:'muted',text:`How people talk: ${V.LEXICON[V.band(y)].words.slice(0,5).join(', ')}. Popularity means ${V.term(state,'popularity').toLowerCase()}; discovery is ${V.term(state,'discovery').toLowerCase()}; promotion is ${V.term(state,'promotion').toLowerCase()}; the charts are ${V.term(state,'charts').toLowerCase().replace('heat check','Heat Check')}.`}),
     recent.length?el('p',{class:'muted',text:`Out now: ${recent.map(t=>`${t.label} (${t.from})`).join(', ')}.`}):null,
     next.length?el('p',{class:'muted',text:`Coming: ${next.map(t=>`${t.label} (${t.from})`).join(', ')}.`}):null);
 }
@@ -1477,8 +1501,8 @@ const LAPTOP={
       const action=s.status==='recorded'?el('div',{class:'song-actions'},M.mixBlocked(state,s)?null:choice('Mix','Free · console or engineer',null,()=>openMix(s.id),'small'),choice('Release','Cover, date, feature',C.blocked(state,'release',s.id),()=>openRelease(s.id),'hot small'))
         :s.status==='written'?el('span',{class:'song-tag',text:'Record it at the mic'})
         :s.status==='scheduled'?el('span',{class:'song-tag',text:`Out ${monthName(s.prep?.month??state.month)}`})
-        :(s.album?state.albums[s.album-1]?.reactions:s.reactions)?choice('Reactions','Review and the feed',null,()=>showReactions(s.album?{album:s.album}:{songId:s.id}),'small'):null;
-      const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],['Streams',s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
+        :(s.album?state.albums[s.album-1]?.reactions:s.reactions)?choice('Reactions',`Review and ${V.term(state,'feedback').toLowerCase()}`,null,()=>showReactions(s.album?{album:s.album}:{songId:s.id}),'small'):null;
+      const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],[V.term(state,'Plays'),s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
       return el('li',{class:`song ${s.status}`},
         el('div',{class:'song-head'},s.cover?coverArt(s.cover,s.title,'thumb'):null,el('div',{class:'song-title'},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${partsText(s)}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${N.CAMPAIGNS[s.campaign]?.label.toLowerCase()??'campaign'}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status==='scheduled'?`announced${s.prep?.feature?` · featuring ${R.rival(s.prep.feature).name}`:''}`:s.status}${s.feature?` · featuring ${s.feature.name}`:''}`})),action),
         el('dl',{},...numbers.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:String(v)})))));
@@ -1486,8 +1510,8 @@ const LAPTOP={
   },
   stats:()=>{
     const st=state.stats,streaming=state.songs.reduce((n,s)=>n+(s.status==='released'?s.monthlyStreams:0),0);
-    return el('div',{},el('dl',{class:'stat-grid four'},...[['Fans',fmt(state.fans)],['Cash',money(state.cash)],['Streams this month',fmt(streaming)],['Payout this month',money(streaming*(state.deal?C.GROSS_PER_STREAM*state.deal.royalty/100:C.PAYOUT_PER_STREAM))],
-        ['Lifetime streams',fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
+    return el('div',{},el('dl',{class:'stat-grid four'},...[['Fans',fmt(state.fans)],['Cash',money(state.cash)],[`${V.term(state,'Plays')} this month`,fmt(streaming)],['Payout this month',money(streaming*(state.deal?C.GROSS_PER_STREAM*state.deal.royalty/100:C.PAYOUT_PER_STREAM))],
+        [`Lifetime ${V.term(state,'unit')}`,fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
         ['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[['Paid to Julian',money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
       eraBlock(),
@@ -1501,7 +1525,7 @@ const LAPTOP={
       press.length?el('ul',{class:'press'},...press.map(e=>el('li',{class:e.viral?'viral':null},
         el('span',{text:`${monthName(e.month)} · ${I.outlet(e.outlet)?.name??''}`}),el('strong',{text:e.headline}),
         e.quote?el('q',{text:e.quote}):null,
-        el('small',{text:[`${e.landed}% of answers landed`,`+${fmt(e.fans)} fans`,e.streams?`+${fmt(e.streams)} streams`:null,e.freestyle?`freestyle ${e.freestyle}`:null].filter(Boolean).join(' · ')}))))
+        el('small',{text:[`${e.landed}% of answers landed`,`+${fmt(e.fans)} fans`,e.streams?`+${fmt(e.streams)} ${V.term(state,'unit')}`:null,e.freestyle?`freestyle ${e.freestyle}`:null].filter(Boolean).join(' · ')}))))
         :el('p',{class:'muted',text:'No press yet. Head out the door to the radio station.'}));
   },
   log:()=>el('ol',{class:'log'},...state.log.slice(0,40).map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text))))
@@ -1512,7 +1536,7 @@ function showReport(before){
   // Your label's money has its own row, so take it out of streaming income.
   const d=$('report'),income=state.stats.earnings-before.earnings-(state.imprint&&state.imprint.founded<=before.month?Math.max(0,state.imprint.lastNet??0):0),streams=state.stats.lifetimeStreams-before.streams;
   const recouped=before.recouped===null?0:(state.deal?state.deal.recouped:state.pastDeals?.at(-1)?.recouped??before.recouped)-before.recouped;
-  const rows=[['Streams',fmt(streams)],['Streaming income',money(income)],...(recouped?[['Paid back to the label',money(recouped)]]:[]),...(state.deal&&before.satisfaction!==null&&state.deal.label===before.deal?[[`${L.label(state.deal.label).exec.name}'s satisfaction`,`${Math.round(state.deal.satisfaction)} (${signed(state.deal.satisfaction-before.satisfaction)})`,state.deal.satisfaction<35?'down':'']]:[]),...(state.manager&&before.managerEarned!==null&&state.manager.earned>before.managerEarned?[['Julian\'s cut','−'+money(state.manager.earned-before.managerEarned)]]:[]),...(state.imprint?.lastNet!==undefined&&state.imprint.founded<before.month+1?[[state.imprint.name,money(state.imprint.lastNet),state.imprint.lastNet<0?'down':'']]:[]),['Rent and bills','−$'+C.LIVING_COST],
+  const rows=[[V.term(state,'Plays'),fmt(streams)],[V.term(state,'income'),money(income)],...(recouped?[['Paid back to the label',money(recouped)]]:[]),...(state.deal&&before.satisfaction!==null&&state.deal.label===before.deal?[[`${L.label(state.deal.label).exec.name}'s satisfaction`,`${Math.round(state.deal.satisfaction)} (${signed(state.deal.satisfaction-before.satisfaction)})`,state.deal.satisfaction<35?'down':'']]:[]),...(state.manager&&before.managerEarned!==null&&state.manager.earned>before.managerEarned?[['Julian\'s cut','−'+money(state.manager.earned-before.managerEarned)]]:[]),...(state.imprint?.lastNet!==undefined&&state.imprint.founded<before.month+1?[[state.imprint.name,money(state.imprint.lastNet),state.imprint.lastNet<0?'down':'']]:[]),['Rent and bills','−$'+C.LIVING_COST],
     ['Fans',`${fmt(state.fans)} (${signed(state.fans-before.fans,fmt)})`],['Cash',money(state.cash),state.cash<0?'down':''],
     ['Hype',`${Math.round(state.hype)} (${signed(state.hype-before.hype)})`],['Respect',`${Math.round(state.respect)} (${signed(state.respect-before.respect)})`]];
   const events=state.log.filter(e=>e.month===before.month&&e.tone!=='month').reverse();

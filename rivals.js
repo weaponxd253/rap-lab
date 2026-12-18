@@ -6,6 +6,7 @@ import {addLog,changeRespect,spend,draft,release} from './career.js';
 import {ATTRIBUTES} from './model.js';
 import {skill,RECIPE as FREESTYLE_RECIPE,PLAY_WEIGHT,RATING_WEIGHT,GRADES} from './freestyle.js';
 import {label as labelInfo} from './labels.js';
+import * as V from './voice.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=n=>Math.round(n);
@@ -111,13 +112,11 @@ export const MOVES={
 // Deals: the wrong signing, a rival taking your deal, and crossing Bishop.
 const STING={fluke:18,ghostwriter:25,challenge:15,shot:20,best:15,overrated:22,publicity:14,fire:8,diss:16,
   sellout:14,gloat:12,rejected:14,walked:18,broken:24,dropped:10,criticized:12,competing:12};
+// Kade's hello, first-release and ignored lines are era-aware dialogue events in voice.js.
 const KADE={
-  hello:'Yo! Heard you finally set up the mic. Day ones, remember? When you blow up, I\'m on the first plane with you.',
-  release:t=>`Played "${t}" for the whole block. They're asking who you are. Told them I knew first.`,
   ask:'Real talk. You\'re getting crowds now. Let me open your next show? Just one. I\'m ready.',
   yes:'For real?? You won\'t regret it. Day ones!',
   no:'Cool. I see how it is.',
-  ignored:'Guess you\'re too busy to text back now.',
   opened:'That crowd was crazy. Thank you. I won\'t forget it.'
 };
 
@@ -132,7 +131,7 @@ export function ensure(state){
   const R=state.rivals={cast:{},rel:{},news:[],messages:[],endings:[],feuds:[]};
   for(const r of CAST)R.cast[r.id]={fans:r.fans,releases:0};
   const kade=relation(state,DAY_ONE);kade.status='friend';kade.mutual=80;kade.flags={};
-  message(state,DAY_ONE,KADE.hello);
+  message(state,DAY_ONE,V.say(state,'kade_hello',{speaker:DAY_ONE}));
   return R;
 }
 // Your relationship with a rival, created when they first matter to you.
@@ -317,10 +316,10 @@ function kadeMonth(state,random){
   const rel=state.rivals.rel[DAY_ONE];if(!rel)return;rel.flags??={};
   if(rel.status!=='friend')return;
   const first=state.songs.find(s=>s.status==='released');
-  if(first&&!rel.flags.release){rel.flags.release=true;message(state,DAY_ONE,KADE.release(first.title));}
+  if(first&&!rel.flags.release){rel.flags.release=true;message(state,DAY_ONE,V.say(state,'kade_release',{speaker:DAY_ONE,vars:{song:first.title}}));}
   const asked=state.rivals.messages.find(m=>m.choice==='ask');
   if(!asked&&state.fans>=3000&&state.rivals.cast[DAY_ONE].fans<state.fans/5)message(state,DAY_ONE,KADE.ask,'ask');
-  else if(asked&&!asked.answered&&state.month-asked.month>=2){asked.answered='ignored';letDown(state,KADE.ignored);}
+  else if(asked&&!asked.answered&&state.month-asked.month>=2){asked.answered='ignored';letDown(state,V.say(state,'kade_ignored',{speaker:DAY_ONE,emotion:'hurt'}));}
 }
 
 // ---------- the month ----------
@@ -662,11 +661,11 @@ export const PAIRS=[
 // Things that happen in their careers, for the news feed.
 const HEADLINES={
   'king-dre':['King Dre sold out a hometown show in minutes.','King Dre announced his twelfth independent album.','King Dre turned down another label deal. On the record.'],
-  saint:['Saint\'s new album is the best-reviewed record of the year so far.','Saint gave a lecture on rhyme schemes. It sold out.','Saint went three months without posting. Fans are worried.'],
+  saint:['Saint turned down a radio interview. Said the questions were lazy.','Saint\'s new album is the best-reviewed record of the year so far.','Saint gave a lecture on rhyme schemes. It sold out.','Saint went three months without posting. Fans are worried.','Saint hasn\'t been seen at a show in three months. Fans are worried.'],
   'rico-v':['Rico V\'s single went platinum in three weeks.','Rico V signed a sneaker deal worth more than most careers.','Rico V is headlining a festival overseas.'],
-  nyx:['Nyx defended her battle league title. Still undefeated.','Nyx\'s battle against a veteran passed a million views.','Nyx says she\'s "bored" of the local league.'],
-  crash:['Crash went viral again, this time for a stunt at a mall.','Crash got kicked off a live stream. His streams doubled.','Crash says he\'s "retiring". Again.'],
-  'young-kade':['Young Kade dropped a freestyle video from the block.','Young Kade opened for a touring act downtown.','Young Kade\'s mixtape is getting passed around the city.']
+  nyx:['Nyx\'s battle tape is the most copied tape in the city.','Nyx defended her battle league title. Still undefeated.','Nyx\'s battle against a veteran passed a million views.','Nyx says she\'s "bored" of the local league.'],
+  crash:['Crash got thrown out of a club for starting a fight on stage.','Crash\'s latest stunt has the whole city talking.','Crash went viral again, this time for a stunt at a mall.','Crash got kicked off a live stream. His streams doubled.','Crash says he\'s "retiring". Again.'],
+  'young-kade':['Young Kade\'s tape is getting passed around the block.','Young Kade dropped a freestyle video from the block.','Young Kade opened for a touring act downtown.','Young Kade\'s mixtape is getting passed around the city.']
 };
 const feudKey=(a,b)=>[a,b].sort().join('|');
 const fill2=(t,a,b)=>t.replaceAll('{a}',rival(a).name).replaceAll('{b}',rival(b).name);
@@ -725,7 +724,7 @@ function industryMonth(state,random){
     if(!busy&&!recent&&random()<pair.tension){startFeud(state,pair);break;}
   }
   // What else happened around the city.
-  for(const r of CAST)if(HEADLINES[r.id]&&random()<.06)news(state,pick(HEADLINES[r.id],random));
+  for(const r of CAST)if(HEADLINES[r.id]&&random()<.06)news(state,V.choose(state,HEADLINES[r.id],random,HEADLINES[r.id][0]));
 }
 // Your take on their feud, from an interview. side: a rival's id, 'mediate' or 'out'.
 export function takeSide(state,key,move,success,{audience=10000,outletName=null}={}){
@@ -756,7 +755,7 @@ export function feudNames(state,key){const [x,y]=key.split('|'),f=state.rivals.f
 export function feudAsk(state,key,hostId){
   const n=feudNames(state,key),f=feuds(state).find(x=>x.key===key),score=f?` It's ${f.score[f.a]}–${f.score[f.b]} right now.`:'';
   if(hostId==='danny')return `${n.a} and ${n.b} are at WAR.${score} I need to know. Whose side are you on?`;
-  if(hostId==='tasha')return `Okay, ${n.a} versus ${n.b}. The whole timeline is choosing sides, babe. Who are you riding with?`;
+  if(hostId==='tasha')return `Okay, ${n.a} versus ${n.b}. The whole city is choosing sides, babe. Who are you riding with?`;
   if(hostId==='ray')return `${n.a} and ${n.b} have been going back and forth. This city has lost good people to beef. Where do you stand?`;
   return `Everybody's talking about ${n.a} versus ${n.b}. What's your take?`;
 }

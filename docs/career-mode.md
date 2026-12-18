@@ -675,7 +675,7 @@ Ship it in slices, each playable on its own:
 5. **Background, era rules, growth and ageing**.
 6. **End card and Hall of fame**.
 7. **Making music**: beats, a songwriting minigame, recording takes, mixing and release prep. Planned in detail in section 14.
-8. **Communication, media and eras**: the era engine, an inbox that changes device with the years, outlets with opinions, public image, a public feed, era-aware campaigns and the charts foundation. Planned in detail in section 15.
+8. **Communication, media and eras**: the era engine, an inbox that changes device with the years, era-aware dialogue, outlets with opinions, public image, a public feed, era-aware campaigns and the charts foundation. Planned in detail in section 15.
 
 Slice 1 is the one to get right: if writing a commercial song with a Hitmaker build doesn't feel different from writing one with a Pen Architect build, the later layers won't fix it.
 
@@ -1022,6 +1022,8 @@ One inbox replaces the four lists: `state.inbox = {threads: {contactId: [...]}}`
 
 **Contacts**: everyone you know, with one 0–100 number and a word for it. Producers read their beat relationship, rivals their mutual respect, Kade his friendship, labels their interest, the manager their satisfaction. For example: Tez Morrow, producer, 86, trusted creative partner; Young Kade, day one, 74, close friendship; Nyx, artist, 58, competitive respect; Bishop, label founder, 42, developing connection.
 
+**As built (slice 2)**, the inbox is a single view over the four lists rather than a copy of them. Tez, the rivals, the labels and Julian keep writing where they always have, so every rule and test that reads those lists keeps working, and old saves need no migration. `inbox.js` sorts them into one thread per contact. Only the new kind of message, invites that run out, is stored in the inbox itself (`state.inbox.invites`), created the first time an old save opens the phone.
+
 **Mateo Reyes** (`execs/mateo-reyes`) is in the brief's contact list as the manager, but Julian Hale already manages independents. See the open questions.
 
 ### 15D. The public feed
@@ -1135,17 +1137,133 @@ Fans, contacts, the catalogue, contracts, messages and rivalry history all carry
 - Era transitions keep every record.
 - Movement, recording and the freestyle work as before; the browser checks and balance sims all pass.
 
+### 15K. Era-aware dialogue and language (`voice.js`)
+
+A rapper in 1984 doesn't go viral, gain followers or drop on streaming. Getting the slang right is only part of it. How people get in touch, what they care about and how the business works change with the years too. Everything a character says (Tez, Kade, the rivals, label heads, hosts, critics, fans, headlines) and the words the interface itself uses run through one resolver. It never changes what an event does, only how it's said.
+
+**One event, many ways to say it.** A dialogue event carries an intent and an emotion. Its gameplay effect is attached to the intent, never to the text, so every variation starts the same recording session or offer:
+
+```js
+{event:'producer_impressed_by_song', intent:'offer_recording_session', emotion:'impressed',
+ variations:{
+   '1980s':['That demo was fresh. Come rock the mic.', …],
+   '1990s':['That record is dope. Let\'s get a session going.', …],
+   '2000s':['You\'ve got some heat. Holla at me.', …],
+   '2010s':['That track is fire. Let\'s get in the lab.', …],
+   '2020s':['That track is fire. Let\'s lock in.', …],
+   future:['Your set is resonating across the circuits. Let\'s cut something.', …]}}
+```
+
+Every important event has at least three variations per era, so the same message doesn't keep coming back. Picks are seeded from the career and the month, like the release reactions, so they never use up the game's random numbers. The last few lines each speaker used are remembered and skipped. Below the variations there is a fallback chain: the speaker's own line, then the era's line, then a plain line that works in any year.
+
+**The same opportunity in different years.** Tez, when a freestyle clip takes off:
+
+| Year | Tez | The headline |
+|---|---|---|
+| 1984 | "Whole block's talking about you rocking the mic at the Underground. Let's cut a demo while it's hot." | *Local MC Turns Heads at Neighbourhood Jam* |
+| 1994 | "Word is you're mad nice. Heads are asking for a tape. Let's get in the studio." | *Underground Buzz Builds Around Nova Kane* |
+| 2004 | "Your mixtape's everywhere. We keep grinding, we might have a hit." | *Nova Kane's Mixtape Buzz Reaches the Labels* |
+| 2014 | "That clip is fire. The blogs are sleeping on you, but that's about to change." | *Nova Kane Trending After Freestyle Clip* |
+| 2026 | "Your freestyle clip is doing numbers. Let's lock in while you've got motion. We need a strong single and a proper streaming campaign." | *Nova Kane Goes Viral, Attracts Growing Industry Interest* |
+| 2036 | "Your set got picked up across the global circuits. Let's activate a release campaign." | *Nova Kane Resonates Across Global Circuits* |
+
+**A word bank for each era.** These are inspired by each era, not strict rules. Most words carry on for decades after they first show up.
+
+| Era | Name | Words it reaches for |
+|---|---|---|
+| 1980s | The Pioneers | fresh, dope, def, crew, rock the mic, sucker MC, get busy |
+| 1990s | The Golden Age | word, mad nice, ill, wack, heads, represent, props, underground |
+| 2000s | The Commercial Era | holla, heat, grind, mixtape, buzz, heavy rotation, get your money |
+| 2010s | The Digital Revolution | clout, wave, fire, slept on, cosign, trending, turn up |
+| 2020s | The Streaming Era | no cap, locked in, fell off, cooked, motion, engagement, viral |
+| 2030s | The Next Wave | Invented, tied to the fictional technology: the **circuits** (global listening networks), **resonating** (spreading on them), a **presence** (an immersive set), **synth-cut** (made with synthetic production), **phased out** (fell off), **activate** (launch a campaign), **signal** (engagement) |
+
+Every word in the bank has the year it starts, and words tied to a technology (viral, followers, streaming, DM, trending, snippet) can't appear before `era.js` says that technology exists.
+
+**The interface changes its words too.** The stats underneath stay the same. The era engine already changes how much each channel counts; this changes the words on screen. `term(state, concept)` gives the label:
+
+| Concept | 1980s–1990s | 2000s | 2010s–2020s | Future |
+|---|---|---|---|---|
+| Popularity | Name recognition | Industry buzz | Followers and reach | Signal |
+| Music consumption | Record and tape sales | CD and digital sales | Streams | Circuit plays |
+| Promotion | Street teams | Mixtape campaigns and blogs | Digital campaigns | Activations |
+| Audience feedback | Street reaction | Forum talk | Social engagement | Resonance |
+| Song preview | Demo tape | Promo CD or MP3 | Snippet | Preview cut |
+| Viral success | Word-of-mouth breakthrough | Internet buzz | Trending | Resonating |
+| Discovery | Radio and record stores | Radio, TV and blogs | Streaming algorithms | Circuit curators |
+| Music charts | Published sales charts | Sales and digital charts | Heat Check | Heat Check |
+| Messages | Calls and voicemail | Texts and email | DMs | Notifications |
+
+The words change year by year, following the technology timeline, not all at once when a decade turns. The HUD's "Fans" stays (every era has fans); the laptop, the release panel, the reactions, the month report and the hub use `term()`.
+
+**Where you're from.** The nine home scenes give a light regional colour: New York's competitive lyricism, Los Angeles and West Coast expressions, Atlanta and Houston's Southern and independent scenes, Chicago's local scene, Detroit's underground, London's grime and UK terms, Toronto's Canadian scene. It's a word or a reference now and then, chosen from the speaker's own hometown. No written-out accents, and not everyone from one city talks the same.
+
+**Every character has a voice.** Each NPC gets a dialogue profile:
+
+- **Who they are:** hometown, the year they came up (their **generation**) and their professional role.
+- **How they talk:** formality, words they like and avoid, humour, directness, confidence, how much they show their feelings, professionalism.
+- **Profanity:** 0 to 3. The game's text stays at its current level, so higher numbers only allow mild words and attitude.
+- **Adaptability** (0–100): how quickly they pick up new words, technology and trends.
+
+The same disappointing song, as each of them hears it:
+
+| Who | Voice | Line |
+|---|---|---|
+| Saint | Lyrical purist | "You've got something to say, but you're wasting too many bars getting there." |
+| Crash | Provocateur | "Man, this ain't it. You really thought this was the one?" |
+| Bishop | Industry veteran | "The talent is there. The question is whether this record justifies the investment." |
+| Young Kade | Close friend | "Bro, I know you can do better than this. Let's get back in the studio." |
+| Nyx | Battle rapper | "Your delivery is solid, but those punchlines aren't hitting. Rewrite the second verse." |
+| Manager | Business | "It's not a bad record, but I don't think this is the single we should build the campaign around." |
+
+A lawyer and a rapper from the same block in the same year still don't sound alike. Role and profile shape the line as much as the era does.
+
+**Generations.** A speaker draws on the words of the year they came up, moved toward the present by their adaptability: `voice year = came up + adaptability × (now − came up)`. In 2026, a host who came up in 1994 with low adaptability still says "That record is dope. You've got real skills." A 2024 newcomer says "That track is fire. You've been locked in lately." Two hosts on one show can disagree because of it. Ray Booker on The Corner is the obvious first one.
+
+**Each era argues about different things.** Interview questions gain an era range, and each era brings its own debates, not new wording for the same ones:
+
+| Era | A question it asks |
+|---|---|
+| 1980s | "What makes your crew different from the other MCs coming up?" |
+| 1990s | "Do you feel pressure to change your sound for commercial radio?" |
+| 2000s | "Are mixtapes becoming more important than albums?" |
+| 2010s | "Do artists still need record labels now that they can build audiences online?" |
+| 2020s | "Do you think streaming numbers accurately represent an artist's talent?" |
+| Future | "Where do you draw the line between human creativity and synthetic music production?" |
+
+The answers still go through the existing approaches and traits, so a question's effects stay the same however it's worded.
+
+**The resolver.** `say(state, eventId, {speaker, channel, emotion, vars})` takes into account:
+
+- the industry year
+- the speaker's generation, hometown, personality and role
+- how they get on with you
+- their mood right now
+- how the line reaches you, from the hub's `via()`: a voicemail reads like speech, an email like an email
+
+Lines are templates with `{you}`, `{song}`, `{outlet}` and so on.
+
+**Tests.** The tests check that:
+
+- nothing uses a word before its year
+- every important event has three or more variations for each era
+- the gameplay effect is identical whichever variation is picked
+- picks are deterministic and don't repeat back to back
+- every NPC has a complete profile
+- the same event sounds different for a purist and a provocateur
+
 ### Build in slices
 
 1. **Built.** **The era engine.** `era.js`: the table, interpolation and the technology timeline; every `ERA_RULES` reader switched over; the current era in the HUD and the laptop's Career tab; transition news. Balance sims re-checked.
-2. **The hub and the inbox.** `inbox.js` with migration, threads, replies, expiry and contacts; the phone overlay becomes the hub with era device art and words; Tez, Kade, the labels, Julian and the rivals write into it.
-3. **Media outlets and news.** The seven outlets, public events, per-outlet reactions, interview quotes as headlines, publicity speed by era, `media/cards.webp` frames and the new press faces.
-4. **Public image and controversy.** `state.image`, backlash, virality rolls, decay and fatigue, apologies, brand and label reactions.
-5. **The public feed and The Wave.** One event stream shown as bulletin, magazine, forum or feed by year; followers, posts with diminishing returns, NPC posts, clips.
-6. **Release campaigns.** Era-gated channels in the release panel, the budget, effects that scale with the song; labels' own campaigns shown.
-7. **The charts foundation.** Heat Check (working name): discography, growth, latest and upcoming releases, trending artists, top singles from real data.
+2. **Built.** **The hub and the inbox.** `inbox.js` with migration, threads, replies, expiry and contacts; the phone overlay becomes the hub with era device art and words; Tez, Kade, the labels, Julian and the rivals write into it.
+3. **Built.** **Era-aware dialogue and language.** `voice.js`: the word banks, dialogue events with their variations, a profile and generation for every NPC, `term()` across the interface, era interview questions and regional colour. Tez, Kade, the rivals, Theo, Julian, the hosts, the critics and the fan feed are rewritten as events. Done before the media and feed slices so those are written era-aware from the start.
+4. **Media outlets and news.** The seven outlets, public events, per-outlet reactions, interview quotes as headlines, publicity speed by era, `media/cards.webp` frames and the new press faces.
+5. **Public image and controversy.** `state.image`, backlash, virality rolls, decay and fatigue, apologies, brand and label reactions.
+6. **The public feed and The Wave.** One event stream shown as bulletin, magazine, forum or feed by year; followers, posts with diminishing returns, NPC posts, clips.
+7. **Release campaigns.** Era-gated channels in the release panel, the budget, effects that scale with the song; labels' own campaigns shown.
+8. **The charts foundation.** Heat Check (working name): discography, growth, latest and upcoming releases, trending artists, top singles from real data.
 
-Slices 2–7 can be reordered, but 1 comes first: everything else asks it what's available.
+Slices 2–8 can be reordered, but 1 comes first: everything else asks it what's available.
 
 **How slice 1 plays (`era.js`).** The current era is worked out from the year every time, so nothing new is saved and old careers load as they were.
 
@@ -1155,6 +1273,58 @@ Slices 2–7 can be reordered, but 1 comes first: everything else asks it what's
 - **Where you see it.** The HUD shows the current era ("2000s (from the 1990s)"). The laptop's Career tab has an industry card: the era and its name, the starting era, market reach, radio, physical sales and digital publicity for this year, recording technology and formats, the last few arrivals and what's coming next.
 - **Balance.** With the moving calendar, the 10-year sims shift by a few percent at most. A 2020s Hitmaker averages 1.15M fans (was 1.07M) as 2030 brings the future rules, and a 1990s start gains up to 14% as the 2000s arrive. The starting era still separates careers (1980s Hitmaker about 190K fans, 2020s 1.15M), and the archetype bands all pass unchanged.
 - **Not yet.** Revenue is still "streams" in every year, gear and campaigns keep their modern names, and the device stays a phone. Revenue and formats come with the campaigns (slice 6); the device comes with the hub (slice 2).
+
+**How slice 2 plays (`inbox.js`).** The phone is now the hub, a single inbox over everyone who can reach you.
+
+- **The device follows the year.** It goes landline and answering machine (to 1986), pager (1987), brick cellphone (1993), flip phone (1999), keyboard phone (2005), smartphone (2009), then a modern phone (2017). The art comes from `comms/devices.webp` and `comms/landline.webp`, and the device's word appears on the HUD button ("Cell", "Pager").
+- **How each message arrived.** Each message is labelled by the year it was sent: answering machine, page, voicemail, text, DM, or, from 2023, a notification. Label executives and Julian use email from 1996 to 2022. Tez's spoken guide lines arrive the same way.
+- **Four tabs.**
+  - **Messages:** one thread per contact, unread first. Each thread is a conversation with its replies. Kade's ask, hiring or letting go of Julian, a private call to a rival (`R.reachOut`), Theo's way into the labels, and the exec's meeting all happen there.
+  - **Invites:** the Underground's open slot for this month and an interview from the biggest show that would have you, open for two months. They run out, show as booked or expired, and clear after a few months.
+  - **Contacts:** everyone, grouped as music, scene, business and media, with a 0–100 number and a word. Producers and Ken show the relationship, rivals mutual respect and their status, Theo the labels' top interest, the exec satisfaction, and hosts the year they had you on.
+  - **News:** your deal, the rivalries, city news and your own notifications.
+- **Reading is free.** Opening a thread marks only that contact's messages read, in the list where they are stored. The badge counts unread messages, new invites, rivalry developments and a waiting meeting.
+- **Not yet.** One skin for every device. Message kinds and icons (`comms/icons.webp`), private beef by text, and producers or collaborators sending invites come with later slices. Dialogue isn't era-aware yet; that is slice 3.
+
+**How slice 3 plays (`voice.js`).** Characters talk like their year, their generation, their city and themselves.
+
+- **The resolver.** `line(state, event, {speaker, vars, emotion})` picks a line in a fixed order:
+  1. the speaker's own lines
+  2. lines for their style (purist, provocateur, veteran, friend, battle, business, independent, commercial)
+  3. the era's lines, falling back to the nearest era that has lines the year allows
+  4. a line for any year
+
+  Picks are seeded from the career, the month and the event, so they never use up the game's dice. `say()` also skips the last few lines that speaker used. The caller decides what an event does; the text never does.
+- **Personality changes the line.**
+  - Low directness softens bad news ("Lowkey, …", "Real talk, …").
+  - High expressiveness adds exclamation marks.
+  - Funny characters sometimes add a joke in the words of their era.
+  - Speakers with a high profanity rating sometimes open with "Damn." (and nothing stronger).
+  - Informal speakers use their hometown's words: "bruv" and "the ends" in London, "joe" in Chicago, "B" and "son" in New York.
+- **Generations.** Each of the 26 profiles has a "came up" year relative to your start, and an adaptability rating. In a 2026 career, Ray Booker still talks like the early 2000s and Tasha talks like 2026. In a 1984 career, nobody talks earlier than the 1980s.
+- **Nothing before its year.** `LATE` lists about 30 words with the year they become possible: viral, followers, DM, streams, playlists, blogs, podcasts, email, "text me back", no cap, the circuits and so on. Every line is checked before it is said. Plain lists of lines (rival headlines, reviews, the feed) are filtered the same way.
+- **What's rewritten:**
+  - Tez's guide lines.
+  - Kade's hello, first-release message and hurt silence: "Called you three times" in the 1980s, "Paged you three times" in the 1990s, "Left on read" in the 2010s.
+  - Julian's pitch, which goes "on the radio and into the stores" before streaming.
+  - The label head's and Theo's release verdicts, and Danny Vance's calls.
+  - Rival headlines, which gain older alternatives.
+- **New:**
+  - A breakout puts a headline in the city news in that year's words ("Local MC Turns Heads…" in 1985, "…Goes Viral, Attracts Growing Industry Interest" in 2026), and Tez calls.
+  - After a release, your day one, a rival who's paying attention and your manager may react, each in their own voice. That happens a few times a year at most, so the real conversations aren't pushed out of the phone.
+- **The feed changes form.** Up to 1997 it is street reaction ("Overheard at the record store", no likes). From 1998 it is forum talk (usernames), from 2008 social media (@handles and likes), and from 2033 the circuits.
+- **Interview debates by era.** Twelve new questions run from "What makes your crew different…" (1980–92) and "Do you feel pressure to change your sound for commercial radio?" (1990–2002) to "Where do you draw the line between human creativity and synthetic music production?" (2030 on). Each show leads its open questions with one debate from the year. Their answers use the existing approaches, and some take stances the media remembers.
+- **The interface's words.** `term()` sets the words, with years following the technology:
+  - The month report's sales line: "Record and tape sales", then "CD and digital sales", then "Streams" from 2011.
+  - The income line, the song and Career numbers, and the "first month" line on the reactions screen.
+  - The feed's title, the release toast and the interview chips.
+  - The end-month button: "record and tape sales pay out".
+  - The Drop's question: "Why should people buy…", "stream…" from 2011.
+  - The laptop's industry card, which now also lists how people talk, what popularity means, how people discover music, how promotion works and what the charts are.
+- **Not yet.**
+  - Interview hosts' reactions and most rival taunts are still written once for every year. Two hosts of different generations arguing on air comes with the media slice.
+  - Profiles shape the line through their style and the numbers above. There are no per-character word lists yet.
+  - Campaign names ("Playlist push") are left for the campaigns slice.
 
 ---
 

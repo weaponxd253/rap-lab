@@ -6,6 +6,7 @@ import {spend,changeRespect,addLog} from './career.js';
 import * as E from './era.js';
 import {skill,rating} from './freestyle.js';
 import * as R from './rivals.js';
+import * as V from './voice.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export const COOLDOWN_MONTHS=2;
@@ -161,10 +162,59 @@ export const QUESTIONS=[
     {approach:'vision',say:()=>'That I changed what people thought a rapper could sound like.'},
     {approach:'credit',say:s=>`That I opened doors for the next kid from ${city(s)}.`},
     {approach:'bold',say:()=>'Greatest of all time. Write it down.'}]},
-  {id:'promo',outlets:['drop'],when:s=>!!lastRelease(s),ask:s=>`So, the new one. Why should people stream "${lastRelease(s).title}" tonight?`,options:[
+  {id:'promo',outlets:['drop'],when:s=>!!lastRelease(s),ask:s=>`So, the new one. Why should people ${V.term(s,'listen')} "${lastRelease(s).title}" tonight?`,options:[
     {approach:'promote',say:()=>'Because it\'s the song of the summer, and you heard it here first.'},
     {approach:'craft',say:()=>'Because nobody else is rapping like this right now. Listen closely.'},
     {approach:'witty',say:()=>'Because my landlord is listening, and I need this one to work.'}]},
+  // Each era argues about its own things. years: the first and last year a debate is asked. One per show.
+  {id:'era-crew',group:'era',years:[1980,1992],ask:()=>'What makes your crew different from the other MCs coming up?',options:[
+    {approach:'credit',say:()=>'We came up together on the same block. Nobody in my crew is a sucker MC.'},
+    {approach:'bold',say:()=>'We rock the mic better than anybody. Put us on any stage.'},
+    {approach:'craft',say:()=>'We write. Every rhyme is ours, no borrowed routines.'}]},
+  {id:'era-fad',group:'era',years:[1980,1990],ask:()=>'Some people downtown say rap is a fad that won\'t last. What do you tell them?',options:[
+    {approach:'vision',stance:['rap','forever'],say:()=>'Ask me again in forty years. We\'re just getting started.'},
+    {approach:'witty',say:()=>'They said that about the radio too.'},
+    {approach:'story',say:()=>'Go to any block party in this city and tell me it\'s a fad.'}]},
+  {id:'era-radio',group:'era',years:[1990,2002],ask:()=>'Do you feel pressure to change your sound for commercial radio?',options:[
+    {approach:'bold',stance:['radio','independent'],say:()=>'Radio can come to me. I\'m not changing a bar.'},
+    {approach:'polished',stance:['radio','open'],say:()=>'If a record works on radio and stays true, that\'s not selling out. That\'s reach.'},
+    {approach:'craft',say:()=>'The underground keeps me honest. The heads would know if I changed.'}]},
+  {id:'era-coasts',group:'era',years:[1993,1999],ask:()=>'Everybody\'s picking sides between the coasts. Where do you stand?',options:[
+    {approach:'credit',say:s=>`I represent ${city(s)}. Respect to anybody doing it for real, wherever they\'re from.`},
+    {approach:'deflect',say:()=>'I\'m not getting in that. Next question.'},
+    {approach:'bold',say:s=>`${city(s)} is the best scene there is. That\'s my side.`}]},
+  {id:'era-mixtapes',group:'era',years:[2000,2010],ask:()=>'Are mixtapes becoming more important than albums?',options:[
+    {approach:'vision',stance:['mixtapes','yes'],say:()=>'The mixtape is where you find out who\'s hungry. Albums are where you prove it.'},
+    {approach:'promote',say:()=>'Get the mixtape, then buy the album. You need both.'},
+    {approach:'craft',stance:['mixtapes','albums'],say:()=>'An album is a statement. A mixtape is a sketchbook. I respect the statement.'}]},
+  {id:'era-ringtone',group:'era',years:[2004,2010],ask:()=>'Labels want ringtone hits now. Do you chase that?',options:[
+    {approach:'witty',say:()=>'If my phone rings with my own song, I\'m not picking up.'},
+    {approach:'polished',say:()=>'A good hook is a good hook, wherever people hear it.'},
+    {approach:'bold',say:()=>'I make records. Ringtones can follow me.'}]},
+  {id:'era-labels',group:'era',years:[2010,2019],ask:()=>'Do artists still need record labels now that they can build audiences online?',options:[
+    {approach:'bold',stance:['label','independent'],say:()=>'I built mine myself. A label needs me more than I need them.'},
+    {approach:'polished',stance:['label','open'],say:()=>'A label is a bank and a team. Online gets you heard; the right partner gets you further.'},
+    {approach:'vision',say:()=>'The internet changed the gatekeepers, not the work. You still need great records.'}]},
+  {id:'era-blogs',group:'era',years:[2008,2016],ask:()=>'Can a rapper really be built on the blogs alone?',options:[
+    {approach:'story',say:()=>'The blogs found me. The stage kept me.'},
+    {approach:'witty',say:()=>'Built on blogs, maybe. Paid by blogs? Never.'},
+    {approach:'craft',say:()=>'The blogs post anything. The heads remember what\'s real.'}]},
+  {id:'era-numbers',group:'era',years:[2018,2032],ask:()=>'Do you think streaming numbers accurately represent an artist\'s talent?',options:[
+    {approach:'craft',stance:['numbers','no'],say:()=>'Numbers measure reach. Talent is what\'s still played in ten years.'},
+    {approach:'bold',stance:['numbers','yes'],say:()=>'The people vote with every play. Respect the numbers.'},
+    {approach:'witty',say:()=>'If streams measured talent, my cousin\'s cat would be a legend.'}]},
+  {id:'era-clips',group:'era',years:[2019,2032],ask:()=>'Songs are being written for short clips now. Is that killing the album?',options:[
+    {approach:'vision',say:()=>'Clips get you in the door. The album keeps you in the house.'},
+    {approach:'promote',say:()=>'I\'ll give you a clip, then I\'ll give you a whole album to go with it.'},
+    {approach:'craft',say:()=>'Fifteen seconds is a hook. I write whole songs.'}]},
+  {id:'era-synthetic',group:'era',years:[2030,2100],ask:()=>'Where do you draw the line between human creativity and synthetic music production?',options:[
+    {approach:'craft',stance:['synthetic','human'],say:()=>'The machine can make a beat. It can\'t have lived my life.'},
+    {approach:'vision',stance:['synthetic','open'],say:()=>'Tools change. The person choosing what matters is still the artist.'},
+    {approach:'witty',say:()=>'I\'ll worry when the synth-cut starts paying rent.'}]},
+  {id:'era-presence',group:'era',years:[2033,2100],ask:()=>'Fans can stand right next to you in an immersive set now. Is a real stage still necessary?',options:[
+    {approach:'story',say:()=>'I started at the Underground with forty people. Nothing replaces a real room.'},
+    {approach:'vision',say:()=>'Both. The stage is where it\'s true; the presence is where it travels.'},
+    {approach:'bold',say:()=>'Put me anywhere. Real or not, I\'m the best thing in it.'}]},
   // Danny's bait. One per show: he digs for something he can turn into a beef.
   {id:'bait-fluke',outlets:['drop'],group:'bait',ask:()=>'Word around the city is some of these other rappers think you\'re a fluke. You hearing that?',options:[
     {approach:'shots',spark:'fluke',say:()=>'A fluke? Tell them to drop something. I\'ll wait.'},
@@ -215,11 +265,13 @@ export function startInterview(state,id,random=Math.random){
   spend(state,'interview');
   const o=outlet(id),media=ensureMedia(state);media.last[id]=state.month;
   // The outlet's own questions first, then a shuffle of whatever fits this point in the career.
-  const fits=q=>(!q.stages||q.stages.includes(stage(state)))&&(!q.when||q.when(state));
+  const y=E.year(state),fits=q=>(!q.stages||q.stages.includes(stage(state)))&&(!q.when||q.when(state))&&(!q.years||y>=q.years[0]&&y<=q.years[1]);
   const groups=new Set();
   const own=QUESTIONS.filter(q=>q.outlets?.includes(id)&&fits(q)).sort(()=>random()-.5)
     .sort((a,b)=>!!a.group-!!b.group).filter(q=>!q.group||(!groups.has(q.group)&&groups.add(q.group)));
-  const open=QUESTIONS.filter(q=>!q.outlets&&fits(q)).sort(()=>random()-.5);
+  // The year's own debate leads the open questions; there is only ever one.
+  const open=QUESTIONS.filter(q=>!q.outlets&&fits(q)).sort(()=>random()-.5).sort((a,b)=>(b.group==='era')-(a.group==='era'))
+    .filter((q,i,a)=>q.group!=='era'||a.findIndex(x=>x.group==='era')===i);
   // A rival in the news takes the place of Danny's bait: he doesn't need to dig.
   const rival=R.hotTopic(state,id),feud=R.hotFeud(state)?.key??null;
   const topical=[...(rival?[question('rival')]:[]),...(feud?[question('feud')]:[])];

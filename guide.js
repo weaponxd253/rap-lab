@@ -1,6 +1,8 @@
 // The first steps of a new career, led by a local producer. Each step is an objective that checks the career state,
 // and finishing one brings a message with the next. Pure functions on the career state, like career.js.
 // A career without `guide` (older saves) simply has no objectives.
+import * as V from './voice.js';
+
 export const PRODUCER={id:'producer',name:'Tez Morrow',role:'Producer'};
 export const MESSAGE_LIMIT=30;
 
@@ -22,17 +24,17 @@ const LINES={
     `I make beats. Got a folder full of them and nobody to rap on them. Write me something and I'll tell you if it's any good.`]}),
   write:s=>{const song=s.songs[s.songs.length-1];return {expression:song.type==='commercial'?'pleased':'neutral',
     text:[`"${song.title}"? ${song.type==='commercial'?'That hook is already stuck in my head.':song.type==='lyrical'?'You packed a lot of bars into that.':'That is a strange one. I respect it.'}`,
-      `Words on paper don't count, though. Get on the mic and lay down a demo. I'll come up and hear it.`]};},
+      `Words on paper don't count, though. ${tez(s,'producer_impressed')} Lay down a demo at the mic and I'll come up and hear it.`]};},
   record:s=>{const song=s.songs.find(x=>x.status!=='written');const good=song.quality>=55;return {visit:true,expression:good?'pleased':'skeptical',
-    text:[good?`Okay. OKAY. Quality ${song.quality}. That's better than half of what's on the radio.`:`Quality ${song.quality}. It's rough, not gonna lie. Everybody's first demo is rough.`,
-      `Don't sit on it. Put it out from your laptop and let people hear it. Streams pay, a little.`]};},
-  release:s=>({expression:'neutral',text:[`It's out. Now nobody knows who you are, and streams won't fix that on their own.`,
-    `The Underground has an open mic every month. Get on that stage and make them remember your name.`]}),
+    text:[good?`Okay. OKAY. Quality ${song.quality}. That's better than half of what's on the radio.`:`Quality ${song.quality}. ${tez(s,'producer_rough')}`,
+      tez(s,'producer_put_it_out')]};},
+  release:s=>({expression:'neutral',text:[tez(s,'producer_get_seen')]}),
   show:s=>{const g=s.stats.bestGrade,good='SA'.includes(g);return {expression:good?'pleased':g==='B'?'neutral':'skeptical',
-    text:[good?`People are talking about your set. Grade ${g}! That's how it starts.`:`Grade ${g}. The crowd wasn't sold yet. That's what next month is for.`,
-      `That's all I've got for you. Write, record, release, perform, and keep the rent paid. Sleep when the moves run out. I'll hit you up.`]};}
+    text:[tez(s,good?'producer_show_good':'producer_show_bad',{grade:g}),tez(s,'producer_signoff')]};}
 };
 const first=s=>s.build.name.trim()||'THE UNKNOWN';
+// Tez's words for the year, the same every time this message is shown.
+const tez=(s,event,vars={})=>V.line(s,event,{speaker:'tez',vars,salt:'guide'});
 
 // Start the guide on a new career. Tez's first message is unread until it has been shown.
 export function startGuide(state){state.guide={step:0,unread:null,skipped:false};state.messages??=[];post(state,'hello');return state;}
