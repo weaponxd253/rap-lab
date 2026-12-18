@@ -2,21 +2,21 @@
 // Pure functions on a plain JSON state, so careers can be saved, tested and simulated without a browser.
 import {ERAS} from './model.js';
 import {skill,rating,recipeScore,GRADES,PLAY_WEIGHT,RATING_WEIGHT} from './freestyle.js';
+import * as B from './beats.js';
+import * as M from './mixing.js';
 
 export const ACTIONS_PER_MONTH=3;
 export const RETIRE_AFTER_MONTHS=36;
 export const START_CASH=1500;
 export const LIVING_COST=150;  // still living at home
 export const HOME_RECORDING_COST=75;
-export const HOME_STUDIO_QUALITY=.9;   // bedroom recordings top out below a real studio
-export const PRO_STUDIO_QUALITY=.96;   // a label's studio: better, still not magic
-export const SESSION_QUALITY=.92;      // a day you book yourself: a real room, without the label's months and engineers
 export const PAYOUT_PER_STREAM=.0035;  // independent, after the distributor's cut
 export const GROSS_PER_STREAM=.004;    // what a stream earns before anyone's cut; a deal's royalty is a share of this
 export const MASTERS_VALUE_PER_STREAM=.003;  // catalogue value of a stream on a master you own, for the legacy
 export const VENUE_CAPACITY=400;
 export const BOOKED_CAPACITY=1200;    // the rooms a manager can book
-export const PRO_SESSION_COST=1500;    // a day in the pro studio, before Business IQ
+export const PRO_SESSION_COST=1000;    // a day in the pro studio, before Business IQ
+export const ELITE_SESSION_COST=3000;  // a day in the elite studio
 export const MANAGER_CUT=.15;          // Julian's share of streaming and show money
 export const BROKE_MONTHS_LIMIT=6;
 export const ENERGY={write:20,record:20,release:10,perform:30,interview:15,rest:-45};
@@ -25,6 +25,7 @@ export const ENERGY={write:20,record:20,release:10,perform:30,interview:15,rest:
 export const SONG_TYPES={
   commercial:{label:'Commercial',recipe:{hitmaking:.4,flow:.2,delivery:.2,versatility:.2},critic:-6,breakout:1.6,loyalty:0,blurb:'Hooks first. Built for reach.'},
   lyrical:{label:'Lyrical',recipe:{lyricism:.35,wordplay:.25,storytelling:.25,technical:.15},critic:8,breakout:.4,loyalty:2,blurb:'Bars first. Built for respect.'},
+  storytelling:{label:'Storytelling',recipe:{storytelling:.45,lyricism:.2,delivery:.2,versatility:.15},critic:10,breakout:.5,loyalty:3,blurb:'Your life, in order. Built to last.'},
   experimental:{label:'Experimental',recipe:{creativity:.45,versatility:.3,flow:.25},critic:4,breakout:1,loyalty:1,blurb:'A swing. Could land anywhere.',variance:.2}
 };
 // Diss tracks are written against a rival with a strategy (rivals.js), so their recipe comes from the strategy.
@@ -68,6 +69,8 @@ export function age(state){return 18+Math.floor(state.month/12);}
 // Respect is hard to earn at the top: gains shrink as it rises. Losses land in full.
 export function changeRespect(state,n){state.respect=clamp(state.respect+(n>0?n*(1-state.respect/110):n),0,100);}
 export function addLog(state,text,tone='info'){state.log.unshift({month:state.month,text,tone});state.log.length=Math.min(state.log.length,80);}
+// Moments the state wouldn't otherwise keep, for storytelling songs (story.js).
+export function milestone(state,kind,data={}){(state.milestones??=[]).push({kind,month:state.month,...data});if(state.milestones.length>40)state.milestones.splice(1,1);}
 
 // How good you are at business: your Business IQ, or a manager's if you have one and he's better.
 export function bizSkill(state){return Math.max(skill(rating(state.build,'business')),state.manager?.7:0);}
@@ -79,6 +82,53 @@ export const proSessionCost=state=>discounted(state,PRO_SESSION_COST*stature(sta
 // The label's studio, or one you can book yourself.
 export const labelStudio=state=>state.deal?.studio==='pro';
 
+// ---------- where you record ----------
+// Each room sets a soft ceiling on a song's quality: above it, every point counts for a third (docs/career-mode.md, section 14).
+export const ROOMS={
+  home:{label:'Bedroom studio',short:'at home',ceiling:75,art:'bedroom'},
+  local:{label:'Otis\'s studio',short:'at Otis\'s',ceiling:92,art:'booth'},
+  pro:{label:'Pro studio',short:'in the pro studio',ceiling:97,art:'booth'},
+  elite:{label:'Elite studio',short:'in the elite studio',ceiling:100,art:'booth-elite'}
+};
+export const LOCAL_SESSION_COST=200;
+export const ELITE_LABELS=['sterling','crown','crossline'];
+// Home equipment, bought from the laptop. Each step lifts the bedroom ceiling, from 75 up to 85.
+export const GEAR=[
+  {id:'interface',label:'Audio interface',cost:300,step:1,blurb:'Clean signal in. No more hiss.'},
+  {id:'headphones',label:'Studio headphones',cost:350,step:1,blurb:'Hear what you\'re actually saying.'},
+  {id:'mic',label:'Condenser microphone',cost:900,step:2,blurb:'The single biggest jump from a bedroom sound.'},
+  {id:'treatment',label:'Acoustic treatment',cost:1200,step:2,blurb:'Foam and bass traps. The room stops talking back.'},
+  {id:'monitors',label:'Studio monitors',cost:1800,step:2,blurb:'Flat speakers. Mixes that travel.'},
+  {id:'software',label:'Production software',cost:2500,step:2,blurb:'A real session, plugins and all.'}
+];
+export const homeCeiling=state=>ROOMS.home.ceiling+GEAR.filter(g=>(state.gear??[]).includes(g.id)).reduce((n,g)=>n+g.step,0);
+export function gearBlocked(state,id){const g=GEAR.find(x=>x.id===id);if(!g)return 'Unknown gear.';if((state.gear??[]).includes(id))return 'You have it.';return state.cash<discounted(state,g.cost)?`It costs $${discounted(state,g.cost).toLocaleString('en-US')}.`:null;}
+export function buyGear(state,id){
+  const why=gearBlocked(state,id);if(why)throw new Error(why);
+  const g=GEAR.find(x=>x.id===id),cost=discounted(state,g.cost);state.cash-=cost;(state.gear??=[]).push(id);(state.stats.gear??=0);state.stats.gear+=cost;
+  addLog(state,`Bought ${g.label.toLowerCase()} for $${cost.toLocaleString('en-US')}. Home recordings now top out around ${homeCeiling(state)}.`,'good');
+  return g;
+}
+// Signed to a label with its own studio: the label books the room. The majors and the boutique labels book an elite one.
+export const labelRoom=state=>labelStudio(state)?(ELITE_LABELS.includes(state.deal.label)?'elite':'pro'):null;
+export const roomCeiling=(state,room)=>room==='home'?homeCeiling(state):ROOMS[room].ceiling;
+export const eliteSessionCost=state=>discounted(state,ELITE_SESSION_COST*stature(state)**.8,250);
+export function roomCost(state,room){
+  if(labelRoom(state)===room)return 0;
+  return room==='home'?HOME_RECORDING_COST:room==='local'?discounted(state,LOCAL_SESSION_COST):room==='pro'?proSessionCost(state):eliteSessionCost(state);
+}
+// The rooms you could record in, best last.
+export function rooms(state){const l=labelRoom(state);return l?[l]:['home','local','pro','elite'];}
+// Why you can't record this song in this room, or null.
+export function roomBlocked(state,songId,room){
+  if(!ROOMS[room])return 'Pick a room.';
+  const l=labelRoom(state);if(l&&room!==l)return 'Your label books the studio.';
+  const why=blocked(state,'record',songId);if(why&&!/^Recording costs/.test(why))return why;
+  if(room==='elite'&&!l&&state.fans<1e5&&state.respect<50)return 'The elite studio books stars: 100K fans or 50 respect.';
+  const cost=roomCost(state,room);return cost&&state.cash<cost?`${room==='home'?'Recording':'A session'} costs $${cost.toLocaleString('en-US')}.`:null;
+}
+const softCeiling=(raw,ceiling)=>raw<=ceiling?raw:ceiling+(raw-ceiling)/3;
+
 // Why an action can't be taken right now, or null if it can.
 export function blocked(state,action,songId){
   if(state.ended)return 'This career has ended.';
@@ -86,6 +136,7 @@ export function blocked(state,action,songId){
   if(state.pendingInterview)return 'Finish the interview first.';
   if(state.pendingBattle)return 'Finish the battle first.';
   if(state.pendingShowcase)return 'Finish the showcase first.';
+  if(state.pendingTake)return 'Finish the recording session first.';
   if(state.actionsLeft<=0)return 'No actions left this month.';
   if(action!=='rest'&&state.energy<ENERGY[action])return 'Not enough energy. Rest first.';
   if(action==='rest'&&state.energy>=100)return 'Already fully rested.';
@@ -93,7 +144,7 @@ export function blocked(state,action,songId){
     const song=state.songs.find(s=>s.id===songId);
     if(!song)return 'Pick a song.';
     if(action==='record'&&song.status!=='written')return 'Already recorded.';
-    if(action==='record'&&state.deal?.studio!=='pro'&&state.cash<HOME_RECORDING_COST)return `Recording costs $${HOME_RECORDING_COST}.`;
+    if(action==='record'&&!labelStudio(state)&&state.cash<HOME_RECORDING_COST)return `Recording costs $${HOME_RECORDING_COST}.`;
     if(action==='release'&&song.status!=='recorded')return 'Record it first.';
   }
   return null;
@@ -118,31 +169,72 @@ export function draft(state,type,recipe,random=Math.random,{variance,...extra}={
   return song;
 }
 // Why you can't book the pro studio yourself for this song, or null.
-export function sessionBlocked(state,songId){
-  if(labelStudio(state))return 'Your label books the studio.';
-  const why=blocked(state,'record',songId);if(why&&!/^Recording costs/.test(why))return why;
-  const cost=proSessionCost(state);return state.cash<cost?`A session costs $${cost.toLocaleString('en-US')}.`:null;
+export function sessionBlocked(state,songId){return labelStudio(state)?'Your label books the studio.':roomBlocked(state,songId,'pro');}
+// Recording, step one: pick the room and the beat, pay, and spend the action. The take comes after (takes.js, or a quick roll).
+// booked: the old way to ask for the pro studio. Signed to a label with its own studio, it's always the label's room.
+export function startRecord(state,songId,{booked=false,beat=null,room=null}={}){
+  room=labelRoom(state)??(booked?'pro':room??'home');
+  const song=state.songs.find(s=>s.id===songId);
+  if(!B.find(state,beat,song?.type))throw new Error('You don\'t have that beat.');
+  const why=roomBlocked(state,songId,room);if(why)throw new Error(why);
+  state.actionsLeft--;state.energy=clamp(state.energy-ENERGY.record,0,100);
+  const cost=roomCost(state,room);
+  // Signed: the label books its studio and adds the cost to what you owe. Independent: you pay the room.
+  if(labelRoom(state))state.deal.balance+=state.deal.recording;
+  else{state.cash-=cost;if(room!=='home'){(state.stats.studio??=0);state.stats.studio+=cost;}}
+  return {song,room,beat,cost};
 }
-// booked: you pay for a pro session yourself (independent). Signed to a label with its own studio, it's always the pro studio.
-export function record(state,songId,random=Math.random,{booked=false}={}){
-  if(booked){const why=sessionBlocked(state,songId);if(why)throw new Error(why);state.actionsLeft--;state.energy=clamp(state.energy-ENERGY.record,0,100);}
-  else spend(state,'record',songId);
-  const song=state.songs.find(s=>s.id===songId),take=roll(state.build,RECORD_RECIPE,random),deal=state.deal,label=labelStudio(state),pro=label||booked;
-  // Signed: the label books the pro studio and adds the cost to what you owe. Independent: the bedroom, or a session you pay for.
-  if(label)deal.balance+=deal.recording;else if(booked){const cost=proSessionCost(state);state.cash-=cost;(state.stats.studio??=0);state.stats.studio+=cost;}else state.cash-=HOME_RECORDING_COST;
-  song.quality=Math.round(100*(.6*song.pen+.4*take)*(label?PRO_STUDIO_QUALITY:booked?SESSION_QUALITY:HOME_STUDIO_QUALITY));song.status='recorded';if(booked)song.studio='pro';
-  addLog(state,`Recorded "${song.title}" ${label?'in the label\'s studio':booked?'in the pro studio':'at home'}. Quality ${song.quality}.`,song.quality>=70?'good':'info');
+// How far a take can go on this beat: a beat that fits you lets you reach further.
+export const takeCeiling=(state,beat,type)=>.75+.25*B.compatibility(state.build,B.find(state,beat,type)??B.house(type));
+// ---------- a song's five parts ----------
+// Lyrics and Hook come from the notebook (a quick write's pen counts for both), Delivery from the take, Production from the
+// beat and Mix from the console or an engineer. Quality is their blend by song type, under the room's soft ceiling.
+export const PART_WEIGHTS={
+  lyrical:{lyrics:.4,hook:.1,delivery:.2,production:.15,mix:.15},
+  commercial:{lyrics:.1,hook:.4,delivery:.15,production:.25,mix:.1},
+  experimental:{lyrics:.25,hook:.2,delivery:.15,production:.25,mix:.15},
+  diss:{lyrics:.45,hook:.1,delivery:.25,production:.1,mix:.1},
+  storytelling:{lyrics:.45,hook:.1,delivery:.2,production:.15,mix:.1}
+};
+export const PART_LABEL={lyrics:'Lyrics',hook:'Hook',delivery:'Delivery',production:'Production',mix:'Mix'};
+// Every part, 0–100. Songs from older saves fall back on their single quality.
+export function songParts(song){
+  const p=song.parts??{},q=song.quality??Math.round(100*(song.pen??.5)),pen=song.pen!=null?Math.round(100*song.pen):q;
+  return {lyrics:p.lyrics??pen,hook:p.hook??pen,delivery:p.delivery??q,production:p.production??q,mix:p.mix??q};
+}
+export function songQuality(song){
+  const p=songParts(song),w=PART_WEIGHTS[song.type]??PART_WEIGHTS.diss;
+  return Math.round(softCeiling(Object.entries(w).reduce((n,[k,v])=>n+v*p[k],0),song.ceiling??100));
+}
+// Recording, step two: the take (0–1) becomes the song's Delivery part, the room mixes it, and its soft ceiling caps the quality.
+export function finishRecord(state,song,{take,room,beat}){
+  const prod=B.use(state,song,beat),delivery=Math.max(0,Math.min(take,takeCeiling(state,beat,song.type))),pen=Math.round(100*song.pen);
+  song.parts={lyrics:pen,hook:pen,...(song.parts??{}),delivery:Math.round(100*delivery),mix:Math.round(100*M.roomMix(state,room))};
+  song.mix={by:'room'};song.ceiling=roomCeiling(state,room);song.status='recorded';song.room=room;
+  song.quality=songQuality(song);
+  if(room==='pro'||room==='elite')song.studio=room;
+  addLog(state,`Recorded "${song.title}" on "${song.beat.name}" ${labelRoom(state)?'in the label\'s studio':ROOMS[room].short}. Delivery ${song.parts.delivery}, production ${prod}, quality ${song.quality}.`,song.quality>=70?'good':'info');
   return song;
+}
+// Quick record: one click, the take rolls around your recording strength (about a 60% session in the booth).
+export function record(state,songId,random=Math.random,options={}){
+  const {song,room,beat}=startRecord(state,songId,options);
+  return finishRecord(state,song,{take:roll(state.build,RECORD_RECIPE,random),room,beat});
+}
+// Critics read mostly the lyrics, plus originality: an experimental song, or an experimental beat.
+export function criticScore(song,random){
+  const t=songType(song),p=songParts(song),original=song.beat?.style==='experimental'?3:0;
+  return Math.round(clamp(.5*song.quality+.5*p.lyrics+t.critic+(song.authentic??0)+original+normal(random)*6,0,100));
 }
 export function release(state,songId,random=Math.random){
   spend(state,'release',songId);
   const song=state.songs.find(s=>s.id===songId),t=songType(song);
   // Critics compare the song with what they now expect from you.
-  song.critic=Math.round(clamp(song.quality+t.critic+normal(random)*6,0,100));
+  song.critic=criticScore(song,random);
   const expectation=35+state.respect*.5,respectChange=clamp((song.critic-expectation)/8,-6,8);
   changeRespect(state,respectChange);
-  recoupPush(state,launch(state,song,random));useCampaign(state,song.title);
-  state.hype=clamp(state.hype+song.quality/100*15,0,100);state.loyalty=clamp(state.loyalty+t.loyalty,0,100);
+  recoupPush(state,launch(state,song,random));useCampaign(state,song.title);B.afterRelease(state,song,random);
+  state.hype=clamp(state.hype+song.quality/100*15,0,100);state.loyalty=clamp(state.loyalty+t.loyalty+loyaltyPull(song),0,100);
   if(state.deal?.commit.unit==='single')state.deal.delivered++;
   countRelease(state);
   addLog(state,song.breakout?`"${song.title}" is blowing up. It's everywhere.`:`Released "${song.title}". Critics: ${song.critic}. Respect ${respectChange>=0?'+':''}${respectChange.toFixed(1)}.`,song.breakout||respectChange>2?'good':respectChange<-2?'bad':'info');
@@ -155,21 +247,26 @@ function useCampaign(state,title){const c=state.campaign;if(!c||(state.deal&&sta
 function countRelease(state){state.stats.releases++;const year=Math.floor(state.month/12);if(!state.stats.releaseYears.includes(year))state.stats.releaseYears.push(year);}
 // A song's first month out: fan streams, new listeners, the label's push and a chance to break out.
 // share scales both for tracks on an album, which split attention; breakout:false skips the roll.
+// What new listeners hear: half the song, half its hook and production.
+const reach=(song,p)=>.5*song.quality+.3*p.hook+.2*p.production;
+// Loyal fans stay for the words and the way you say them.
+const loyaltyPull=song=>{const p=songParts(song);return clamp(((p.lyrics+p.delivery)/2-60)/20,-1,2);};
 function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakout=true}={}){
-  const t=songType(song),era=ERA_RULES[state.build.era]??ERA_RULES['2020s'],q=song.quality;
+  const t=songType(song),era=ERA_RULES[state.build.era]??ERA_RULES['2020s'],q=song.quality,p=songParts(song);
   // First-month streams come from two places. Fans stream it, but only new listeners can become new fans.
-  const quality=(q/70)**2;
+  // New listeners hear the hook and the production first; fans hear the whole song.
+  const quality=(q/70)**2,catchy=(reach(song,p)/70)**2;
   const fanStreams=state.fans*state.loyalty/100*(.5+state.hype/100)*3*quality*fanShare;
   // New listeners: local and playlist reach, plus word of mouth from your fans.
-  let discovery=(2000*(1+state.hype/25)*era.reach+state.fans*.25*(1+state.hype/50))*quality*discShare;
+  let discovery=(2000*(1+state.hype/25)*era.reach+state.fans*.25*(1+state.hype/50))*catchy*discShare;
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
   const deal=state.deal,push=deal?marketingPush(deal,song):0;
   if(deal){discovery*=1+push;song.masters=deal.masters;song.label=deal.label;}
   // Independent (or distributed): a campaign you paid for, and a manager pitching playlists.
   if(!deal||deal.type==='distribution'){discovery*=1+(state.campaign?.push??0)+(state.manager?.05:0);if(state.campaign)song.campaign=state.campaign.id;}
   // A breakout puts the song in front of a huge new audience. Hitmaking drives the odds.
-  const breakoutChance=breakout?skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(q/80):0;
-  if(random()<breakoutChance){discovery+=1e5*10**random()*era.virality*quality;song.breakout=true;state.stats.breakouts++;state.hype=clamp(state.hype+20,0,100);}
+  const breakoutChance=breakout?skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(reach(song,p)/80):0;
+  if(random()<breakoutChance){discovery+=1e5*10**random()*era.virality*catchy;song.breakout=true;state.stats.breakouts++;state.hype=clamp(state.hype+20,0,100);}
   song.fanStreams=Math.round(fanStreams);song.discoveryStreams=Math.round(discovery);song.monthlyStreams=song.fanStreams+song.discoveryStreams;
   song.decay=.55+.3*q/100;song.status='released';song.releasedMonth=state.month;
   return push;
@@ -207,10 +304,11 @@ export function releaseAlbum(state,songIds,random=Math.random,title=null){
   const lead=[...songs].sort((a,b)=>(b.type==='commercial')-(a.type==='commercial')||b.quality-a.quality)[0];
   const id=(state.albums??=[]).length+1;
   for(const s of songs){
-    s.critic=Math.round(clamp(s.quality+songType(s).critic+normal(random)*6,0,100));
+    s.critic=criticScore(s,random);
     // Fans play the whole album, and it keeps getting played longer than a single.
     const push=launch(state,s,random,{fans:.75,discovery:s===lead?1:.6,breakout:s===lead});s.album=id;s.decay=Math.min(.92,s.decay+.06);
     if(s===lead)recoupPush(state,push);
+    B.afterRelease(state,s,random,{clash:false});
   }
   state.hype=clamp(state.hype+critic/100*25,0,100);state.loyalty=clamp(state.loyalty+3,0,100);
   const album={id,title:title??ALBUM_WORDS[Math.floor(random()*ALBUM_WORDS.length)],songIds:[...songIds],month:state.month,critic,tracks:songs.length,label:state.deal?.label??null,
@@ -267,6 +365,7 @@ export function finishShow(state,result,random=Math.random){
   if(!state.pendingShow)throw new Error('No show in progress');
   state.pendingShow=false;state.stats.shows++;state.lastShow={month:state.month,grade:result.grade};
   const crowd=expectedCrowd(state),show=roll(state.build,SHOW_RECIPE,random);
+  if(state.stats.shows===1)milestone(state,'first-show',{crowd});
   const fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
   const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show));
   const cut=state.manager?Math.round(fee*MANAGER_CUT):0;if(cut)state.manager.earned+=cut;
@@ -284,6 +383,8 @@ export function rest(state){spend(state,'rest');addLog(state,'Took time to rest 
 export function endMonth(state){
   if(state.ended)return;
   cancelShow(state);
+  // A session left open at the end of the month is finished with quick takes.
+  if(state.pendingTake){const t=state.pendingTake,song=state.songs.find(x=>x.id===t.songId);state.pendingTake=null;if(song&&song.status==='written')finishRecord(state,song,{take:t.take??roll(state.build,RECORD_RECIPE,Math.random),room:t.room,beat:t.beat});}
   let streams=0,newListeners=0;
   for(const s of state.songs){
     if(s.status!=='released'||s.monthlyStreams<1)continue;
@@ -301,9 +402,10 @@ export function endMonth(state){
   state.hype=Math.round(state.hype*.85*10)/10;state.energy=clamp(state.energy+30,0,100);
   state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);state.stats.peakRespect=Math.max(state.stats.peakRespect,state.respect);
   state.monthsBroke=state.cash<0?state.monthsBroke+1:0;
+  if(state.monthsBroke===1&&!(state.milestones??[]).some(m=>m.kind==='broke'&&state.month-m.month<12))milestone(state,'broke');
   addLog(state,`${dateLabel(state)} wrap-up: ${streams.toLocaleString('en-US')} streams, $${income} in${recouped?`, $${recouped} to the label`:''}, $${LIVING_COST} rent and bills.`,'month');
   state.month++;state.actionsLeft=ACTIONS_PER_MONTH;
-  dealMonth(state);
+  dealMonth(state);B.monthly(state);
   if(state.month%12===0)addLog(state,`Birthday. You're ${age(state)}.`,'info');
   if(state.monthsBroke>=BROKE_MONTHS_LIMIT){state.ended='broke';state.legacy=legacy(state);addLog(state,'Broke for six months straight. The career is over.','bad');}
   else if(state.monthsBroke===3)addLog(state,'Three months in the red. Three more and it is over.','bad');

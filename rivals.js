@@ -442,6 +442,11 @@ export function releaseDiss(state,songId,random=Math.random){
   let timing=0;
   if(rel.incoming){const age=state.month-rel.incoming.month;timing=age<=1?8:age<=2?3:-6;}
   song.diss={score:round(song.quality+credibility(state.respect)+timing),timing};
+  // Rumours from the notebook hit, unless they have receipts.
+  if(song.fabricated&&random()<1-.7**song.fabricated){
+    song.diss.score-=6*song.fabricated;song.diss.caught=true;changeRespect(state,-(1+2*song.fabricated));
+    addLog(state,`${r.name} came with receipts: the rumours on "${song.title}" weren't true.`,'bad');news(state,`${r.name} fact-checked ${you(state)}'s "${song.title}" on air.`);
+  }
   change(rel,{intensity:12*(st.sting??1),attention:20,mutual:st.mutual??-4});
   rel.touched=state.month;rel.seen=true;
   history(state,id,'you',`Released "${song.title}" (${st.label.toLowerCase()}).`);

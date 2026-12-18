@@ -13,6 +13,11 @@ import * as D from './deals.js';
 import * as X from './roster.js';
 import * as N from './indie.js';
 import * as P from './imprint.js';
+import * as WR from './songwriting.js';
+import * as B from './beats.js';
+import * as T from './takes.js';
+import * as M from './mixing.js';
+import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
@@ -64,7 +69,7 @@ export function closePlay(){
   if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
   document.body.classList.remove('show-mode','interview-mode');closePanel();
   if($('report').open)$('report').close();
-  $('intro').hidden=true;endTalk('closed');$('interview').hidden=true;$('negotiate').hidden=true;ngOffer=null;ngSigned=null;ivFreestyle=false;
+  $('intro').hidden=true;endTalk('closed');$('interview').hidden=true;$('negotiate').hidden=true;$('writing').hidden=true;wr=null;$('beats').hidden=true;bl=null;stopPreview();$('booth').hidden=true;stopTake();$('mix').hidden=true;stopMixAudio();mx=null;ngOffer=null;ngSigned=null;ivFreestyle=false;
 }
 function switchTo(key,data){
   for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
@@ -87,8 +92,7 @@ async function act(action,run,popText){
   busy=false;if(active){render();checkGuide();}
 }
 const writeSong=type=>act('write',()=>C.write(state,type),s=>`"${s.title.toUpperCase()}"`);
-const recordSong=id=>act('record',()=>C.record(state,id),s=>`QUALITY ${s.quality}`);
-const recordSession=id=>act('record',()=>C.record(state,id,Math.random,{booked:true}),s=>`PRO STUDIO · QUALITY ${s.quality}`);
+const recordSong=(id,beat,room)=>act('record',()=>C.record(state,id,Math.random,{beat,room}),s=>`QUALITY ${s.quality}`);
 const releaseSong=id=>act('release',()=>R.releaseDiss(state,id),s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} STREAMS`);
 const releaseAlbum=(ids,title)=>act('release',()=>C.releaseAlbum(state,ids,Math.random,title),a=>`"${a.title.toUpperCase()}" IS OUT`);
 const writeDiss=(id,strategy)=>act('write',()=>R.writeDiss(state,id,strategy),s=>`"${s.title.toUpperCase()}"`);
@@ -285,8 +289,421 @@ async function exitNegotiation(){
 }
 $('ng-leave').onclick=()=>exitNegotiation();
 
+// ---------- the notebook (songwriting.js) ----------
+// A writing session at the desk. Every kind of song is the same flow: maybe a subject, then slots filled from offered
+// options, then a breakdown. Keeping the song spends the write.
+let wr=null;
+const TYPE_LABEL={lyrical:'Lyrical',commercial:'Commercial',experimental:'Experimental',storytelling:'Storytelling',diss:'Diss track'};
+function openWriting(type,ctx={}){
+  if(busy)return;
+  try{wr=WR.start(state,type,ctx);}catch(e){toast(e.message);return;}
+  closePanel();
+  fadeThrough(()=>{if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
+    document.body.classList.add('interview-mode');
+    $('writing').hidden=false;$('wr-room').style.backgroundImage=`url("assets/backgrounds/${state.imprint||state.cash>=250000?'writing-desk-lux':'writing-desk'}.webp")`;
+    renderWriting();render();},150);
+}
+async function exitWriting(then){
+  wr=null;
+  await fadeThrough(()=>{$('writing').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('notebook'));render();}},150);
+  if(then&&active){await whenHome();then();}
+}
+$('wr-leave').onclick=()=>{if(wr&&wr.picks.length&&!confirm('Close the notebook? This draft is lost, but nothing is spent.'))return;exitWriting();};
+addEventListener('keydown',e=>{
+  if(!wr||$('writing').hidden||e.target.closest?.('input,textarea'))return;
+  const n=Number(e.key);if(n>=1&&n<=9){const b=$('wr-right').querySelectorAll('.wr-option')[n-1];if(b&&!b.disabled){e.preventDefault();b.click();}}
+  else if(e.key==='Backspace'&&(wr.picks.length||wr.subject)){e.preventDefault();WR.back(wr);renderWriting();}
+});
+const wrDo=f=>{try{f();}catch(e){toast(e.message);}renderWriting();};
+function renderWriting(){
+  if(!wr)return;
+  const b=state.build,g=WR.game(wr),sub=WR.subjectInfo(wr),sl=WR.slots(wr),i=wr.picks.length,target=wr.ctx.target&&R.rival(wr.ctx.target);
+  $('wr-title').textContent=`${artistName(b).toUpperCase()} · ${g.label.toUpperCase()}`;
+  $('wr-meta').textContent=target?`${TYPE_LABEL.diss} at ${target.name} · ${R.STRATEGIES[wr.ctx.strategy].label}`:sub?`${TYPE_LABEL[wr.type]} · ${sub.label}`:`${TYPE_LABEL[wr.type]} · ${g.blurb}`;
+  $('wr-progress').textContent=wr.step==='slots'?sl[i].label:wr.step==='done'?'Draft done':'';
+  // Left page: what you've written, by section.
+  const rows=WR.written(wr),sections=[...new Set(rows.map(r=>r.section))];
+  const draft=WR.draftScore(wr,b);
+  $('wr-left').replaceChildren(
+    el('h3',{text:target?`At ${target.name}`:sub?sub.label:wr.subjects?'Untitled':g.label}),
+    ...(wr.step==='subject'?[el('p',{class:'wr-note',text:'Every song starts with something to say.'})]
+      :sections.map(sec=>{const rs=rows.filter(r=>r.section===sec);return el('div',{class:'wr-verse'},el('span',{class:'wr-label',text:sec}),
+        rs.length>1?el('ol',{},...rs.map(r=>r.text?el('li',{text:r.text}):el('li',{class:'wr-blank',text:' '}))):el('p',{class:rs[0].text?'':'wr-blank',text:rs[0].text??' '}));})),
+    el('div',{class:'wr-meter'},el('span',{text:`Draft quality ${draft}/100`}),el('div',{class:'track'},el('i',{style:`width:${draft}%`})),el('span',{class:'wr-small',text:`${i}/${sl.length} done`})));
+  // Right page: the next choice.
+  const right=[],tools=(...kids)=>el('div',{class:'wr-tools'},...kids.filter(Boolean));
+  const backButton=()=>el('button',{class:'ghost-button',type:'button',onclick:()=>wrDo(()=>WR.back(wr)),text:i?'Cross out the last one':wr.subjects?'Change the subject':'Start over'});
+  if(wr.step==='subject'){
+    const gt=WR.gates(b),career=wr.subjects.filter(x=>x.career);
+    right.push(el('h3',{text:'What\'s it about?'}),
+      ...wr.subjects.filter(x=>!x.career).map(x=>el('button',{class:'wr-option',type:'button',onclick:()=>wrDo(()=>WR.chooseSubject(wr,b,x.id))},el('strong',{text:x.label}),el('span',{text:x.theme}))),
+      career.length?el('span',{class:'wr-label',text:'From your career'}):null,
+      ...career.map(x=>el('button',{class:'wr-option career',type:'button',onclick:()=>wrDo(()=>WR.chooseSubject(wr,b,x.id))},el('strong',{text:x.label}),el('span',{text:`${x.theme}.${state.month-x.month<=6?' Recent: critics will hear that it\'s real.':''}`}))),
+      el('p',{class:'wr-small',text:wr.type==='lyrical'?`Your ratings open ${WR.openCount(b)} of the notebook's ${WR.openCount({picks:Object.fromEntries(ATTRIBUTES.map(a=>[a.id,1]))})} lines. You see ${gt.candidates} options at a time and can tear out ${gt.freeRevisions} pages for free.`:`${g.blurb} You see ${gt.candidates} options at a time and can tear out ${gt.freeRevisions} pages for free.`}));
+  }else if(wr.step==='slots'){
+    const cost=WR.revisionCost(wr,b),why=WR.reviseBlocked(state,wr),note=sl[i].note??g.prompt?.(wr,b);
+    right.push(el('h3',{text:sl[i].label}),note?el('p',{class:'wr-small',text:note}):null,
+      ...wr.offers.map((id,k)=>{const it=WR.item(wr,id),hs=wr.type==='experimental'?WR.hints(wr,b,id):[];
+        return el('button',{class:`wr-option${hs.some(h=>h.chem>0)?' clicks':''}`,type:'button',onclick:()=>wrDo(()=>WR.pick(wr,b,id))},
+          el('strong',{text:`${k+1}. ${it.text}`}),
+          it.notes.length||hs.length?el('span',{text:[...it.notes,...hs.map(h=>`${h.chem>0?'✦ clicks':'✕ clashes'} with "${h.with}"`)].join(' · ')}):null);}),
+      tools(backButton(),el('button',{class:'ghost-button',type:'button',disabled:!!why,title:why??'',onclick:()=>wrDo(()=>WR.revise(state,wr)),text:`Tear out the page (${cost?`−${cost} energy`:'free'})`})));
+  }else{
+    const o=WR.outcome(wr,b),keepWhy=C.blocked(state,'write')??(state.energy<C.ENERGY.write+wr.extraEnergy?'Too tired to finish it today.':null),auth=WR.authenticity(state,wr);
+    const fabricated=wr.type==='diss'?wr.picks.filter(id=>!WR.item(wr,id).notes.every(n=>!n.startsWith('rumour'))).length:0;
+    right.push(el('h3',{text:'Draft complete'}),el('p',{class:'wr-verdict',text:WR.verdict(o.play)}),
+      el('div',{class:'wr-scores'},...o.sections.map(x=>el('div',{},el('span',{class:'wr-label',text:`${x.label} · ${Math.round(100*x.total)}`}),
+        ...Object.entries(x.parts).filter(([,v])=>v!=null).map(([k,val])=>el('div',{class:'bar-row'},el('span',{text:WR.PART_LABEL[k]??k}),el('div',{class:'track'},el('i',{style:`width:${Math.round(100*val)}%`})),el('span',{text:Math.round(100*val)})))))),
+      el('p',{class:'wr-small',text:`Expect a draft around ${Math.round(100*o.pen)} (lyrics ${o.lyrics}, hook ${o.hook}). Quick write would land about ${o.quick}.${auth?` It's about something real: critics +${auth}.`:''}${fabricated?` ${fabricated===1?'One line is a rumour':`${fabricated} lines are rumours`}: if they have receipts, it backfires.`:''}`}),
+      tools(el('button',{class:'cta',type:'button',disabled:!!keepWhy||busy,title:keepWhy??'',onclick:()=>{const s=wr;exitWriting(()=>act('write',()=>WR.finish(state,s),x=>`"${x.title.toUpperCase()}"`));},text:`Keep it · ${cost('write',wr.extraEnergy?`−${wr.extraEnergy} more`:'')}`}),backButton()));
+  }
+  $('wr-right').replaceChildren(...right.filter(Boolean));
+}
+
 // ---------- label meetings ----------
 // The executive calls you in. Comply, negotiate (a Business IQ roll), refuse, or push back.
+// ---------- the Beat Library (beats.js) ----------
+// bl: what the library shows. tab: a producer id or 'stash'; type: the song type production is shown for; back: the panel to return to.
+let bl=null,audio=null,preview=null;
+const beatPick={};
+const DIFFICULTY=d=>d<.4?'Easy':d<.65?'Medium':'Hard';
+const termsLabel={lease:'Lease',exclusive:'Exclusive',label:'From the label',free:'Free'};
+function openBeats({type=null,back=null}={}){
+  if(busy)return;
+  const written=state.songs.find(s=>s.status==='written');
+  bl={tab:'tez',type:type??written?.type??'commercial',selected:null,back};
+  closePanel();
+  fadeThrough(()=>{if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
+    document.body.classList.add('interview-mode');
+    $('beats').hidden=false;$('bt-room').style.backgroundImage='url("assets/backgrounds/beat-lab.webp")';
+    renderBeats();render();},150);
+}
+async function exitBeats(){
+  stopPreview();const back=bl?.back;bl=null;
+  await fadeThrough(()=>{$('beats').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData(back??'laptop'));render();}},150);
+  if(back&&active){await whenHome();openPanel(back);}
+}
+$('bt-leave').onclick=()=>exitBeats();
+function stopPreview(){preview?.stop();clearTimeout(preview?.timer);preview=null;if(bl)renderBeats();}
+function playPreview(beat){
+  if(preview?.id===beat.id){stopPreview();return;}
+  preview?.stop();clearTimeout(preview?.timer);
+  try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume?.();}catch{toast('Audio isn\'t available in this browser.');return;}
+  const p=previewBeat(audio,beat);
+  preview={id:beat.id,stop:p.stop,timer:setTimeout(()=>{preview=null;if(bl)renderBeats();},p.length*1000)};
+  renderBeats();
+}
+const btDo=f=>{try{f();save();}catch(e){toast(e.message);}renderBeats();render();};
+function beatRows(){
+  if(bl.tab==='stash')return B.available(state,bl.type).map(b=>({beat:b,owned:true}));
+  return B.catalogue(state,bl.tab).map(b=>({beat:b,owned:false}));
+}
+function renderBeats(){
+  if(!bl)return;
+  const b=state.build,rows=beatRows(),p=B.producer(bl.tab),locked=p?B.access(state,p.id):null;
+  if(!rows.some(r=>r.beat.id===bl.selected))bl.selected=rows.find(r=>!r.beat.sold&&!r.beat.locked)?.beat.id??rows[0]?.beat.id??null;
+  const sel=rows.find(r=>r.beat.id===bl.selected)?.beat??null,stash=B.unused(state).length;
+  $('bt-meta').textContent=`${money(state.cash)} · ${stash} of ${B.STASH} beats in your stash`;
+  $('bt-progress').textContent=dateLabelShort();
+  $('bt-title').replaceChildren(el('strong',{text:p?p.name:'Your beats'}),el('span',{text:p?`Relationship ${B.relationship(state,p.id)}/100 · ${p.blurb}`:'What you can record on. The house loop is always there; Tez flips it to suit whatever you\'re writing.'}));
+  $('bt-info').replaceChildren(el('span',{text:'Production for'}),
+    ...Object.keys(B.PRODUCTION_WEIGHT).map(t=>el('button',{type:'button',class:'bt-type','aria-pressed':String(bl.type===t),text:TYPE_LABEL[t],onclick:()=>{bl.type=t;renderBeats();}})),
+    el('span',{class:'bt-cash',text:money(state.cash)}));
+  const tabs=[...B.PRODUCERS.map(x=>({id:x.id,name:x.short.split(' ')[0],face:x.portraits,sub:B.access(state,x.id)?'Locked':`${B.relationship(state,x.id)} / 100`,locked:!!B.access(state,x.id)})),
+    {id:'stash',name:'Stash',face:lookFor(state.build).portraits,sub:`${stash} unused`}];
+  $('bt-tabs').replaceChildren(...tabs.map(t=>el('button',{type:'button',role:'tab',class:`bt-tab${t.locked?' locked':''}`,'aria-selected':String(bl.tab===t.id),onclick:()=>{bl.tab=t.id;bl.selected=null;renderBeats();}},
+      face(t.face,t.locked?'skeptical':B.relationship(state,t.id)>=B.REL.bonus?'pleased':'neutral','message-face'),el('span',{},el('strong',{text:t.name}),el('small',{text:t.sub})))),
+    ...Array.from({length:6-tabs.length},()=>el('div',{class:'bt-tab'})));
+  const list=$('bt-list');
+  if(locked)list.replaceChildren(el('p',{class:'bt-empty',text:locked}));
+  else list.replaceChildren(...rows.map(({beat,owned})=>{
+    const st=B.STYLES[beat.style],compat=Math.round(100*B.compatibility(b,beat)),prod=B.production(b,beat,bl.type),fits=B.suits(beat,bl.type);
+    const status=owned?el('span',{},el('strong',{text:termsLabel[beat.terms]??beat.terms}),el('small',{text:beat.id==='house'?'Never runs out':beat.gift?'A gift':beat.cost?`Paid ${money(beat.cost)}`:''}))
+      :beat.sold?el('span',{},el('strong',{text:'Sold'}),el('small',{text:'It\'s in your stash'}))
+      :beat.locked?el('span',{},el('strong',{text:'Locked'}),el('small',{text:`Relationship ${beat.need}`}))
+      :el('span',{},el('strong',{text:`Lease ${money(beat.lease)}`}),el('small',{text:`Exclusive ${money(beat.exclusive)}`}));
+    return el('button',{type:'button',role:'option',class:`bt-row${beat.sold?' sold':''}${beat.locked?' locked':''}${preview?.id===beat.id?' playing':''}`,'aria-selected':String(beat.id===bl.selected),
+        onclick:()=>{bl.selected=beat.id;renderBeats();},ondblclick:()=>playPreview(beat)},
+      el('span',{},el('strong',{text:beat.name}),el('small',{text:`${st.label} · ${beat.bpm} BPM${owned&&beat.producer!=='tez'?` · ${B.producerName(beat)}`:''}`})),
+      el('span',{},el('small',{text:'Quality'}),el('b',{text:String(beat.quality)})),
+      el('span',{},el('small',{text:'Difficulty'}),el('b',{text:DIFFICULTY(beat.difficulty)})),
+      el('span',{},el('small',{text:'Fit'}),el('b',{class:compat>=80?'good':compat<60?'bad':'',text:`${compat}%`})),
+      el('span',{},el('small',{text:fits?'Production':'Off-style'}),el('b',{class:fits?'':'bad',text:String(prod)})),status);
+  }));
+  const canBuy=sel&&!locked&&bl.tab!=='stash';
+  const why=t=>canBuy?B.buyBlocked(state,sel,t):'Pick a beat';
+  const detail=!sel?'Pick a beat.':locked?locked:bl.tab==='stash'?`${sel.name}: production ${B.production(b,sel,bl.type)} on a ${TYPE_LABEL[bl.type].toLowerCase()} song. Pick it at the mic when you record.`
+    :why('lease')&&!sel.sold?why('lease'):sel.sold?'It\'s yours. Record on it at the mic.'
+    :`${B.STYLES[sel.style].blurb} Lease: cheap, but a rival might use it too. Exclusive: yours alone.${why('exclusive')&&why('exclusive')!==why('lease')?` ${why('exclusive')}`:''}`;
+  $('bt-actions').replaceChildren(
+    el('button',{type:'button',disabled:!sel||!!locked,text:preview&&preview.id===sel?.id?'■ Stop':'▶ Preview',onclick:()=>sel&&playPreview(sel)}),
+    el('button',{type:'button',class:'buy',disabled:!canBuy||!!why('lease'),text:canBuy&&!sel.sold?`Lease ${money(sel.lease)}`:'Lease',onclick:()=>btDo(()=>B.buy(state,sel.id,'lease'))}),
+    el('button',{type:'button',class:'buy',disabled:!canBuy||!!why('exclusive'),text:canBuy&&!sel.sold?`Exclusive ${money(sel.exclusive)}`:'Exclusive',onclick:()=>btDo(()=>B.buy(state,sel.id,'exclusive'))}),
+    el('p',{text:detail}));
+}
+const dateLabelShort=()=>`${C.dateLabel(state)} · new beats every month`;
+addEventListener('keydown',e=>{
+  if(!bl||$('beats').hidden||e.target.closest?.('input,textarea,select'))return;
+  if(e.key==='Escape'){e.preventDefault();exitBeats();}
+  else if(e.key===' '){const sel=beatRows().find(r=>r.beat.id===bl.selected)?.beat;if(sel){e.preventDefault();playPreview(sel);}}
+});
+// The beat a written song will be recorded on: your pick, or the best one you have.
+function songBeat(song){const id=beatPick[song.id];return B.find(state,id,song.type)&&id!=null?id:B.bestFor(state,song).id;}
+
+// ---------- the booth: The Perfect Take (takes.js) ----------
+// bo: the live take, if one is running. {i, take, startAt, end, raf, stop, result}
+let bo=null,boResult=null;
+const roomPick={};
+const SPEED=260; // px per second on the lane
+function boothArt(room){return room==='home'?((state.gear??[]).length>=3?'home-studio':'bedroom'):room==='elite'?'booth-elite':'booth';}
+function openBooth(){
+  if(!state.pendingTake)return;
+  closePanel();boResult=null;
+  fadeThrough(()=>{if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
+    document.body.classList.add('interview-mode');
+    $('booth').hidden=false;$('bo-room').style.backgroundImage=`url("assets/backgrounds/${boothArt(state.pendingTake.room)}.webp")`;
+    renderBooth();render();},150);
+}
+function startBooth(songId,beat,room){
+  if(busy)return;
+  try{T.startSession(state,songId,{beat,room});}catch(e){toast(e.message);return;}
+  save();openBooth();
+}
+async function exitBooth(){
+  stopTake();
+  let song=null;
+  try{song=T.finishSession(state);}catch(e){toast(e.message);return;}
+  save();
+  await fadeThrough(()=>{$('booth').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('mic'));render();}},150);
+  if(!active)return;
+  const h=await whenHome();
+  if(h){busy=true;render();h.setControls(false);await h.act('record');if(home())h.pop(`QUALITY ${song.quality}`);h.setControls(true);busy=false;}
+  if(active){render();checkGuide();}
+}
+$('bo-leave').onclick=()=>{
+  const t=state?.pendingTake;if(!t)return;
+  const left=t.sections.filter(s=>s.best==null).map(s=>s.label);
+  if(bo)return;
+  if(left.length&&!confirm(`${left.join(' and ')} ${left.length>1?'have':'has'} no take yet. Finish anyway? ${left.length>1?'They':'It'} get a quick take.`))return;
+  exitBooth();
+};
+function stopTake(){if(!bo)return;cancelAnimationFrame(bo.raf);bo.stop?.();bo=null;}
+function boTime(){
+  const out=audio.getOutputTimestamp?.(),now=performance.now();
+  const heard=out&&out.performanceTime>0&&out.contextTime>0?out.contextTime+(now-out.performanceTime)/1000:audio.currentTime-(audio.outputLatency||audio.baseLatency||0);
+  return heard-bo.startAt;
+}
+function recordTake(i){
+  if(bo||!state.pendingTake)return;
+  let take;try{take=T.beginTake(state,i);}catch(e){toast(e.message);return;}
+  save();boResult=null;
+  try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume?.();}catch{toast('Audio isn\'t available in this browser.');return;}
+  const beat=T.sessionBeat(state),st=take.settings,bars=(1+take.breaths.length)*(st.half?2:1)+1;
+  const startAt=audio.currentTime+.35,p=previewBeat(audio,beat,startAt,{bars,volume:.55});
+  bo={i,take,startAt,end:T.takeLength(take),stop:p.stop,lastBeat:-1,flash:0,padHit:0,padState:0};
+  const notes=$('bo-notes');notes.replaceChildren(
+    ...take.breaths.map(b=>Object.assign(el('span',{class:'bo-breath'}),{_t:b.time})),
+    ...take.notes.map(n=>Object.assign(el('span',{class:`bo-note ${n.kind}`,text:n.word,style:n.end?{minWidth:`${Math.max(44,(n.end-n.time)*SPEED)}px`,justifyContent:'flex-start'}:{}}),{_note:n})));
+  bo.els=[...notes.children];
+  renderBooth();
+  const tick=()=>{if(!bo)return;takeFrame();if(bo)bo.raf=requestAnimationFrame(tick);};bo.raf=requestAnimationFrame(tick);
+}
+function takeFrame(){
+  const t=boTime(),take=bo.take,spb=60/take.settings.bpm;
+  const r=T.expire(take,t);
+  if(r.missed.length){boFlash('MISS','var(--dim)');bo.padHit=performance.now();bo.padState=4;}
+  if(r.breathless.length)boFlash('OUT OF BREATH','#7fd8ff');
+  for(const e of bo.els){
+    const n=e._note,time=e._t??n.time,x=96+(time-t)*SPEED;
+    e.style.transform=`translateX(${x}px)`;e.style.visibility=x>-400&&x<2400?'visible':'hidden';
+    if(n){e.classList.toggle('hit',n.result==='perfect'||n.result==='good');e.classList.toggle('miss',n.result==='miss');}
+  }
+  // The pad: lit when a word is coming up or in its window, flashing on a hit or a miss.
+  const next=take.notes.find(n=>!n.result),dt=next?(next.time-t)*1000:Infinity;
+  const pad=performance.now()-bo.padHit<150?bo.padState:Math.abs(dt)<=take.settings.goodMs?2:dt<spb*1000?1:0;
+  $('bo-pad').dataset.state=String(pad);
+  $('bo-level').style.height=`${Math.round(Math.min(1,take.level)*100)}%`;
+  const beat=Math.floor(t/spb);
+  if(beat!==bo.lastBeat){bo.lastBeat=beat;$('bo-count').textContent=beat>=0&&beat<take.settings.countInBeats?String(take.settings.countInBeats-beat):'';}
+  renderLyrics(t);
+  if(t>bo.end)endTake();
+}
+function boFlash(text,color){const f=$('bo-feedback');f.textContent=text;f.style.color=color;clearTimeout(bo.flash);bo.flash=setTimeout(()=>{f.textContent='';},380);}
+function boPress(){
+  if(!bo)return;
+  const r=T.press(bo.take,boTime());
+  bo.padHit=performance.now();
+  if(r.grade==='stray'){bo.padState=4;boFlash('OFF BEAT','var(--orange)');}
+  else{bo.padState=3;boFlash(r.grade==='perfect'?(r.note.kind==='punch'||r.note.kind==='emph'?'DEAD ON':'PERFECT'):r.offsetMs<0?'EARLY':'LATE',r.grade==='perfect'?'var(--lime)':'var(--text)');}
+}
+function boRelease(){if(!bo)return;const r=T.release(bo.take,boTime());if(r)boFlash(r.held===1?'HELD':'LET GO EARLY',r.held===1?'#7fd8ff':'var(--muted)');}
+function endTake(){
+  const {i,take}=bo;stopTake();
+  boResult={i,...T.submitTake(state,i,take)};save();
+  $('bo-notes').replaceChildren();$('bo-count').textContent='';$('bo-pad').dataset.state='5';
+  renderBooth();
+}
+function renderLyrics(t){
+  const take=bo?.take;if(!take){return;}
+  const spb=60/take.settings.bpm,bar=Math.max(0,Math.min(take.breaths.length-1,Math.floor((t/spb-take.settings.countInBeats)/4)));
+  const line=b=>take.notes.filter(n=>n.bar===b);
+  const words=b=>el('div',{class:`line${b===bar?'':' next'}`},...line(b).map(n=>el('span',{class:`w ${n.kind} ${n.result??''}`,text:n.word})));
+  const sec=T.sections(T.sessionSong(state))[bo.i];
+  $('bo-lyrics').replaceChildren(el('span',{class:'label',text:`${sec.label} · bar ${bar+1} of ${take.breaths.length}`}),words(bar),bar+1<take.breaths.length?words(bar+1):el('div',{class:'line next',text:' '}));
+}
+function renderBooth(){
+  const t=state.pendingTake;if(!t)return;
+  const song=T.sessionSong(state),beat=T.sessionBeat(state),secs=T.sections(song);
+  $('bo-title').textContent=`${C.ROOMS[t.room].label.toUpperCase()} · "${song.title.toUpperCase()}"`;
+  $('bo-meta').textContent=`${C.songType(song).label} · on "${beat.name}" (${B.STYLES[beat.style].label}, ${beat.bpm} BPM) · room ceiling ${C.roomCeiling(state,t.room)}`;
+  $('bo-progress').textContent=`Energy ${Math.round(state.energy)} · ${money(state.cash)}`;
+  $('bo-leave').disabled=!!bo;
+  $('bo-mic').className=`bo-mic${bo?' rec':boResult?.kept?' kept':''}`;
+  $('bo-sections').replaceChildren(...t.sections.map((s,i)=>{
+    const c=T.retakeCost(state,i),why=bo?'Recording…':T.takeBlocked(state,i);
+    const label=s.takes?`Retake${c.energy?` (−${c.energy} energy${c.cash?`, ${money(c.cash)}`:''})`:` (${T.FREE_TAKES-s.takes} more included)`}`:'Record it';
+    return el('div',{class:`bo-section${bo?.i===i||(!bo&&boResult?.i===i)?' current':''}`},
+      el('h3',{},document.createTextNode(s.label),el('small',{text:s.takes?`${s.takes} take${s.takes>1?'s':''}`:'no take yet'})),
+      el('p',{class:s.best!=null?'best':'muted',text:s.best!=null?`Best take ${Math.round(100*s.best)}`:secs[i].lines.map(l=>l.text).join(' / ').slice(0,90)+'…'}),
+      el('button',{type:'button',class:s.takes?'ghost-button':'cta',disabled:!!why,title:why??'',text:label,onclick:()=>recordTake(i)}));
+  }));
+  if(!bo){
+    $('bo-pad').dataset.state='5';
+    const first=t.sections.findIndex(s=>s.best==null);
+    $('bo-lyrics').replaceChildren(el('span',{class:'label',text:'The Perfect Take'}),el('div',{class:'line',text:boResult?`${t.sections[boResult.i].label}: take ${Math.round(100*boResult.play)}${boResult.kept?', kept':`, best is still ${Math.round(100*boResult.best)}`}.`:'Hit each word on the pad as it arrives.'}));
+    const d=T.delivery(state.build,beat,Object.fromEntries(t.sections.map(s=>[s.id,s.best??T.parFor(state.build,beat)])));
+    $('bo-panel').replaceChildren(
+      boResult?el('div',{class:'bo-wave','data-w':String(boResult.waveform),role:'img','aria-label':'How the take came out'}):null,
+      boResult?el('div',{class:'bo-stats'},...[['Perfect',boResult.perfect],['Good',boResult.good],['Missed',boResult.miss],['Off beat',boResult.strays],['Clipped',boResult.clips],['Out of breath',boResult.outOfBreath],['Best streak',boResult.maxCombo]].map(([k,v])=>el('span',{},document.createTextNode(`${k} `),el('b',{text:String(v)})))):null,
+      el('p',{text:boResult?(boResult.clips>1?'The levels went into the red. Cleaner hits keep the meter down.':boResult.play>=.85?'That\'s the one. Clean, on the beat, every punchline landed.':boResult.play>=.6?'Solid take. A retake could tighten it.':'Rough. The engineer is looking at you through the glass.')
+        :'Space, Enter, a click or a tap hits a word. Hold the blue words until they end, and let go before the breath mark or you run out of air. Orange words are rhymes and punchlines: they pay in full only dead on. Sloppy hits push the level meter into the red.'}),
+      el('p',{class:'muted',text:`Expected delivery ${Math.round(100*d.take)} with ${t.sections.every(s=>s.best!=null)?'these takes':'these takes, and quick takes for the rest'} (Quick record would be about ${C.strength(state.build,C.RECORD_RECIPE)}). Each section includes ${T.FREE_TAKES} takes; the best one is kept.`}),
+      el('div',{class:'bo-actions'},first>=0?el('button',{type:'button',class:'cta',text:`Record ${t.sections[first].label}`,disabled:!!T.takeBlocked(state,first),onclick:()=>recordTake(first)}):null,
+        el('button',{type:'button',class:first>=0?'ghost-button':'cta',text:'Keep these takes',onclick:()=>$('bo-leave').click()})));
+  }else{
+    $('bo-panel').replaceChildren(el('p',{class:'muted',text:`Recording ${t.sections[bo.i].label}… ${bo.take.settings.bpm>0?`±${bo.take.settings.goodMs} ms window.`:''}`}));
+  }
+}
+addEventListener('keydown',e=>{
+  if(!state?.pendingTake||$('booth').hidden||e.target.closest?.('input,textarea,select'))return;
+  if((e.code==='Space'||e.code==='Enter')&&!e.repeat){
+    if(e.target.closest?.('button')&&!bo)return;
+    e.preventDefault();if(bo)boPress();
+  }
+});
+addEventListener('keyup',e=>{if(bo&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();boRelease();}});
+$('bo-lane').addEventListener('pointerdown',e=>{if(bo){e.preventDefault();boPress();}});
+addEventListener('pointerup',()=>{if(bo)boRelease();});
+
+// ---------- the mixing console (mixing.js) ----------
+// mx: the song on the desk and the console's settings. mxAudio: the live graph while it plays.
+let mx=null,mxAudio=null;
+function openMix(songId,back='laptop'){
+  if(busy)return;
+  const song=state.songs.find(s=>s.id===songId),why=M.mixBlocked(state,song);if(why){toast(why);return;}
+  mx={songId,back,settings:M.flat(),tried:null};
+  closePanel();
+  fadeThrough(()=>{if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
+    document.body.classList.add('interview-mode');
+    $('mix').hidden=false;$('mx-room').style.backgroundImage='url("assets/backgrounds/mixing-desk.webp")';
+    renderMix();render();},150);
+}
+async function exitMix(){
+  stopMixAudio();const back=mx?.back;mx=null;
+  await fadeThrough(()=>{$('mix').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData(back??'laptop'));render();}},150);
+  if(back&&active){await whenHome();openPanel(back);}
+}
+$('mx-leave').onclick=()=>exitMix();
+const mxSong=()=>state.songs.find(s=>s.id===mx?.songId);
+function soloed(){return M.CHANNELS.some(c=>mx.settings[c.id].solo);}
+// What a channel's gain is right now: its fader, unless muted, or another channel is soloed.
+function channelGain(id){const ch=mx.settings[id];return ch.mute||(soloed()&&!ch.solo)?0:ch.level*1.4;}
+function updateMixAudio(){
+  if(!mxAudio)return;const now=audio.currentTime;
+  for(const c of M.CHANNELS){const b=mxAudio.buses[c.id];b.gain.gain.setTargetAtTime(channelGain(c.id),now,.03);
+    const tone=mx.settings[c.id].tone;b.high.gain.setTargetAtTime((tone-.5)*24,now,.03);b.low.gain.setTargetAtTime((.5-tone)*14,now,.03);}
+  mxAudio.master.gain.setTargetAtTime(mx.settings.master*1.1,now,.03);
+}
+function playMix(){
+  if(mxAudio){stopMixAudio();renderMix();return;}
+  try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume?.();}catch{toast('Audio isn\'t available in this browser.');return;}
+  stopPreview();
+  const song=mxSong(),beat=song.beat?.id==='house'?B.house(song.type):song.beat;
+  const master=audio.createGain(),analyser=audio.createAnalyser();analyser.fftSize=256;master.connect(analyser).connect(audio.destination);
+  const buses={};
+  for(const c of M.CHANNELS){const gain=audio.createGain(),low=audio.createBiquadFilter(),high=audio.createBiquadFilter();
+    low.type='lowshelf';low.frequency.value=250;high.type='highshelf';high.frequency.value=2500;gain.connect(low).connect(high).connect(master);buses[c.id]={gain,low,high,in:gain};}
+  mxAudio={master,analyser,buses,stops:[],timer:0};
+  const loop=()=>{
+    if(!mxAudio)return;
+    const take=T.createTake(state.build,beat,T.sections(song)[0]),st=take.settings,bars=(1+take.breaths.length)*(st.half?2:1);
+    const startAt=audio.currentTime+.1,p=previewBeat(audio,beat,startAt,{bars,volume:.9,buses:{master,drums:buses.drums.in,bass:buses.bass.in,keys:buses.keys.in}});
+    guideVocal(audio,buses.vocal.in,take.notes,startAt,{root:p.root*4,spb:60/st.bpm});
+    mxAudio.stops=[p.stop];mxAudio.timer=setTimeout(loop,Math.max(1,p.length-.5)*1000);
+  };
+  updateMixAudio();loop();meterLoop();renderMix();
+}
+function stopMixAudio(){if(!mxAudio)return;clearTimeout(mxAudio.timer);cancelAnimationFrame(mxAudio.raf);mxAudio.stops.forEach(f=>f());try{mxAudio.master.disconnect();}catch{}mxAudio=null;}
+// The master meter: the analyser's level, or the fader when nothing plays.
+function meterLoop(){
+  if(!mxAudio)return;
+  const a=mxAudio.analyser,d=new Uint8Array(a.fftSize);a.getByteTimeDomainData(d);
+  let peak=0;for(const v of d)peak=Math.max(peak,Math.abs(v-128)/128);
+  const m=document.querySelector('.mx-meter i');if(m)m.style.height=`${Math.round(100*(1-Math.min(1,peak*1.3)))}%`;
+  mxAudio.raf=requestAnimationFrame(meterLoop);
+}
+function setMix(id,key,value){if(id==='master')mx.settings.master=value;else mx.settings[id][key]=value;updateMixAudio();renderBands();
+  const k=document.querySelector(`.mx-strip[data-id="${id}"] .mx-knob i`);if(k&&key==='tone')k.style.transform=`rotate(${Math.round((value-.5)*270)}deg)`;
+  const lab=document.querySelector(`.mx-strip[data-id="${id}"] .${key==='tone'?'tone':'level'}-value`);if(lab)lab.textContent=key==='tone'?toneWord(value):`${Math.round(100*value)}`;}
+const toneWord=v=>v<.35?'Dark':v>.65?'Bright':'Even';
+function renderBands(){
+  const song=mxSong(),ref=M.bands(Object.fromEntries([['master',M.target(song.beat).master],...M.CHANNELS.map(c=>[c.id,{...M.target(song.beat)[c.id],mute:false}])])),mine=M.bands(mx.settings);
+  const box=document.querySelector('.mx-bands');if(!box)return;
+  box.replaceChildren(...ref.map((v,i)=>el('span',{title:`Band ${i+1}`},el('b',{style:{height:`${Math.round(Math.min(1,v)*100)}%`}}),el('i',{style:{height:`${Math.round(Math.min(1,mine[i])*100)}%`}}))));
+  const m=document.querySelector('.mx-meter i');if(m&&!mxAudio)m.style.height=`${Math.round(100*(1-Math.min(1,mx.settings.master/.92*.8+(mx.settings.master>.92?.2:0))))}%`;
+}
+function renderMix(){
+  const song=mxSong();if(!song||!mx)return;
+  const beat=song.beat,p=C.songParts(song),by=song.mix?.by;
+  $('mx-title').textContent=`MIXING · "${song.title.toUpperCase()}"`;
+  $('mx-meta').textContent=`${C.songType(song).label} · on "${beat?.name??'The House Loop'}" (${B.STYLES[beat?.style]?.label??'Boom bap'}) · recorded ${C.ROOMS[song.room]?.short??''}`;
+  $('mx-progress').textContent=money(state.cash);
+  const strip=c=>{const ch=mx.settings[c.id];return el('div',{class:'mx-strip','data-id':c.id},
+    el('h3',{text:c.label}),
+    el('div',{class:'mx-knob'},el('i',{style:{transform:`rotate(${Math.round((ch.tone-.5)*270)}deg)`}}),el('input',{type:'range',min:'0',max:'1',step:'0.01',value:String(ch.tone),'aria-label':`${c.label} tone`,oninput:e=>setMix(c.id,'tone',+e.target.value)})),
+    el('small',{class:'tone-value',text:toneWord(ch.tone)}),
+    el('input',{type:'range',class:'mx-fader',min:'0',max:'1',step:'0.01',value:String(ch.level),'aria-label':`${c.label} level`,oninput:e=>setMix(c.id,'level',+e.target.value)}),
+    el('small',{class:'level-value',text:String(Math.round(100*ch.level))}),
+    el('div',{class:'mx-buttons'},
+      el('button',{type:'button',class:'mx-btn mute','aria-pressed':String(ch.mute),title:'Mute',text:'M',onclick:()=>{ch.mute=!ch.mute;updateMixAudio();renderMix();}}),
+      el('button',{type:'button',class:'mx-btn solo','aria-pressed':String(ch.solo),title:'Solo (listen only)',text:'S',onclick:()=>{ch.solo=!ch.solo;updateMixAudio();renderMix();}})));};
+  $('mx-desk').replaceChildren(...M.CHANNELS.map(strip),
+    el('div',{class:'mx-strip master','data-id':'master'},el('h3',{text:'Master'}),el('div',{class:'mx-meter','aria-hidden':'true'},el('i')),
+      el('input',{type:'range',class:'mx-fader',min:'0',max:'1',step:'0.01',value:String(mx.settings.master),'aria-label':'Master level',oninput:e=>setMix('master','level',+e.target.value)}),
+      el('small',{class:'level-value',text:String(Math.round(100*mx.settings.master))}),el('small',{text:'Past 92 it clips'})));
+  const who=by==='you'?'your own mix':by==='room'||!by?`the ${song.room==='home'?'quick home':'studio engineer\'s'} mix`:`${M.ENGINEERS[by]?.name}'s mix`;
+  const engineers=M.engineers(state,song);
+  $('mx-side').replaceChildren(...[
+    el('div',{class:'mx-card'},el('h3',{text:'Match the reference'}),
+      el('p',{text:`Each style wants its own balance. Move the faders and tone knobs until your shape sits on the reference. Mute and solo are for listening; a muted channel stays silent in the mix.`}),
+      el('div',{class:'mx-bands',role:'img','aria-label':'Reference shape against your mix, low to high'}),
+      el('div',{class:'mx-legend'},el('span',{},el('b'),document.createTextNode('Reference')),el('span',{},el('i'),document.createTextNode('Your mix')),el('span',{text:'Low → high'})),
+      el('div',{class:'mx-actions'},el('button',{type:'button',class:'ghost-button',text:mxAudio?'■ Stop':'▶ Play the mix',onclick:playMix}),
+        el('button',{type:'button',class:'ghost-button',text:'Reset',onclick:()=>{mx.settings=M.flat();updateMixAudio();renderMix();}}),
+        el('button',{type:'button',class:'cta',text:'Print this mix',onclick:()=>{const before=song.parts.mix,{mix}=M.ownMix(state,song,mx.settings);
+          if(Math.round(100*mix)<before&&!confirm(`This mix scores ${Math.round(100*mix)}, below the ${before} you have now. Use it anyway?`))return;
+          try{M.mixYourself(state,song.id,mx.settings);save();}catch(e){toast(e.message);}mx.tried=Math.round(100*mix);renderMix();render();}})),
+      mx.tried!=null?el('p',{class:'muted',text:`Printed: mix ${mx.tried}.`}):null),
+    el('div',{class:'mx-card'},el('h3',{text:`Now: mix ${p.mix} · quality ${song.quality}`}),
+      el('p',{text:`It has ${who}. Lyrics ${p.lyrics}, hook ${p.hook}, delivery ${p.delivery}, production ${p.production}, mix ${p.mix}. Mixing is free and you can redo it until the song is out.`})),
+    ...engineers.map(id=>{const e=M.ENGINEERS[id],why=M.hireBlocked(state,song,id);
+      return el('div',{class:'mx-card'},el('div',{class:'mx-engineer'},face(e.portraits,M.relationship(state,id)>=60?'pleased':'neutral','message-face'),el('div',{},el('h3',{text:e.name}),el('p',{class:'muted',text:e.blurb}))),
+        el('p',{text:`Mix about ${Math.round(100*M.engineerMix(state,id))} for ${money(M.fee(state,id))}.`}),
+        el('button',{type:'button',class:'ghost-button',disabled:!!why,title:why??'',text:why??`Hire ${e.short}`,onclick:()=>{try{M.hire(state,song.id,id);save();}catch(e){toast(e.message);}renderMix();render();}}));}),
+    engineers.length?null:el('div',{class:'mx-card'},el('p',{class:'muted',text:'Ken Aoki mixes at the pro and elite studios. Producers mix their own beats.'}))].filter(Boolean));
+  renderBands();
+}
+
 let mtResult=null;
 function enterMeeting(){
   if(busy||!state.deal?.meeting)return;
@@ -591,9 +1008,14 @@ function renderPanel(){
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
 const PANELS={
-  notebook:()=>frame('Notebook','Write a song. What you write depends on your skills.',
-    el('div',{class:'choices'},...Object.entries(C.SONG_TYPES).map(([id,t])=>choice(t.label,`${t.blurb} Your strength: ${C.strength(state.build,t.recipe)}. ${cost('write')}`,C.blocked(state,'write'),()=>writeSong(id))),
-      choice('Diss track','Aimed at a rival. Pick who, and how you go at them.',C.blocked(state,'write'),()=>openDiss(null),'diss-choice'))),
+  notebook:()=>{
+    const why=WR.startBlocked(state,'lyrical'),games=[['lyrical','Lyrical'],['commercial','Commercial'],['storytelling','Storytelling'],['experimental','Experimental']];
+    return frame('Notebook','Write a song. Each kind is its own game; what you\'re offered depends on your skills.',
+      el('div',{class:'choices'},...games.map(([id,name])=>choice(`${name}: ${WR.GAMES[id].label}`,`${WR.GAMES[id].blurb} Your strength: ${C.strength(state.build,C.SONG_TYPES[id].recipe)}. ${cost('write')}`,why,()=>openWriting(id),'hot')),
+        choice('Diss track: The Counterattack','Aimed at a rival. Pick who, and how you go at them.',C.blocked(state,'write'),()=>openDiss(null),'diss-choice')),
+      el('div',{class:'quick-row'},el('span',{text:'Quick write (one click, the pen roll decides):'}),
+        ...Object.entries(C.SONG_TYPES).map(([id,t])=>el('button',{class:'ghost-button',type:'button',disabled:busy||!!C.blocked(state,'write'),onclick:()=>writeSong(id),text:t.label}))));
+  },
   diss:()=>{
     const list=R.targets(state);dissTarget=list.some(t=>t.id===dissTarget)?dissTarget:R.suggestedTarget(state)??list[0]?.id;
     const r=R.rival(dissTarget),why=C.blocked(state,'write');
@@ -601,21 +1023,34 @@ const PANELS={
       el('div',{class:'diss-targets',role:'radiogroup','aria-label':'Target'},...list.map(t=>el('button',{type:'button',role:'radio','aria-checked':String(t.id===dissTarget),class:`diss-target${t.incoming?' incoming':''}`,onclick:()=>{dissTarget=t.id;renderPanel();}},
         face(t.portraits,t.incoming||t.intensity>=50?'skeptical':'neutral','message-face'),el('strong',{text:t.name}),el('span',{text:t.incoming?'Dissed you':t.level})))),
       r?el('ul',{class:'diss-advice'},...R.dissAdvice(state,dissTarget).map(n=>el('li',{text:n}))):null,
-      el('div',{class:'choices'},...Object.entries(R.STRATEGIES).map(([id,st])=>choice(st.label,`${st.blurb} Your strength: ${C.strength(state.build,st.recipe)}. ${cost(st.live?'perform':'write')}`,
-        st.live?C.blocked(state,'perform'):why,()=>st.live?startBattle(dissTarget,'underground','live'):writeDiss(dissTarget,id),'hot'))));
+      el('div',{class:'choices'},...Object.entries(R.STRATEGIES).map(([id,st])=>choice(st.label,`${st.blurb} Your strength: ${C.strength(state.build,st.recipe)}. ${st.live?cost('perform'):`Write it in the notebook from what you know about them. ${cost('write')}`}`,
+        st.live?C.blocked(state,'perform'):why,()=>st.live?startBattle(dissTarget,'underground','live'):openWriting('diss',{target:dissTarget,strategy:id}),'hot'))),
+      el('div',{class:'quick-row'},el('span',{text:'Quick write (the pen roll decides):'}),
+        ...Object.entries(R.STRATEGIES).filter(([,st])=>!st.live).map(([id,st])=>el('button',{class:'ghost-button',type:'button',disabled:busy||!!why||!r,onclick:()=>writeDiss(dissTarget,id),text:st.label}))));
   },
   mic:()=>{
-    const written=state.songs.filter(s=>s.status==='written');
-    const pro=state.deal?.studio==='pro',price=pro?`label pays (+${money(state.deal.recording)} owed)`:`$${C.HOME_RECORDING_COST}`;
-    return frame('Mic',`${pro?`Record in ${L.label(state.deal.label).short}'s studio. No bedroom limits, and the label covers it: it goes on what you owe.`:`Record a demo at home for $${C.HOME_RECORDING_COST}.`} Your recording strength: ${C.strength(state.build,C.RECORD_RECIPE)}.`,
-      !pro&&written.length?el('p',{class:'muted',text:`Or book the pro studio for ${money(C.proSessionCost(state))} a song: a real room, quality up to ${Math.round(C.SESSION_QUALITY*100)} instead of ${Math.round(C.HOME_STUDIO_QUALITY*100)}.${state.manager?' Julian gets you the friends rate.':''}`}):null,
-      written.length?el('div',{class:'choices'},...written.flatMap(s=>{const what=`${C.songType(s).label}${s.target?` at ${R.rival(s.target).name}`:''} · draft ${Math.round(s.pen*100)}`;
-          return [choice(`Record "${s.title}"${pro?'':' at home'}`,`${what} · ${cost('record',price)}`,C.blocked(state,'record',s.id),()=>recordSong(s.id)),
-            pro?null:choice(`Record "${s.title}" in the pro studio`,`${what} · ${cost('record',money(C.proSessionCost(state)))}`,C.sessionBlocked(state,s.id),()=>recordSession(s.id),'hot')];}))
-        :el('p',{class:'muted',text:'Nothing to record yet. Write a song at the notebook first.'}));
+    if(state.pendingTake){const song=T.sessionSong(state);
+      return frame('Mic',`You're in the middle of a session for "${song?.title}".`,el('div',{class:'choices'},choice('Back to the booth','Your takes so far are kept.',null,()=>openBooth(),'hot')));}
+    const written=state.songs.filter(s=>s.status==='written'),label=C.labelRoom(state);
+    return frame('Mic',`${label?`${L.label(state.deal.label).short} books the ${C.ROOMS[label].label.toLowerCase()} and covers it: it goes on what you owe.`:`Record at home for $${C.HOME_RECORDING_COST}, or book a room.`} Each room has a ceiling: above it, quality counts for a third. Your recording strength: ${C.strength(state.build,C.RECORD_RECIPE)}.`,
+      written.length?el('div',{class:'choices'},...written.map(s=>{
+          const beatId=songBeat(s),beat=B.find(state,beatId,s.type),prod=B.production(state.build,beat,s.type);
+          const roomId=C.rooms(state).includes(roomPick[s.id])?roomPick[s.id]:label??'home',why=C.roomBlocked(state,s.id,roomId),price=label?`label pays (+${money(state.deal.recording)} owed)`:money(C.roomCost(state,roomId));
+          const what=`${C.songType(s).label}${s.target?` at ${R.rival(s.target).name}`:''} · draft ${Math.round(s.pen*100)} · production ${prod} · ceiling ${C.roomCeiling(state,roomId)}`;
+          const beatSel=el('select',{class:'beat-select','aria-label':`Beat for "${s.title}"`,onchange:e=>{beatPick[s.id]=e.target.value;renderPanel();}},
+            ...B.available(state,s.type).map(x=>el('option',{value:x.id,selected:x.id===beatId,text:`${x.name} · ${B.STYLES[x.style].label} · ${termsLabel[x.terms]?.toLowerCase()??x.terms} · production ${B.production(state.build,x,s.type)}`})));
+          const roomSel=el('select',{class:'room-select','aria-label':`Room for "${s.title}"`,onchange:e=>{roomPick[s.id]=e.target.value;renderPanel();}},
+            ...C.rooms(state).map(r=>{const no=C.roomBlocked(state,s.id,r);return el('option',{value:r,selected:r===roomId,text:`${C.ROOMS[r].label} · ceiling ${C.roomCeiling(state,r)} · ${label?'label pays':money(C.roomCost(state,r))}${no&&!/actions|energy/.test(no)?` · ${no}`:''}`});}));
+          return el('div',{class:'mic-song'},el('strong',{text:s.title}),
+            el('div',{class:'mic-picks'},el('label',{},document.createTextNode('Beat'),beatSel),el('label',{},document.createTextNode('Room'),roomSel)),
+            choice('Step in the booth',`Record it take by take, from your lyrics. ${what} · ${cost('record',price)}`,why,()=>startBooth(s.id,beatId,roomId),'hot'),
+            choice('Quick record',`One click, about a decent take. ${cost('record',price)}`,why,()=>recordSong(s.id,beatId,roomId),'small'));}))
+        :el('p',{class:'muted',text:'Nothing to record yet. Write a song at the notebook first.'}),
+      el('div',{class:'quick-row'},el('span',{text:`${B.unused(state).length?`${B.unused(state).length} beat${B.unused(state).length===1?'':'s'} in your stash.`:'Only the house loop so far.'} A better beat that fits you means better production.${label?'':` Home gear lifts the bedroom ceiling (now ${C.homeCeiling(state)}): see the laptop.`}`}),
+        el('button',{class:'ghost-button',type:'button',disabled:busy,onclick:()=>openBeats({type:written[0]?.type,back:'mic'}),text:'Open the Beat Library'})));
   },
   laptop:()=>{
-    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['stats','Career'],['press','Press'],['log','Log']].map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
+    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['gear','Studio'],['stats','Career'],['press','Press'],['log','Log']].map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
     return frame('Laptop','Release your music and keep an eye on the numbers.',tabs,LAPTOP[laptopTab]());
   },
   bed:()=>frame('Bed','Rest to get your energy back, or sleep through to next month.',
@@ -914,20 +1349,33 @@ const PLACES=[
   {label:'Radio and podcasts',x:'26%',y:'40%',open:true,detail:()=>{const n=I.OUTLETS.filter(o=>!I.outletBlocked(state,o.id)).length;return n?`Interviews · ${n} open`:'Interviews · none open';},
     blocked:()=>null,go:()=>{panel='media';renderPanel();}},{label:'Record label',x:'41%',y:'17%',open:true,detail:()=>{const c=L.cards(state),n=c.filter(x=>x.stage!=='unknown').length,o=c.filter(x=>x.offer).length;return o?`Labels · ${o} offer${o>1?'s':''} waiting`:n?`Labels · ${n} watching`:'Labels · nobody watching yet';},blocked:()=>null,go:()=>{panel='labels';renderPanel();}},{label:'Pro studio',x:'15%',y:'76%',open:true,detail:()=>C.labelStudio(state)?'Your label books it':`Sessions · ${money(C.proSessionCost(state))} a song`,blocked:()=>null,go:()=>{panel='mic';renderPanel();}},{label:'The Arena',x:'82%',y:'42%'}
 ];
+// A song's parts so far, and the beat it's on.
+function partsText(s){
+  const parts=Object.entries(s.parts??{}).filter(([,v])=>v!=null).map(([k,v])=>`${k} ${v}`);
+  return `${parts.length?` · ${parts.join(', ')}`:''}${s.beat?` · on "${s.beat.name}"${s.beat.id==='house'?'':` (${B.producerName(s.beat)}${s.beat.terms==='exclusive'?', exclusive':''})`}`:''}${s.leaseClash?` · ${s.leaseClash} used the beat too`:''}${s.mix?.by&&s.mix.by!=='room'?` · mixed by ${s.mix.by==='you'?'you':M.ENGINEERS[s.mix.by]?.name}`:''}`;
+}
 const LAPTOP={
+  gear:()=>{
+    const have=state.gear??[],ceiling=C.homeCeiling(state);
+    return el('div',{},el('p',{class:'muted',text:`Your bedroom recordings top out around ${ceiling} (85 with everything). Paid rooms: Otis's studio ${C.ROOMS.local.ceiling} for ${money(C.roomCost(state,'local'))}, the pro studio ${C.ROOMS.pro.ceiling} for ${money(C.proSessionCost(state))}, the elite studio ${C.ROOMS.elite.ceiling} for ${money(C.eliteSessionCost(state))}.`}),
+      el('div',{class:'gear-list'},...C.GEAR.map(g=>have.includes(g.id)?choice(g.label,`Owned · +${g.step} to the home ceiling`,'Owned',()=>{},'small')
+        :choice(`${g.label} · ${money(C.discounted(state,g.cost))}`,`${g.blurb} +${g.step} to the home ceiling.`,C.gearBlocked(state,g.id),()=>{try{C.buyGear(state,g.id);save();}catch(e){toast(e.message);}renderPanel();render();}))));
+  },
   music:()=>{
     const songs=[...state.songs].reverse(),ready=state.songs.filter(s=>s.status==='recorded').length;
-    if(!songs.length)return el('p',{class:'muted',text:'No songs yet. Write one at the notebook, record it at the mic, then release it here.'});
+    const beats=el('div',{class:'album-cta'},el('div',{},el('strong',{text:'Beat Library'}),el('span',{text:`Lease or buy beats from Tez${B.access(state,'otis')?'':', Otis'}${B.access(state,'metro')?'':' and Metro District'}. ${B.unused(state).length} in your stash.`})),
+      choice('Browse beats','Free to look. Preview before you buy.',null,()=>openBeats({back:'laptop'}),'small'));
+    if(!songs.length)return el('div',{},beats,el('p',{class:'muted',text:'No songs yet. Write one at the notebook, record it at the mic, then release it here.'}));
     const owed=state.deal?.commit.unit==='album'?D.life(state).open.find(o=>o.kind==='album'):null;
     const album=el('div',{class:'album-cta'},el('div',{},el('strong',{text:'Put out an album'}),
       el('span',{text:ready>=C.ALBUM_MIN?`${ready} recorded songs ready. Pick ${C.ALBUM_MIN}–${C.ALBUM_MAX}.${owed?` ${L.label(state.deal.label).short} wants one in ${owed.left} month${owed.left===1?'':'s'}.`:''}`:`You need ${C.ALBUM_MIN} recorded, unreleased songs. You have ${ready}.${owed?` ${L.label(state.deal.label).short} wants one in ${owed.left} month${owed.left===1?'':'s'}.`:''}`})),
       choice('Build the album',cost('release'),ready<C.ALBUM_MIN?`Record ${C.ALBUM_MIN-ready} more`:C.blocked(state,'release'),()=>{albumPick=null;panel='album';renderPanel();},'hot small'));
-    return el('div',{},album,campaignBlock(),el('ul',{class:'songs'},...songs.map(s=>{
+    return el('div',{},album,beats,campaignBlock(),el('ul',{class:'songs'},...songs.map(s=>{
       const type=C.songType(s);
-      const action=s.status==='recorded'?choice('Release',cost('release'),C.blocked(state,'release',s.id),()=>releaseSong(s.id),'hot small'):s.status==='written'?el('span',{class:'song-tag',text:'Record it at the mic'}):null;
+      const action=s.status==='recorded'?el('div',{class:'song-actions'},M.mixBlocked(state,s)?null:choice('Mix','Free · console or engineer',null,()=>openMix(s.id),'small'),choice('Release',cost('release'),C.blocked(state,'release',s.id),()=>releaseSong(s.id),'hot small')):s.status==='written'?el('span',{class:'song-tag',text:'Record it at the mic'}):null;
       const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],['Streams',s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
       return el('li',{class:`song ${s.status}`},
-        el('div',{class:'song-head'},el('div',{},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${N.CAMPAIGNS[s.campaign]?.label.toLowerCase()??'campaign'}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status}`})),action),
+        el('div',{class:'song-head'},el('div',{},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${partsText(s)}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${N.CAMPAIGNS[s.campaign]?.label.toLowerCase()??'campaign'}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status}`})),action),
         el('dl',{},...numbers.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:String(v)})))));
     })));
   },

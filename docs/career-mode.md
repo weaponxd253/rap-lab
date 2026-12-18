@@ -674,6 +674,7 @@ Ship it in slices, each playable on its own:
 4. **Rivals and beef**: a fixed cast with personalities, relationships, rival reactions, diss tracks, battles and a living industry. Planned in detail in section 7.
 5. **Background, era rules, growth and ageing**.
 6. **End card and Hall of fame**.
+7. **Making music**: beats, a songwriting minigame, recording takes, mixing and release prep. Planned in detail in section 14.
 
 Slice 1 is the one to get right: if writing a commercial song with a Hitmaker build doesn't feel different from writing one with a Pen Architect build, the later layers won't fix it.
 
@@ -696,6 +697,259 @@ The freestyle booth (`stage.html`) is the first test run: a rhythm minigame whos
 The apartment hub (`home-scene.js`) follows the same split. Phaser handles walking on the floor area and the object hotspots (bed, wardrobe, notebook, laptop, mic, door). Each object opens an HTML panel, and the panel calls the career rules. New rooms should follow the same pattern: a background, a floor rectangle, hotspots with a stand point, and a panel for each hotspot. The door's city map is where they connect.
 
 Before real art: pick one art style, keep original likenesses only, track each asset's source and license, and consider a bundler such as Vite once there are image and audio files.
+
+---
+
+## 14. Making music
+
+Today a song is one click: pick Lyrical, Commercial or Experimental, and the pen roll gives you a draft. Recording is a second click and a second roll. This section turns making a song into a loop you play: find a beat, write the bars, record the take, mix it and put it out. Each step is a small minigame. Your ratings decide what you're offered and how high each step can go, and your play decides how close you get.
+
+All of it stays pure rules in modules (`songwriting.js`, `beats.js`, `takes.js`, `mixing.js`), with Phaser and HTML panels on top, like the rest of career mode. Every minigame also gets a `simulated…(build, accuracy)` function, like `simulatedFreestyle`, so the balance sims and tests keep running without a browser.
+
+### Ground rules
+
+- **Ratings open doors, play walks through them.** Your ratings set the level, as the recipe does today, and play moves the result around it: a decent session lands about where Quick write would, a great one adds up to about 15 points, a careless one costs as much. On top of that, the best options only appear for artists with the ratings for them. A 65-Lyricism artist who plays perfectly still can't write what a 98-Lyricism artist can, because those lines are never offered. (The plan first said a 70/30 blend like the freestyle's; slice 1 showed that would let a perfect rookie out-write a careless pen architect, so it uses the swing instead.)
+- **Nothing has a fixed score.** A line isn't worth 8 points. Lines score by how they fit together: rhyme, rhythm, theme and connection to the lines around them. The same line can be the best choice in one verse and the worst in another.
+- **Same action economy.** Writing is still one action, recording one action and releasing one action. Buying a beat and mixing are free, and mixing happens inside the recording action. Months shouldn't get slower.
+- **Quick versions stay.** Every step has a one-click "Quick write", "Quick record" or "Let the engineer mix" that plays itself at about 60% accuracy. Players who don't want the minigame lose a little quality, never the ability to keep moving. The sims use these.
+- **Old saves still load.** Songs without the new parts keep their single quality score.
+
+### A song's ratings
+
+One quality number becomes five parts, each 0–100:
+
+| Part | Made in | Driven by |
+|---|---|---|
+| **Lyrics** | Writing session (verses) | Lyricism, Wordplay, Storytelling, Creativity |
+| **Hook** | Writing session (chorus) | Hitmaking, Versatility, Flow |
+| **Delivery** | Recording | Flow, Delivery, Technical, and the beat's difficulty |
+| **Production** | Beat choice | Beat quality, and how well it fits your style |
+| **Mix** | Mixing | Your mix, or the engineer's skill |
+
+Overall quality is a weighted blend that depends on the song type, so everything that reads `song.quality` today keeps working:
+
+| Type | Lyrics | Hook | Delivery | Production | Mix |
+|---|---|---|---|---|---|
+| Lyrical | .40 | .10 | .20 | .15 | .15 |
+| Commercial | .10 | .40 | .15 | .25 | .10 |
+| Experimental | .25 | .20 | .15 | .25 | .15 |
+| Diss track | .45 | .10 | .25 | .10 | .10 |
+| Storytelling (new) | .45 | .10 | .20 | .15 | .10 |
+
+The parts also pull in different directions after release, so two songs with the same overall score can land with different audiences:
+
+- **Critics** read mostly Lyrics, plus originality (an experimental song or an unusual beat).
+- **Discovery and breakouts** read mostly Hook and Production.
+- **Loyalty** reads Lyrics and Delivery.
+
+A lyrical song at 90 earns respect and reviews. A commercial song at 82 with a 95 hook can be the bigger hit.
+
+### Step 1: Write (the notebook)
+
+Picking a song type opens a writing session at the desk (`writing-desk`; once you've made it, `writing-desk-lux`). The notebook (`studio/notebook.webp`) fills the screen. Untimed: think as long as you like.
+
+1. **Pick a subject.** A few are always there (ambition, the block, the come-up, loyalty, money). Others come from your career: your first sold-out show, a label you turned down, a beef, Kade, getting dropped. A subject drawn from something that really happened in the last few months adds a small authenticity bonus with critics.
+2. **Build the bars.** Four bars a verse. For each bar the notebook offers several candidate lines and you pick one. The draft meter updates as you go, but only the finished verse is scored.
+3. **Revise.** A few times a session you can tear out a bar and get new options. Past the free revisions, each one costs a little energy.
+
+**How a verse scores** (all relationships between lines):
+
+- **Rhyme scheme**: end words in the same rhyme family, in couplets (AABB) or alternating (ABAB). Internal rhymes add a bit. A broken scheme costs the most.
+- **Rhythm**: syllable counts that sit close together read as a steady flow. Wild swings read as clumsy unless Flow is high.
+- **Theme**: lines that fit the subject. Off-topic lines drag the verse down.
+- **Connection**: lines that share an image or idea with the line before (a motif tag such as *climb*, *city* or *money*) build on each other.
+- **Devices**: metaphors, double meanings and punchlines add the most when they land where they belong: a punchline in the last bar, not the first.
+
+**What ratings do in the notebook:**
+
+| Rating | Effect |
+|---|---|
+| Lyricism | Unlocks more sophisticated lines (higher tiers in the bank) |
+| Wordplay | Unlocks metaphors, double meanings and punchlines |
+| Storytelling | Unlocks stronger narrative lines and more career subjects |
+| Creativity | Adds unconventional options that break the obvious rhyme but score big when they connect |
+| Hitmaking | Unlocks memorable hook phrases |
+| Versatility | More candidates per bar (3 at low Versatility, up to 5), and lines from other styles |
+
+**The line bank** is original writing in `lyrics-data.js`. Each line carries its end word's rhyme family, syllable count, subject tags, motif tags, devices and tier. Lines are part hand-written and part built from templates with slots ("I turned every {setback} into something I could {use}"), so a few hundred entries give plenty of variety. Slice 1 ships four subjects; the rest come with slice 2.
+
+#### The other session types
+
+Each song type plays a different writing game, so sessions don't all feel the same:
+
+- **Lyrical: Build Your Bars.** The verse game above, two verses, with a simple hook pick.
+- **Commercial: Find the Hook.** You build a four-line chorus from short phrases. It scores on repetition (a phrase that comes back, but not every line), rhythm (stress patterns that sit in the beat's pocket), simplicity (short, sticky words and a title drop) and a melody choice from contours Hitmaking unlocks. Verses get a quick pick.
+- **Experimental: Break the Pattern.** You combine three cards: a theme, a rhythm and a production texture, drawn from unusual pairings. Some combinations click and some fall apart. Creativity reveals hints about which. It keeps its higher variance.
+- **Diss track: The Counterattack.** The topics come from the rivalry's real history (`rel.history`, their losses, their label, a sellout, what Kade knows about you). True, recent topics hit hardest. Something made up risks a rebuttal that costs you respect. The strategy you already pick (`writeDiss`) decides which kinds of line are on offer.
+- **Storytelling: Tell Your Story** (a new song type). Pick events from your career log and put them in order: setup, conflict, turn, resolution. It scores on chronology, cause and effect, and the emotional arc. A storytelling song about a rejected contract, Kade's betrayal or your first big show reads as true because it was. Critics +10, loyalty +3, lower breakout odds.
+
+### Step 2: Pick a beat
+
+Before recording you need production. The **Beat Library** opens from the laptop and when you visit a producer. It's laid out on `studio/panel.webp`: producers down the left, beats in rows on the right, preview and buy buttons along the bottom.
+
+Each beat has:
+
+- a name, producer, style and BPM
+- production quality
+- difficulty to perform
+- a price and terms: a **lease** (cheap; other artists can use it too, and now and then a rival does) or **exclusive** (yours alone)
+- a producer relationship requirement for the best ones
+- **compatibility** with your ratings, shown as a percentage
+
+Compatibility comes from style against your ratings (boom bap leans on Lyricism and Technical, trap on Flow and Hitmaking, melodic on Versatility and Hitmaking, experimental on Creativity), BPM against Flow (fast beats need it), and difficulty against Delivery. Production = beat quality × (0.7 + 0.3 × compatibility), and compatibility also raises the ceiling on your recording take. A cheap beat that fits you can beat an expensive one that doesn't: finding the right beat is the strategy.
+
+**Producers:**
+
+| Producer | Sound | Price range | How you get access |
+|---|---|---|---|
+| **Tez Morrow** (`npcs/producer`) | Boom bap, melodic trap | $100–500 | From day one; he already knows you |
+| **Otis "Unc" Grant** (`producers/otis-grant`) | Soul samples, boom bap. Runs the local independent studio (`beat-lab`) | $400–1,500 | Respect, or a strong song on one of his beats |
+| **Nia Brooks**, who produces as **Metro District** (`producers/nia-brooks`) | Commercial, pop-rap, polished | $2,500–15,000 | 50K fans or a label deal; the relationship opens exclusives |
+| **Ken Aoki** (`producers/ken-aoki`) | Mix engineer at the pro studio, not a beat seller | Per mix | Booking a pro or elite session |
+
+The names are suggestions; rename freely. Signed artists also get a monthly beat from the label's in-house producers, as part of the recording budget. Buying beats and having hits on them raises a producer's relationship, which opens better beats, discounts and the odd free one.
+
+**Previews you can hear.** `beat.js` grows from one boom-bap loop into a small pattern generator: style presets (boom bap, trap hi-hats and 808s, melodic pads, drill-like slides), seeded by the beat's id so the same beat always sounds the same. It's synthesised with Web Audio, so it's original by construction and needs no licence. Real recorded instrumentals can replace it later, each listed in `ASSETS.md` with its licence.
+
+### Step 3: Record (The Perfect Take)
+
+The recording minigame reuses the freestyle's timing engine (`freestyle.js` charts, `press`, `expire`) with a different goal. A live show tests whether you can move a crowd. Recording tests whether you can deliver a clean take.
+
+- The chart comes from your actual lyrics: syllables become notes, so a busy verse is a busy chart, and the beat's BPM sets the speed.
+- **Tap** words in their timing window. **Hold** sustained words and melodic hook lines. **Release** at breath marks; holding through one runs you out of breath.
+- **Emphasis**: punchline words are marked and score extra when hit dead on.
+- **Streaks** across bars add to the take.
+- **Levels**: sloppy clusters of hits push the input meter into the red, and a clipped take loses points.
+- The song records in sections (verse, hook, verse). The best take of each section is kept.
+
+**Retakes** are the catch. Unlike a show you can redo a section, but each extra take costs energy, and at a paid studio a session covers two takes before each extra one costs a fee. A good take now or chase perfection: the player decides.
+
+Delivery = take score (70%) + `RECORD_RECIPE` (30%). The take screen uses the pad lights (`studio/pads.webp`: idle, coming up, in the window, hit, miss, off) as hit targets, the mic states (`studio/mic.webp`: off, recording, take kept) as the session light, and a waveform from `studio/waveforms.webp` to show how the take came out, from thin to clipped.
+
+#### Where you record
+
+Equipment and rooms set a **soft ceiling** on the song's overall quality. Above the ceiling, every point counts for about a third, so an exceptional performance can still beat the room. These replace today's flat studio multipliers (`HOME_STUDIO_QUALITY`, `SESSION_QUALITY`, `PRO_STUDIO_QUALITY`):
+
+| Room | Soft ceiling | Cost | Art |
+|---|---|---|---|
+| Starter bedroom studio | 75 | Free | `bedroom` |
+| Upgraded home studio | up to 85 | Equipment purchases | `home-studio` |
+| Local independent studio (Otis's) | 92 | $200 a session | `beat-lab`, `booth` |
+| Pro studio | 97 | $1,000 a session (today's pro session, priced by stature) | `pro-studio`, `mixing-desk` |
+| Elite studio | 100 | $3,000 a session | `studio-elite`, `booth-elite` |
+
+On a label, the label books: Foundation and Neon District use a pro studio, Sterling, Concrete Crown and Crossline an elite one, and the cost goes on your balance as it does now. The numbers are starting points for the sims to tune.
+
+**Home equipment** is bought from the laptop. Each upgrade raises the home ceiling a step, from 75 toward 85, and some also help your own mixing:
+
+- Microphone
+- Audio interface
+- Studio monitors
+- Headphones (`studio/headphones.webp`)
+- Acoustic treatment
+- Production software
+
+Roughly $300–4,000 each, priced so a home studio pays off over a career but doesn't make paid studios pointless.
+
+### Step 4: Mix
+
+A light mixing console at the desk (`mixing-desk`), built from `studio/console-parts.webp`: a fader track and cap, white and orange knobs, mute and solo buttons and a level meter.
+
+- Four channels (vocal, drums, bass, hook and ad-libs) plus the master. Each has a fader and a knob for tone.
+- Each beat style has a target profile. A reference waveform shows the shape to aim for, and the mix scores on how close you get.
+- You can hear it: the beat preview plays through Web Audio gain nodes the faders control, with a synthesised guide vocal following the syllables, so pushing the drums up sounds like it.
+- Or don't mix yourself. **Ken Aoki** mixes at the pro and elite studios for a fee, and a producer can mix their own beat (Tez around 70, Otis 80, Nia 90). The result depends on their skill and your relationship.
+
+### Step 5: Release
+
+Releasing gets a short preparation screen before the existing release step:
+
+- **Cover art**: pick from a few generated covers (the album cover icon and a palette), or pay for a commissioned one. A small hype bonus, nothing more.
+- **Release date**: this month or next. The screen warns you when a rival or labelmate is dropping that month, which ties into the release clashes from section 5 (`roster.js`).
+- **Promotion**: the existing campaigns from slice 5 of section 5.
+- **Features**: ask a friendly rival or labelmate to feature. Their fans add discovery, the relationship moves, and a feature from someone you're beefing with is off the table.
+
+Then **reactions**: a review line chosen by score band, a short social feed of fan comments, and industry feedback from Theo, your label head or Danny Vance, through the existing news and messages.
+
+### The art and where it goes
+
+| File | Use |
+|---|---|
+| `backgrounds/writing-desk.webp` | Writing sessions |
+| `backgrounds/writing-desk-lux.webp` | Writing sessions after you've made it (big wealth or your own label) |
+| `backgrounds/beat-lab.webp` | Otis's local studio and beat visits |
+| `backgrounds/booth.webp` | Recording at the local and pro studios |
+| `backgrounds/booth-elite.webp` | Recording at the elite studio |
+| `backgrounds/studio-elite.webp` | The elite studio's control room |
+| `backgrounds/mixing-desk.webp` | Mixing, and Ken Aoki |
+| `backgrounds/home-studio.webp`, `pro-studio.webp` | Already in the project: the upgraded home studio and the pro studio |
+| `studio/notebook.webp` | The writing screen |
+| `studio/pad-controller.webp`, `pads.webp` | Recording hit targets and their states |
+| `studio/mic.webp` | Recording session light |
+| `studio/console-parts.webp` | Mixing console controls |
+| `studio/waveforms.webp` | Take results and mix references |
+| `studio/headphones.webp` | Equipment shop, beat previews |
+| `studio/panel.webp` | Beat Library frame |
+| `studio/icons.webp` | Steps of the song loop, the shop and the song card (4×4 sheet) |
+| `producers/<id>/portraits.webp` | Otis Grant, Nia Brooks, Ken Aoki (neutral, pleased, skeptical) |
+
+### Build in slices
+
+1. **Built.** **The notebook.** Build Your Bars for lyrical songs: four subjects, the line bank, scoring, rating gates, revisions, the writing-desk scene. Songs gain Lyrics and Hook parts. Quick write for every type.
+2. **Built.** **Session types.** Find the Hook, Break the Pattern, the Counterattack (diss topics from rivalry history) and Tell Your Story (a new storytelling type with subjects from your career log). The rest of the subjects.
+3. **Built.** **Beats.** Producers, the Beat Library, leases and exclusives, compatibility, relationships and generated previews. Songs gain a Production part.
+4. **Built.** **The Perfect Take.** The recording minigame built from your lyrics, retakes, studio tiers with soft ceilings, Otis's studio, the elite studio and home equipment. Songs gain a Delivery part.
+5. **Built.** **Mixing.** The console, audible mixing, Ken Aoki and producer mixes. Songs gain a Mix part, and the five parts start driving critics, discovery and loyalty separately.
+6. **Release and reactions.** Cover art, release dates, features, reviews and the social feed.
+
+**How slice 1 plays (`songwriting.js`, `lyrics-data.js`).** Picking "Lyrical: write it bar by bar" at the notebook opens the writing session over `writing-desk` (or `writing-desk-lux` once you have your own label or $250K). The left page fills with what you've written and a live draft meter; the right page offers the next choice. Number keys pick an option, Backspace crosses out the last bar. Closing the notebook loses the draft but spends nothing. Keeping it spends the write action, plus 3 energy for each page torn out past the free ones.
+
+- **Subjects:** From the Ground Up (ambition), Corner Stories (the block), Day Ones (loyalty) and Paper Chase (money). Career subjects come in slice 2.
+- **The bank:** 94 original lines in eight rhyme families plus a few unconventional "free" lines, each tagged with subject, motifs and devices, and 15 hooks. Syllables are counted in code.
+- **Gates:** a line's tier needs 94 (any influence), 96 or 98 in the rating its devices call for: Creativity for unconventional lines, Wordplay for metaphors, double meanings and punchlines, Storytelling for imagery, Lyricism for the rest. A rookie with 65 everywhere sees 37 of the 94 lines; a Pen Architect sees 90. Versatility gives 3, 4 or 5 options a bar, Lyricism 96+ a third free revision, Flow 94+ more slack on syllable swings, and Hitmaking opens the better hooks.
+- **Scoring a verse:** rhyme scheme 30% (AABB or ABAB; a word rhymed with itself is half a rhyme), rhythm 15%, on subject 20%, connection 15% (neighbouring lines sharing a motif), devices 10% (a punchline is worth most in the last bar) and craft 10% (line tiers). Every bar that completes a pair is offered at least one true rhyme.
+- **The swing:** lyrics = lyrical recipe + (verse score − par) × 0.8, plus a small roll (±3). Each build's par is what a decent session scores with the lines its ratings open, measured once by simulation and cached, so a rookie's smaller bank doesn't make the notebook worse than Quick write. The song's pen is its lyrics part, so recording and everything after work unchanged. The hook part uses Hitmaking, Versatility and Flow and is stored for slice 5, when the five parts start driving the song.
+- **Simulated sessions** (300 per archetype, best pick by partial verse score): a decent session (60% accuracy) lands on Quick write for every build, a sharp one adds 6 to 10 lyrics points (capped at 100), a careless one costs 10 to 14. A perfect rookie (lyrics about 36) still sits far below a careless Pen Architect (about 82). Quick write is unchanged, so the balance sims are too. Real players who plan ahead (the sims don't) can reach higher.
+
+**How slice 2 plays.** The notebook is now one engine (`songwriting.js`) running five games; each is an optional subject, a fixed run of slots filled from offered options, and a breakdown. The notebook panel opens Lyrical, Commercial, Storytelling and Experimental sessions, plus the diss track; a row of Quick write buttons covers every type. On the diss panel, picking a strategy opens the Counterattack, and Quick write sits underneath. Every game uses the same par and swing as slice 1, so a decent session lands on Quick write: lyrics or the hook move with your play, the other part comes from your ratings.
+
+- **Find the Hook** (`writing-data.js`: 45 phrases, six ways to sing it). Tez's loop sets a pocket (bouncy 96 BPM: 6–8 syllables; half-time 140: 7–10; heavy 78: 4–6). From line 2 you can repeat an earlier line. The chorus scores on repetition (two distinct lines in four is best, all the same or all different is worst), rhythm in the pocket, simplicity, a title drop said twice, subject, and whether the way you sing it suits the chorus: a chant wants short repeated lines, call and response wants line 3 to answer line 1, an earworm wants a title twice. Hitmaking opens punchier phrases and the earworm and stadium anthem. The song is titled after its hook.
+- **Break the Pattern** (26 cards). A theme, a rhythm and a production texture; tag pairs click (dream and slow, machine and broken) or clash (fast and slow, sparse and dense). It scores on chemistry, boldness (card tiers) and surprise. Creativity opens the bolder cards and shows hints: 94 a hunch, 96 every click, 98 clicks and clashes. Without Creativity it stays a gamble, with a wider roll (±10).
+- **The Counterattack.** The ammunition is the real rivalry: their last diss by name, rounds you won or lost, their label, the size gap, the respect gap, something they said on air, plus three things true about each rival and some rumours anyone could say. Each line has a kind (bars, chant, personal, left field) that suits a strategy, and a power. It scores on truth, fit with your strategy, freshness, escalation (save the strongest for last) and variety. Rumours score lower on truth and carry a risk: on release, each one gives the rival a 30% chance of receipts, which costs 6 points of diss score and some respect.
+- **Tell Your Story** (the new **Storytelling** type: critics +10, loyalty +3, breakout odds ×0.5). Four chapters: setup, conflict, turn, resolution. The cards are your career (`story.js`: day one, your first song, release and show, breakouts, going broke, labels signed, turned down, dropped or bought out of, rounds won and lost, Kade, your own label, your fans and respect now), plus 15 generic chapters Storytelling unlocks. It scores on chronology, the arc (rise, climb, comeback or fall), the right moment in the right chapter, truth and craft. A new career has little to tell; a long one has plenty.
+- **Career subjects.** Lyrical and commercial sessions offer up to three subjects from your last two years (The Deal I Turned Down, Dropped, Round Won...). Written within six months, critics add 4. A storytelling song with two fresh real moments gets +3. The state now records the three moments it didn't keep before: your first show, a label you turned down and going broke (`career.milestone`).
+- **Simulated sessions** (all-rounder, 160 each): a decent session lands within a point or two of Quick write in every game. Playing well adds about 9 (Find the Hook), 7 (Tell Your Story), 5 (Break the Pattern) and 4 (the Counterattack, where rumours are the gamble). Careless play costs 8 to 15.
+
+**How slice 3 plays (`beats.js`, `beat-data.js`, `beat.js`).** The Beat Library opens from the laptop's Music tab and from the mic. It sits on `studio/panel.webp` over `beat-lab`: producers down the left, then your stash; five beats a month from each producer on the right; preview, lease and exclusive along the bottom. A row of song types along the top switches the production numbers to the kind of song you're shopping for. At the mic, each written song has a beat picker (the best one you have is chosen for you) and shows the production it will get.
+
+- **Producers.** Tez Morrow (boom bap, melodic trap, the odd experiment; quality 60–80, $100–500, relationship 30 from day one), Otis "Unc" Grant (soul, boom bap, a little drill; 64–86, $400–1,500; 30 respect or a song critics scored 70+) and Metro District, Nia Brooks (pop rap, trap, melodic, drill; 76–95, $2,500–15,000; 50K fans or a label deal). An exclusive costs 3–4× the lease. Prices fall with Business IQ or a manager, and 15% more at relationship 40. Ken Aoki arrives in slice 5.
+- **The catalogue.** Each producer's five beats are seeded by the month, so they're the same every time you look and new next month. The fourth and fifth need relationship 25 and 45 (the third 10). Otis sells exclusives from relationship 10, Metro District from 25. A lease adds 4 relationship, an exclusive 10, a song of quality 75+ on their beat 6 and a breakout 12. At 60 their beats are a little better and they sometimes send one free. The stash holds six unused beats.
+- **The house loop.** Tez's loop is free, never runs out, and he flips it to suit the song type (boom bap, soul, melodic trap or experimental), so it always fits. Quality 62.
+- **Compatibility** = 0.6 × the style's recipe (boom bap: Lyricism, Technical, Wordplay; soul: Storytelling, Lyricism, Delivery; trap: Flow, Hitmaking, Delivery; melodic: Versatility, Hitmaking, Flow; pop rap: Hitmaking, Versatility, Delivery; drill: Flow, Delivery, Technical; experimental: Creativity, Versatility) + 0.2 for pace against Flow + 0.2 for difficulty against Delivery. **Production** = quality × (0.7 + 0.3 × compatibility), × 0.9 on a style that doesn't suit the song type.
+- **Quality** = (1 − w) × (0.6 pen + 0.4 take) + w × production, then the studio multiplier as before, with w from the table above (lyrical and storytelling .15, commercial and experimental .25, diss .10). The other parts still wait for slices 4 and 5. Songs keep `beat` (a snapshot) and `parts.production`.
+- **Leases and labels.** On release a leased beat has a 12% chance a rival put out a song on it too: 20% fewer new listeners and a news item. Exclusives and label beats never clash; album tracks don't roll. A signed artist (not distribution) gets a beat from the label's producers each month, up to two unused: Sterling pop rap 86, Concrete Crown boom bap 82, Crossline experimental 82, Neon District trap 80, Foundation soul 72.
+- **Previews** (`beat.js`, `previewBeat`). A step sequencer with a preset per style (swung boom bap with chord stabs, chopped soul chords, trap hats with rolls and 808s, melodic pads and bells, bright pop plucks, sliding drill bass, odd-length experimental bars with glitches), seeded by the beat's id for the key, progression, kick pattern and melody. Four bars, or eight for fast styles. Space plays or stops the selected beat.
+- **Balance.** Recording on the house loop costs a strong build 3–6 quality against slice 2 (a Pen Architect's lyrical song about 78 → 75, a Hitmaker's commercial 79 → 73); the best beat they can reach with a relationship (production around 90) brings it back to 79–80. A rookie's songs rise a few points on a good beat, but beats never close the gap between builds: in the sims a Hitmaker buying the best affordable lease gains about 4 quality on commercial songs and still out-scores a Pen Architect doing the same by more than 10. The archetype balance sims (Hitmakers win reach, Pen Architects win respect) pass unchanged on the house loop. Slice 4's soft ceilings replace the flat studio multipliers, which is when the top end opens up.
+
+**How slice 4 plays (`takes.js`, rooms and gear in `career.js`).** At the mic each written song gets a beat and a room, then **Step in the booth** or **Quick record**. Both spend the record action and pay the room up front. The booth opens over `booth`, `booth-elite`, the bedroom or (with three pieces of gear) `home-studio`, with three sections down the left (verse 1, hook, verse 2), the lyric sheet and mic light on top, the lane with the pad, and the result with its waveform underneath.
+
+- **The chart is your song.** Notebook songs now keep their words (`song.lines`, punchlines marked). Each line is a bar: its words are spread by syllable over the bar and snapped to 16ths, the last word lands on the rhyme (orange), a punchline's last word is bigger, and in the hook the last word is held (blue). Light words (a, the, my...) ride along with the next word unless the beat is hard. Quick-written songs, and verses a chorus-only session never wrote, are filled from the line bank, seeded by the song. Fast beats are charted in half time.
+- **Timing** reuses the freestyle's `press` and `expire`. Windows grow with Flow and Delivery (about ±115 ms for a rookie, ±185 for a Hitmaker) and shrink on a hard beat. Holding through a breath mark runs you out of breath; sloppy or stray hits push the level meter into the red, and each clip costs points. The take scores perfect 1 and good 0.6 (0.45 on rhymes and punchlines: they pay in full only dead on), holds on how close to their end you let go, minus strays, clips and lost breath, plus a little for the longest streak.
+- **Retakes.** Each section keeps its best take. Two takes a section are included; each one after costs 4 energy and, at a paid studio, 15% of the session. Finishing with a section never taken gives it a quick take; so does ending the month with the session open.
+- **Delivery** = recording strength + (play − par) × 0.3, capped by the beat's fit (0.75 + 0.25 × compatibility). Par is a build's decent take (60%) on that beat, simulated once and cached, as in the notebook. A decent take matches Quick record (unchanged: the old take roll); a perfect take adds about 16 points (rookie 30 → 46, Pen Architect 73 → 89, Hitmaker 76 → 92); a careless one costs 10 to 14. A perfect rookie still delivers far below a careless Technician. The section weights are verse .35, hook .3, verse .35.
+- **Rooms and soft ceilings** replace the flat studio multipliers: raw quality = the slice 3 blend with Delivery in place of the take, and above the room's ceiling every point counts a third. Bedroom 75 ($75), Otis's studio 92 ($200), the pro studio 97 ($1,000 × stature, as before but cheaper), the elite studio 100 ($3,000 × stature; 100K fans or 50 respect). Business IQ or a manager discounts them all. On a label, Sterling, Concrete Crown and Crossline book the elite studio, Neon District and Foundation the pro studio, on your balance.
+- **Gear** (the laptop's new Studio tab): audio interface $300 (+1), headphones $350 (+1), condenser mic $900 (+2), acoustic treatment $1,200 (+2), monitors $1,800 (+2), production software $2,500 (+2): about $7,000 to take the bedroom from 75 to 85.
+- **Balance.** Quick-recorded songs land within a point or two of slice 3 at home (a Pen Architect's lyrical song 75 → 76, a Hitmaker's commercial 73 → 76) and reach 80–81 in a paid room. A rookie's songs sound the same in every room: the ceiling only bites on good songs, so studios are for artists who've outgrown the bedroom. The pro and elite rooms only matter for songs above 92 raw, which takes a strong notebook session, a great take and a top beat. The archetype balance sims pass unchanged.
+
+**How slice 5 plays (`mixing.js`, parts in `career.js`).** Every recorded song now has five parts, and a **Mix** button next to Release in the laptop's Music tab. Recording gives the song the room's quick mix; the console and the engineers can replace it any time before release.
+
+- **The console** opens over `mixing-desk`: four strips (vocal, drums, bass, hook and melody) and the master, built from `studio/console-parts.webp` cut into `studio/console/`. Each strip has a tone knob, a fader, mute and solo. **Play the mix** loops the song's beat with a synthesised guide vocal on its chart, each channel through its own gain and shelving EQ, so the faders and knobs are heard live; mute and solo work on the sound, and the master meter reads the output. Beside it an eight-band chart shows the style's reference shape against yours.
+- **Scoring.** Each style has a target balance (levels, tone, master), jittered per beat. The mix scores on the distance, levels counting most; a master past 92 clips. Your mix = the room's quick mix + (play − par) × 0.5. Room mixes: bedroom 50 (up to 75 with headphones, monitors, treatment and software), Otis's 68, pro 78, elite 85. An untouched console scores below the quick mix, so printing a worse mix asks first. Mixing yourself is free and can be redone.
+- **Engineers.** Ken Aoki mixes songs recorded in the pro or elite studio (skill 92, $1,500 × stature^0.5, discounted); his relationship grows 6 a song. A producer mixes their own beat: Tez 70 for $150 (the house loop counts as his), Otis 80 for $600, Metro District 90 for $3,000. Relationship adds up to 5.
+- **The five parts.** Quality = the type's weighted parts (lyrical: lyrics .4, hook .1, delivery .2, production .15, mix .15; commercial: .1, .4, .15, .25, .1; diss, storytelling and experimental in between) under the room's soft ceiling. Critics read half the quality and half the lyrics, plus 3 for an experimental beat. Discovery and breakout odds follow reach = .5 quality + .3 hook + .2 production. Loyalty from a release moves with lyrics and delivery together (−1 to +2). Songs from old saves fall back on their single quality.
+- **Balance.** Mixing is the smallest part: over 20 seeds a perfect console mix adds 1–2 quality (Pen Architect lyrical in the pro studio 78 → 80, Hitmaker commercial 75.5 → 77, rookie 41 → 43), the same as hiring Ken; a decent mix matches the quick one and an untouched console costs 1–2. At home the bedroom's ceiling eats most of it.
+
+Each slice keeps the sims honest: the archetypes should still separate (Pen Architects win respect, Hitmakers win reach), and a player who plays every minigame well should beat Quick versions by a clear but bounded margin, about 10–15% song quality, not a different game.
 
 ## Open questions
 
