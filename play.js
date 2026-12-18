@@ -17,6 +17,8 @@ import * as WR from './songwriting.js';
 import * as B from './beats.js';
 import * as T from './takes.js';
 import * as M from './mixing.js';
+import * as Rel from './release.js';
+import * as E from './era.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -82,19 +84,21 @@ function caption(title,sub){
 }
 
 // ---------- actions ----------
-async function act(action,run,popText){
+async function act(action,run,popText,after=null){
   if(busy)return;
   let result;
   try{result=run();}catch(e){toast(e.message);return;}
   closePanel();save();busy=true;render();
   const h=home();
   if(h){h.setControls(false);await h.act(action);const text=popText?.(result);if(text&&home())h.pop(text);h.setControls(true);}
-  busy=false;if(active){render();checkGuide();}
+  busy=false;if(active){render();checkGuide();
+    // Tez's guide message comes first; the reactions wait in the laptop.
+    if(after&&result&&!(state.guide&&G.unread(state))&&!busy){await whenHome();if(!panel&&!busy)after(result);}}
 }
 const writeSong=type=>act('write',()=>C.write(state,type),s=>`"${s.title.toUpperCase()}"`);
 const recordSong=(id,beat,room)=>act('record',()=>C.record(state,id,Math.random,{beat,room}),s=>`QUALITY ${s.quality}`);
-const releaseSong=id=>act('release',()=>R.releaseDiss(state,id),s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} STREAMS`);
-const releaseAlbum=(ids,title)=>act('release',()=>C.releaseAlbum(state,ids,Math.random,title),a=>`"${a.title.toUpperCase()}" IS OUT`);
+const releaseSong=(id,plan={})=>act('release',()=>{Rel.prepare(state,id,plan);return R.releaseDiss(state,id);},s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} STREAMS`,s=>showReactions({songId:s.id}));
+const releaseAlbum=(ids,title)=>act('release',()=>C.releaseAlbum(state,ids,Math.random,title),a=>`"${a.title.toUpperCase()}" IS OUT`,a=>showReactions({album:a.id}));
 const writeDiss=(id,strategy)=>act('write',()=>R.writeDiss(state,id,strategy),s=>`"${s.title.toUpperCase()}"`);
 const rest=()=>act('rest',()=>{const before=state.energy;C.rest(state);return state.energy-before;},n=>`+${n} ENERGY`);
 async function perform(){
@@ -778,7 +782,7 @@ function enterInterview(){
 function showInterview(){
   const p=state.pendingInterview,o=I.outlet(p?.outlet??ivStep?.outlet);if(!o)return;
   $('interview').hidden=false;$('interview').classList.toggle('off',!p);$('interview').querySelector('.iv-onair').textContent=p?'ON AIR':'OFF AIR';$('iv-room').style.backgroundImage=`url("${o.background}")`;
-  $('iv-outlet').textContent=o.name;$('iv-meta').textContent=[o.type,o.station].filter(Boolean).join(' · ');
+  $('iv-outlet').textContent=o.name;$('iv-meta').textContent=[I.outletType(state,o),o.station].filter(Boolean).join(' · ');
   $('iv-hosts').replaceChildren(...o.hosts.map(id=>el('figure',{class:'iv-face host','data-host':id},
     el('div',{class:'iv-portrait',role:'img','aria-label':I.HOSTS[id].name,style:{backgroundImage:`url("${I.HOSTS[id].portraits}")`}}),el('figcaption',{text:I.HOSTS[id].name}))));
   const you=$('iv-you');you.querySelector('.iv-portrait').style.backgroundImage=`url("${lookFor(state.build).portraits}")`;
@@ -938,7 +942,8 @@ function render(){
   if(!state||!active)return;
   const b=state.build,era=ERAS.find(e=>e.id===b.era),showing=document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode');
   $('hud-name').textContent=artistName(b);
-  $('hud-meta').textContent=`${b.scene} · ${era?.label??''} · age ${C.age(state)}`;
+  const now=E.current(state);
+  $('hud-meta').textContent=`${b.scene} · ${now.label}${now.id!==b.era?` (from the ${era?.label??''})`:''} · age ${C.age(state)}`;
   $('hud-date').textContent=C.dateLabel(state);
   $('hud-actions').textContent=state.pendingShow||state.pendingBattle||state.pendingShowcase?'On stage':state.pendingInterview?'On air':`${state.actionsLeft} of ${C.ACTIONS_PER_MONTH} actions left`;
   const meter=(label,v)=>el('div',{class:'hud-meter'},el('dt',{text:label}),el('dd',{},el('div',{class:'track',role:'meter','aria-label':label,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(v))},el('i',{style:{width:`${Math.max(0,Math.min(100,v))}%`}})),el('b',{text:String(Math.round(v))})));
@@ -1003,7 +1008,7 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
@@ -1072,7 +1077,7 @@ const PANELS={
       return el('article',{class:`outlet ${I.outletBlocked(state,o.id)?'locked':''}`},
         el('div',{class:'outlet-faces'},...o.hosts.map(id=>face(I.HOSTS[id].portraits,'neutral','outlet-face'))),
         el('div',{class:'outlet-body'},
-          el('strong',{text:o.name}),el('span',{class:'outlet-meta',text:[o.type,o.station,o.hosts.map(id=>I.HOSTS[id].name).join(' and ')].filter(Boolean).join(' · ')}),
+          el('strong',{text:o.name}),el('span',{class:'outlet-meta',text:[I.outletType(state,o),o.station,o.hosts.map(id=>I.HOSTS[id].name).join(' and ')].filter(Boolean).join(' · ')}),
           el('span',{class:'outlet-meta',text:`${o.purpose} · about ${fmt(o.audience)} listeners · ${o.risk} risk${o.freestyle?' · may ask for a freestyle':''}`})),
         choice('Book',why||cost('interview'),why,()=>bookInterview(o.id),'hot small'));
     }))),
@@ -1092,6 +1097,8 @@ const PANELS={
     R.markSeen(state);save();badge();
     return out;
   },
+  release:()=>releasePanel(),
+  reactions:()=>reactionsPanel(),
   album:()=>{
     const recorded=state.songs.filter(s=>s.status==='recorded');
     albumPick??=recorded.slice().sort((a,b)=>b.quality-a.quality).slice(0,Math.min(C.ALBUM_MAX,Math.max(C.ALBUM_MIN,Math.min(10,recorded.length)))).map(s=>s.id);
@@ -1343,6 +1350,86 @@ function invite(){
     el('button',{type:'button',class:'link-button',text:'See every show',onclick:()=>{panel='media';renderPanel();}}));
 }
 
+// ---------- release day (release.js) ----------
+// rp: the plan being put together for one song. rv: which reactions the reactions panel shows.
+let rp=null,rv=null;
+function openRelease(songId){
+  const song=state.songs.find(s=>s.id===songId);if(!song)return;
+  rp={songId,cover:Rel.covers(song)[0],when:'now',feature:null};panel='release';renderPanel();
+}
+// A cover, drawn in HTML: a palette and an icon, or a duotoned photo from the city with real type.
+function coverArt(cover,title,cls=''){
+  const p=Rel.palette(cover?.palette),[c0,c1,c2]=p.colors,artist=artistName(state.build);
+  const tint=n=>{n.style.setProperty('--c0',c0);n.style.setProperty('--c1',c1);n.style.setProperty('--c2',c2);return n;};
+  if(!cover)return tint(el('div',{class:`cover ${cls}`}));
+  if(cover.kind==='commissioned')return tint(el('div',{class:`cover commissioned ${cover.layout} ${cls}`},
+    el('span',{class:'cv-photo',style:{backgroundImage:`url("assets/backgrounds/${cover.scene}.webp")`}}),el('span',{class:'cv-tint'}),
+    el('span',{class:'cv-text'},el('b',{text:title}),el('small',{text:artist}))));
+  const i=cover.icon;
+  return tint(el('div',{class:`cover generated ${cover.layout} ${cls}`},
+    el('i',{class:'cv-icon',style:{backgroundPosition:`${(i%4)/3*100}% ${Math.floor(i/4)/3*100}%`}}),
+    el('span',{class:'cv-text'},el('b',{text:title}),el('small',{text:artist}))));
+}
+function dropWarning(month){
+  const d=Rel.drops(state,month),c=Rel.clash(state,month);
+  if(!d.length)return el('span',{class:'rl-ok',text:'Nobody else is dropping.'});
+  return el('span',{class:c.who.length?'rl-warn':'rl-ok',text:d.map(x=>`${x.name}${x.labelmate?' (labelmate)':''}, ${fmt(x.fans)} fans`).join(' · ')+` ${d.length===1?'is':'are'} dropping.`+
+    (c.who.length?` About −${Math.round(100*(1-c.keep))}% new listeners.`:' Not big enough to bury you.')+(d.some(x=>x.labelmate)?' Your label will have to split the push.':'')});
+}
+function releasePanel(){
+  const song=state.songs.find(s=>s.id===rp?.songId);if(!song||song.status!=='recorded'){rp=null;panel='laptop';return PANELS.laptop();}
+  const diss=song.type==='diss',options=Rel.featureOptions(state,song),why=C.blocked(state,'release',song.id);
+  const pick=cover=>{rp.cover=cover;renderPanel();};
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const commission=Rel.commissioned(song),cc=Rel.commissionCost(state);
+  const feat=options.find(o=>o.id===rp.feature),price=(rp.cover.kind==='commissioned'?cc:0)+(feat?.fee??0);
+  const tile=(cover,label,sub,blocked=null)=>el('button',{type:'button',class:'rl-cover','aria-pressed':String(same(rp.cover,cover)),disabled:!!blocked,title:blocked??'',onclick:()=>pick(cover)},
+    coverArt(cover,song.title),el('strong',{text:label}),el('span',{text:blocked??sub}));
+  const next=monthName(state.month+1);
+  const go=()=>{
+    const plan={cover:rp.cover,feature:rp.feature};
+    if(rp.when==='next'){act('release',()=>Rel.schedule(state,song.id,plan),()=>`OUT IN ${next.toUpperCase()}`);rp=null;return;}
+    releaseSong(song.id,plan);rp=null;
+  };
+  return frame(`Release "${song.title}"`,diss?'A diss goes out now, while it\'s hot. Pick the cover.':'Pick a cover, a date and a guest. Then put it out.',
+    el('section',{class:'rl-section'},el('h3',{class:'phone-h',text:'COVER ART'}),
+      el('div',{class:'rl-covers'},...Rel.covers(song).map((c,i)=>tile(c,Rel.palette(c.palette).label,`Generated · free · +${Rel.GENERATED_HYPE} hype`)),
+        tile(commission,'Commissioned',`${money(cc)} · +${Rel.COMMISSIONED_HYPE} hype`,cc>state.cash?`Costs ${money(cc)}`:null))),
+    diss?null:el('section',{class:'rl-section'},el('h3',{class:'phone-h',text:'RELEASE DATE'}),
+      el('div',{class:'rl-dates'},
+        el('button',{type:'button',class:'rl-date','aria-pressed':String(rp.when==='now'),onclick:()=>{rp.when='now';renderPanel();}},el('strong',{text:`This month · ${C.dateLabel(state)}`}),el('span',{text:'Out today.'}),dropWarning(state.month)),
+        el('button',{type:'button',class:'rl-date','aria-pressed':String(rp.when==='next'),onclick:()=>{rp.when='next';renderPanel();}},el('strong',{text:`Next month · ${next}`}),el('span',{text:`Announce it now: fans pre-save it, +${Math.round(Rel.PRESAVE*100)}% fan streams.`}),dropWarning(state.month+1)))),
+    diss?null:el('section',{class:'rl-section'},el('h3',{class:'phone-h',text:'FEATURE'}),
+      options.length?el('div',{class:'rl-features'},
+        el('button',{type:'button',class:'rl-feature none','aria-pressed':String(!rp.feature),onclick:()=>{rp.feature=null;renderPanel();}},el('strong',{text:'Just you'}),el('span',{text:'No guest.'})),
+        ...options.map(o=>el('button',{type:'button',class:'rl-feature','aria-pressed':String(rp.feature===o.id),disabled:!!o.blocked,title:o.blocked??'',onclick:()=>{rp.feature=o.id;renderPanel();}},
+          face(o.portraits,o.blocked?'skeptical':'pleased','message-face'),el('div',{},el('strong',{text:o.name}),el('span',{text:o.blocked??`${fmt(o.fans)} fans · ${o.fee?money(o.fee):o.labelmate?'labelmate, free':'free'}`})))))
+        :el('p',{class:'muted',text:'Nobody to call yet. Friends, labelmates and rivals who rate you (mutual respect 50+) can feature; nobody you\'re beefing with will.'})),
+    el('section',{class:'rl-section'},el('h3',{class:'phone-h',text:'PROMOTION'}),
+      N.independent(state)?campaignBlock():el('p',{class:'muted',text:state.deal?`${L.label(state.deal.label).short} handles the marketing.`:'—'})),
+    el('div',{class:'rl-go'},coverArt(rp.cover,song.title,'small'),
+      el('p',{text:`${C.songType(song).label} · quality ${song.quality}${feat?` · featuring ${feat.name}`:''}${price?` · ${money(price)} today`:''}`}),
+      choice(rp.when==='next'?`Announce for ${next}`:'Release it now',why||`${cost('release')}${price?` · ${money(price)}`:''}`,why||(price>state.cash?`You need ${money(price)}`:null),go,'hot')),
+    el('button',{type:'button',class:'link-button',text:'Back to the laptop',onclick:()=>{rp=null;panel='laptop';renderPanel();}}));
+}
+function reactionsPanel(){
+  const album=rv?.album?state.albums?.[rv.album-1]:null,song=album?null:state.songs.find(s=>s.id===rv?.songId);
+  const r=album?.reactions??song?.reactions;if(!r){rv=null;panel='laptop';return PANELS.laptop();}
+  const title=album?.title??song.title,cover=album?.cover??song.cover;
+  const streams=album?album.streams:song.monthlyStreams;
+  return frame(album?`"${title}" · the album`:`"${title}"`,`Out ${monthName(album?.month??song.releasedMonth)} · ${fmt(streams)} streams the first month${song?.feature?` · featuring ${song.feature.name}`:''}${song?.dropClash?` · dropped against ${song.dropClash.join(' and ')}`:''}`,
+    el('div',{class:'rx'},
+      el('div',{class:'rx-left'},coverArt(cover,title,'large'),
+        el('article',{class:`rx-review ${r.review.band}`},el('header',{},el('strong',{text:r.review.outlet}),el('b',{text:r.review.score.toFixed(1)})),el('p',{text:r.review.text}))),
+      el('div',{class:'rx-right'},
+        el('h3',{class:'phone-h',text:'THE FEED'}),
+        el('ul',{class:'rx-feed'},...r.feed.map(f=>el('li',{},el('strong',{text:f.handle}),el('p',{text:f.text}),el('span',{text:`♥ ${fmt(f.likes)}`})))),
+        r.voices.length?el('h3',{class:'phone-h',text:'THE INDUSTRY'}):null,
+        ...r.voices.map(v=>el('article',{class:'message from-npc'},el('header',{},face(v.portraits,v.mood,'message-face'),el('strong',{text:`${v.who} · ${v.role}`})),el('p',{text:v.text}))))),
+    el('button',{type:'button',class:'link-button',text:'Back to the laptop',onclick:()=>{rv=null;panel='laptop';renderPanel();}}));
+}
+function showReactions(view){rv=view;if(panel){panel='reactions';renderPanel();}else openPanel('reactions');}
+
 // Places on the city map, by position on the art. Only the Underground is open in this version.
 const PLACES=[
   {label:'The Underground',x:'51%',y:'80%',open:true,detail:()=>`Shows · about ${C.expectedCrowd(state)} people`,blocked:()=>C.blocked(state,'perform'),go:()=>perform()},
@@ -1353,6 +1440,21 @@ const PLACES=[
 function partsText(s){
   const parts=Object.entries(s.parts??{}).filter(([,v])=>v!=null).map(([k,v])=>`${k} ${v}`);
   return `${parts.length?` · ${parts.join(', ')}`:''}${s.beat?` · on "${s.beat.name}"${s.beat.id==='house'?'':` (${B.producerName(s.beat)}${s.beat.terms==='exclusive'?', exclusive':''})`}`:''}${s.leaseClash?` · ${s.leaseClash} used the beat too`:''}${s.mix?.by&&s.mix.by!=='room'?` · mixed by ${s.mix.by==='you'?'you':M.ENGINEERS[s.mix.by]?.name}`:''}`;
+}
+// The industry right now (era.js): which era, what it rewards, what's out and what's coming.
+function eraBlock(){
+  const now=E.current(state),r=E.rules(state),start=E.starting(state),y=E.year(state);
+  const recent=E.available(state).filter(t=>t.from>0).sort((a,b)=>a.from-b.from).slice(-4),next=E.upcoming(state).slice(0,3);
+  const meter=(label,v,hint)=>el('div',{class:'era-meter',title:hint},el('span',{text:label}),el('i',{},el('b',{style:{width:`${Math.round(v)}%`}})),el('strong',{text:String(Math.round(v))}));
+  return el('section',{class:'era-block'},
+    el('header',{},el('div',{},el('span',{class:'eyebrow',text:`THE INDUSTRY · ${y}`}),el('h3',{text:`${now.label} · ${now.name}`})),
+      el('span',{class:'muted',text:start.id===now.id?`You started here in ${state.startYear}.`:`You started in the ${start.label} (${state.startYear}).`})),
+    el('div',{class:'era-meters'},
+      meter('Market reach',r.marketReach,'How far a release can travel'),meter('Radio',r.radio,'How much radio matters'),
+      meter('Physical sales',r.physical,'Records, tapes and CDs'),meter('Digital publicity',r.digital,'Blogs, feeds and clips')),
+    el('p',{class:'muted',text:`Recording: ${now.recording}. Formats: ${now.formats.map(f=>E.FORMATS[f]??f).join(', ')}.`}),
+    recent.length?el('p',{class:'muted',text:`Out now: ${recent.map(t=>`${t.label} (${t.from})`).join(', ')}.`}):null,
+    next.length?el('p',{class:'muted',text:`Coming: ${next.map(t=>`${t.label} (${t.from})`).join(', ')}.`}):null);
 }
 const LAPTOP={
   gear:()=>{
@@ -1372,10 +1474,13 @@ const LAPTOP={
       choice('Build the album',cost('release'),ready<C.ALBUM_MIN?`Record ${C.ALBUM_MIN-ready} more`:C.blocked(state,'release'),()=>{albumPick=null;panel='album';renderPanel();},'hot small'));
     return el('div',{},album,beats,campaignBlock(),el('ul',{class:'songs'},...songs.map(s=>{
       const type=C.songType(s);
-      const action=s.status==='recorded'?el('div',{class:'song-actions'},M.mixBlocked(state,s)?null:choice('Mix','Free · console or engineer',null,()=>openMix(s.id),'small'),choice('Release',cost('release'),C.blocked(state,'release',s.id),()=>releaseSong(s.id),'hot small')):s.status==='written'?el('span',{class:'song-tag',text:'Record it at the mic'}):null;
+      const action=s.status==='recorded'?el('div',{class:'song-actions'},M.mixBlocked(state,s)?null:choice('Mix','Free · console or engineer',null,()=>openMix(s.id),'small'),choice('Release','Cover, date, feature',C.blocked(state,'release',s.id),()=>openRelease(s.id),'hot small'))
+        :s.status==='written'?el('span',{class:'song-tag',text:'Record it at the mic'})
+        :s.status==='scheduled'?el('span',{class:'song-tag',text:`Out ${monthName(s.prep?.month??state.month)}`})
+        :(s.album?state.albums[s.album-1]?.reactions:s.reactions)?choice('Reactions','Review and the feed',null,()=>showReactions(s.album?{album:s.album}:{songId:s.id}),'small'):null;
       const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],['Streams',s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
       return el('li',{class:`song ${s.status}`},
-        el('div',{class:'song-head'},el('div',{},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${partsText(s)}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${N.CAMPAIGNS[s.campaign]?.label.toLowerCase()??'campaign'}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status}`})),action),
+        el('div',{class:'song-head'},s.cover?coverArt(s.cover,s.title,'thumb'):null,el('div',{class:'song-title'},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${partsText(s)}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${N.CAMPAIGNS[s.campaign]?.label.toLowerCase()??'campaign'}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status==='scheduled'?`announced${s.prep?.feature?` · featuring ${R.rival(s.prep.feature).name}`:''}`:s.status}${s.feature?` · featuring ${s.feature.name}`:''}`})),action),
         el('dl',{},...numbers.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:String(v)})))));
     })));
   },
@@ -1385,6 +1490,7 @@ const LAPTOP={
         ['Lifetime streams',fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
         ['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[['Paid to Julian',money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
+      eraBlock(),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
       C.canRetire(state)?choice('Retire','Score your legacy and end this career.',null,retire):null);
   },
@@ -1416,6 +1522,7 @@ function showReport(before){
   else if(state.monthsBroke)notes.push(`You're in the red. ${C.BROKE_MONTHS_LIMIT-state.monthsBroke} more months like this and it's over. Shows pay cash.`);
   if(!state.ended&&state.month===C.RETIRE_AFTER_MONTHS)notes.push('Three years in. You can retire from the laptop whenever you want.');
   if(!state.ended&&state.month%12===0)notes.push(`Happy birthday. You're ${C.age(state)}.`);
+  {const a=E.arrivals(state);if(a.era){const e=E.current(state);notes.push(`${E.year(state)}: a new era, the ${e.label} (${e.name.toLowerCase()}). The rules are changing.`);}for(const t of a.tech)notes.push(t.news);}
   d.replaceChildren(el('form',{method:'dialog'},
     el('div',{class:'eyebrow',text:'MONTH REPORT'}),el('h2',{text:before.label}),
     el('dl',{class:'stat-grid'},...rows.map(([k,v,cls])=>el('div',{},el('dt',{text:k}),el('dd',{class:cls||null,text:v})))),

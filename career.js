@@ -4,6 +4,8 @@ import {ERAS} from './model.js';
 import {skill,rating,recipeScore,GRADES,PLAY_WEIGHT,RATING_WEIGHT} from './freestyle.js';
 import * as B from './beats.js';
 import * as M from './mixing.js';
+import * as Rel from './release.js';
+import * as E from './era.js';
 
 export const ACTIONS_PER_MONTH=3;
 export const RETIRE_AFTER_MONTHS=36;
@@ -35,7 +37,8 @@ export const RECORD_RECIPE={flow:.35,delivery:.35,technical:.3};
 export const SHOW_RECIPE={stage:.5,delivery:.3,freestyle:.2};
 // How far an independent release travels, and how easily it goes viral, by era.
 // market: how many potential listeners there are, so growth slows as you approach it.
-export const ERA_RULES={'1980s':{reach:.5,virality:.3,market:20e6},'1990s':{reach:.6,virality:.5,market:40e6},'2000s':{reach:.7,virality:.7,market:60e6},'2010s':{reach:.9,virality:1.1,market:120e6},'2020s':{reach:1,virality:1.4,market:250e6},future:{reach:1.1,virality:1.8,market:400e6}};
+// Era rules come from the era engine, by the current year (era.js). ERA_RULES is the starting-era table, kept for old callers.
+export {ERA_RULES} from './era.js';
 export const AMBITIONS={
   balanced:{label:'Balanced',weights:{reach:.25,respect:.25,wealth:.25,longevity:.25},blurb:'A bit of everything.'},
   superstar:{label:'Superstar',weights:{reach:.5,respect:.15,wealth:.2,longevity:.15},blurb:'Everyone knows your name.'},
@@ -226,18 +229,20 @@ export function criticScore(song,random){
   const t=songType(song),p=songParts(song),original=song.beat?.style==='experimental'?3:0;
   return Math.round(clamp(.5*song.quality+.5*p.lyrics+t.critic+(song.authentic??0)+original+normal(random)*6,0,100));
 }
-export function release(state,songId,random=Math.random){
-  spend(state,'release',songId);
+// scheduled: announced last month (release.js), so the action was already spent.
+export function release(state,songId,random=Math.random,{scheduled=false}={}){
+  if(!scheduled)spend(state,'release',songId);
   const song=state.songs.find(s=>s.id===songId),t=songType(song);
   // Critics compare the song with what they now expect from you.
-  song.critic=criticScore(song,random);
+  song.critic=clamp(criticScore(song,random)+Rel.criticBonus(state,song),0,100);
   const expectation=35+state.respect*.5,respectChange=clamp((song.critic-expectation)/8,-6,8);
   changeRespect(state,respectChange);
-  recoupPush(state,launch(state,song,random));useCampaign(state,song.title);B.afterRelease(state,song,random);
+  recoupPush(state,launch(state,song,random));useCampaign(state,song.title);B.afterRelease(state,song,random);Rel.onRelease(state,song);
   state.hype=clamp(state.hype+song.quality/100*15,0,100);state.loyalty=clamp(state.loyalty+t.loyalty+loyaltyPull(song),0,100);
   if(state.deal?.commit.unit==='single')state.deal.delivered++;
   countRelease(state);
   addLog(state,song.breakout?`"${song.title}" is blowing up. It's everywhere.`:`Released "${song.title}". Critics: ${song.critic}. Respect ${respectChange>=0?'+':''}${respectChange.toFixed(1)}.`,song.breakout||respectChange>2?'good':respectChange<-2?'bad':'info');
+  Rel.afterRelease(state,song);
   return song;
 }
 // With recoupable marketing in the contract, half of each push goes on what you owe.
@@ -252,7 +257,7 @@ const reach=(song,p)=>.5*song.quality+.3*p.hook+.2*p.production;
 // Loyal fans stay for the words and the way you say them.
 const loyaltyPull=song=>{const p=songParts(song);return clamp(((p.lyrics+p.delivery)/2-60)/20,-1,2);};
 function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakout=true}={}){
-  const t=songType(song),era=ERA_RULES[state.build.era]??ERA_RULES['2020s'],q=song.quality,p=songParts(song);
+  const t=songType(song),era=E.rules(state),q=song.quality,p=songParts(song);
   // First-month streams come from two places. Fans stream it, but only new listeners can become new fans.
   // New listeners hear the hook and the production first; fans hear the whole song.
   const quality=(q/70)**2,catchy=(reach(song,p)/70)**2;
@@ -313,6 +318,8 @@ export function releaseAlbum(state,songIds,random=Math.random,title=null){
   state.hype=clamp(state.hype+critic/100*25,0,100);state.loyalty=clamp(state.loyalty+3,0,100);
   const album={id,title:title??ALBUM_WORDS[Math.floor(random()*ALBUM_WORDS.length)],songIds:[...songIds],month:state.month,critic,tracks:songs.length,label:state.deal?.label??null,
     streams:songs.reduce((n,s)=>n+s.monthlyStreams,0)};
+  album.cover=Rel.covers({id:`album${id}`,title:album.title})[0];for(const x of songs)x.cover=album.cover;
+  album.reactions=Rel.reactAlbum(state,album,songs);
   state.albums.push(album);useCampaign(state,album.title);
   if(state.deal?.commit.unit==='album')state.deal.delivered++;
   countRelease(state);
@@ -391,7 +398,7 @@ export function endMonth(state){
     streams+=s.monthlyStreams;s.totalStreams+=s.monthlyStreams;newListeners+=s.discoveryStreams*(.004+.02*s.quality/100);
     s.fanStreams=Math.round(s.fanStreams*s.decay);s.discoveryStreams=Math.round(s.discoveryStreams*s.decay);s.monthlyStreams=s.fanStreams+s.discoveryStreams;
   }
-  const market=(ERA_RULES[state.build.era]??ERA_RULES['2020s']).market,newFans=newListeners*(1-Math.min(1,state.fans/market))**2;
+  const market=E.rules(state).market,newFans=newListeners*(1-Math.min(1,state.fans/market))**2;
   const {income,recouped}=payout(state,streams);
   state.fans+=Math.round(newFans);state.cash+=income-LIVING_COST;state.stats.earnings+=income;state.stats.lifetimeStreams+=streams;
   const lastRelease=Math.max(-99,...state.songs.filter(s=>s.status==='released').map(s=>s.releasedMonth));
@@ -406,9 +413,18 @@ export function endMonth(state){
   addLog(state,`${dateLabel(state)} wrap-up: ${streams.toLocaleString('en-US')} streams, $${income} in${recouped?`, $${recouped} to the label`:''}, $${LIVING_COST} rent and bills.`,'month');
   state.month++;state.actionsLeft=ACTIONS_PER_MONTH;
   dealMonth(state);B.monthly(state);
+  // New technology and a new era arrive with the new year.
+  eraNews(state);
+  // Songs announced last month come out on the first day.
+  for(const s of Rel.dueNow(state))release(state,s.id,Math.random,{scheduled:true});
   if(state.month%12===0)addLog(state,`Birthday. You're ${age(state)}.`,'info');
   if(state.monthsBroke>=BROKE_MONTHS_LIMIT){state.ended='broke';state.legacy=legacy(state);addLog(state,'Broke for six months straight. The career is over.','bad');}
   else if(state.monthsBroke===3)addLog(state,'Three months in the red. Three more and it is over.','bad');
+}
+function eraNews(state){
+  const a=E.arrivals(state),y=E.year(state),said=t=>{addLog(state,t,'info');if(state.rivals){state.rivals.news.unshift({month:state.month,text:t});state.rivals.news.length=Math.min(state.rivals.news.length,30);}};
+  if(a.era){const e=E.current(state);said(`${y}. A new era: ${e.label}, ${e.name.toLowerCase()}. The rules are changing.`);}
+  for(const t of a.tech)said(t.news);
 }
 export function canRetire(state){return !state.ended&&state.month>=RETIRE_AFTER_MONTHS;}
 export function retire(state){if(!canRetire(state))throw new Error(`You can retire after ${RETIRE_AFTER_MONTHS/12} years.`);state.ended='retired';state.legacy=legacy(state);addLog(state,'You stepped away from the mic.','info');return state.legacy;}

@@ -2,7 +2,8 @@
 // There is no single right answer. Each answer is an approach (tell a story, crack a joke, take a shot...) that
 // rolls against your attributes, pleases or annoys the host, and shapes how the media sees you over time.
 // Pure functions on the career state, like career.js. The interview in progress lives in state.pendingInterview.
-import {ERA_RULES,spend,changeRespect,addLog} from './career.js';
+import {spend,changeRespect,addLog} from './career.js';
+import * as E from './era.js';
 import {skill,rating} from './freestyle.js';
 import * as R from './rivals.js';
 
@@ -79,18 +80,22 @@ const lastRelease=s=>[...s.songs].reverse().find(x=>x.status==='released');
 export const OUTLETS=[
   {id:'corner',name:'The Corner',station:'WLAB 89.3',type:'Local radio',purpose:'Hometown recognition',risk:'Low',background:'assets/backgrounds/radio-local.webp',
     hosts:['ray'],questions:3,audience:4000,freestyle:true,weight:{hype:1,respect:1},unlock:()=>null},
-  {id:'offrecord',name:'Off the Record',station:null,type:'Underground podcast',purpose:'Credibility with the heads',risk:'Low',background:'assets/backgrounds/podcast-red.webp',
+  {id:'offrecord',name:'Off the Record',station:null,type:'Underground podcast',before:{tech:'podcasts',type:'Underground radio show'},purpose:'Credibility with the heads',risk:'Low',background:'assets/backgrounds/podcast-red.webp',
     hosts:['mook','kai'],questions:3,audience:6000,weight:{hype:1,respect:1.5},unlock:()=>null},
   {id:'drop',name:'The Drop',station:'Wave 97.1',type:'Single promotion',purpose:'Push your release. He\'ll push your buttons',risk:'High',background:'assets/backgrounds/radio-room.webp',
     hosts:['danny'],questions:4,audience:20000,promo:true,weight:{hype:1.3,respect:.8},
     unlock:s=>{const song=lastRelease(s);return !song?'Release a song first':s.month-song.releasedMonth>2?'Only for songs released in the last 3 months':null;}},
-  {id:'spill',name:'Spill Session',station:null,type:'Pop culture podcast',purpose:'Hype, fast',risk:'High',background:'assets/backgrounds/podcast-purple.webp',
+  {id:'spill',name:'Spill Session',station:null,type:'Pop culture podcast',needs:'podcasts',purpose:'Hype, fast',risk:'High',background:'assets/backgrounds/podcast-purple.webp',
     hosts:['tasha'],questions:4,audience:60000,weight:{hype:1.6,respect:.8},
     unlock:s=>s.fans>=2000||s.hype>=40||(s.media?.traits.controversial??0)>=2||R.maxLevel(s)>=3?null:'Needs 2K fans, 40 hype, a reputation or a public beef'},
   {id:'pulse',name:'Pulse 104 Mornings',station:'Pulse 104',type:'National radio',purpose:'Mainstream recognition',risk:'Medium',background:'assets/backgrounds/radio-national.webp',
     hosts:['dana'],questions:5,audience:400000,freestyle:true,weight:{hype:1.5,respect:1.5},unlock:s=>s.fans>=25000?null:'Needs 25K fans'}
 ];
 export const outlet=id=>OUTLETS.find(o=>o.id===id);
+// What the show is in this year: Off the Record was a late-night radio show before podcasts.
+export function outletType(state,o){return o.before&&!E.has(state,o.before.tech)?o.before.type:o.type;}
+// Which channel the show's audience comes through, for the era's weights (radio or digital).
+export function channel(state,o){return /podcast/i.test(outletType(state,o))?'digital':'radio';}
 
 // Where the career is, for which questions come up.
 export function stage(state){return state.fans<2000?'underground':state.fans<25000?'emerging':state.fans<250000?'breakthrough':'star';}
@@ -198,6 +203,7 @@ export function ensureMedia(state){state.media??={traits:Object.fromEntries(Obje
 // Why this outlet can't be booked right now, or null if it can.
 export function outletBlocked(state,id){
   const o=outlet(id);if(!o)return 'Unknown outlet';
+  if(o.needs&&!E.has(state,o.needs)){const t=E.TECH.find(x=>x.id===o.needs);return `${t.label} don't exist yet (${t.from})`;}
   const locked=o.unlock(state);if(locked)return locked;
   const last=state.media?.last[id];
   if(last!=null&&state.month-last<COOLDOWN_MONTHS)return `Booked again from ${monthsFrom(state,last+COOLDOWN_MONTHS)}`;
@@ -277,7 +283,7 @@ export function declineFreestyle(state){const p=state.pendingInterview;if(p)p.fr
 export function finish(state,freestyle=null,random=Math.random){
   const p=state.pendingInterview;if(!p)throw new Error('No interview in progress');
   if(current(state))throw new Error('There are questions left');
-  const o=outlet(p.outlet),media=ensureMedia(state),era=ERA_RULES[state.build.era]??ERA_RULES['2020s'];
+  const o=outlet(p.outlet),media=ensureMedia(state),era=E.rules(state);
   const before={fans:state.fans,hype:state.hype,respect:state.respect};
   let hype=p.answers.reduce((n,a)=>n+a.hype,0),respect=p.answers.reduce((n,a)=>n+a.respect,0);
   const landed=p.answers.filter(a=>a.success).length/p.answers.length;
@@ -286,7 +292,7 @@ export function finish(state,freestyle=null,random=Math.random){
     if(a.stance){if(a.authentic)media.traits.authentic++;media.stances[a.stance[0]]={side:a.stance[1],outlet:o.id,month:state.month};}
   }
   // Listeners who stick around become fans, more of them when the interview went well.
-  let fans=o.audience*.015*(.3+landed)*(1+state.hype/100)*era.reach;
+  let fans=o.audience*.015*(.3+landed)*(1+state.hype/100)*era.reach*E.weight(state,channel(state,o));
   let viral=false,streams=0;
   if(freestyle){
     p.freestyle='done';
