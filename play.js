@@ -16,7 +16,8 @@ import * as P from './imprint.js';
 import * as WR from './songwriting.js';
 import * as B from './beats.js';
 import * as T from './takes.js';
-import {previewBeat} from './beat.js';
+import * as M from './mixing.js';
+import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
@@ -68,7 +69,7 @@ export function closePlay(){
   if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
   document.body.classList.remove('show-mode','interview-mode');closePanel();
   if($('report').open)$('report').close();
-  $('intro').hidden=true;endTalk('closed');$('interview').hidden=true;$('negotiate').hidden=true;$('writing').hidden=true;wr=null;$('beats').hidden=true;bl=null;stopPreview();$('booth').hidden=true;stopTake();ngOffer=null;ngSigned=null;ivFreestyle=false;
+  $('intro').hidden=true;endTalk('closed');$('interview').hidden=true;$('negotiate').hidden=true;$('writing').hidden=true;wr=null;$('beats').hidden=true;bl=null;stopPreview();$('booth').hidden=true;stopTake();$('mix').hidden=true;stopMixAudio();mx=null;ngOffer=null;ngSigned=null;ivFreestyle=false;
 }
 function switchTo(key,data){
   for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
@@ -593,6 +594,115 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(bo&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();boRelease();}});
 $('bo-lane').addEventListener('pointerdown',e=>{if(bo){e.preventDefault();boPress();}});
 addEventListener('pointerup',()=>{if(bo)boRelease();});
+
+// ---------- the mixing console (mixing.js) ----------
+// mx: the song on the desk and the console's settings. mxAudio: the live graph while it plays.
+let mx=null,mxAudio=null;
+function openMix(songId,back='laptop'){
+  if(busy)return;
+  const song=state.songs.find(s=>s.id===songId),why=M.mixBlocked(state,song);if(why){toast(why);return;}
+  mx={songId,back,settings:M.flat(),tried:null};
+  closePanel();
+  fadeThrough(()=>{if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
+    document.body.classList.add('interview-mode');
+    $('mix').hidden=false;$('mx-room').style.backgroundImage='url("assets/backgrounds/mixing-desk.webp")';
+    renderMix();render();},150);
+}
+async function exitMix(){
+  stopMixAudio();const back=mx?.back;mx=null;
+  await fadeThrough(()=>{$('mix').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData(back??'laptop'));render();}},150);
+  if(back&&active){await whenHome();openPanel(back);}
+}
+$('mx-leave').onclick=()=>exitMix();
+const mxSong=()=>state.songs.find(s=>s.id===mx?.songId);
+function soloed(){return M.CHANNELS.some(c=>mx.settings[c.id].solo);}
+// What a channel's gain is right now: its fader, unless muted, or another channel is soloed.
+function channelGain(id){const ch=mx.settings[id];return ch.mute||(soloed()&&!ch.solo)?0:ch.level*1.4;}
+function updateMixAudio(){
+  if(!mxAudio)return;const now=audio.currentTime;
+  for(const c of M.CHANNELS){const b=mxAudio.buses[c.id];b.gain.gain.setTargetAtTime(channelGain(c.id),now,.03);
+    const tone=mx.settings[c.id].tone;b.high.gain.setTargetAtTime((tone-.5)*24,now,.03);b.low.gain.setTargetAtTime((.5-tone)*14,now,.03);}
+  mxAudio.master.gain.setTargetAtTime(mx.settings.master*1.1,now,.03);
+}
+function playMix(){
+  if(mxAudio){stopMixAudio();renderMix();return;}
+  try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume?.();}catch{toast('Audio isn\'t available in this browser.');return;}
+  stopPreview();
+  const song=mxSong(),beat=song.beat?.id==='house'?B.house(song.type):song.beat;
+  const master=audio.createGain(),analyser=audio.createAnalyser();analyser.fftSize=256;master.connect(analyser).connect(audio.destination);
+  const buses={};
+  for(const c of M.CHANNELS){const gain=audio.createGain(),low=audio.createBiquadFilter(),high=audio.createBiquadFilter();
+    low.type='lowshelf';low.frequency.value=250;high.type='highshelf';high.frequency.value=2500;gain.connect(low).connect(high).connect(master);buses[c.id]={gain,low,high,in:gain};}
+  mxAudio={master,analyser,buses,stops:[],timer:0};
+  const loop=()=>{
+    if(!mxAudio)return;
+    const take=T.createTake(state.build,beat,T.sections(song)[0]),st=take.settings,bars=(1+take.breaths.length)*(st.half?2:1);
+    const startAt=audio.currentTime+.1,p=previewBeat(audio,beat,startAt,{bars,volume:.9,buses:{master,drums:buses.drums.in,bass:buses.bass.in,keys:buses.keys.in}});
+    guideVocal(audio,buses.vocal.in,take.notes,startAt,{root:p.root*4,spb:60/st.bpm});
+    mxAudio.stops=[p.stop];mxAudio.timer=setTimeout(loop,Math.max(1,p.length-.5)*1000);
+  };
+  updateMixAudio();loop();meterLoop();renderMix();
+}
+function stopMixAudio(){if(!mxAudio)return;clearTimeout(mxAudio.timer);cancelAnimationFrame(mxAudio.raf);mxAudio.stops.forEach(f=>f());try{mxAudio.master.disconnect();}catch{}mxAudio=null;}
+// The master meter: the analyser's level, or the fader when nothing plays.
+function meterLoop(){
+  if(!mxAudio)return;
+  const a=mxAudio.analyser,d=new Uint8Array(a.fftSize);a.getByteTimeDomainData(d);
+  let peak=0;for(const v of d)peak=Math.max(peak,Math.abs(v-128)/128);
+  const m=document.querySelector('.mx-meter i');if(m)m.style.height=`${Math.round(100*(1-Math.min(1,peak*1.3)))}%`;
+  mxAudio.raf=requestAnimationFrame(meterLoop);
+}
+function setMix(id,key,value){if(id==='master')mx.settings.master=value;else mx.settings[id][key]=value;updateMixAudio();renderBands();
+  const k=document.querySelector(`.mx-strip[data-id="${id}"] .mx-knob i`);if(k&&key==='tone')k.style.transform=`rotate(${Math.round((value-.5)*270)}deg)`;
+  const lab=document.querySelector(`.mx-strip[data-id="${id}"] .${key==='tone'?'tone':'level'}-value`);if(lab)lab.textContent=key==='tone'?toneWord(value):`${Math.round(100*value)}`;}
+const toneWord=v=>v<.35?'Dark':v>.65?'Bright':'Even';
+function renderBands(){
+  const song=mxSong(),ref=M.bands(Object.fromEntries([['master',M.target(song.beat).master],...M.CHANNELS.map(c=>[c.id,{...M.target(song.beat)[c.id],mute:false}])])),mine=M.bands(mx.settings);
+  const box=document.querySelector('.mx-bands');if(!box)return;
+  box.replaceChildren(...ref.map((v,i)=>el('span',{title:`Band ${i+1}`},el('b',{style:{height:`${Math.round(Math.min(1,v)*100)}%`}}),el('i',{style:{height:`${Math.round(Math.min(1,mine[i])*100)}%`}}))));
+  const m=document.querySelector('.mx-meter i');if(m&&!mxAudio)m.style.height=`${Math.round(100*(1-Math.min(1,mx.settings.master/.92*.8+(mx.settings.master>.92?.2:0))))}%`;
+}
+function renderMix(){
+  const song=mxSong();if(!song||!mx)return;
+  const beat=song.beat,p=C.songParts(song),by=song.mix?.by;
+  $('mx-title').textContent=`MIXING · "${song.title.toUpperCase()}"`;
+  $('mx-meta').textContent=`${C.songType(song).label} · on "${beat?.name??'The House Loop'}" (${B.STYLES[beat?.style]?.label??'Boom bap'}) · recorded ${C.ROOMS[song.room]?.short??''}`;
+  $('mx-progress').textContent=money(state.cash);
+  const strip=c=>{const ch=mx.settings[c.id];return el('div',{class:'mx-strip','data-id':c.id},
+    el('h3',{text:c.label}),
+    el('div',{class:'mx-knob'},el('i',{style:{transform:`rotate(${Math.round((ch.tone-.5)*270)}deg)`}}),el('input',{type:'range',min:'0',max:'1',step:'0.01',value:String(ch.tone),'aria-label':`${c.label} tone`,oninput:e=>setMix(c.id,'tone',+e.target.value)})),
+    el('small',{class:'tone-value',text:toneWord(ch.tone)}),
+    el('input',{type:'range',class:'mx-fader',min:'0',max:'1',step:'0.01',value:String(ch.level),'aria-label':`${c.label} level`,oninput:e=>setMix(c.id,'level',+e.target.value)}),
+    el('small',{class:'level-value',text:String(Math.round(100*ch.level))}),
+    el('div',{class:'mx-buttons'},
+      el('button',{type:'button',class:'mx-btn mute','aria-pressed':String(ch.mute),title:'Mute',text:'M',onclick:()=>{ch.mute=!ch.mute;updateMixAudio();renderMix();}}),
+      el('button',{type:'button',class:'mx-btn solo','aria-pressed':String(ch.solo),title:'Solo (listen only)',text:'S',onclick:()=>{ch.solo=!ch.solo;updateMixAudio();renderMix();}})));};
+  $('mx-desk').replaceChildren(...M.CHANNELS.map(strip),
+    el('div',{class:'mx-strip master','data-id':'master'},el('h3',{text:'Master'}),el('div',{class:'mx-meter','aria-hidden':'true'},el('i')),
+      el('input',{type:'range',class:'mx-fader',min:'0',max:'1',step:'0.01',value:String(mx.settings.master),'aria-label':'Master level',oninput:e=>setMix('master','level',+e.target.value)}),
+      el('small',{class:'level-value',text:String(Math.round(100*mx.settings.master))}),el('small',{text:'Past 92 it clips'})));
+  const who=by==='you'?'your own mix':by==='room'||!by?`the ${song.room==='home'?'quick home':'studio engineer\'s'} mix`:`${M.ENGINEERS[by]?.name}'s mix`;
+  const engineers=M.engineers(state,song);
+  $('mx-side').replaceChildren(...[
+    el('div',{class:'mx-card'},el('h3',{text:'Match the reference'}),
+      el('p',{text:`Each style wants its own balance. Move the faders and tone knobs until your shape sits on the reference. Mute and solo are for listening; a muted channel stays silent in the mix.`}),
+      el('div',{class:'mx-bands',role:'img','aria-label':'Reference shape against your mix, low to high'}),
+      el('div',{class:'mx-legend'},el('span',{},el('b'),document.createTextNode('Reference')),el('span',{},el('i'),document.createTextNode('Your mix')),el('span',{text:'Low → high'})),
+      el('div',{class:'mx-actions'},el('button',{type:'button',class:'ghost-button',text:mxAudio?'■ Stop':'▶ Play the mix',onclick:playMix}),
+        el('button',{type:'button',class:'ghost-button',text:'Reset',onclick:()=>{mx.settings=M.flat();updateMixAudio();renderMix();}}),
+        el('button',{type:'button',class:'cta',text:'Print this mix',onclick:()=>{const before=song.parts.mix,{mix}=M.ownMix(state,song,mx.settings);
+          if(Math.round(100*mix)<before&&!confirm(`This mix scores ${Math.round(100*mix)}, below the ${before} you have now. Use it anyway?`))return;
+          try{M.mixYourself(state,song.id,mx.settings);save();}catch(e){toast(e.message);}mx.tried=Math.round(100*mix);renderMix();render();}})),
+      mx.tried!=null?el('p',{class:'muted',text:`Printed: mix ${mx.tried}.`}):null),
+    el('div',{class:'mx-card'},el('h3',{text:`Now: mix ${p.mix} · quality ${song.quality}`}),
+      el('p',{text:`It has ${who}. Lyrics ${p.lyrics}, hook ${p.hook}, delivery ${p.delivery}, production ${p.production}, mix ${p.mix}. Mixing is free and you can redo it until the song is out.`})),
+    ...engineers.map(id=>{const e=M.ENGINEERS[id],why=M.hireBlocked(state,song,id);
+      return el('div',{class:'mx-card'},el('div',{class:'mx-engineer'},face(e.portraits,M.relationship(state,id)>=60?'pleased':'neutral','message-face'),el('div',{},el('h3',{text:e.name}),el('p',{class:'muted',text:e.blurb}))),
+        el('p',{text:`Mix about ${Math.round(100*M.engineerMix(state,id))} for ${money(M.fee(state,id))}.`}),
+        el('button',{type:'button',class:'ghost-button',disabled:!!why,title:why??'',text:why??`Hire ${e.short}`,onclick:()=>{try{M.hire(state,song.id,id);save();}catch(e){toast(e.message);}renderMix();render();}}));}),
+    engineers.length?null:el('div',{class:'mx-card'},el('p',{class:'muted',text:'Ken Aoki mixes at the pro and elite studios. Producers mix their own beats.'}))].filter(Boolean));
+  renderBands();
+}
 
 let mtResult=null;
 function enterMeeting(){
@@ -1242,7 +1352,7 @@ const PLACES=[
 // A song's parts so far, and the beat it's on.
 function partsText(s){
   const parts=Object.entries(s.parts??{}).filter(([,v])=>v!=null).map(([k,v])=>`${k} ${v}`);
-  return `${parts.length?` · ${parts.join(', ')}`:''}${s.beat?` · on "${s.beat.name}"${s.beat.id==='house'?'':` (${B.producerName(s.beat)}${s.beat.terms==='exclusive'?', exclusive':''})`}`:''}${s.leaseClash?` · ${s.leaseClash} used the beat too`:''}`;
+  return `${parts.length?` · ${parts.join(', ')}`:''}${s.beat?` · on "${s.beat.name}"${s.beat.id==='house'?'':` (${B.producerName(s.beat)}${s.beat.terms==='exclusive'?', exclusive':''})`}`:''}${s.leaseClash?` · ${s.leaseClash} used the beat too`:''}${s.mix?.by&&s.mix.by!=='room'?` · mixed by ${s.mix.by==='you'?'you':M.ENGINEERS[s.mix.by]?.name}`:''}`;
 }
 const LAPTOP={
   gear:()=>{
@@ -1262,7 +1372,7 @@ const LAPTOP={
       choice('Build the album',cost('release'),ready<C.ALBUM_MIN?`Record ${C.ALBUM_MIN-ready} more`:C.blocked(state,'release'),()=>{albumPick=null;panel='album';renderPanel();},'hot small'));
     return el('div',{},album,beats,campaignBlock(),el('ul',{class:'songs'},...songs.map(s=>{
       const type=C.songType(s);
-      const action=s.status==='recorded'?choice('Release',cost('release'),C.blocked(state,'release',s.id),()=>releaseSong(s.id),'hot small'):s.status==='written'?el('span',{class:'song-tag',text:'Record it at the mic'}):null;
+      const action=s.status==='recorded'?el('div',{class:'song-actions'},M.mixBlocked(state,s)?null:choice('Mix','Free · console or engineer',null,()=>openMix(s.id),'small'),choice('Release',cost('release'),C.blocked(state,'release',s.id),()=>releaseSong(s.id),'hot small')):s.status==='written'?el('span',{class:'song-tag',text:'Record it at the mic'}):null;
       const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],['Streams',s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
       return el('li',{class:`song ${s.status}`},
         el('div',{class:'song-head'},el('div',{},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${partsText(s)}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${N.CAMPAIGNS[s.campaign]?.label.toLowerCase()??'campaign'}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status}`})),action),

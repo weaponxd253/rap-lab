@@ -3,6 +3,7 @@
 import {ERAS} from './model.js';
 import {skill,rating,recipeScore,GRADES,PLAY_WEIGHT,RATING_WEIGHT} from './freestyle.js';
 import * as B from './beats.js';
+import * as M from './mixing.js';
 
 export const ACTIONS_PER_MONTH=3;
 export const RETIRE_AFTER_MONTHS=36;
@@ -185,12 +186,32 @@ export function startRecord(state,songId,{booked=false,beat=null,room=null}={}){
 }
 // How far a take can go on this beat: a beat that fits you lets you reach further.
 export const takeCeiling=(state,beat,type)=>.75+.25*B.compatibility(state.build,B.find(state,beat,type)??B.house(type));
-// Recording, step two: the take (0–1) becomes the song's Delivery part, and the room's soft ceiling caps the quality.
+// ---------- a song's five parts ----------
+// Lyrics and Hook come from the notebook (a quick write's pen counts for both), Delivery from the take, Production from the
+// beat and Mix from the console or an engineer. Quality is their blend by song type, under the room's soft ceiling.
+export const PART_WEIGHTS={
+  lyrical:{lyrics:.4,hook:.1,delivery:.2,production:.15,mix:.15},
+  commercial:{lyrics:.1,hook:.4,delivery:.15,production:.25,mix:.1},
+  experimental:{lyrics:.25,hook:.2,delivery:.15,production:.25,mix:.15},
+  diss:{lyrics:.45,hook:.1,delivery:.25,production:.1,mix:.1},
+  storytelling:{lyrics:.45,hook:.1,delivery:.2,production:.15,mix:.1}
+};
+export const PART_LABEL={lyrics:'Lyrics',hook:'Hook',delivery:'Delivery',production:'Production',mix:'Mix'};
+// Every part, 0–100. Songs from older saves fall back on their single quality.
+export function songParts(song){
+  const p=song.parts??{},q=song.quality??Math.round(100*(song.pen??.5)),pen=song.pen!=null?Math.round(100*song.pen):q;
+  return {lyrics:p.lyrics??pen,hook:p.hook??pen,delivery:p.delivery??q,production:p.production??q,mix:p.mix??q};
+}
+export function songQuality(song){
+  const p=songParts(song),w=PART_WEIGHTS[song.type]??PART_WEIGHTS.diss;
+  return Math.round(softCeiling(Object.entries(w).reduce((n,[k,v])=>n+v*p[k],0),song.ceiling??100));
+}
+// Recording, step two: the take (0–1) becomes the song's Delivery part, the room mixes it, and its soft ceiling caps the quality.
 export function finishRecord(state,song,{take,room,beat}){
-  const prod=B.use(state,song,beat),delivery=Math.max(0,Math.min(take,takeCeiling(state,beat,song.type)));
-  song.parts={...(song.parts??{}),delivery:Math.round(100*delivery)};
-  const raw=100*B.blend(song.type,.6*song.pen+.4*delivery,prod);
-  song.quality=Math.round(softCeiling(raw,roomCeiling(state,room)));song.status='recorded';song.room=room;
+  const prod=B.use(state,song,beat),delivery=Math.max(0,Math.min(take,takeCeiling(state,beat,song.type))),pen=Math.round(100*song.pen);
+  song.parts={lyrics:pen,hook:pen,...(song.parts??{}),delivery:Math.round(100*delivery),mix:Math.round(100*M.roomMix(state,room))};
+  song.mix={by:'room'};song.ceiling=roomCeiling(state,room);song.status='recorded';song.room=room;
+  song.quality=songQuality(song);
   if(room==='pro'||room==='elite')song.studio=room;
   addLog(state,`Recorded "${song.title}" on "${song.beat.name}" ${labelRoom(state)?'in the label\'s studio':ROOMS[room].short}. Delivery ${song.parts.delivery}, production ${prod}, quality ${song.quality}.`,song.quality>=70?'good':'info');
   return song;
@@ -200,15 +221,20 @@ export function record(state,songId,random=Math.random,options={}){
   const {song,room,beat}=startRecord(state,songId,options);
   return finishRecord(state,song,{take:roll(state.build,RECORD_RECIPE,random),room,beat});
 }
+// Critics read mostly the lyrics, plus originality: an experimental song, or an experimental beat.
+export function criticScore(song,random){
+  const t=songType(song),p=songParts(song),original=song.beat?.style==='experimental'?3:0;
+  return Math.round(clamp(.5*song.quality+.5*p.lyrics+t.critic+(song.authentic??0)+original+normal(random)*6,0,100));
+}
 export function release(state,songId,random=Math.random){
   spend(state,'release',songId);
   const song=state.songs.find(s=>s.id===songId),t=songType(song);
   // Critics compare the song with what they now expect from you.
-  song.critic=Math.round(clamp(song.quality+t.critic+(song.authentic??0)+normal(random)*6,0,100));
+  song.critic=criticScore(song,random);
   const expectation=35+state.respect*.5,respectChange=clamp((song.critic-expectation)/8,-6,8);
   changeRespect(state,respectChange);
   recoupPush(state,launch(state,song,random));useCampaign(state,song.title);B.afterRelease(state,song,random);
-  state.hype=clamp(state.hype+song.quality/100*15,0,100);state.loyalty=clamp(state.loyalty+t.loyalty,0,100);
+  state.hype=clamp(state.hype+song.quality/100*15,0,100);state.loyalty=clamp(state.loyalty+t.loyalty+loyaltyPull(song),0,100);
   if(state.deal?.commit.unit==='single')state.deal.delivered++;
   countRelease(state);
   addLog(state,song.breakout?`"${song.title}" is blowing up. It's everywhere.`:`Released "${song.title}". Critics: ${song.critic}. Respect ${respectChange>=0?'+':''}${respectChange.toFixed(1)}.`,song.breakout||respectChange>2?'good':respectChange<-2?'bad':'info');
@@ -221,21 +247,26 @@ function useCampaign(state,title){const c=state.campaign;if(!c||(state.deal&&sta
 function countRelease(state){state.stats.releases++;const year=Math.floor(state.month/12);if(!state.stats.releaseYears.includes(year))state.stats.releaseYears.push(year);}
 // A song's first month out: fan streams, new listeners, the label's push and a chance to break out.
 // share scales both for tracks on an album, which split attention; breakout:false skips the roll.
+// What new listeners hear: half the song, half its hook and production.
+const reach=(song,p)=>.5*song.quality+.3*p.hook+.2*p.production;
+// Loyal fans stay for the words and the way you say them.
+const loyaltyPull=song=>{const p=songParts(song);return clamp(((p.lyrics+p.delivery)/2-60)/20,-1,2);};
 function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakout=true}={}){
-  const t=songType(song),era=ERA_RULES[state.build.era]??ERA_RULES['2020s'],q=song.quality;
+  const t=songType(song),era=ERA_RULES[state.build.era]??ERA_RULES['2020s'],q=song.quality,p=songParts(song);
   // First-month streams come from two places. Fans stream it, but only new listeners can become new fans.
-  const quality=(q/70)**2;
+  // New listeners hear the hook and the production first; fans hear the whole song.
+  const quality=(q/70)**2,catchy=(reach(song,p)/70)**2;
   const fanStreams=state.fans*state.loyalty/100*(.5+state.hype/100)*3*quality*fanShare;
   // New listeners: local and playlist reach, plus word of mouth from your fans.
-  let discovery=(2000*(1+state.hype/25)*era.reach+state.fans*.25*(1+state.hype/50))*quality*discShare;
+  let discovery=(2000*(1+state.hype/25)*era.reach+state.fans*.25*(1+state.hype/50))*catchy*discShare;
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
   const deal=state.deal,push=deal?marketingPush(deal,song):0;
   if(deal){discovery*=1+push;song.masters=deal.masters;song.label=deal.label;}
   // Independent (or distributed): a campaign you paid for, and a manager pitching playlists.
   if(!deal||deal.type==='distribution'){discovery*=1+(state.campaign?.push??0)+(state.manager?.05:0);if(state.campaign)song.campaign=state.campaign.id;}
   // A breakout puts the song in front of a huge new audience. Hitmaking drives the odds.
-  const breakoutChance=breakout?skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(q/80):0;
-  if(random()<breakoutChance){discovery+=1e5*10**random()*era.virality*quality;song.breakout=true;state.stats.breakouts++;state.hype=clamp(state.hype+20,0,100);}
+  const breakoutChance=breakout?skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(reach(song,p)/80):0;
+  if(random()<breakoutChance){discovery+=1e5*10**random()*era.virality*catchy;song.breakout=true;state.stats.breakouts++;state.hype=clamp(state.hype+20,0,100);}
   song.fanStreams=Math.round(fanStreams);song.discoveryStreams=Math.round(discovery);song.monthlyStreams=song.fanStreams+song.discoveryStreams;
   song.decay=.55+.3*q/100;song.status='released';song.releasedMonth=state.month;
   return push;
@@ -273,7 +304,7 @@ export function releaseAlbum(state,songIds,random=Math.random,title=null){
   const lead=[...songs].sort((a,b)=>(b.type==='commercial')-(a.type==='commercial')||b.quality-a.quality)[0];
   const id=(state.albums??=[]).length+1;
   for(const s of songs){
-    s.critic=Math.round(clamp(s.quality+songType(s).critic+normal(random)*6,0,100));
+    s.critic=criticScore(s,random);
     // Fans play the whole album, and it keeps getting played longer than a single.
     const push=launch(state,s,random,{fans:.75,discovery:s===lead?1:.6,breakout:s===lead});s.album=id;s.decay=Math.min(.92,s.decay+.06);
     if(s===lead)recoupPush(state,push);
