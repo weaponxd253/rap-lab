@@ -1118,3 +1118,6 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint,body.inte
 .obj-cost .obj-icon{width:14px;height:14px}
 .rl-warn{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;padding:9px 12px;border:1px solid var(--orange);border-radius:8px;background:#2a1a0e;font-size:13px;line-height:1.4}
 .rl-warn .obj-icon{margin-top:1px}
+.hud-skip{padding:6px 10px;font-size:15px;line-height:1}
+.year-card{margin-top:12px;padding:10px 12px;border:1px solid #6b5a2a;border-radius:8px;background:#1b170c}
+.year-card .phone-h{color:var(--gold,#e2b64a)}

@@ -2,10 +2,11 @@
 // Heat Check is a working name (Rap Radar is a real outlet). It grows out of Rohan Mehta's blog:
 // before 2004 the chart is a printed countdown in The Vinyl Room; from 2004 a list on Rohan's web page; from 2014 an app.
 import * as E from './era.js';
+import {weekIndex,WEEKS_PER_MONTH} from './career.js';
 import {CAST,rival} from './rivals.js';
 
-export const KEEP=48;          // months of history kept
-export const TREND_MONTHS=3;   // how far back trending looks
+export const KEEP=104;         // weeks of history kept: two years
+export const TREND_WEEKS=12;   // how far back trending looks: about three months
 
 export const FORMS=[
   {id:'countdown',from:0,name:'The City Countdown',by:'The Vinyl Room',face:{name:'Reggie Holloway',role:'Editor, The Vinyl Room',portraits:'assets/press/reggie-holloway/portraits.webp'},
@@ -19,31 +20,34 @@ export const form=(state,year=E.year(state))=>[...FORMS].reverse().find(f=>year>
 
 export function ensure(state){
   state.chart??={history:[],rank:null,best:null};
+  // Saves from before weekly charts: each monthly point becomes the first week of its month.
+  for(const h of state.chart.history)h.week??=h.month*WEEKS_PER_MONTH;
   return state.chart;
 }
 const castFans=state=>Object.fromEntries(CAST.filter(r=>state.rivals?.cast?.[r.id]).map(r=>[r.id,Math.round(state.rivals.cast[r.id].fans)]));
-// One snapshot a month, taken as the month turns: you and the cast.
+// One snapshot a week, taken as the week turns: you and the cast.
 export function snapshot(state){
   const c=ensure(state),streams=state.songs.reduce((n,s)=>n+(s.status==='released'?s.monthlyStreams:0),0);
-  const point={month:state.month,fans:Math.round(state.fans),respect:Math.round(state.respect),hype:Math.round(state.hype),streams,followers:state.feed?.followers??null,cast:castFans(state)};
-  c.history=c.history.filter(h=>h.month!==state.month);c.history.push(point);
+  const point={week:weekIndex(state),month:state.month,fans:Math.round(state.fans),respect:Math.round(state.respect),hype:Math.round(state.hype),streams,followers:state.feed?.followers??null,cast:castFans(state)};
+  c.history=c.history.filter(h=>h.week!==point.week);c.history.push(point);
   if(c.history.length>KEEP)c.history.splice(0,c.history.length-KEEP);
   return point;
 }
-// The month's update: a snapshot, and where you now stand. Returns a note when you climb into the top three.
-export function monthly(state){
+// The week's update: a snapshot, and where you now stand. Returns a note when you climb into the top three.
+export function weekly(state){
   const c=ensure(state);snapshot(state);
   const t=trending(state),me=t.findIndex(x=>x.id==='you')+1,before=c.rank;
   c.rank=me||null;if(me&&(c.best==null||me<c.best))c.best=me;
-  c.note=me&&me<=3&&(before==null||me<before)?{rank:me,name:form(state).name,month:state.month}:null;
+  c.note=me&&me<=3&&(before==null||me<before)?{rank:me,name:form(state).name,month:state.month,week:weekIndex(state)}:null;
   return c.note;
 }
 // The history with the present on the end, for growth.
-function series(state){const h=ensure(state).history,now={month:state.month,fans:state.fans,cast:castFans(state),streams:null};return h.at(-1)?.month===state.month?h:[...h,now];}
+function series(state){const h=ensure(state).history,w=weekIndex(state),now={week:w,month:state.month,fans:state.fans,cast:castFans(state),streams:null};return h.at(-1)?.week===w?h:[...h,now];}
+export const monthly=weekly;   // older callers
 function growth(now,then){return then>0?(now-then)/then:0;}
-// Trending: you and the rival cast, ranked by real fan growth over the last three months (or as far back as there is).
+// Trending: you and the rival cast, ranked by real fan growth over the last twelve weeks (or as far back as there is).
 export function trending(state){
-  const s=series(state),last=s.at(-1),base=s.find(p=>p.month>=last.month-TREND_MONTHS)??s[0];
+  const s=series(state),last=s.at(-1),base=s.find(p=>p.week>=last.week-TREND_WEEKS)??s[0];
   const rows=[{id:'you',name:state.build.name.trim()||'THE UNKNOWN',fans:last.fans,growth:growth(last.fans,base.fans),you:true}];
   for(const [id,fans] of Object.entries(last.cast??{})){const r=rival(id);rows.push({id,name:r.name,portraits:r.portraits,fans,growth:growth(fans,base.cast?.[id]??fans)});}
   return rows.sort((a,b)=>b.growth-a.growth||b.fans-a.fans);
@@ -68,8 +72,10 @@ export function profile(state){
   const top=[...state.songs].filter(x=>x.status==='released').sort((a,b)=>(b.totalStreams??0)-(a.totalStreams??0))[0]??null;
   return {fans:state.fans,peak:st.peakFans,respect:Math.round(state.respect),releases:st.releases,albums:(state.albums??[]).length,breakouts:st.breakouts,
     followers:state.feed?.followers??null,top:top?{title:top.title,total:top.totalStreams??0}:null,best:ensure(state).best,
-    points:s.map(p=>({month:p.month,fans:p.fans})),since:first.month,growth:growth(state.fans,first.fans)};
+    points:monthEnds(s).map(p=>({month:p.month,fans:p.fans})),since:first.month,growth:growth(state.fans,first.fans)};
 }
+// The last point of each month, for the month-by-month chart.
+function monthEnds(s){const out=[];for(const p of s){if(out.at(-1)?.month===p.month)out[out.length-1]=p;else out.push(p);}return out;}
 // The discography, newest first: singles and albums with their critics and totals.
 export function discography(state){
   const singles=state.songs.filter(s=>s.status==='released'&&!s.album).map(s=>({kind:'single',title:s.title,month:s.releasedMonth,critic:s.critic,total:s.totalStreams??0,breakout:!!s.breakout,type:s.type}));

@@ -55,7 +55,7 @@ export function monthly(state,random=Math.random){
   const m=state.month,l=label(d.label);
   // Releases this month against what they expected.
   for(const s of state.songs.filter(s=>s.status==='released'&&!s.album&&s.releasedMonth===m&&s.label===d.label)){
-    const r=s.monthlyStreams/expected(state,s);d.lastRatio=r;changeSat(d,clamp((r-1)*10,-8,8),r>=1?`"${s.title}" beat expectations`:`"${s.title}" underperformed`,m);
+    const r=(s.launchStreams??s.monthlyStreams)/expected(state,s);d.lastRatio=r;changeSat(d,clamp((r-1)*10,-8,8),r>=1?`"${s.title}" beat expectations`:`"${s.title}" underperformed`,m);
   }
   for(const a of (state.albums??[]).filter(a=>a.month===m&&a.label===d.label)){
     const r=a.streams/(expected(state)*3);d.lastRatio=r;changeSat(d,4+clamp((r-1)*12,-12,12),`The album "${a.title}" ${r>=1?'delivered':'came up short'}`,m);

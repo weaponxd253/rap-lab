@@ -13,6 +13,7 @@ export const SPOT={write:'notebook',record:'mic',release:'laptop',rest:'bed',per
 export const LOW_ENERGY=Math.min(...['write','record','release','perform','interview'].map(a=>C.ENERGY[a]));   // the cheapest of the main activities
 const quote=s=>`"${s}"`;
 const months=n=>n<=0?'this month':n===1?'next month':`in ${n} months`;
+const weeks=n=>n<=0?'this week':n===1?'next week':`in ${n} weeks`;
 
 // What an activity costs, as words: "1 action · −20 energy · $75".
 export function cost(state,action,{cash=null}={}){
@@ -45,8 +46,8 @@ export function candidates(state){
   // Invites that run out.
   for(const x of Box.openInvites(state)){
     if(x.kind==='interview'&&I.outletBlocked(state,x.from))continue;
-    const left=x.expires-m,name=x.kind==='gig'?'the Underground':I.outlet(x.from)?.name??'an outlet';
-    add({id:`invite:${x.id}`,goal:x.kind==='gig'?'Play the Underground':`Do the interview on ${name}`,detail:left<=0?'The invite runs out this month.':`The invite runs out ${months(left)}.`,
+    const w=C.weekIndex(state),left=(x.expiresWeek??(x.expires+1)*C.WEEKS_PER_MONTH-1)-w,name=x.kind==='gig'?'the Underground':I.outlet(x.from)?.name??'an outlet';
+    add({id:`invite:${x.id}`,goal:x.kind==='gig'?'Play the Underground':`Do the interview on ${name}`,detail:`The invite runs out ${weeks(left)}.`,
       spot:x.kind==='gig'?'exit':'phone',action:x.kind==='gig'?'perform':'interview',urgency:x.kind==='gig'&&!(state.stats?.releases>0)?20:left<=0?72:52,due:x.expires});
   }
   // Releases coming up.

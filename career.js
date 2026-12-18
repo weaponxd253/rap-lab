@@ -11,6 +11,7 @@ import * as Img from './image.js';
 import * as Feed from './feed.js';
 import * as Camp from './campaigns.js';
 import * as Charts from './charts.js';
+import * as Seasons from './seasons.js';
 
 // Time moves in weeks, four to a month (docs/career-mode.md 16K). Money, streams and reports stay monthly.
 export const WEEKS_PER_MONTH=4;
@@ -76,6 +77,7 @@ export function startCareer(build,{ambition='balanced',artistId='draft'}={}){
     songs:[],log:[],pendingShow:false,ended:null,legacy:null,
     stats:{peakFans:0,peakRespect:10,lifetimeStreams:0,earnings:0,releases:0,shows:0,breakouts:0,releaseYears:[],bestGrade:null}};
   addLog(state,`Day one. ${build.name.trim()||'THE UNKNOWN'} sets up in a bedroom studio in ${build.scene}, ${era.year}.`,'info');
+  Seasons.ensure(state);
   return state;
 }
 export const weekOf=state=>state.week??0;
@@ -297,14 +299,14 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   let discovery=(2000*(1+state.hype/25)*era.reach+state.fans*.25*(1+state.hype/50))*catchy*discShare;
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
   const deal=state.deal,push=deal?marketingPush(deal,song):0;
-  discovery*=Img.reception(state)*Feed.teaser(song);   // the public's mood: ±12.5% at the extremes
-  if(deal){discovery*=1+push;song.masters=deal.masters;song.label=deal.label;}
+  discovery*=Img.reception(state)*Feed.teaser(song)*Seasons.trendBoost(state,song);   // the quarter's trend   // the public's mood: ±12.5% at the extremes
+  if(deal){discovery*=1+push+(deal.reviewBoost??0);deal.reviewBoost=0;song.masters=deal.masters;song.label=deal.label;}
   // Independent (or distributed): a campaign you paid for, and a manager pitching playlists.
   if(!deal||deal.type==='distribution'){const cp=Camp.push(state,song);discovery*=1+cp+(state.manager?.05:0);if(cp)song.campaignPush=cp;}
   // A breakout puts the song in front of a huge new audience. Hitmaking drives the odds.
   const breakoutChance=breakout?skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(reach(song,p)/80)*Camp.breakout(state,song)*odds:0;
   if(random()<breakoutChance){discovery+=1e5*10**random()*era.virality*catchy;song.breakout=true;state.stats.breakouts++;state.hype=clamp(state.hype+20,0,100);}
-  song.fanStreams=Math.round(fanStreams);song.discoveryStreams=Math.round(discovery);song.monthlyStreams=song.fanStreams+song.discoveryStreams;
+  song.fanStreams=Math.round(fanStreams);song.discoveryStreams=Math.round(discovery);song.monthlyStreams=song.fanStreams+song.discoveryStreams;song.launchStreams=song.monthlyStreams;
   song.decay=.55+.3*q/100;song.status='released';song.releasedMonth=state.month;
   return push;
 }
@@ -429,34 +431,56 @@ function closeWeek(state){
   cancelShow(state);
   if(state.pendingTake){const t=state.pendingTake,song=state.songs.find(x=>x.id===t.songId);state.pendingTake=null;if(song&&song.status==='written')finishRecord(state,song,{take:t.take??roll(state.build,RECORD_RECIPE,Math.random),room:t.room,beat:t.beat});}
 }
-// End the week. The month's last week ends the month: streams, pay, rent and the report.
-// Returns true when a month ended.
-export function endWeek(state){
-  if(state.ended)return false;
-  if(lastWeek(state)){endMonth(state);return true;}
-  closeWeek(state);
-  state.week=weekOf(state)+1;state.actionsLeft=ACTIONS_PER_WEEK;state.energy=clamp(state.energy+WEEK_RECOVERY,0,100);
-  return false;
-}
-// The end of the month. End week calls it on the last week; the sims and tests call it to skip straight to the next month.
-export function endMonth(state){
-  if(state.ended)return;
-  closeWeek(state);
+// What share of a song's monthly rate it earns in a week, so that four weeks of weekly decay add up
+// to exactly one month at the old monthly rate (and the song's lifetime total is unchanged).
+export const weekShare=decay=>decay>=1?1/WEEKS_PER_MONTH:(1-decay**(1/WEEKS_PER_MONTH))/(1-decay);
+// The week's streams: every released song plays, new listeners become fans, and the numbers ease off.
+// Streams pile up until the month pays them out.
+function weekTick(state){
   let streams=0,newListeners=0;
   for(const s of state.songs){
     if(s.status!=='released'||s.monthlyStreams<1)continue;
-    streams+=s.monthlyStreams;s.totalStreams+=s.monthlyStreams;newListeners+=s.discoveryStreams*(.004+.02*s.quality/100);
-    s.fanStreams=Math.round(s.fanStreams*s.decay);s.discoveryStreams=Math.round(s.discoveryStreams*s.decay);s.monthlyStreams=s.fanStreams+s.discoveryStreams;
+    const d=s.decay??.7,w=weekShare(d),f=d**(1/WEEKS_PER_MONTH),played=Math.round(s.monthlyStreams*w);
+    streams+=played;s.totalStreams=(s.totalStreams??0)+played;newListeners+=s.discoveryStreams*w*(.004+.02*s.quality/100);
+    s.fanStreams=Math.round(s.fanStreams*f);s.discoveryStreams=Math.round(s.discoveryStreams*f);s.monthlyStreams=s.fanStreams+s.discoveryStreams;
   }
   const market=E.rules(state).market,newFans=newListeners*(1-Math.min(1,state.fans/market))**2;
+  state.fans+=Math.round(newFans);state.monthStreams=(state.monthStreams??0)+streams;
+  state.hype=Math.round(state.hype*HYPE_WEEK*10)/10;state.energy=clamp(state.energy+WEEK_RECOVERY,0,100);
+  state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);
+  return streams;
+}
+export const HYPE_WEEK=.85**(1/WEEKS_PER_MONTH);   // hype cools 15% a month, a little every week
+// End the week: its streams and fans, then the next week, or on the last week the whole month.
+// Returns true when a month ended.
+export function endWeek(state){
+  if(state.ended)return false;
+  closeWeek(state);weekTick(state);
+  if(lastWeek(state)){closeMonth(state);chartWeek(state);return true;}
+  state.week=weekOf(state)+1;state.actionsLeft=ACTIONS_PER_WEEK;
+  chartWeek(state);
+  return false;
+}
+// Skip straight to the next month: the rest of this month's weeks, then the month. The sims and tests use it.
+export function endMonth(state){
+  if(state.ended)return;
+  closeWeek(state);
+  while(!lastWeek(state)){weekTick(state);state.week=weekOf(state)+1;}
+  weekTick(state);closeMonth(state);chartWeek(state);
+}
+// The charts move every week.
+function chartWeek(state){const n=Charts.weekly(state);if(n)addLog(state,`You're number ${n.rank} on ${n.name}'s trending list.`,'good');}
+// The month's money and the turn of the month: pay for the month's streams, rent, and everything monthly.
+function closeMonth(state){
+  if(state.ended)return;
+  const streams=state.monthStreams??0;state.monthStreams=0;
   const {income,recouped}=payout(state,streams);
-  state.fans+=Math.round(newFans);state.cash+=income-LIVING_COST;state.stats.earnings+=income;state.stats.lifetimeStreams+=streams;
+  state.cash+=income-LIVING_COST;state.stats.earnings+=income;state.stats.lifetimeStreams+=streams;
   const lastRelease=Math.max(-99,...state.songs.filter(s=>s.status==='released').map(s=>s.releasedMonth));
   if(state.month-lastRelease>3)state.fans=Math.round(state.fans*(.97+.02*state.loyalty/100));
   // Too many commercial releases in a row wears down respect, less so for versatile artists.
   const recent=state.songs.filter(s=>s.status==='released').slice(-8);
   if(recent.length>=5&&recent.filter(s=>s.type==='commercial').length/recent.length>.7)state.respect=clamp(state.respect-(1-skill(rating(state.build,'versatility'))*.8),0,100);
-  state.hype=Math.round(state.hype*.85*10)/10;state.energy=clamp(state.energy+WEEK_RECOVERY,0,100);
   state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);state.stats.peakRespect=Math.max(state.stats.peakRespect,state.respect);
   state.monthsBroke=state.cash<0?state.monthsBroke+1:0;
   if(state.monthsBroke===1&&!(state.milestones??[]).some(m=>m.kind==='broke'&&state.month-m.month<12))milestone(state,'broke');
@@ -466,13 +490,23 @@ export function endMonth(state){
   Img.monthly(state);Feed.monthly(state);
   // New technology and a new era arrive with the new year.
   eraNews(state);
+  // A new quarter brings the label's review and a new trend; a new year, the awards and the year in review.
+  seasonTurn(state);
   // Songs announced last month come out on the first day.
   for(const s of Rel.dueNow(state))release(state,s.id,Math.random,{scheduled:true});
-  // The charts update with the new month.
-  {const n=Charts.monthly(state);if(n)addLog(state,`You're number ${n.rank} on ${n.name}'s trending list.`,'good');}
   if(state.month%12===0)addLog(state,`Birthday. You're ${age(state)}.`,'info');
   if(state.monthsBroke>=BROKE_MONTHS_LIMIT){state.ended='broke';state.legacy=legacy(state);addLog(state,'Broke for six months straight. The career is over.','bad');}
   else if(state.monthsBroke===3)addLog(state,'Three months in the red. Three more and it is over.','bad');
+}
+function seasonTurn(state){
+  const said=t=>{addLog(state,t,'info');if(state.rivals){state.rivals.news.unshift({month:state.month,text:t});state.rivals.news.length=Math.min(state.rivals.news.length,30);}};
+  const out=Seasons.monthly(state,said);
+  if(out.review)addLog(state,`${out.review.name}'s quarterly review: ${out.review.mood==='good'?'they\'re happy, and they\'ll push the next single harder':out.review.mood==='bad'?'they want more next quarter':'steady'}.`,out.review.mood==='bad'?'bad':out.review.mood==='good'?'good':'info');
+  for(const a of out.awards??[]){
+    addLog(state,a.win?`You won ${a.label} at ${Seasons.AWARDS.name}${a.song?` for "${a.song}"`:''}.`:`Nominated for ${a.label} at ${Seasons.AWARDS.name}. It went to someone else.`,a.win?'good':'info');
+    if(a.win)milestone(state,'award',{category:a.category,year:a.year});
+  }
+  state.seasons.last={month:state.month,...out};
 }
 function eraNews(state){
   const a=E.arrivals(state),y=E.year(state),said=t=>{addLog(state,t,'info');if(state.rivals){state.rivals.news.unshift({month:state.month,text:t});state.rivals.news.length=Math.min(state.rivals.news.length,30);}};

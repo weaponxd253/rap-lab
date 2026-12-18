@@ -27,6 +27,8 @@ import * as Feed from './feed.js';
 import * as Camp from './campaigns.js';
 import * as Charts from './charts.js';
 import * as Nx from './next.js';
+import * as World from './world.js';
+import * as S from './seasons.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -759,19 +761,30 @@ $('play-menu').onclick=()=>{location.hash='';};
 $('hud-phone').onclick=()=>{if(busy)return;panel==='phone'?closePanel():openPanel('phone');};
 $('hud-end').onclick=()=>endWeek();
 $('hud-due').onclick=()=>{if(!busy)go('phone');};
+$('hud-skip').onclick=()=>{if(stuck())return;panel==='skip'?closePanel():openPanel('skip');};
 
-// End the week. On the month's last week the whole month runs: the world's month, pay, rent and the report.
-function endWeek(){
-  if(busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase)return;
-  if(C.lastWeek(state)){endMonth();return;}
-  closePanel();C.endWeek(state);save();render();
-  toast(`${C.weekLabel(state)}. ${C.ACTIONS_PER_WEEK} actions, energy ${Math.round(state.energy)}.`);
+// The year in review, on the report of the month a new year starts.
+function yearCard(state){
+  const y=state.seasons?.last?.year;if(!y||state.seasons.last.month!==state.month)return null;
+  return el('section',{class:'year-card'},el('h3',{class:'phone-h',text:`${y.year} IN REVIEW`}),
+    el('dl',{class:'stat-grid'},...[['Fans',`${fmt(y.fansFrom)} → ${fmt(y.fansTo)}`],['Respect',`${y.respectFrom} → ${y.respectTo}`],['Releases',String(y.releases)],['Shows',String(y.shows)],
+      [V.term(state,'Plays'),fmt(y.streams)],['Earned',money(y.earned)],...(y.best?[['Best song',`"${y.best.title}"`]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))));
 }
-function endMonth(){
-  if(busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase)return;
-  closePanel();
-  const before={label:C.dateLabel(state),month:state.month,fans:state.fans,cash:state.cash,hype:state.hype,respect:state.respect,streams:state.stats.lifetimeStreams,earnings:state.stats.earnings,recouped:state.deal?.recouped??null,satisfaction:state.deal?.satisfaction??null,deal:state.deal?.label??null,managerEarned:state.manager?.earned??null,followers:state.feed?.followers??null};
-  R.monthly(state);X.monthly(state);N.monthly(state);P.monthly(state);D.monthly(state);L.monthly(state);C.endMonth(state);save();render();showReport(before);
+// End the week for everyone (world.js). On the month's last week that's the month too: pay, rent and the report.
+const stuck=()=>busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase;
+function endWeek(){
+  if(stuck())return;
+  closePanel();const r=World.endWeek(state);save();render();
+  if(r.month)showReport(r.month);
+  else toast(`${C.weekLabel(state)}. ${C.ACTIONS_PER_WEEK} actions, energy ${Math.round(state.energy)}.`);
+}
+// Skip ahead: to the end of the month, or to the next thing that needs you. Stops early for anything new.
+function skip(mode){
+  if(stuck())return;
+  closePanel();const out=World.advance(state,{mode});save();render();
+  const said=`Skipped ${out.weeks===1?'a week':`${out.weeks} weeks`}. ${out.reason.text}.${out.delegated.includes('show')?' Julian booked a show.':''}`;
+  if(out.months.length)showReport(out.months.at(-1),said);
+  else toast(said);
 }
 function retire(){
   if(busy||state.pendingShow||!confirm('Retire now? Your legacy is scored and this career ends.'))return;
@@ -1001,7 +1014,7 @@ function render(){
       ...obj.optional.map(x=>el('button',{type:'button',class:`obj-opt${x.urgency>=70?' urgent':''}`,disabled:busy,onclick:()=>go(x.spot)},
         hud(x.locked?'locked':x.urgency>=70?'hourglass':'optional'),el('span',{},el('b',{text:x.goal}),el('small',{text:x.locked?`${x.locked.split('. ')[0]}. ${x.detail}`:x.detail}))))].filter(Boolean));
   }
-  $('hud-end').disabled=busy||state.pendingShow||!!state.pendingInterview||!!state.pendingBattle||!!state.pendingShowcase;$('hud-end').classList.toggle('primary',!state.actionsLeft);
+  $('hud-end').disabled=busy||state.pendingShow||!!state.pendingInterview||!!state.pendingBattle||!!state.pendingShowcase;$('hud-end').classList.toggle('primary',!state.actionsLeft);$('hud-skip').disabled=$('hud-end').disabled;
   $('leave-show').hidden=!document.body.classList.contains('show-mode');$('leave-show').textContent=ivFreestyle?'Stop the beat':state.pendingShowcase?'Walk out':state.pendingBattle?'Walk off':'Leave the venue';
   const focused=document.activeElement?.closest?.('.hot-item')?.dataset.spot;
   const count=al.spots;
@@ -1110,6 +1123,17 @@ const PANELS={
   laptop:()=>{
     const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['gear','Studio'],['stats','Career'],['press','Press'],['charts',Charts.form(state).name.replace(/^The /,'')],['log','Log']].map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
     return frame('Laptop','Release your music and keep an eye on the numbers.',tabs,LAPTOP[laptopTab]());
+  },
+  skip:()=>{
+    const left=C.WEEKS_PER_MONTH-C.weekOf(state),m=state.manager,on=World.delegating(state);
+    return frame('Skip ahead','Move time on. Skipping stops early for anything new: a message, an offer, a rival\'s move, your release or a deadline.',
+      el('div',{class:'choices'},
+        choice('End the week',Nx.cost(state,'end'),null,endWeek),
+        choice('Skip to the end of the month',`${left===1?'This is the last week':`${left} weeks`}, then the month report.`,null,()=>skip('month'),'hot'),
+        choice('Skip to the next event',`Up to ${World.MAX_SKIP} weeks, until something needs you.`,null,()=>skip('event'))),
+      m?el('div',{class:'choices'},choice(on?'Julian handles the routine: on':'Julian handles the routine: off',
+          on?'While you skip, he books one show a month when there\'s energy, and you rest when you\'re tired. Click to turn it off.':'Turn it on and the weeks you skip still get a show and rest.',null,
+          ()=>{m.delegate=!on;save();renderPanel();})):el('p',{class:'muted',text:'With a manager, the weeks you skip still get a show and rest.'}));
   },
   bed:()=>frame('Bed','Rest to get your energy back, or sleep through to next week.',
     el('div',{class:'choices'},choice('Rest',`Recharge. ${cost('rest')}`,C.blocked(state,'rest'),rest),
@@ -1446,7 +1470,7 @@ function hubInvites(inv){
   return inv.map(x=>{
     const gig=x.kind==='gig',o=gig?null:I.outlet(x.from),h=gig?null:I.HOSTS[x.host];
     const why=gig?C.blocked(state,'perform'):x.blocked||C.blocked(state,'interview');
-    const status=x.used?'Booked':x.expired?'Expired':x.left<=0?'Ends this month':`Open until ${monthName(x.expires)}`;
+    const status=x.used?'Booked':x.expired?'Expired':x.weeksLeft<=0?'Ends this week':x.weeksLeft===1?'Ends next week':`Open for ${x.weeksLeft+1} more weeks`;
     return el('article',{class:`message from-npc invite${x.used||x.expired?' spent':''}`},
       el('header',{},gig?null:face(h.portraits,'neutral','message-face'),el('strong',{text:gig?'The Underground':`${h.name} · ${o.name}`}),el('span',{text:`${x.via} · ${status}`})),
       el('p',{text:inviteText(x)}),
@@ -1673,7 +1697,7 @@ function chartsTab(){
   const avatar=(x)=>x.portraits?face(x.portraits,x.growth<0?'skeptical':'neutral','message-face'):el('span',{class:'message-face chart-you',text:(x.name[0]??'?').toUpperCase()});
   let body;
   if(chartTab==='trending'){const t=Charts.trending(state);
-    body=[el('p',{class:'muted chart-note',text:`Ranked by fan growth over the last ${Charts.TREND_MONTHS} months.`}),
+    body=[el('p',{class:'muted chart-note',text:`Ranked by fan growth over the last ${Charts.TREND_WEEKS} weeks.`}),
       el('ol',{class:'chart-list'},...t.map((x,i)=>el('li',{class:x.you?'you':null},el('b',{text:String(i+1)}),avatar(x),
         el('span',{class:'chart-name'},el('strong',{text:x.name}),el('small',{text:`${fmt(x.fans)} fans`})),el('em',{class:x.growth>0?'up':x.growth<0?'down':'',text:pct(x.growth)}))))];}
   else if(chartTab==='singles'){const t=Charts.topSingles(state);
@@ -1699,7 +1723,7 @@ function chartsTab(){
 }
 
 // ---------- month report ----------
-function showReport(before){
+function showReport(before,skipped=null){
   // Your label's money has its own row, so take it out of streaming income.
   const d=$('report'),income=state.stats.earnings-before.earnings-(state.imprint&&state.imprint.founded<=before.month?Math.max(0,state.imprint.lastNet??0):0),streams=state.stats.lifetimeStreams-before.streams;
   const recouped=before.recouped===null?0:(state.deal?state.deal.recouped:state.pastDeals?.at(-1)?.recouped??before.recouped)-before.recouped;
@@ -1718,9 +1742,14 @@ function showReport(before){
   {const im=state.image?.last;if(im&&im.month===state.month){if(im.backlash)notes.push('Backlash: the public turned on you. Sentiment and labels took the hit.');
     if(im.paid)notes.push(`${state.image.brand?Img.BRANDS.find(b=>b.id===state.image.brand.id).name:'Your brand deal'} paid ${money(im.paid)}.`);
     if(im.lost)notes.push(`${im.lost} ended your deal.`);if(im.offer)notes.push(`${im.offer} wants you in a campaign. Check your messages.`);}}
+  {const sz=state.seasons?.last;if(sz&&sz.month===state.month){
+    if(sz.trend)notes.push(`New season: ${sz.trend.news}`);
+    if(sz.review)notes.push(`${sz.review.name}'s quarterly review: ${sz.review.mood==='good'?'they\'re happy. More behind your next single.':sz.review.mood==='bad'?'they want more next quarter.':'steady.'}`);
+    for(const a of sz.awards??[])notes.push(a.win?`${S.AWARDS.name}: you won ${a.label}${a.song?` for "${a.song}"`:''}.`:`${S.AWARDS.name}: nominated for ${a.label}.`);}}
   {const a=E.arrivals(state);if(a.era){const e=E.current(state);notes.push(`${E.year(state)}: a new era, the ${e.label} (${e.name.toLowerCase()}). The rules are changing.`);}for(const t of a.tech)notes.push(t.news);}
   d.replaceChildren(el('form',{method:'dialog'},
     el('div',{class:'eyebrow',text:'MONTH REPORT'}),el('h2',{text:before.label}),
+    skipped?el('p',{class:'muted',text:skipped}):null,
     el('dl',{class:'stat-grid'},...rows.map(([k,v,cls])=>el('div',{},el('dt',{text:k}),el('dd',{class:cls||null,text:v})))),
     events.length?el('ul',{class:'log'},...events.map(e=>el('li',{class:e.tone,text:e.text}))):el('p',{class:'muted',text:'A quiet month.'}),
     city.length?el('h3',{class:'phone-h',text:'AROUND THE CITY'}):null,
@@ -1728,6 +1757,7 @@ function showReport(before){
     press.length?el('h3',{class:'phone-h',text:'IN THE PRESS'}):null,
     press.length?el('div',{class:'press-list'},...press.slice(0,3).map(pressStory)):null,
     ...notes.map(n=>el('p',{class:'warn',text:n})),
+    yearCard(state),
     el('button',{class:'cta',value:'ok',text:state.ended?'See your legacy':`On to ${C.dateLabel(state)}`})));
   d.onclose=()=>{if(state.ended&&active)openLegacy(state);};
   d.showModal();

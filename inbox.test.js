@@ -41,20 +41,25 @@ test('Tez writes into the hub, and his unread tip counts until it is read',()=>{
   const s=career();s.guide={step:0,unread:'hello'};s.messages=[{from:'producer',month:0,text:'Yo. It\'s Tez.'}];
   assert.equal(X.thread(s,'tez').unread,1);X.read(s,'tez');assert.equal(s.guide.unread,null);assert.equal(X.thread(s,'tez').unread,0);
 });
-test('invites arrive each month and run out',()=>{
+test('a gig slot every week, an interview invite each month open for six weeks, and they run out',()=>{
   const s=career();
   const first=X.invites(s);
-  assert.ok(first.some(x=>x.kind==='gig'&&x.left===0),'the open slot is for this month');
-  const iv=first.find(x=>x.kind==='interview');assert.ok(iv);assert.equal(iv.left,X.INVITE_MONTHS.interview-1);
+  assert.ok(first.some(x=>x.kind==='gig'&&x.weeksLeft===0),'the open slot is for this week');
+  const iv=first.find(x=>x.kind==='interview');assert.ok(iv);assert.equal(iv.weeksLeft,X.INVITE_WEEKS.interview-1);
   assert.equal(X.badge(s),X.unreadMessages(s)+2);X.readInvites(s);assert.equal(X.badge(s),X.unreadMessages(s));
-  s.month=1;X.refresh(s);
-  const gig0=s.inbox.invites.find(x=>x.id==='gig:0');assert.ok(gig0.expired,'last month\'s gig is gone');
+  s.week=1;X.refresh(s);
+  assert.ok(s.inbox.invites.find(x=>x.id==='gig:0').expired,'last week\'s gig is gone');
   assert.ok(s.inbox.invites.some(x=>x.id==='gig:1'));
   assert.equal(s.inbox.invites.filter(x=>x.kind==='interview'&&!x.expired&&!x.used).length,1,'one interview invite at a time');
   assert.throws(()=>X.useInvite(s,'gig:0'),/run out/);
   X.spend(s,'gig');assert.ok(s.inbox.invites.find(x=>x.id==='gig:1').used);
-  s.month=2;X.refresh(s);assert.ok(s.inbox.invites.find(x=>x.kind==='interview'&&x.month===0).expired,'an unanswered interview invite expires');
+  s.month=1;s.week=1;X.refresh(s);assert.ok(!s.inbox.invites.find(x=>x.kind==='interview'&&x.month===0).expired,'still open in week 6');
+  s.week=2;X.refresh(s);assert.ok(s.inbox.invites.find(x=>x.kind==='interview'&&x.month===0).expired,'an unanswered interview invite expires after six weeks');
   s.month=9;X.refresh(s);assert.ok(!s.inbox.invites.some(x=>x.month===0),'old invites are cleared out');
+  // An old save's invite, with only a month, still runs out by the month.
+  const t=career();t.inbox={version:X.VERSION,invites:[{id:'gig:old',kind:'gig',from:'underground',month:0,expires:0,used:false,expired:false,unread:false}]};
+  t.week=3;X.refresh(t);assert.ok(!t.inbox.invites.find(x=>x.id==='gig:old').expired);
+  t.month=1;t.week=0;X.refresh(t);assert.ok(t.inbox.invites.find(x=>x.id==='gig:old').expired);
   const old=C.startCareer(freshBuild());assert.equal(old.inbox,undefined);X.refresh(old);assert.equal(old.inbox.version,X.VERSION,'an old save gets an inbox the first time it is looked at');
 });
 test('contacts carry a number and a word for where you stand',()=>{

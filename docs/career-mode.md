@@ -1682,6 +1682,17 @@ A follow-up to the phase 7.5 brief moves the game from monthly to weekly turns. 
 - **Old saves** start the month at week 1 with a full week of actions, and their released songs get a week (`C.ensureWeeks`).
 - **Still monthly until slice 3:** streams and fan growth, the charts, rivals, invites (they still run out at the end of a month), hype cooling and posting on the feed.
 
+**How slice 3 plays (`world.js`, `seasons.js`).**
+- **Streams and fans move every week.** Each song plays a quarter of its month every week (`C.weekShare`, matched to its decay, so the month and the lifetime totals are the same as before), and fans, listeners and hype cooling tick with it. Pay and rent still come at the month's end, from the four weeks' streams.
+- **The chart is weekly.** A snapshot every week, kept for two years (104 weeks). "Trending" looks at the last 12 weeks.
+- **Rivals** grow every week and each drop lands on a week of its month. The rest of the world keeps its monthly rhythm, spread across the weeks: rivals' month in week 2, the roster, indie, imprint and label business in week 3, the label's month and the report on the last week.
+- **Invites.** The Underground's gig invite is weekly and runs out at the end of the week. Interview invites come at most once a month and stay open for six weeks. The objectives say "The invite runs out this week / next week / in 4 weeks".
+- **Quarterly.** Every three months a new trend takes over the industry: hooks, bars, the left field or beef, with a news line. A song of the trending type gets 12–15% more new listeners. A signed artist gets a quarterly review from their label: a good one (mood 70+) gives the next release a 10% push, a bad one (under 40) is a warning.
+- **Yearly.** At the turn of each year, **The Static Awards** (Static Magazine) name nominees and winners for Best New Artist (your first two years, 2,000+ fans), Single of the Year (a breakout or 70+ from the critics) and Lyricist of the Year (respect 60+). Each win gives +2 respect and +6 hype and counts as a milestone. The month's report adds the year in review: fans and respect from and to, releases, shows, streams, earnings and the best song. The draws are seeded, so a year plays the same way twice.
+- **Skipping.** The ⏭ button next to End week opens Skip ahead: end the week, skip to the end of the month, or skip to the next event (up to 12 weeks). Skipping stops early for anything new: a message, a press call, a rival's move, an offer, a meeting, your release day, a deadline or the end of the career. It then says why ("Stopped after 2 weeks: Crash dropped a new single."). A skip that crosses a month end opens the report.
+- **A manager.** With Julian, Skip ahead has a switch: "Julian handles the routine". While it's on, in the weeks you skip he books one show a month when there's energy for it and has you rest when you're tired. It's on by default and logged.
+- **Balance.** Weekly streams leave the reference sims where slice 2 left them. With trends and awards (10 years, 60 careers each): hitmaker 1.25M fans and 67 respect, pen-first 375K and 85, rookie 28K and 28. Never performing still goes broke every time.
+
 ### What's new in the art
 
 All in `ASSETS.md`, "Career loop and interfaces": the HUD, stat, activity, notice, chart and social icons; frames, cards, the book spread, newspaper and chart sheets; browser frames; app and desktop icons; outlet logos; map pins; plaques and badges; the phone, pager and answering-machine states; the 1990s PC and the laptops; album covers; event scenes; rhythm notes and effects. The notes and effects are for the performance minigame later.
@@ -1692,7 +1703,7 @@ Weekly turns go straight after slice 1, because the calendar, the HUD and the ch
 
 1. **Built.** **The HUD and what to do next.** The HUD bar, objectives, `next.js`, alerts, costs and reasons on every activity.
 2. **Built.** **Weekly turns.** `state.week`, seven actions with the new costs, weekly energy, End week, monthly money and reports on the month's last week, migrating old saves, balance sims re-tuned.
-3. **The weekly world.** Streams, fans, the chart, rivals, invites and hype move weekly. Quarterly label reviews and industry trends, yearly awards and the career review. Advance a month, advance to the next event, interrupts, and delegating to a manager.
+3. **Built.** **The weekly world.** Streams, fans, the chart, rivals, invites and hype move weekly. Quarterly label reviews and industry trends, yearly awards and the career review. Advance a month, advance to the next event, interrupts, and delegating to a manager.
 4. **The apartment.** Hotspots for every object, hover and attention badges, back and Esc everywhere, the quick-access menu, the plaques wall and certifications, the city map from the door.
 5. **Technology and devices.** `tech.js`, buying and upgrading, objects that change with the year, arrival notices, migration.
 6. **The phone.** Device frames, incoming calls and pages, the answering machine, history and contacts, `comms.js`.
