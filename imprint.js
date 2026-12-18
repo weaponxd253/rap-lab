@@ -4,6 +4,7 @@ import {addLog,changeRespect,bizSkill,GROSS_PER_STREAM,MASTERS_VALUE_PER_STREAM}
 import {rival,relation,change,news,history as note,message,overall,CAST,DAY_ONE} from './rivals.js';
 import {LOOKS,NPCS,lookFor} from './looks.js';
 import {crossBishop,bishopStatus} from './roster.js';
+import * as Press from './media.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -39,6 +40,7 @@ export function found(state,name,random=Math.random){
   state.cash-=IMPRINT_COST;
   state.imprint={name:title,founded:state.month,roster:[],past:[],prospects:[],nextScout:state.month,refused:{},value:0,earned:0,spent:IMPRINT_COST,faces:0};
   addLog(state,`You started your own label: ${title}. Now you're on the other side of the desk.`,'good');
+  Press.event(state,'imprint',{imprint:title});
   if(state.rivals){
     news(state,`${state.build.name.trim()||'A local artist'} launched ${title}.`);
     const b=bishopStatus(state);

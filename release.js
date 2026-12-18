@@ -7,6 +7,7 @@ import {LABELS,SCOUT} from './labels.js';
 import {seeded} from './beats.js';
 import * as V from './voice.js';
 import * as E from './era.js';
+import * as M from './media.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -295,6 +296,7 @@ export function afterRelease(state,song){
   }
   if(song.breakout)breakout(state,song);
   peers(state,song);
+  M.onRelease(state,song,song.target?rival(song.target)?.name:null);
   return song.reactions;
 }
 // A breakout makes the news in the words of its year, and Tez calls.

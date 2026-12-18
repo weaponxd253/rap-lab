@@ -1,0 +1,154 @@
+// The press: seven outlets with an angle each. What you do in public becomes an event, and each outlet that cares
+// writes its own story about it, in the form the year allows, after the time a story took to travel that year.
+// docs/career-mode.md section 15E has the plan. Stories don't move numbers yet; public image (slice 5) will read them.
+import * as E from './era.js';
+import * as V from './voice.js';
+
+// card: a frame in media/cards.webp (0 newspaper, 1 red magazine, 2 blue magazine, 3 browser window, 4 news card,
+// 5 social post). forms: what the outlet is, from a year.
+export const OUTLETS={
+  vinyl:{name:'The Vinyl Room',cares:'Authenticity and history',face:{name:'Reggie Holloway',role:'Editor',portraits:'assets/press/reggie-holloway/portraits.webp'},
+    forms:[[0,'Magazine',1]],room:'magazine-office'},
+  spotlight:{name:'The Spotlight',cares:'Celebrity and popular artists',face:null,forms:[[0,'TV and magazine',2]],room:'tv-studio'},
+  national:{name:'The National Frequency',cares:'National music coverage',face:{name:'Dana Ruiz',role:'Pulse 104',portraits:'assets/hosts/dana/portraits.webp'},
+    forms:[[0,'Radio network',4]],room:'radio-classic'},
+  culturewire:{name:'Culture Wire',cares:'Investigations',face:{name:'Simone Okafor',role:'Investigative reporter',portraits:'assets/press/simone-okafor/portraits.webp'},
+    forms:[[0,'Newsletter',0],[2003,'Website',3]],room:'blog-office'},
+  flashline:{name:'Flashline',cares:'Gossip and controversy',face:{name:'Imani Cole',role:'Gossip and culture',portraits:'assets/press/imani-cole/portraits.webp'},
+    forms:[[0,'Gossip column',0],[2005,'Gossip blog',3],[2009,'App',5]],room:'blog-office'},
+  daily:{name:'The Daily Current',cares:'Mainstream news',face:null,forms:[[0,'Newspaper',0],[2010,'News site',4]],room:'tv-studio'},
+  business:{name:'Business Frequency',cares:'Ownership and the business',face:null,forms:[[0,'Business paper',0],[2000,'Business news',4]],room:'tv-studio'}
+};
+export function form(id,year){let f=OUTLETS[id].forms[0];for(const x of OUTLETS[id].forms)if(year>=x[0])f=x;return {label:f[1],card:f[2]};}
+// How many months a story takes to reach print: three in the 1980s, none by the 2020s.
+export const delay=state=>Math.max(0,Math.round(E.rules(state).news));
+
+// ---------- what each outlet writes ----------
+// h: headline, b: body, tone: how it reads for you. Lines a year can't have yet are skipped.
+const S=(h,b,tone='neutral')=>({h,b,tone});
+export const STORIES={
+  breakout:{
+    spotlight:[S('Everybody Wants to Know Who {you} Is','"{song}" came out of nowhere and now it\'s everywhere. The Spotlight meets the newest name in {city}.','up'),S('{you}: The Name on Every Lip','From the Underground to "{song}" on every radio. Is this the start of something big?','up')],
+    flashline:[S('Overnight Sensation or One-Hit Wonder?','"{song}" is huge. Flashline asks whether {you} has a second one in them.'),S('{you} Is Having a Moment','Everyone\'s talking about "{song}". We\'re talking about who {you} has been seen with since.')],
+    national:[S('"{song}" Breaks Out Beyond {city}','Stations across the country are adding {you}\'s "{song}". The National Frequency has it on the air tonight.','up')],
+    business:[S('An Independent Hit, and {you} Owns It','"{song}" broke out without a label. Every dollar of {plays} goes to the artist first.','up')]
+  },
+  rave:{
+    vinyl:[S('"{song}": A Record That Will Last','The Vinyl Room hears craft in every bar. "{song}" is the kind of record people still talk about in twenty years.','up'),S('{you} Writes Like They Mean It','"{song}" is proof that the craft is alive in {city}. Reggie Holloway calls it essential.','up')]
+  },
+  pan:{
+    vinyl:[S('"{song}" Misses the Mark','Ambition without the writing to back it. The Vinyl Room expected more from {you}.','down')],
+    flashline:[S('Did {you} Fall Off Already?','"{song}" is getting dragged all over {city}. Flashline counts the jokes.','down'),S('Ouch: The Reviews Are In for "{song}"','Nobody\'s being kind to {you} this week. Flashline has the worst of it.','down')]
+  },
+  diss:{
+    flashline:[S('{you} vs {rival}: It\'s On','"{song}" names names. Flashline has the receipts and the reactions.'),S('{you} Just Went at {rival}','And {city} is choosing sides. Flashline breaks down every line of "{song}".')],
+    vinyl:[S('The Art of the Diss Record','Whatever you think of the beef, "{song}" is sharp writing. {rival} has to answer.','up')],
+    daily:[S('Rap Feud Heats Up','{you} and {rival} trade shots on record, and fans are picking sides.')]
+  },
+  album:{
+    vinyl:[S('Review: "{title}"','{score}/10. {verdict}','{albumTone}')],
+    national:[S('{you} Releases "{title}"','The new album is out now: {tracks} tracks. The National Frequency has the single in rotation.','up')],
+    spotlight:[S('Inside "{title}"','{you} on the album, the pressure and what comes next.','up')]
+  },
+  quote:{
+    vinyl:[S('"{quote}"','{you} on {show}, in their own words. The Vinyl Room liked what it heard.','up'),S('{you} Keeps It Real on {show}','"{quote}" Refreshing, says Reggie Holloway.','up')],
+    flashline:[S('{you} Said WHAT on {show}?','"{quote}" Flashline has the clip and the reactions.'),S('Shots Fired on {show}','"{quote}" Somebody\'s going to take that personally.')],
+    national:[S('{you} Talks to the Nation','On {show}: "{quote}"','up')],
+    spotlight:[S('{you} Has Jokes','"{quote}" The Spotlight\'s favorite line of the week.','up')]
+  },
+  signed:{
+    business:[S('{you} Signs With {labelName}','A {deal}: {advance} up front, {royalty}% royalty. {masters}')],
+    spotlight:[S('{you} Joins {label}','Champagne at {label} this week. The Spotlight hears the advance was {advance}.','up')],
+    vinylMajor:[S('{you} Goes Major','{label} has the budget. The Vinyl Room hopes the music survives the marketing.','down')],
+    vinylHome:[S('A Home for Real Rap','{label} signing {you} is good news for anyone who cares about writing.','up')],
+    culturewire:[S('What\'s in {you}\'s Contract?','Culture Wire looks at the fine print in {label}\'s deal. Some of it isn\'t pretty.','down')]
+  },
+  declined:{
+    vinyl:[S('An Important Victory for Artistic Independence','{you} turned down {label}. The Vinyl Room approves.','up')],
+    flashline:[S('Is {you} Throwing Away the Biggest Opportunity of Their Career?','{label} came calling. {you} said no. Flashline asks why.','down')],
+    business:[S('Ownership Over the Check','A rising artist is putting long-term ownership ahead of {label}\'s money.','up')]
+  },
+  dropped:{
+    business:[S('{label} Drops {you}','The numbers didn\'t add up, sources say.','down')],
+    flashline:[S('{label} Cuts {you} Loose','Flashline hears it wasn\'t friendly.','down')]
+  },
+  bought:{
+    business:[S('{you} Buys Out of {label} Deal','Freedom has a price. {you} paid it.'),],
+    culturewire:[S('Why {you} Paid to Leave {label}','Culture Wire talked to people close to the deal.')]
+  },
+  imprint:{
+    business:[S('{you} Launches {imprint}','From signing deals to offering them. Business Frequency looks at the new label\'s first moves.','up')],
+    vinyl:[S('{imprint}: A New Home in {city}?','{you} starts a label. The Vinyl Room wants to know who they\'ll sign.','up')]
+  }
+};
+
+// ---------- events and stories ----------
+export function ensure(state){state.press??={events:[],stories:[]};return state.press;}
+const you=state=>state.build.name.trim()||'THE UNKNOWN';
+const clip=t=>t.length>110?`${t.slice(0,107).replace(/\s+\S*$/,'')}…`:t;
+// Which outlets write about this event, and with which set of stories.
+function coverage(state,kind,f){
+  const big=state.fans>=1e5,out=[];
+  const add=(set,outlet,when=true)=>{if(when&&STORIES[set]?.[outlet])out.push([set,outlet]);};
+  if(kind==='release'){
+    if(f.breakout){add('breakout','spotlight');add('breakout','flashline');add('breakout','national',state.fans>=2e4);add('breakout','business',!state.deal);}
+    if(f.diss){add('diss','flashline');add('diss','vinyl',f.critic>=72);add('diss','daily',big);}
+    else if(f.critic>=85)add('rave','vinyl');
+    else if(f.critic<42&&state.fans>=5e3){add('pan','vinyl');add('pan','flashline',state.hype>=40);}
+  }
+  if(kind==='album'){add('album','vinyl');add('album','national',state.fans>=2e4);add('album','spotlight',big);}
+  if(kind==='quote'){
+    if(['story','craft','credit'].includes(f.approach))add('quote','vinyl');
+    if(f.approach==='shots'||f.trait==='controversial'||f.callout)add('quote','flashline');
+    if(f.show==='Pulse 104 Mornings')add('quote','national');
+    if(['witty','bold'].includes(f.approach)&&state.fans>=2e4)add('quote','spotlight');
+  }
+  if(kind==='signed'){add('signed','business');add('signed','spotlight',f.amount>0);
+    add('signed',['sterling','neon'].includes(f.labelId)?'vinylMajor':['crown','foundation'].includes(f.labelId)?'vinylHome':'none');add('signed','culturewire',f.traps>0);}
+  if(kind==='declined'){add('declined','vinyl');add('declined','flashline',state.fans>=5e3||f.labelId==='sterling');add('declined','business');}
+  if(kind==='dropped'){add('dropped','business');add('dropped','flashline');}
+  if(kind==='bought'){add('bought','business');add('bought','culturewire');}
+  if(kind==='imprint'){add('imprint','business');add('imprint','vinyl');}
+  return out.map(([set,o])=>[set,o.startsWith('vinyl')?'vinyl':o]).map(([set,o],i)=>[set,o,out[i][1]]);
+}
+// Something public happened. Each outlet that cares files a story, out after the year's delay.
+export function event(state,kind,facts={}){
+  const P=ensure(state),id=`${kind}:${state.month}:${P.events.length}`,due=state.month+delay(state),year=state.startYear+Math.floor(due/12);
+  P.events.unshift({id,kind,month:state.month,facts});P.events.length=Math.min(P.events.length,60);
+  const vars={you:you(state),city:state.build.scene==='Global / Other'?'the city':state.build.scene,plays:V.term(state,'plays',year),...facts,
+    quote:facts.quote?clip(facts.quote):''};
+  const r=V.seeded(`press:${id}`),made=[];
+  for(const [set,outlet,key] of coverage(state,kind,facts)){
+    const list=STORIES[set][key].filter(s=>V.fits(state,s.h+' '+s.b,year));if(!list.length)continue;
+    const s=list[Math.floor(r()*list.length)],f=form(outlet,year);
+    const story={id:`${id}:${outlet}`,event:id,kind:set,outlet,headline:V.fill(s.h,vars),body:V.fill(s.b,vars),tone:V.fill(s.tone,vars),month:state.month,due,form:f.label,card:f.card,read:false};
+    P.stories.unshift(story);made.push(story);
+  }
+  P.stories.length=Math.min(P.stories.length,80);
+  return made;
+}
+// Stories that are out by now, newest first; and the ones that came out this month.
+export const published=state=>(state.press?.stories??[]).filter(s=>s.due<=state.month).sort((a,b)=>b.due-a.due);
+export const fresh=state=>published(state).filter(s=>s.due===state.month);
+export const unread=state=>published(state).filter(s=>!s.read).length;
+export function markRead(state){for(const s of published(state))s.read=true;}
+export const waiting=state=>(state.press?.stories??[]).filter(s=>s.due>state.month).length;
+
+// ---------- the facts each kind of event carries ----------
+export function onRelease(state,song,rivalName){
+  return event(state,'release',{song:song.title,critic:song.critic,breakout:!!song.breakout,diss:song.type==='diss'&&!!rivalName,rival:rivalName??''});
+}
+export function onAlbum(state,album){
+  const score=Math.round(album.critic)/10;
+  return event(state,'album',{title:album.title,tracks:album.tracks,score:score.toFixed(1),albumTone:score>=7.2?'up':score<5.5?'down':'neutral',
+    verdict:score>=8?`A complete statement from ${you(state)}.`:score>=6?'Strong moments, an uneven whole.':`Not the album ${you(state)} needed.`});
+}
+export function onInterview(state,entry,answers,showName){
+  const best=answers.filter(a=>a.success).sort((a,b)=>b.hype+b.respect-(a.hype+a.respect))[0]??answers[0];if(!best?.say)return [];
+  return event(state,'quote',{quote:best.say,show:showName,approach:best.approach,trait:best.trait,callout:answers.some(a=>a.reply?.startsWith('Hold on.'))});
+}
+export function onSigned(state,l,type,terms,traps){
+  const money=n=>n?`$${n.toLocaleString('en-US')}`:'nothing';
+  return event(state,'signed',{label:l.short,labelName:l.name,labelId:l.id,deal:type.toLowerCase(),advance:money(terms.advance),amount:terms.advance,royalty:terms.royalty,
+    masters:{label:'The label owns the masters.',shared:'The masters are shared.',artist:`${you(state)} keeps the masters.`}[terms.masters],traps});
+}

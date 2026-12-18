@@ -7,6 +7,7 @@ import * as E from './era.js';
 import {skill,rating} from './freestyle.js';
 import * as R from './rivals.js';
 import * as V from './voice.js';
+import * as Press from './media.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export const COOLDOWN_MONTHS=2;
@@ -297,6 +298,23 @@ export function chance(state,a,h){
   return clamp(r.base+r.spread*(score-.5)+lean,.06,.92);
 }
 export const odds=c=>c>=.75?'Strong odds':c>=.5?'Even odds':c>=.3?'Risky':'Long shot';
+// After the year's debate, hosts of different generations hear it differently. On a two-host show the old head
+// and the younger host go back and forth; a lone host who came up long ago says how it used to be.
+export function generations(state,o,asker){
+  const band=id=>V.BANDS.indexOf(V.band(V.voiceYear(state,id))),now=V.BANDS.indexOf(V.band(E.year(state)));
+  const ids=o.hosts.length>1?[...o.hosts].sort((a,b)=>band(a)-band(b)):[asker];
+  if(ids.length>1&&band(ids[0])<band(ids[1]))return [{host:ids[0],text:V.line(state,'host_old_take',{speaker:ids[0]})},{host:ids[1],text:V.line(state,'host_new_take',{speaker:ids[1]})}];
+  if(ids.length===1&&band(ids[0])<now)return [{host:ids[0],text:V.line(state,'host_old_take',{speaker:ids[0]})}];
+  return null;
+}
+// The studio a show is in that year.
+export function room(state,o){
+  const y=E.year(state);
+  if(o.id==='corner'&&y<2000)return 'assets/backgrounds/radio-classic.webp';
+  if(o.id==='offrecord'&&!E.has(state,'podcasts'))return 'assets/backgrounds/radio-classic.webp';
+  if(o.id==='offrecord'&&E.has(state,'video-podcasts'))return 'assets/backgrounds/podcast-studio.webp';
+  return o.background;
+}
 export function answer(state,i,random=Math.random){
   const q=current(state);if(!q)throw new Error('No question to answer');
   const opt=q.options[i];if(!opt)throw new Error('Pick an answer');
@@ -311,10 +329,11 @@ export function answer(state,i,random=Math.random){
     if(before&&before.side!==side){respect-=3;trait=null;callout=`Hold on. On ${outlet(before.outlet)?.name??'another show'} you said the opposite.`;}
     else if(before)respect+=1;
   }
-  const pick=list=>list[Math.floor(random()*list.length)];
+  const pick=list=>{const ok=list.filter(t=>V.fits(state,t));return (ok.length?ok:list)[Math.floor(random()*(ok.length||list.length))];};
   const reply=callout??(disliked?h.disliked:success?pick(h.good):pick(h.bad));
+  const aside=question(p.questions[q.index]).group==='era'?generations(state,o,q.hostId):null;
   const expression=callout?'skeptical':success?(disliked?'neutral':'pleased'):'skeptical';
-  const result={question:q.text,host:q.hostId,approach:opt.approach,say:opt.say,success,hype:round1(hype),respect:round1(respect),trait,stance:base.stance??null,reply,expression,promo:!!a.promo&&success,authentic:base.stance&&media.stances[base.stance[0]]?.side===base.stance[1]};
+  const result={question:q.text,host:q.hostId,approach:opt.approach,say:opt.say,success,hype:round1(hype),respect:round1(respect),trait,stance:base.stance??null,reply,aside,expression,promo:!!a.promo&&success,authentic:base.stance&&media.stances[base.stance[0]]?.side===base.stance[1]};
   if(base.feudMove){const f=R.feudNames(state,p.feud);result.feud=R.takeSide(state,p.feud,base.feudMove==='a'?f.aId:base.feudMove==='b'?f.bId:base.feudMove,success,{audience:o.audience,outletName:o.name});}
   if(base.rivalMove)result.rival=R.respond(state,p.rival,base.rivalMove,success,{audience:o.audience,outletName:o.name,said:opt.say});
   p.answers.push(result);
@@ -362,6 +381,7 @@ export function finish(state,freestyle=null,random=Math.random){
   const entry={month:state.month,outlet:o.id,headline,landed:Math.round(landed*100),fans,streams,freestyle:freestyle?.grade??null,viral,
     quote:best(p.answers)?.say??null};
   media.press.unshift(entry);media.press.length=Math.min(media.press.length,40);
+  Press.onInterview(state,entry,p.answers,o.name);
   addLog(state,`${o.name}: "${headline}" +${fans} fans.`,landed>=.6||viral?'good':landed<.34?'bad':'info');
   state.pendingInterview=null;
   return {...entry,hype:round1(state.hype-before.hype),respect:round1(state.respect-before.respect),answers:p.answers,image:image(state)};

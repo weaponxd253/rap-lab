@@ -33,11 +33,11 @@ All rooms are 1672×941 and drawn front-on. Scenes use them at 1:1, so character
 | `backgrounds/mixing-desk.webp` | Mixing console facing the booth | Mixing, and Ken Aoki | Yes: the mixing console |
 | `backgrounds/computer-desk.webp` | Bedroom desk, CRT computer and dial-up modem | Forums and blogs from about 1998; the 2000s "computer access" screen | No |
 | `backgrounds/content-studio.webp` | Purple content room: ring light, plaques, streaming desk | The Wave: livestreams and posting, once you've made it | No |
-| `backgrounds/radio-classic.webp` | Wood-panelled radio studio with turntables and carts | Radio promotion and call-ins in the 1980s and 1990s | No |
+| `backgrounds/radio-classic.webp` | Wood-panelled radio studio with turntables and carts | The Corner until 2000, Off the Record before podcasts (`interview.room`) | Yes |
 | `backgrounds/magazine-office.webp` | Magazine newsroom, cover art on the walls | The Vinyl Room; magazine campaigns and cover stories | No |
 | `backgrounds/tv-studio.webp` | Television talk-show set | The Daily Current and The Spotlight: national TV appearances | No |
 | `backgrounds/blog-office.webp` | Blogger's desk, two monitors, CDs everywhere | Culture Wire and the 2000s blogs | No |
-| `backgrounds/podcast-studio.webp` | Video podcast set, two chairs, neon waveform | Podcasts and interview clips from the 2010s | No |
+| `backgrounds/podcast-studio.webp` | Video podcast set, two chairs, neon waveform | Off the Record as a video podcast from 2014 (`interview.room`) | Yes |
 | `backgrounds/record-store.webp` | Neighbourhood record store | Physical releases, in-store signings, The Vinyl Room's world | No |
 | `backgrounds/street-merch.webp` | Folding table of CDs outside a venue at night | Street teams, selling tapes and CDs hand to hand | No |
 | `backgrounds/city-map.webp` | City map | Clickable hub | Yes: the opening titles, the door's "Where to?" map and the legacy screen |
@@ -110,7 +110,7 @@ Planned in docs/career-mode.md section 15. Portrait strips (neutral, pleased, sk
 | `press/reggie-holloway` | Reggie Holloway | Editor of The Vinyl Room, a former DJ |
 | `press/simone-okafor` | Simone Okafor | Investigative reporter at Culture Wire |
 | `press/rohan-mehta` | Rohan Mehta | Runs the blog that becomes the chart and discovery feed |
-| `press/imani-cole` | Imani Cole | The biggest voice on The Wave; gossip and culture |
+| `press/imani-cole` | Imani Cole | Flashline's gossip and culture voice (`media.js`); later the biggest voice on The Wave |
 
 ## Phone, media and formats
 
@@ -123,7 +123,7 @@ Transparent WebP sheets for section 15, to be cut into single pieces when they'r
 | `comms/icons.webp` | 4×4: incoming call, missed call, voicemail, chat, mail, page, sent, new contact, record deal, collab, interview, breaking news, diss, growth, contract, business alert | Message kinds in the inbox |
 | `comms/apps.webp` | 3×2: forum computer, radio and podcast, Flashline, reposts, streaming, the web | Hub app tiles and outlet badges |
 | `media/formats.webp` | 3×4: cassette, vinyl, LP sleeve, CD case, CD, mixtape stack, MP3 player, download, upload, streaming, playlist, music video | Release formats and revenue by era |
-| `media/cards.webp` | 3×2: newspaper clipping, red magazine, blue magazine, browser window, news card, social post | Frames for headlines, reviews and posts, by era and outlet |
+| `media/cards.webp` | 3×2: newspaper clipping, red magazine, blue magazine, browser window, news card, social post | Frames for press stories in the phone and month report, by outlet and year (`media.js`) |
 
 ## Studio and producers
 

@@ -82,7 +82,7 @@ export const PROFILES={
   otis:P({role:'producer',style:'producer',gen:-25,formality:30,humor:65,expressiveness:60,adaptability:15}),
   metro:P({role:'producer',style:'producer',gen:-2,formality:50,confidence:85,professionalism:85,adaptability:85}),
   ray:P({role:'host',style:'host',gen:-30,formality:55,directness:50,humor:40,professionalism:75,profanity:0,adaptability:15}),
-  mook:P({role:'host',style:'host',gen:-6,formality:10,directness:90,humor:75,expressiveness:85,profanity:2,adaptability:60}),
+  mook:P({role:'host',style:'host',gen:-18,formality:10,directness:90,humor:75,expressiveness:85,profanity:2,adaptability:35}),
   kai:P({role:'host',style:'host',gen:-1,formality:25,humor:55,adaptability:85}),
   danny:P({role:'host',style:'host',gen:-8,formality:20,directness:85,humor:60,expressiveness:90,confidence:85,profanity:1,adaptability:80}),
   tasha:P({role:'host',style:'host',gen:2,formality:15,humor:70,expressiveness:90,profanity:1,adaptability:100}),
@@ -222,6 +222,21 @@ export const EVENTS={
   scout_bad:{intent:'react',emotion:'disappointed',any:['Labels heard "{song}". Let\'s say they\'re waiting for the next one.','"{song}" didn\'t land upstairs. Next one.']},
   danny_noise:{intent:'react',emotion:'excited',any:['Everybody\'s calling about "{song}". Is it a hit or is it hype? Wave 97.1 wants to know.','My phones won\'t stop about "{song}". Love it or hate it, people are TALKING.','"{song}"! The city can\'t decide, and I love it. Call in!','Half my callers love "{song}". The other half want to fight about it.']},
   danny_diss:{intent:'react',emotion:'excited',any:['"{song}" just went at {rival}! Lines are lit. Pick up the phone!','{you} went at {rival} on "{song}"! Phones are ringing off the hook!','"{song}" is aimed at {rival}, and the whole city heard it. Call in!']},
+  // An old head and a younger host disagree on air about the year's debate. Keyed by the speaker's own words.
+  host_old_take:{intent:'none',emotion:'neutral',variations:{
+    '1980s':['Back when I started, we didn\'t argue about this. You rocked the mic or you didn\'t.','In my day the crowd told you everything you needed to know.'],
+    '1990s':['Back in my day, a record was a record. Heads didn\'t need numbers to know what was dope.','When I came up, you earned your props one tape at a time.'],
+    '2000s':['When I came up, you proved it on mixtapes. Grind first, talk later.','Back then it was heavy rotation or nothing. Simpler times.'],
+    '2010s':['When I came up, the blogs decided. Now it\'s all numbers.','We built it ourselves on the internet. Y\'all have it easy.'],
+    '2020s':['Respectfully, it\'s different now. You need the old rules and the new ones.'],
+    future:['Every era thinks the next one is ruining it. I\'m keeping an open mind.']}},
+  host_new_take:{intent:'none',emotion:'neutral',variations:{
+    '1980s':['Times change. Even rap changes.'],
+    '1990s':['Come on, the game moves. You move with it or you get left.'],
+    '2000s':['That\'s old-head talk. The game is different now.'],
+    '2010s':['Respectfully, that\'s old-head talk. The internet changed everything.'],
+    '2020s':['Respectfully, that\'s old-head talk. The numbers ARE the conversation now.','With love: nobody waits for a magazine anymore.'],
+    future:['The circuits changed the game. The old rules don\'t apply.']}},
   manager_hello:{intent:'offer_management',emotion:'neutral',any:['Julian Hale. I manage independent artists, and I\'ve been watching your numbers. You don\'t need a label. You need someone to run the business so you can make records. I take 15%, I book real rooms, and I get your songs {pitch}.']},
   manager_again:{intent:'offer_management',emotion:'neutral',any:['Still independent? Good. My offer stands. 15%, bigger rooms, your songs {pitch}, cheaper studio time.']}
 };
