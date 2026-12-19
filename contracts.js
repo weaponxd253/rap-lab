@@ -8,6 +8,7 @@ import {start as startLife} from './deals.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
 import {onSign,passedOver,crossBishop,mentorBonus} from './roster.js';
+import * as Ind from './industry.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -140,6 +141,7 @@ export function counter(state,offerId,ask,random=Math.random){
     withdraw(state,o,12);
     addLog(state,`${l.exec.name} walked away from the table. ${l.short}'s offer is gone.`,'bad');
     passedOver(state,o.label,'walked',random);
+    Ind.change(state,Ind.head(o.label),{resentment:3},'Walked out of a negotiation with you.');
     return {result:'walked',chance:c,line:st.lines.walk,expression:'skeptical'};
   }
   // They come back halfway on what they can give, and hold on what they can't.
@@ -172,6 +174,7 @@ export function decline(state,offerId){
   withdraw(state,o,8);addLog(state,`You turned down ${label(o.label).short}.`,'info');milestone(state,'declined',{label:o.label});
   Press.event(state,'declined',{label:label(o.label).short,labelId:o.label});Img.onDeal(state,'declined',o.label);
   passedOver(state,o.label,'rejected');
+  Ind.change(state,Ind.head(o.label),{trust:-4,resentment:6},'You turned down their offer.');
 }
 
 // The lawyer: a fee for reading the contract. Finds every hidden clause and says where the label has room.
@@ -220,6 +223,8 @@ export function sign(state,offerId,random=Math.random){
   if(called)addLog(state,called,'bad');
   Press.onSigned(state,l,DEAL_TYPES[o.type].label,t,traps.length);Img.onDeal(state,'signed',o.label);
   if(passed.includes('crown'))crossBishop(state,'rejected');
+  Ind.change(state,Ind.head(o.label),{trust:6,respect:4},'Signed you.');
+  for(const id of passed)Ind.change(state,Ind.head(id),{resentment:4},'Watched you sign somewhere else.');
   const reactions=onSign(state,random);
   return {deal:state.deal,called,reactions};
 }

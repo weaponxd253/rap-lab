@@ -136,7 +136,7 @@ Portrait strips in the same format as the label heads above (neutral, pleased, s
 
 | File | What's on it |
 |---|---|
-| `ui/relationship-icons.webp` | 4×4: handshake, loyalty shield, fist bump, linked rings, favour given, neutral, watching, broken heart, switched sides, broken handshake, conflict, payment, alliance, network, fairness scales, crossroads |
+| `ui/relationship-icons.webp` | 4×4: handshake, loyalty shield, fist bump, linked rings, favour given, neutral, watching, broken heart, switched sides, broken handshake, conflict, payment, alliance, network, fairness scales, crossroads. Cut into `ui/rel/<name>.webp` (96px) for the network screen: handshake, loyalty, fist-bump, linked, favour, neutral, watching, broken-heart, switched, broken-handshake, conflict, payment, alliance, network, fairness, crossroads |
 | `ui/power-icons.webp` | 4×4: crown, money stacks, connections, enforcer, protected, cash in hand, ego mirror, gift, open cage, pressure (press on a note), spotlight, rejected file, risk warning, throne, chess pieces, unlocked |
 | `ui/industry-icons.webp` | 4×4: major label tower, indie label building, executive, artist, producer, manager, lawyer, promoter, radio, press, distribution crate, streaming, artist collective, business deal, partnership shield, label rivalry |
 | `ui/documents.webp` | 4×4 contracts: unsigned, signed, renewal, broken, royalty statement, advance, publishing, platinum certificate, legal warning, offer letter, buyout ledger, management agreement, promo plan, tour settlement, audit, sealed confidential |

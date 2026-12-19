@@ -62,17 +62,20 @@ export const PEOPLE=[
     traits:T(60,70,30,65,40,60,90,45,40,40,55)}
 ];
 export const NEW=PEOPLE.filter(p=>p.intro).map(p=>p.id);
+// Who runs a label: the person behind its phone contact.
+export const head=labelId=>PEOPLE.find(p=>p.contact===`exec:${labelId}`)?.id??PEOPLE.find(p=>p.org===labelId&&p.intro)?.id??null;
 export const person=id=>PEOPLE.find(p=>p.id===id)??null;
 const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n));
 const interest=(s,label)=>s.labels?.rel?.[label]?.interest??0;
 const released=s=>(s.songs??[]).filter(x=>x.status==='released').length;
 
 // ---------- state ----------
-// {adj:{id:{trust,respect,loyalty,resentment}}, favours:{id:n}, seen:{id:[{month,text}]}, known:[ids], messages:[...]}
+// {adj:{id:{trust,respect,loyalty,resentment}}, favours:{id:n}, seen:{id:[{month,text}]}, known:[ids], messages:[...],
+//  outbox:[changes waiting to spread]}
 // adj holds what's happened between you; the starting point comes from the game's own scores (base below).
 export function ensure(state){
-  state.industry??={adj:{},favours:{},seen:{},known:[],messages:[]};
-  const s=state.industry;s.adj??={};s.favours??={};s.seen??={};s.known??=[];s.messages??=[];
+  state.industry??={adj:{},favours:{},seen:{},known:[],messages:[],outbox:[]};
+  const s=state.industry;s.adj??={};s.favours??={};s.seen??={};s.known??=[];s.messages??=[];s.outbox??=[];
   return s;
 }
 
@@ -113,16 +116,21 @@ export function rel(state,id){
   return out;
 }
 // Something happened between you. delta: any of trust, respect, loyalty, resentment, favours. note: what you saw,
-// kept for their card ("Paid late twice.").
-export function change(state,id,delta={},note=null){
+// kept for their card ("Paid late twice."). Trust, respect and resentment then travel to the people around them
+// (network.js picks the outbox up at the speed of the year); opts.spread=false keeps it between you, and
+// opts.know=false changes how someone sees you without you meeting them (word that reached them second-hand).
+export function change(state,id,delta={},note=null,opts={}){
   const p=person(id);if(!p)return null;
   const s=ensure(state),a=s.adj[id]??={};
   for(const k of ['trust','respect','loyalty','resentment'])if(delta[k])a[k]=clamp((a[k]??0)+delta[k],-100,100);
   if(delta.favours)s.favours[id]=(s.favours[id]??0)+delta.favours;
   if(note)witness(state,id,note);
-  know(state,id);
+  if(opts.know!==false)know(state,id);
+  const out={};for(const k of SPREADS)if(delta[k])out[k]=delta[k];
+  if(opts.spread!==false&&Object.keys(out).length)s.outbox.push({id,delta:out,month:state.month,age:0});
   return rel(state,id);
 }
+export const SPREADS=['trust','respect','resentment'];   // what word of mouth carries; loyalty and favours stay between you
 export function witness(state,id,text){const list=ensure(state).seen[id]??=[];list.unshift({month:state.month,text});list.length=Math.min(list.length,KEEP_SEEN);}
 export const seen=(state,id)=>ensure(state).seen[id]??[];
 export function know(state,id){const s=ensure(state);if(person(id)&&!s.known.includes(id))s.known.push(id);}
@@ -139,6 +147,21 @@ export function standing(state,id){
   if(r.resentment>=40&&r.value>=60)word='Doesn\'t like you. Likes your numbers';
   const owe=r.favours>0?'Owes you one':r.favours<0?'You owe them':null;
   return {word,owe,label:owe?`${word} · ${owe}`:word,warmth:Math.round(warmth)};
+}
+
+// The six values as words for the network screen: no numbers, an icon each (assets/ui/rel).
+const SCALE=(n,steps)=>steps.find(([at])=>n>=at)[1];
+export function describe(state,id){
+  const r=rel(state,id);if(!r)return [];
+  const f=r.favours,plural=n=>`${Math.abs(n)} favour${Math.abs(n)===1?'':'s'}`;
+  return [
+    {key:'trust',icon:'handshake',name:'Trust',word:SCALE(r.trust,[[65,'Trusts you'],[40,'Some trust'],[20,'Unsure of you'],[-1,'Doesn\'t trust you']])},
+    {key:'respect',icon:'fist-bump',name:'Respect',word:SCALE(r.respect,[[65,'Rates you highly'],[40,'Respects your work'],[20,'Not sold yet'],[-1,'Hasn\'t heard much of your work']])},
+    {key:'loyalty',icon:'loyalty',name:'Loyalty',word:SCALE(r.loyalty,[[50,'In your corner'],[20,'Some loyalty'],[-1,'No loyalty yet']])},
+    {key:'resentment',icon:'broken-heart',name:'Resentment',word:SCALE(r.resentment,[[50,'Holds a grudge'],[20,'Some bad blood'],[5,'A little sore'],[-1,'No hard feelings']])},
+    {key:'value',icon:'payment',name:'Business',word:SCALE(r.value,[[65,'You\'re big business to them'],[35,'Worth their time'],[-1,'Not on their radar']])},
+    {key:'favours',icon:'favour',name:'Favours',word:f>0?`Owes you ${plural(f)}`:f<0?`You owe ${plural(f)}`:'Even'}
+  ];
 }
 
 // ---------- the month ----------

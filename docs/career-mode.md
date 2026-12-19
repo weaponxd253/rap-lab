@@ -2015,6 +2015,21 @@ So an executive can resent you and still push your record because you're their b
 - **Saves.** A save from before this slice loads as it is; the relationships start from its existing scores.
 - **Balance.** Nothing in the numbers changed.
 
+**How slice 2 plays (`network.js`).** People talk about you now. Still nothing new to spend; this slice is who knows whom and how word travels.
+- **The ties.** Nineteen fixed ties carry the history: Naomi works for Victoria, Victoria and Victor are allies, Leon is old friends with Danny Vance and sits close to Victor, Metro District works with Big Bank, Curtis owes Titan money, Voss and Julian are rivals, and Titan feuds with both Big Bank and Bishop. People at one label are colleagues, and the rivals are signed to their labels from the live rosters. Public ties show from the start; private ones (Curtis and Titan, Leon and Danny) stay hidden until a ripple between two people you know shows you them.
+- **How word spreads.** A change in your trust, respect or resentment with someone sends a share to each of their people: the tie's strength, cut by up to 80% by how much the neighbour rates your music or your business on their own. A rival takes the other side at half strength, so crossing Big Bank warms Titan a little. It goes two steps at most, halving at the second, and anything under a point is dropped: a falling-out with Big Bank reaches Metro, Voss and Titan, then Julian, Curtis and Bishop faintly, and never Tez. Loyalty and favours stay between you. Hearing of you doesn't count as meeting.
+- **The year's speed.** Changes wait in an outbox. Before 2004 they go round in the last week of the month, when the magazines come out; from 2004 to 2011 a week later; from 2012 the same week.
+- **What their card says.** When word reaches someone you know, their card records it: "Big Bank put in a good word for you", "Heard about you from Big Bank. Cooler since", or for a rival, "Heard you crossed Big Bank. Liked that."
+- **What starts it now.** Label business: turning down an offer (−4 trust, +6 resentment with the head), a label walking out of a negotiation (+3), signing (+6 trust, +4 respect) and the labels you passed over when you signed (+4 resentment). Events in slices 5, 7 and 8 add more.
+- **The industry's own relationships.** About one month in three a tie moves by 0.1–0.2. A friendship or alliance that drops under 0.2 becomes a rivalry, and a rivalry under 0.15 makes peace. Both are public news in the year's words: word around town, the magazines, the blogs, online, the feed. Small drifts are only news if the tie was already known. The drift is seeded by the career and month, so it doesn't change the game's other dice. Executives leaving and artists souring on their labels come with slice 9.
+- **The Industry Network screen.** Open it from the top of Contacts on the phone, or from the laptop's Career tab.
+  - **People:** a card for everyone you know, with a portrait, where you stand, the six values as icons and words ("Unsure of you", "Some bad blood", "Worth their time", "Owes you 1 favour"), their known ties and the last four things you've seen.
+  - **Labels:** logo, who runs it and where you stand with them, the staff you know and the roster. Iron Crown, Dynasty Cash and Mack's label appear once you've met their founders; their rosters arrive with slice 3.
+  - **Disputes:** the public rivalries face to face, your own feuds with a link to the rivalries, and industry news.
+  Traits and numbers stay hidden. The tie icons are cut from `ui/relationship-icons.webp` into `ui/rel/`.
+- **Saves.** Old saves load as they are: the network has its own state, and an empty outbox is added.
+- **Balance.** Nothing in the numbers changed (the reference sims are identical).
+
 ### 17C. The network (`network.js`)
 
 A graph of everyone who matters: labels, their executives and artists (the rivals and your labelmates), producers, managers, radio and press people, promoters, and media companies.
@@ -2154,7 +2169,7 @@ The journeys (slice 11) check each of these:
 ### 17J. Build slices
 
 1. **Built.** **The people.** `industry.js`: the eight characters and the existing industry people, with traits, the six relationship values, old scores mapped in, save migration, portraits, and contacts on the phone.
-2. **The network.** `network.js`: edges, spreading, the era's speed, NPC-to-NPC relationships, and the first version of the Industry Network screen.
+2. **Built.** **The network.** `network.js`: edges, spreading, the era's speed, NPC-to-NPC relationships, and the first version of the Industry Network screen.
 3. **New labels.** Iron Crown and Dynasty Cash in `labels.js` (taste, offers, rosters, offices, logos), Victoria and Naomi at Sterling, and Mack's label. Offers are shaped by greed and generosity.
 4. **Leverage.** The score, the word on the profile, and its use in contract odds and meeting tone.
 5. **Label politics.** New meeting kinds limited by contract terms, Andrea's office, the negotiation room and the VIP lounge.
