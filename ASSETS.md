@@ -122,7 +122,7 @@ Portrait strips in the same format as the label heads above (neutral, pleased, s
 
 ### Rooms (opaque, 1672×941)
 
-Since slice 3 the four offices are in use: each label's showcases and negotiations happen there (`ROOMS` and `office` in `labels.js`). The other three rooms come with slice 5.
+Since slice 3 the four offices are in use: each label's showcases and meetings happen there (`ROOMS` and `office` in `labels.js`). Since slice 5 the other three are in use too: contract negotiations and the extension in the negotiation room, Andrea's advice in her office, and the approach meeting in the VIP lounge (`MEET_ROOMS` in `play.js`, `LAWYER.room` in `contracts.js`).
 
 | File | Room |
 |---|---|

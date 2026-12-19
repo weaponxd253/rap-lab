@@ -92,7 +92,7 @@ test('Sterling skips the audition for an artist it really wants',()=>{
 });
 
 test('offers follow each label\'s style',()=>{
-  const s=established(career(COMMERCIAL),{fans:200000,respect:60,hype:70});
+  const s=established(career(COMMERCIAL),{fans:200000,respect:60,hype:70});s.startYear=2000;   // before the 360 deal
   for(const id of ['sterling','foundation'])s.labels.rel[id].interest=80;
   const sterling=L.makeOffer(s,'sterling'),foundation=L.makeOffer(s,'foundation');
   assert.equal(sterling.type,'traditional');assert.equal(sterling.terms.masters,'label');

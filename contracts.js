@@ -10,12 +10,13 @@ import * as Img from './image.js';
 import {onSign,passedOver,crossBishop,mentorBonus} from './roster.js';
 import * as Ind from './industry.js';
 import * as Lev from './leverage.js';
+import * as Money from './money.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
 
 // The lawyer who reads the fine print.
-export const LAWYER={id:'andrea-wells',name:'Andrea Wells',role:'Entertainment lawyer',portraits:'assets/execs/andrea-wells/portraits.webp',room:'assets/backgrounds/label-meeting.webp'};
+export const LAWYER={id:'andrea-wells',name:'Andrea Wells',role:'Entertainment lawyer',portraits:'assets/execs/andrea-wells/portraits.webp',room:'assets/backgrounds/attorney-office.webp'};
 
 // The six terms you can negotiate. better: which way is good for you.
 export const TERMS=[
@@ -222,13 +223,16 @@ export function hireLawyer(state,offerId){
 const PRO_RECORDING=2500;
 export function sign(state,offerId,random=Math.random){
   const o=findOffer(state,offerId);if(!o)throw new Error('That offer is gone.');
-  if(state.deal)throw new Error('You\'re already signed.');
+  // Another label buying you out: pay your part, leave, then sign (money.js).
+  if(state.deal&&!o.buyout)throw new Error('You\'re already signed.');
+  if(state.deal)Money.release(state,o);
   const l=label(o.label),t=o.terms,traps=o.neg?.traps??[];
   const labelPays=o.type!=='distribution';
   state.deal={label:o.label,type:o.type,signed:state.month,ends:state.month+t.months,months:t.months,
     advance:t.advance,royalty:t.royalty,commit:{...t.commit},delivered:0,masters:t.masters,marketing:t.marketing,control:t.control,
     balance:t.advance,recording:labelPays?PRO_RECORDING:0,studio:labelPays?'pro':'home',traps,revealed:o.neg?.revealed.filter(k=>traps.includes(k))??[],
-    recouped:0,earned:0,extended:false};
+    recouped:0,earned:0,extended:false,cut:t.cut??0,taken:0,statements:[],owed:0,
+    period:{from:state.month,streams:0,gross:0,share:0,recouped:0,paid:0,withheld:0,skim:0}};
   startLife(state);
   state.cash+=t.advance;state.stats.earnings+=t.advance;
   // Every other offer is off the table.

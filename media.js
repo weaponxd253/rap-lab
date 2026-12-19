@@ -72,6 +72,30 @@ export const STORIES={
     business:[S('{label} Drops {you}','The numbers didn\'t add up, sources say.','down')],
     flashline:[S('{label} Cuts {you} Loose','Flashline hears it wasn\'t friendly.','down')]
   },
+  bounced:{
+    flashline:[S('{you} Says {promoter} Stiffed Them','A sold-out show and a check that bounced. Flashline has the receipts.','down')],
+    business:[S('Promoter Trouble','{promoter}\'s checks are bouncing again, artists say.')]
+  },
+  poached:{
+    business:[S('{buyer} Buys {you} Out of {label}','A rare move: {buyer} paid to pry {you} loose from a deal.')],
+    flashline:[S('{label} Loses {you} to {buyer}','Flashline hears the {label} offices took it badly.','down')]
+  },
+  masters:{
+    business:[S('{you} Buys Back Their Masters','{you} now owns the recordings {label} used to hold.','up')],
+    vinyl:[S('Ownership, Finally','{you} bought back their masters from {label}. The Vinyl Room raises a glass.','up')]
+  },
+  catalogue:{
+    business:[S('{label} Buys Into {you}\'s Catalogue','A {price} deal for the recordings. Catalogues are the new gold.')],
+    culturewire:[S('Did {you} Just Sell Their Future?','Culture Wire asks what {you} gave {label} for {price}.','down')]
+  },
+  lawsuit:{
+    business:[S('{you} Sues {label} Over Royalties','The statements didn\'t add up, the filing says. {label} settled.')],
+    flashline:[S('{you} Takes {label} to Court','Flashline has the filing. It\'s about money, and it\'s ugly.')]
+  },
+  public:{
+    flashline:[S('{you} Calls Out {label}','{you} went public about how {label} treats them. Flashline hears the building is furious.')],
+    culturewire:[S('Inside the {you} and {label} Standoff','Culture Wire talked to people on both sides. Nobody comes out of it clean.')]
+  },
   bought:{
     business:[S('{you} Buys Out of {label} Deal','Freedom has a price. {you} paid it.'),],
     culturewire:[S('Why {you} Paid to Leave {label}','Culture Wire talked to people close to the deal.')]
@@ -125,6 +149,12 @@ function coverage(state,kind,f){
     add('signed',['sterling','neon'].includes(f.labelId)?'vinylMajor':['crown','foundation'].includes(f.labelId)?'vinylHome':'none');add('signed','culturewire',f.traps>0);}
   if(kind==='declined'){add('declined','vinyl');add('declined','flashline',state.fans>=5e3||f.labelId==='sterling');add('declined','business');}
   if(kind==='dropped'){add('dropped','business');add('dropped','flashline');}
+  if(kind==='bounced'){add('bounced','flashline');add('bounced','business',state.fans>=1e4);}
+  if(kind==='poached'){add('poached','business');add('poached','flashline',state.fans>=1e4);}
+  if(kind==='masters'){add('masters','business');add('masters','vinyl');}
+  if(kind==='catalogue'){add('catalogue','business');add('catalogue','culturewire',!f.half);}
+  if(kind==='lawsuit'){add('lawsuit','business');add('lawsuit','flashline');}
+  if(kind==='public'){add('public','flashline');add('public','culturewire',state.fans>=1e4);}
   if(kind==='bought'){add('bought','business');add('bought','culturewire');}
   if(kind==='viral'){add('viral','flashline');add('viral','daily',!f.local);add('viral','spotlight',!f.local&&state.fans>=2e4);}
   if(kind==='backlash'){add('backlash','flashline');add('backlash','culturewire',state.fans>=2e4);add('backlash','business',!!state.deal||!!state.image?.brand);}

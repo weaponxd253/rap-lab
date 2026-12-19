@@ -2066,9 +2066,103 @@ So an executive can resent you and still push your record because you're their b
   - **Negotiations.** Your edge moves how far they'll go (up to 30% more room, or 25% less), how long they'll listen (one more patience from 0.2, one less at −0.4 or worse) and the odds of every counter (±15 points at the extremes).
   - **Meetings.** The odds of a negotiate option move up to 20 points either way, and the head's opening line follows the tone ("I know you have options, so I'll be straight with you").
   - A 30,000-fan newcomer with an offer in hand is On the rise. Against Big Bank they hold the cards, while Mack is even footing. A star with two million fans, a number one, the critics, money, powerful friends and two offers is Untouchable: they hold the cards with Mack and stand at least even with Victoria.
-- **Not yet.** Executives coming to you, and your demands becoming their meetings (the top of 17G), arrive with the new meeting kinds in slice 5.
+- **Since slice 5.** Executives now come to you (the approach meeting below), and the extension is weighed by leverage.
 - **Fixed.** When Iron Crown or Dynasty Cash walked out of a negotiation, the screen looked the label up from the offer's id (`iron-crown-20` read as "iron") and broke. It now uses the offer's own label.
 - **Saves and balance.** Nothing new is saved, so old saves load as they are. The reference sims don't negotiate, so they're unchanged. A 100,000-fan artist facing Victoria now starts with one less patience; the contract tests say so.
+
+**How slice 5 plays (`deals.js`).** Life on a label now has politics. The executive still calls you in every few months, and four new meetings join the old ones.
+
+| Meeting | When | What they want |
+|---|---|---|
+| **A drink** (the approach) | Your leverage tops the head's (an edge of 0.15 or more), the deal ends within a year, and you've been signed six months. Once per deal | To keep you. Name a fair price (+2 royalty, +25% marketing) or ask for everything (a Business IQ check: +4 royalty, half again the marketing, one step more creative control, label masters become shared). Keep your options open and every label hears you listened |
+| **Your record** (revision) | A recorded song that isn't commercial, if your creative control is low or high | A bigger hook, less of the rest. Revising adds 6 to the hook and takes 5 from the lyrics |
+| **Release dates** (scheduling) | You've announced a date and have a labelmate | Your date, for the labelmate. The song moves back a month |
+| **The budget** (favouritism) | A labelmate has the label's priority | Patience. Win the argument and you're promised the next push, five months as the priority |
+
+- **The contract sets the limits.** What the head wants comes from their traits. What they can do comes from your contract.
+  - **Creative control.** With high control, refusing a revision is your right: it costs goodwill ("It's your call. It's in the contract.") and nothing else. With low control the label holds the record until it's changed or the deal ends. A held song shows "held by the label until it's changed" and comes back to you when the deal is over.
+  - **Release dates aren't in any contract.** Refuse a new date, and a head with low integrity (under 45, which today means Big Bank) moves it anyway. Victoria, Titan and Mack leave it where it was.
+  - **Promises.** The next push you win in the budget meeting is a handshake. A head with low integrity breaks it about a third of the months it runs: the priority goes back and their trust in you drops. Put it in writing through Andrea and it holds.
+  - **Albums owed and masters.** Andrea names them in every read: how many albums and months you still owe, and who owns your masters.
+- **Call Andrea.** Every meeting has a fifth option: Andrea Wells reads the contract first. Her fee is 1% of your advance ($1,000 to $10,000). You go to her office (`attorney-office.webp`), she says what your contract allows for this meeting and whether to get it in writing, and you go back in. Her read stays on the meeting screen and adds 10 points to the Business IQ check. One fee per meeting.
+- **Go public.** The revision, scheduling and budget meetings have a fourth option: tell people what the label did. Hype +6, respect +1, a big drop in satisfaction (14–16), and the head's trust falls by 6 while their resentment rises by 8. Flashline writes it up (Culture Wire too from 10,000 fans). In the budget meeting the label backs down and backs you for three months.
+- **The extension, weighed by leverage.** The advance moves with your edge (up to half again, or half less), the rate gains a point when you hold the cards and loses one when they do, and the head's ask follows the tone ("name the advance and we'll get close", "The advance is what it is").
+- **Rooms.** Contract negotiations and the extension happen in the negotiation room (`negotiation-room.webp`), the approach over a drink in the VIP lounge (`vip-lounge.webp`), and every other meeting in the label's own office.
+- **Since slice 6.** Royalty disputes, masters deals, the vault and buyouts from other labels are built (below). Acquisitions and executive departures come with slice 9.
+- **Saves and balance.** The new meetings and fields (`held`, `revised`, `promise`, `approached`) appear on old saves as they happen. The reference sims don't sign deals, so they're unchanged.
+
+**How slice 6 plays (`money.js`).** A deal now has a money side you can see, and sometimes have to fight for.
+
+- **Royalty statements.** Every three months your label sends a statement. The deal card shows the latest one: their stream count against your own dashboard, your royalty, what went against your advance, what was paid to you and what's left to recoup, plus a line for earlier quarters.
+  - **What they keep back.** Each quarter the head may quietly keep part of your royalty.
+    - Integrity under 45 (Big Bank): three quarters out of four, 5–20% by their greed (Big Bank keeps about 16%).
+    - Integrity 45–64 (Titan sometimes, Victoria now and then): a 4% "mistake" one quarter in four.
+    - Mack: never.
+  - A short statement says so ("The numbers don't add up: about $X short"), and the amount becomes owed to you.
+- **The statement meeting.** When $250 or more is owed, the head calls you in ("Accounting is complicated").
+
+  | Option | Cost | What happens |
+  |---|---|---|
+  | Order an audit | 1.5% of your advance ($2,500 to $25,000) | All of it back. Satisfaction −4. The head trusts you less and respects you more |
+  | Settle it between you | A Business IQ check | All of it back if it lands, 30% if not |
+  | Let it go | Nothing | The money stays with them. Satisfaction +2, and the head respects you less |
+  | Take legal action | Twice the audit fee | Back with half again in damages. Satisfaction −15, a grudge, respect +1, and a lawsuit in the business press |
+
+  - After an audit or a lawsuit, nobody skims for the rest of that deal.
+  - Andrea's read gives the fees and the amount, so you can see when an audit costs more than it recovers.
+- **Your masters.** The laptop's Career tab has a masters panel. It shows how many released recordings you own or share, what they add to your catalogue, and who holds the rest.
+  - **Buying back.** A label sells back the masters it holds for three times their catalogue value, at least $2,000 a song. The price is higher from a greedy head and half again while you're still signed there.
+    - They won't sell while they're unhappy with you (satisfaction under 50).
+    - A vindictive head (vindictiveness 80+) with a grudge of 30 or more won't sell at all.
+    - Buying back adds respect +1 and a story in the business press and The Vinyl Room.
+  - **Selling.** With three or more released songs you own, the label most interested in you buys your catalogue for four times its value (half that for half the rights).
+    - Cash now, less owned. That lowers your catalogue value, your legacy wealth and your ownership leverage.
+    - Selling it all costs 2 respect.
+    - Having said on air you'd never sell your masters costs 3 more.
+- **The vault.** A record the label shelves goes in its vault.
+  - When the deal ends it comes back if you owned your masters. Otherwise the label keeps it, and the panel offers to buy it out.
+  - The price is about $4,000 for a 70-quality record, more from a greedy head. A record you buy out is yours, masters and all.
+  - While you're on that label it stays locked.
+  - A record held for changes (slice 5) always comes back at the end.
+- **Buyouts from other labels.** Six months into a deal, with more than six months to run, a label whose interest is 75 or more may offer to buy you out (about one month in eight while one qualifies).
+  - It pays 30–70% of your buyout, by the head's generosity, and puts it at the top of the offer ("They pay $181,500 of your $288,000 buyout"). The offer lasts two months.
+  - You can negotiate it like any offer. Signing pays your part and ends the old deal as "poached".
+  - The label you leave cools for two years, and its head holds it against you (trust −8, resentment +10). The press reports it.
+- **The 360 deal.** A new deal type from 2006, when you have 20,000 fans or more:
+  - Dynasty Cash always offers one from 2006. Sterling offers one about half the time from 2010, and Iron Crown about half the time from 2012.
+  - 30% more advance and 40% more marketing than their traditional deal.
+  - The label takes 10–30% (by the head's greed, in steps of 5) of every show fee and brand payment.
+  - The offer lists the cut first. The deal card shows it with what they've taken so far.
+  - Mack never offers one.
+- **Saves and balance.** Old deals get a statement period at their next payout, and their first statement three months after that. The reference sims don't sign deals, so they're unchanged. Payouts under a deal go through the statement now; with nothing kept back they're the same as before.
+
+**How slice 7 plays (`politics.js`).** The industry now comes to you with situations, not storylines. Each event is a template with a trigger, the people it uses, a message, choices and effects.
+
+- **The engine.**
+  - **Pace.** Every week, if nothing is open and at least three weeks have passed since the last event, the templates are checked in a seeded order (by the week, so the game's own dice aren't touched). The first one whose trigger fires and isn't on cooldown opens.
+  - **Delivery.** The message arrives in the sender's phone thread, by the year's channel (a page, an email or a notification). The choices are the replies. A line in the log says who wrote.
+  - **Answering.** Your answer applies its effects, the sender replies, they remember it, and the log says what changed.
+  - **Not answering.** Three weeks without an answer and the template's fallback happens ("You never answered.").
+  - **Business IQ checks.** Some choices are checks against the other side's pull (the same odds as meetings), shown as a word.
+- **The first twelve.**
+
+  | # | Event | From | Trigger | Choices |
+  |---|---|---|---|---|
+  | 1 | A date off the books | Curtis | You have a manager, and Curtis knows you or you have 5,000 fans | Take the date (paid after your next show; your manager trusts you less), tell your manager, turn it down |
+  | 2 | Outselling the favourite | Your head | A labelmate has the priority and your last release did 1.3 times what they expected | Ask for the priority (a check: four months as the priority), stay humble, take a victory lap (hype, a labelmate's grudge) |
+  | 3 | Your sound | Your head, if their artistry is under 50 | Your last two or three label releases weren't commercial, and your control isn't high | Go commercial (a commercial single within three months), keep your sound, meet halfway (a check) |
+  | 4 | Off the record | Another label's head you know | Their label's interest is 60 or more and your deal has over six months left | Keep talking (+10 interest; a head with influence 70 or more hears, and satisfaction drops), shut it down, tell your label |
+  | 5 | A former labelmate talks | Your head | A rival who left your label (from now on the game remembers who left where) | Back the label, back the artist, stay out of it |
+  | 6 | Your producer and your label | Otis, Metro or Tez | You work with them (artistry 80+) and your head's greed is 65 or more | Back your producer, side with the label, broker the peace (a check) |
+  | 7 | A mentor | Leon or Mack | You know them, and their respect is 40+ and trust 30+. Once per career | Accept (5 points better at every Business IQ check, in meetings too, and you owe them a favour), pass |
+  | 8 | Money trouble | Your head, if their risk is 70 or more | One year in four, on a deal with marketing | Ride it out (marketing down a third), demand your contract (a check), ask to be let go (the deal ends; they keep what they own) |
+  | 9 | Pick a side | One of two heads with a public feud | You know both and each trusts you at least 15. Whoever trusts you less calls first | Stand with one, stand with the other, stay neutral |
+  | 10 | Second thoughts | A head whose label passed on you | A bad showcase six months ago or more, or they dropped you, and their interest is now 60+ | Hear them out, make them sweat, tell them no (a year's cooldown) |
+  | 11 | Your manager's cut | Andrea | Your manager's integrity is under 50 (not Julian; Ray Voss comes in slice 8) and they've earned $2,000 | Confront them (a check: all of it back, or half), fire them, let it slide |
+  | 12 | The check bounced | Curtis | You took his date and played your next show. An honest promoter would just pay | Chase it (a check), let him owe you a favour, go public (half back, a story, a grudge) |
+
+- **Cooldowns.** Most templates rest 12–24 months, a feud 36, money trouble 36, and the mentor never comes twice. A five-year run of the real weekly loop gives three to five events, depending on who you know and where you're signed.
+- **Saves and balance.** Nothing new on old saves until an event happens (`state.politics`). The reference sims run months without the weekly world, so they're unchanged.
 
 ### 17C. The network (`network.js`)
 
@@ -2212,9 +2306,9 @@ The journeys (slice 11) check each of these:
 2. **Built.** **The network.** `network.js`: edges, spreading, the era's speed, NPC-to-NPC relationships, and the first version of the Industry Network screen.
 3. **Built.** **New labels.** Iron Crown and Dynasty Cash in `labels.js` (taste, offers, rosters, offices, logos), Victoria and Naomi at Sterling, and Mack's label. Offers are shaped by greed and generosity.
 4. **Built.** **Leverage.** The score, the word on the profile, and its use in contract odds and meeting tone.
-5. **Label politics.** New meeting kinds limited by contract terms, Andrea's office, the negotiation room and the VIP lounge.
-6. **The money side.** Royalty statements, audits, masters buyback and sale, the vault, buyout offers from other labels, and the 360 deal.
-7. **Events, part one.** The template engine and the first twelve events.
+5. **Built.** **Label politics.** New meeting kinds limited by contract terms, Andrea's office, the negotiation room and the VIP lounge.
+6. **Built.** **The money side.** Royalty statements, audits, masters buyback and sale, the vault, buyout offers from other labels, and the 360 deal.
+7. **Built.** **Events, part one.** The template engine and the first twelve events.
 8. **Managers, promoters and the gatekeeper.** Ray Voss beside Julian Hale, Curtis Walker's shows and their risks, Leon's favours, and events 13–24.
 9. **A world that moves on its own.** Executives leave and labels are bought, NPC artists have disputes, and the era rules of 17F.
 10. **Presentation.** The full network screen, the icon and document atlases cut into pieces, event illustrations in the reports, reputation on the profile, and open business on the HUD.

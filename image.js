@@ -141,7 +141,7 @@ export function monthly(state){
   if(img.brand){
     const b=BRANDS.find(x=>x.id===img.brand.id);
     if(img.sentiment<=-15||img.controversy>=60){out.lost=b.name;note(img,state.month,`${b.name} ended your deal.`,'down');img.brand=null;Press.event(state,'brandLost',{brand:b.name});}
-    else{const pay=Math.round(state.fans*b.pay/50)*50;state.cash+=pay;state.stats.earnings+=pay;img.brand.earned+=pay;out.paid=pay;
+    else{const pay=Math.round(state.fans*b.pay/50)*50,taken=state.deal?.cut?Math.round(pay*state.deal.cut/100):0;if(taken)state.deal.taken=(state.deal.taken??0)+taken;state.cash+=pay-taken;state.stats.earnings+=pay-taken;img.brand.earned+=pay;out.paid=pay;
       if(state.month>=img.brand.ends){note(img,state.month,`Your ${b.name} deal ended. Paid ${pay*b.months>0?`$${img.brand.earned.toLocaleString('en-US')}`:'nothing'}.`,'up');img.brand=null;}}
   }else if(!img.offers.length&&brandReady(state)&&r()<.25){
     const year=E.year(state),list=BRANDS.filter(b=>year>=b.from),b=list[Math.floor(r()*list.length)];

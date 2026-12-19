@@ -169,7 +169,7 @@ export function monthly(state,random=Math.random){
       if(c.label&&m-(c.signed??-48)>=36&&random()<.01){
         const l=label(c.label),cut=random()<.4;
         if(state.deal?.label===c.label&&R.rel[r.id])R.rel[r.id].labelmate=null;
-        news(state,cut?`${l.short} dropped ${r.name}.`:`${r.name} left ${l.short}.`);c.label=null;R.roster.lastMove=m;
+        news(state,cut?`${l.short} dropped ${r.name}.`:`${r.name} left ${l.short}.`);c.formerLabel=c.label;c.label=null;R.roster.lastMove=m;
         if(state.deal?.label===l.id)addLog(state,`${r.name} ${cut?'got dropped from':'left'} ${l.short}. One less labelmate.`,'info');
         break;
       }
