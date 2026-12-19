@@ -3,6 +3,7 @@
 import {ATTRIBUTES,overall} from './model.js';
 import {rating,skill,GRADES} from './freestyle.js';
 import {addLog,spend,blocked} from './career.js';
+import * as Ind from './industry.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -16,14 +17,18 @@ export const ROOMS={
   lobby:{url:'assets/backgrounds/label-lobby.webp',feetY:880,micX:836},
   loft:{url:'assets/backgrounds/label-loft.webp',feetY:870,micX:760},
   creative:{url:'assets/backgrounds/label-creative.webp',feetY:880,micX:836},
-  office:{url:'assets/backgrounds/label-office.webp',feetY:900,micX:836}
+  office:{url:'assets/backgrounds/label-office.webp',feetY:900,micX:836},
+  'iron-crown':{url:'assets/backgrounds/office-iron-crown.webp',feetY:890,micX:820},
+  dynasty:{url:'assets/backgrounds/office-dynasty.webp',feetY:890,micX:1000},
+  'indie-loft':{url:'assets/backgrounds/office-indie-loft.webp',feetY:895,micX:1060}
 };
 
 // fit: the ratings they want. market: what they read from your numbers. fans: the follower range they care about, low to high.
 // heat: how a controversial image moves them. deals: what they offer. roster: rivals already signed.
 export const LABELS=[
-  {id:'sterling',name:'Sterling Music Group',short:'Sterling',kind:'The major',logo:'assets/labels/sterling.webp',room:'lobby',office:'assets/backgrounds/label-boardroom.webp',
-    exec:{name:'Victor Sterling',title:'Chairman',portraits:'assets/execs/victor-sterling/portraits.webp'},
+  {id:'sterling',name:'Sterling Music Group',short:'Sterling',kind:'The major',logo:'assets/labels/sterling.webp',room:'lobby',office:'assets/backgrounds/office-sterling.webp',
+    exec:{name:'Victoria Sterling',title:'CEO',portraits:'assets/execs/victoria-sterling/portraits.webp'},
+    ar:{name:'Naomi Cross',title:'Senior A&R',portraits:'assets/execs/naomi-cross/portraits.webp'},
     wants:'Hits, fans, hype and streams',
     offers:'The biggest advances and marketing, national radio. Low royalty, they keep the masters',
     fit:{hitmaking:.4,versatility:.2,delivery:.2,flow:.2},market:{fans:.6,hype:.25,quality:.15},fans:[5e3,1e6],heat:-.04,roster:['rico-v'],
@@ -61,7 +66,35 @@ export const LABELS=[
     fit:{lyricism:.4,storytelling:.35,wordplay:.25},market:{fans:.2,respect:.45,quality:.35},fans:[300,5e4],heat:-.02,roster:['saint'],
     invite:['People who know bars keep sending me your songs. Come sit with me and rap something.'],
     great:['That\'s why I started this label.'],good:['The pen\'s there. Keep sharpening it.'],bad:['I think you\'re rushing. Go write.'],
-    pitch:'We can\'t outspend anyone. We can make sure you own what you make, and that it lasts.'}
+    pitch:'We can\'t outspend anyone. We can make sure you own what you make, and that it lasts.'},
+  // ---------- phase 7.6 ----------
+  {id:'iron-crown',name:'Iron Crown Records',short:'Iron Crown',kind:'Titan\'s label',logo:'assets/labels/iron-crown.webp',room:'iron-crown',office:'assets/backgrounds/office-iron-crown.webp',
+    exec:{name:'Marcellus "Titan" Graves',title:'Founder',portraits:'assets/execs/marcellus-graves/portraits.webp'},
+    wants:'Presence and loyalty: a voice that carries, a stage show and people who ride for you',
+    offers:'Big advances, heavy promotion and protection in the business. Long terms, little control, and leaving is hard',
+    fit:{delivery:.3,stage:.3,flow:.2,business:.2},market:{fans:.4,respect:.3,hype:.3},fans:[3e3,5e5],heat:.03,roster:[],
+    house:['Ruckus Ali','Mo Vandal','Queen Rampart'],
+    invite:['My people tell me you can hold a room. I want to see that with my own eyes. Come to the office.'],
+    great:['That\'s an Iron Crown record. You hear me? That\'s what we do.'],good:['You\'ve got something. I need to know you\'ve got the spine to go with it.'],bad:['You came to my office with that? Don\'t waste my time twice.'],
+    pitch:'I take care of my own. Nobody crosses an Iron Crown artist and walks away clean. All I ask is that you never forget whose house this is.'},
+  {id:'dynasty-cash',name:'Dynasty Cash Music',short:'Dynasty Cash',kind:'Big Bank\'s label',logo:'assets/labels/dynasty-cash.webp',room:'dynasty',office:'assets/backgrounds/office-dynasty.webp',
+    exec:{name:'Darius "Big Bank" Baptiste',title:'Founder',portraits:'assets/execs/darius-baptiste/portraits.webp'},
+    wants:'Hits and hype, early. He signs before anyone else is looking',
+    offers:'Lavish money up front: videos, features, chains and a launch party. They keep the masters and recoup everything',
+    fit:{hitmaking:.4,delivery:.2,stage:.2,versatility:.2},market:{fans:.3,hype:.5,press:.2},fans:[500,2e5],heat:.04,roster:[],
+    house:['Lil Ledger','Baby Bezel','Ice Tray Tee'],
+    invite:['You don\'t know me yet but I know you. I find \'em before the world does. Pull up to the office, we got champagne on ice.'],
+    great:['THAT\'S A HIT! Somebody get this artist a chain!'],good:['I see the vision. We just gotta make it shine.'],bad:['Nah, that ain\'t it. I need something I can sell.'],
+    pitch:'I\'ll make you famous faster than anybody in this business. Videos, features, the whole lifestyle. You just make the hits.'},
+  {id:'freehold',name:'Freehold Records',short:'Freehold',kind:'Mack\'s label',logo:null,room:'indie-loft',office:'assets/backgrounds/office-indie-loft.webp',
+    exec:{name:'Malcolm "Mack" Ellis',title:'Founder',portraits:'assets/execs/malcolm-ellis/portraits.webp'},
+    wants:'Artists who think like owners: creativity, business sense and songs that are their own',
+    offers:'Small advances, a profit split, masters that stay yours and distribution. Little marketing and little reach',
+    fit:{creativity:.3,business:.3,lyricism:.2,storytelling:.2},market:{respect:.35,quality:.35,originality:.3},fans:[200,4e4],heat:-.01,roster:[],
+    house:['June Paloma','The Odd Fellows'],
+    invite:['I run a small label where the artists own what they make. I like how you move. Come by the loft and play me something.'],
+    great:['That\'s yours. Nobody can take that from you. That\'s the whole point.'],good:['Good bones. Keep building it your way.'],bad:['That sounded like somebody else\'s song. Go find yours.'],
+    pitch:'I can\'t make you rich next month. I can make sure that in twenty years every song still has your name on it, and the checks still come to you.'}
 ];
 export const label=id=>LABELS.find(l=>l.id===id);
 
@@ -71,9 +104,9 @@ const SHOWCASE_SWING={S:16,A:11,B:5,C:-6,D:-14};
 const OFFER_MONTHS=2,INVITE_MONTHS=2,COOLDOWN=4,BID_WINDOW=4;
 
 export function ensure(state){
-  if(state.labels)return state.labels;
-  const L=state.labels={rel:{},messages:[],offers:[],showcases:[]};
-  for(const l of LABELS)L.rel[l.id]={interest:0,stage:'unknown',invite:null,showcased:null,cooldown:0,buzz:0};
+  const L=state.labels??={rel:{},messages:[],offers:[],showcases:[]};
+  // Labels added since the save was made start out not knowing you.
+  for(const l of LABELS)L.rel[l.id]??={interest:0,stage:'unknown',invite:null,showcased:null,cooldown:0,buzz:0};
   return L;
 }
 
@@ -116,21 +149,21 @@ function buzz(state){
   const m=state.month,out=Object.fromEntries(LABELS.map(l=>[l.id,0])),add=(id,n)=>{out[id]+=n;},all=n=>{for(const l of LABELS)out[l.id]+=n;};
   for(const s of released(state).filter(s=>s.releasedMonth===m)){
     all((s.quality-65)/12);
-    if(s.breakout){add('sterling',6);add('neon',6);all(2);}
+    if(s.breakout){add('sterling',6);add('neon',6);add('dynasty-cash',7);add('iron-crown',3);all(2);}
     if(s.type==='lyrical')add('foundation',(s.quality-60)/6);
-    if(s.type==='experimental')add('crossline',(s.quality-55)/6);
-    if(s.type==='commercial')add('sterling',(s.quality-60)/8);
+    if(s.type==='experimental'){add('crossline',(s.quality-55)/6);add('freehold',(s.quality-55)/10);}
+    if(s.type==='commercial'){add('sterling',(s.quality-60)/8);add('dynasty-cash',(s.quality-58)/7);}
   }
   for(const p of (state.media?.press??[]).filter(p=>p.month===m)){
-    if(p.viral){add('neon',8);all(2);}
-    if(p.landed>=60){add('neon',2);add('crown',2);}
+    if(p.viral){add('neon',8);add('dynasty-cash',5);all(2);}
+    if(p.landed>=60){add('neon',2);add('crown',2);add('iron-crown',2);}
     if(p.landed<34)add('crown',-2);
   }
   const show=state.lastShow?.month===m?state.lastShow.grade:null;
-  if(show==='S'||show==='A'){add('crown',3);add('neon',2);add('sterling',1);}
+  if(show==='S'||show==='A'){add('crown',3);add('neon',2);add('sterling',1);add('iron-crown',4);}
   for(const rel of Object.values(state.rivals?.rel??{}))for(const r of (rel.rounds??[]).filter(r=>r.month===m)){
-    if(r.winner==='you'){add('neon',5);add('sterling',2);add('foundation',1);add('crown',-1);}
-    else{add('neon',1);add('crown',-2);}
+    if(r.winner==='you'){add('neon',5);add('sterling',2);add('foundation',1);add('crown',-1);add('iron-crown',4);add('dynasty-cash',2);}
+    else{add('neon',1);add('crown',-2);add('iron-crown',-3);}
   }
   return out;
 }
@@ -161,7 +194,7 @@ export function monthly(state,random=Math.random){
     if(d&&!bidding){if(r.stage!=='signed'&&r.stage!=='unknown'&&r.interest<STAGES.watching-8)r.stage='unknown';continue;}
     if(r.stage==='signed'){r.stage='watching';const past=state.pastDeals?.at(-1);if(past?.label===l.id&&past.satisfaction!=null)r.interest=past.satisfaction;}
     const showcaseAt=STAGES.invite-(skill(ratingOf(state,'freestyle'))>=.6?5:0);
-    if(r.stage==='watching'&&r.interest>=showcaseAt&&!r.cooldown&&r.invite===null&&!r.showcased){r.invite=state.month;message(state,l.id,`${l.short} wants to see you in person. ${l.exec.name} is asking for a showcase. Don't sit on it, invites go cold.`);addLog(state,`${l.short} invited you to a showcase.`,'good');}
+    if(r.stage==='watching'&&r.interest>=showcaseAt&&!r.cooldown&&r.invite===null&&!r.showcased){r.invite=state.month;message(state,l.id,l.ar?`${l.ar.name} in A&R got you on ${l.exec.name}'s calendar. ${l.short} wants a showcase. Don't sit on it, invites go cold.`:`${l.short} wants to see you in person. ${l.exec.name} is asking for a showcase. Don't sit on it, invites go cold.`);addLog(state,`${l.short} invited you to a showcase.`,'good');}
     // Near the end of a deal, labels that know you can bid without another audition.
     const ready=r.showcased!==null||(l.id==='sterling'&&r.interest>=85)||(bidding&&r.interest>=STAGES.offer+5);
     if(r.interest>=STAGES.offer&&ready&&!offer&&!r.cooldown){const o=makeOffer(state,l.id);if(d)o.expires=Math.max(o.expires,d.ends+1);L.offers.push(o);r.stage='offered';if(d&&L.offers.length===2)message(state,l.id,`Your deal's almost up and two labels are calling. It's a bidding war. Use it.`);message(state,l.id,`It's real. ${l.short} put an offer together. ${o.summary} It's good for ${OFFER_MONTHS} months.`);addLog(state,`${l.short} made you an offer.`,'good');}
@@ -170,10 +203,13 @@ export function monthly(state,random=Math.random){
   }
 }
 const WATCHING={
-  sterling:['Sterling\'s people asked me about your numbers. That doesn\'t happen to everybody.','Somebody upstairs at Sterling played your record in a meeting.'],
+  sterling:['Naomi Cross, A&R at Sterling, asked me about your numbers. That doesn\'t happen to everybody.','Somebody upstairs at Sterling played your record in a meeting. Naomi Cross brought it in.'],
   crown:['Bishop asked who you were. Bishop doesn\'t ask.','Concrete Crown has you on a list. A short one.'],
   crossline:['Celeste Moreau at Crossline likes that you don\'t repeat yourself.','Crossline\'s been sharing your stuff around the office.'],
   neon:['Neon District is watching your clips. They live for a moment.','Rafi from Neon District asked for your number. I didn\'t give it to him. Yet.'],
+  'iron-crown':['Titan\'s people at Iron Crown asked where you\'re from and who you run with. That\'s how he starts.','Iron Crown has your name on a whiteboard. Titan doesn\'t write names down for fun.'],
+  'dynasty-cash':['Big Bank at Dynasty Cash asked for your number before your song even charted. He likes to be first.','Dynasty Cash is posting your clips in their group chat. Big Bank smells money.'],
+  freehold:['Mack Ellis at Freehold asked me if you own your masters. Funny question to lead with.','Freehold\'s small, but Mack Ellis is telling people about you.'],
   foundation:['Marcus Reid at Foundation asked me who wrote your verses. I said you did. He smiled.','Foundation\'s been passing your songs around. The lyric heads like you.']
 };
 
@@ -214,8 +250,19 @@ const STYLE={
   crown:{money:.9,royalty:[18,24],masters:'label',marketing:.35,control:'medium',months:48,commit:{n:3,unit:'album'},benefits:['Pro studio','Mentorship from Bishop','Showcase tours']},
   crossline:{money:.7,royalty:[22,28],masters:'shared',marketing:.3,control:'high',months:36,commit:{n:2,unit:'album'},benefits:['Pro studio','Creative director','International pushes']},
   neon:{money:.6,royalty:[18,24],masters:'label',marketing:.6,control:'medium',months:24,commit:{n:2,unit:'album'},benefits:['Video budget','Social team','Viral campaigns']},
-  foundation:{money:.35,royalty:[35,45],masters:'artist',marketing:.15,control:'high',months:36,commit:{n:2,unit:'album'},benefits:['Pro studio time','Lyric-first producers','College radio']}
+  foundation:{money:.35,royalty:[35,45],masters:'artist',marketing:.15,control:'high',months:36,commit:{n:2,unit:'album'},benefits:['Pro studio time','Lyric-first producers','College radio']},
+  'iron-crown':{money:1.2,royalty:[15,19],masters:'label',marketing:.55,control:'low',months:64,commit:{n:4,unit:'album'},benefits:['Pro studio','Heavy promotion','Protection: rivals and promoters think twice']},
+  'dynasty-cash':{money:1.15,royalty:[12,16],masters:'label',marketing:.7,control:'medium',months:48,commit:{n:3,unit:'album'},benefits:['Video budget','Features with the roster','Chains, cars and a launch party']},
+  freehold:{money:.25,royalty:[45,55],masters:'artist',marketing:.1,control:'high',months:16,commit:{n:1,unit:'album'},benefits:['Profit split','Masters stay yours','Distribution','Mack in your corner']}
 };
+// The founder's own greed and generosity, as far as they differ in this career from who they usually are (traits are
+// seeded per career, 17B): a generous head pays more up front, a greedy one shaves the royalty. The labels' base terms
+// above are already written from their heads: Big Bank's greed is in Dynasty's royalty, Mack's generosity in Freehold's.
+export function temperament(state,id){
+  const head=Ind.head(id),t=head&&Ind.traits(state,head),base=head&&Ind.person(head).traits;
+  if(!t)return {money:1,royalty:0,traps:1};
+  return {money:1+(t.generosity-base.generosity)/100,royalty:-Math.round((t.greed-base.greed)/5),traps:1+(t.greed-base.greed)/50};
+}
 export const DEAL_TYPES={
   single:{label:'Single deal',blurb:'One or two singles. Small money, short commitment, and the label pushes the release.'},
   distribution:{label:'Distribution deal',blurb:'They get your music everywhere. You keep the masters and most of the money, but there\'s no advance to speak of and no marketing.'},
@@ -225,13 +272,16 @@ export const DEAL_TYPES={
 export function termMonths(type,unit,n){return n*(type==='distribution'?24:unit==='single'?6:16);}
 const roundTo=(n,step)=>Math.max(step,Math.round(n/step)*step);
 export function makeOffer(state,id){
-  const l=label(id),st=STYLE[id],value=marketValue(state)*(.6+.6*state.labels.rel[id].interest/100);
+  const l=label(id),st=STYLE[id],worth=marketValue(state)*(.6+.6*state.labels.rel[id].interest/100);
   let type='traditional';
   if(id==='neon'&&state.fans<20000)type='single';
+  if(id==='dynasty-cash'&&state.fans<8000)type='single';   // Big Bank signs early, on a single, before anyone else bids
   if((id==='foundation'||id==='crossline')&&skill(ratingOf(state,'business'))>=.6&&state.fans>=5000)type='distribution';
-  const [lo,hi]=st.royalty,royalty=round(lo+(hi-lo)*fit(state,id));
+  if(id==='freehold'&&skill(ratingOf(state,'business'))>=.5)type='distribution';
+  const mood=temperament(state,id),value=worth*mood.money;
+  const [lo,hi]=st.royalty,royalty=clamp(round(lo+(hi-lo)*fit(state,id))+mood.royalty,5,60);
   const terms=type==='single'?{advance:roundTo(value*st.money*.25,1000),royalty,commit:{n:2,unit:'single'},masters:'label',marketing:roundTo(value*.15,1000),control:'medium',months:termMonths('single','single',2)}
-    :type==='distribution'?{advance:roundTo(value*.08,500),royalty:80,commit:{n:1,unit:'album'},masters:'artist',marketing:0,control:'high',months:termMonths('distribution','album',1)}
+    :type==='distribution'?{advance:roundTo(value*.08,500),royalty:id==='freehold'?85:80,commit:{n:1,unit:'album'},masters:'artist',marketing:0,control:'high',months:termMonths('distribution','album',1)}
     :{advance:roundTo(value*st.money,5000),royalty,commit:{...st.commit},masters:st.masters,marketing:roundTo(value*st.marketing,5000),control:st.control,months:termMonths('traditional',st.commit.unit,st.commit.n)};
   const benefits=type==='distribution'?['Worldwide distribution','Release scheduling']:st.benefits;
   const money=n=>n>=1e6?`$${(n/1e6).toFixed(1)}M`:`$${round(n/1000)}K`;

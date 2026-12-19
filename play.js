@@ -55,7 +55,7 @@ function save(){if(!touch(state))toast('Could not save. Browser storage may be f
 
 export async function openPlay(id){
   state=careers[id];active=true;
-  if(!state.ended&&(!state.rivals||!state.labels)){R.ensure(state);L.ensure(state);save();}
+  if(!state.ended&&(!state.rivals||!state.labels||L.LABELS.some(l=>!state.labels.rel[l.id]))){R.ensure(state);L.ensure(state);save();}
   if(C.ensureWeeks(state))save();
   const intro=introNext;introNext=false;
   closePanel();render();
@@ -1157,7 +1157,7 @@ function renderPanel(){
 const PANEL_NAMES={shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network'};
 const PANELS={
   network:()=>{
-    const people=Ind.known(state),orgs=Net.ORGS.filter(o=>L.label(o.id)||Ind.ensure(state).known.includes(o.head));
+    const people=Ind.known(state),orgs=Net.ORGS;
     const tabs=el('div',{class:'tabs',role:'tablist'},...[['people','People'],['labels','Labels'],['disputes','Disputes']].map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(netTab===id),text:label,onclick:()=>{netTab=id;renderPanel();}})));
     const body=netTab==='labels'?el('div',{class:'net-labels'},...orgs.map(networkLabel))
       :netTab==='disputes'?el('div',{class:'net-dispute-view'},...networkDisputes())
@@ -1816,7 +1816,7 @@ function networkPerson(p){
 }
 function networkLabel(o){
   const head=Ind.person(o.head),met=Ind.ensure(state).known.includes(o.head);
-  const artists=Net.around(state,`label:${o.id}`).filter(t=>t.kind==='signed-to').map(t=>Net.node(t.to).name);
+  const artists=[...Net.around(state,`label:${o.id}`).filter(t=>t.kind==='signed-to').map(t=>Net.node(t.to).name),...(L.label(o.id).house??[])];
   if(state.deal?.label===o.id)artists.unshift('You');
   const staff=Ind.PEOPLE.filter(p=>p.org===o.id&&p.id!==o.head&&Ind.ensure(state).known.includes(p.id));
   return el('article',{class:'net-label'},
@@ -1824,7 +1824,7 @@ function networkLabel(o){
     el('div',{},el('strong',{text:o.name}),
       el('p',{},el('span',{class:'muted',text:'Runs it: '}),document.createTextNode(`${head.name}${met?` · ${Ind.standing(state,head.id).label}`:' · you haven\'t met'}`)),
       staff.length?el('p',{},el('span',{class:'muted',text:'Staff you know: '}),document.createTextNode(staff.map(p=>`${p.short} (${p.role.split(' · ')[0]})`).join(', '))):null,
-      el('p',{},el('span',{class:'muted',text:'Roster: '}),document.createTextNode(artists.length?artists.join(', '):L.label(o.id)?'Nobody signed right now':'Not public yet'))));
+      el('p',{},el('span',{class:'muted',text:'Roster: '}),document.createTextNode(artists.length?artists.join(', '):'Nobody signed right now'))));
 }
 function networkDisputes(){
   const list=Net.disputes(state),news=Net.recent(state).slice(0,8);

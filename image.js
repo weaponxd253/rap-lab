@@ -68,7 +68,7 @@ export function rollViral(state,heat,what,key){
   note(img,state.month,`${what} ${local?'spread across the city':'went viral'}. +${fans.toLocaleString('en-US')} fans.`,'up');
   Press.event(state,'viral',{what,local});
   // Labels react: Neon District lives for a moment; the purists don't.
-  labelsReact(state,{neon:5,sterling:img.sentiment>=0?2:-2,foundation:-3,crown:-3});
+  labelsReact(state,{neon:5,sterling:img.sentiment>=0?2:-2,foundation:-3,crown:-3,'dynasty-cash':4,freehold:-2});
   return {fans,local};
 }
 function labelsReact(state,by){
@@ -132,7 +132,7 @@ export function monthly(state){
     shift(state,{sentiment:-hit,industry:-3,controversy:-15});
     note(img,state.month,'Backlash. The public turned on you.','down');
     if(state.deal&&state.deal.satisfaction!=null){state.deal.satisfaction=clamp(state.deal.satisfaction-6,0,100);(state.deal.history??=[]).unshift({month:state.month,n:-6,why:'The backlash'});}
-    labelsReact(state,{sterling:-5,crown:-4,crossline:-3,foundation:-4,neon:-1});
+    labelsReact(state,{sterling:-5,crown:-4,crossline:-3,foundation:-4,neon:-1,'iron-crown':-2,'dynasty-cash':-1,freehold:-3});
     Press.event(state,'backlash',{});
   }
   img.controversy=round1(img.controversy*DECAY);

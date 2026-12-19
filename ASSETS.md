@@ -122,6 +122,8 @@ Portrait strips in the same format as the label heads above (neutral, pleased, s
 
 ### Rooms (opaque, 1672×941)
 
+Since slice 3 the four offices are in use: each label's showcases and negotiations happen there (`ROOMS` and `office` in `labels.js`). The other three rooms come with slice 5.
+
 | File | Room |
 |---|---|
 | `backgrounds/office-iron-crown.webp` | Titan's office: dark wood, leather, plaques, a night skyline |

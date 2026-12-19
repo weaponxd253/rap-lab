@@ -2024,11 +2024,28 @@ So an executive can resent you and still push your record because you're their b
 - **The industry's own relationships.** About one month in three a tie moves by 0.1–0.2. A friendship or alliance that drops under 0.2 becomes a rivalry, and a rivalry under 0.15 makes peace. Both are public news in the year's words: word around town, the magazines, the blogs, online, the feed. Small drifts are only news if the tie was already known. The drift is seeded by the career and month, so it doesn't change the game's other dice. Executives leaving and artists souring on their labels come with slice 9.
 - **The Industry Network screen.** Open it from the top of Contacts on the phone, or from the laptop's Career tab.
   - **People:** a card for everyone you know, with a portrait, where you stand, the six values as icons and words ("Unsure of you", "Some bad blood", "Worth their time", "Owes you 1 favour"), their known ties and the last four things you've seen.
-  - **Labels:** logo, who runs it and where you stand with them, the staff you know and the roster. Iron Crown, Dynasty Cash and Mack's label appear once you've met their founders; their rosters arrive with slice 3.
+  - **Labels:** logo, who runs it and where you stand with them, the staff you know and the roster. Since slice 3, all eight labels are listed, with their house artists.
   - **Disputes:** the public rivalries face to face, your own feuds with a link to the rivalries, and industry news.
   Traits and numbers stay hidden. The tie icons are cut from `ui/relationship-icons.webp` into `ui/rel/`.
 - **Saves.** Old saves load as they are: the network has its own state, and an empty outbox is added.
 - **Balance.** Nothing in the numbers changed (the reference sims are identical).
+
+**How slice 3 plays (`labels.js`).** Eight labels now. The three new ones work exactly like the first five: interest, Theo's tips, showcases in their own office, offers, a negotiation across their head's desk, asks between albums, marketing, label beats and rivals who can sign there.
+
+| Label | Head | Signs | Offers |
+|---|---|---|---|
+| Iron Crown Records | Titan | Delivery, stage, flow and business; fans, respect and hype. Showcases and battles won count for a lot | $1.2 for every $1 of your worth, a 15–19% royalty, four albums over 64 months, low creative control, heavy promotion. He moves on money and holds on control and length; option and shelving clauses are likely |
+| Dynasty Cash Music | Big Bank | Hitmaking first, read mostly from hype. Breakouts, commercial singles and viral moments excite him | The most marketing and nearly the most money, the lowest royalty (12–16%), the label keeps the masters. Under 8,000 fans, a single deal: he signs before anyone else bids. He'll add money freely and never touches the paper: recoupable marketing is in almost every offer |
+| Freehold Records | Mack | Creativity, business sense, lyricism and storytelling; respect, quality and range | Small money, the highest royalty (45–55%), masters stay yours, one album. With a Business rating of 50+, a distribution deal at an 85% split. Patient, easy to negotiate, and never any hidden clauses |
+
+- **Mack's label** is named **Freehold Records** (ownership, the name says it), a separate, smaller label from Foundation, as proposed in the open questions. It has no logo yet; its card uses the name, like Foundation.
+- **Rosters.** Each new label has house artists (Iron Crown: Ruckus Ali, Mo Vandal, Queen Rampart; Dynasty Cash: Lil Ledger, Baby Bezel, Ice Tray Tee; Freehold: June Paloma, The Odd Fellows), shown in the network screen. The rivals can sign there too: Rico V with Iron Crown, Crash and Young Kade with Dynasty Cash, Saint and Nyx with Freehold. King Dre stays independent.
+- **Rooms.** Showcases and negotiations happen in each head's office (`office-iron-crown`, `office-dynasty`, `office-indie-loft`). Iron Crown and Dynasty Cash book the elite studio for your sessions; Freehold the pro one.
+- **Victoria and Naomi at Sterling.** As proposed: Victoria Sterling is now Sterling's CEO and runs its meetings, negotiations, emails and reactions (her office is `office-sterling`). Victor stays chairman and is rarely seen. Naomi Cross in A&R is the one who notices you ("Naomi Cross, A&R at Sterling, asked me about your numbers") and gets you on Victoria's calendar for the showcase.
+- **Greed and generosity.** Each label's base terms are written from its head: Big Bank's greed is Dynasty's royalty and masters, Mack's generosity is Freehold's split. Then, in each career, the head's seeded traits (17B) move the offer: every point of generosity above their usual adds 1% to the money, every 5 points of greed above it takes a point off the royalty, and greed raises the chance of each hidden clause (2% per point). Within one career it's always the same person; in the next, Big Bank may be a little more generous.
+- **The heads on the phone.** Titan, Big Bank, Victoria and Mack each have one contact, their label's: an introduction and the label's emails land in the same thread.
+- **Saves.** Old saves gain the three labels when they load, not watching you yet. A Sterling deal signed before this slice now reports to Victoria.
+- **Balance.** The reference sims don't sign deals, so they're unchanged. An offer comparison (a Hitmaker at 5K, 50K and 500K fans, interest 80) places the new labels as planned: at 50K fans Dynasty $205K advance, 16% royalty, $125K marketing; Iron Crown $190K, 17%, four albums; Sterling $200K, 19%; Freehold $40K, 47%, masters kept.
 
 ### 17C. The network (`network.js`)
 
@@ -2170,7 +2187,7 @@ The journeys (slice 11) check each of these:
 
 1. **Built.** **The people.** `industry.js`: the eight characters and the existing industry people, with traits, the six relationship values, old scores mapped in, save migration, portraits, and contacts on the phone.
 2. **Built.** **The network.** `network.js`: edges, spreading, the era's speed, NPC-to-NPC relationships, and the first version of the Industry Network screen.
-3. **New labels.** Iron Crown and Dynasty Cash in `labels.js` (taste, offers, rosters, offices, logos), Victoria and Naomi at Sterling, and Mack's label. Offers are shaped by greed and generosity.
+3. **Built.** **New labels.** Iron Crown and Dynasty Cash in `labels.js` (taste, offers, rosters, offices, logos), Victoria and Naomi at Sterling, and Mack's label. Offers are shaped by greed and generosity.
 4. **Leverage.** The score, the word on the profile, and its use in contract odds and meeting tone.
 5. **Label politics.** New meeting kinds limited by contract terms, Andrea's office, the negotiation room and the VIP lounge.
 6. **The money side.** Royalty statements, audits, masters buyback and sale, the vault, buyout offers from other labels, and the 360 deal.
@@ -2201,8 +2218,8 @@ The journeys (slice 11) check each of these:
 
   Which renames are wanted?
 - **Weeks in a month**: 16K uses four weeks a month (48 a year), so every month ends on a week and the monthly code is unchanged. Real calendar weeks (52 a year, some months with five) would match the dates exactly but complicate every monthly system.
-- **Victoria and Victor Sterling** (phase 7.6): two Sterlings at one label. Proposed: Victoria is CEO and runs the meetings, and Victor stays chairman, rarely seen. His retirement can be one of the power changes in 17I. Or Victoria replaces him outright.
-- **Mack Ellis and Foundation Records**: Foundation (Marcus Reid) is already the fair indie. Proposed: Mack has his own, smaller label about ownership (artist-owned, profit split, distribution), while Foundation stays about lyricism. It needs a name. Or Mack takes over Foundation and Marcus becomes his A&R.
+- **Victoria and Victor Sterling** (phase 7.6): two Sterlings at one label. Built as proposed in slice 3: Victoria is CEO and runs the meetings, and Victor stays chairman, rarely seen. His retirement can be one of the power changes in 17I. Or Victoria replaces him outright.
+- **Mack Ellis and Foundation Records**: built as proposed in slice 3: Mack runs his own, smaller label about ownership, **Freehold Records** (a working name, easy to change), while Foundation stays about lyricism. Or Mack takes over Foundation and Marcus becomes his A&R.
 - **Three Crowns**: Iron Crown Records, Bishop's Concrete Crown Records and Curtis "Crown" Walker. Proposed: keep them. Short names stay distinct ("Iron Crown", "Concrete Crown"), and the text calls the promoter "Curtis Walker", keeping "Crown" for people who know him. Or rename one.
 - **Two Rays**: Ray Voss shares a first name with Ray Booker, the Off the Record host. Proposed: the game calls the manager "Voss". This also settles Mateo Reyes: Voss becomes the manager Mateo was meant to be, and Mateo stays a street-level contact.
 - **Real people**: the brief describes two characters as inspired by real executives. The game and the docs keep them as fictional archetypes, built from their role and personality with no real biography, names or events.

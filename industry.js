@@ -21,15 +21,15 @@ const T=(influence,greed,intimidation,integrity,loyalty,ego,competence,risk,vind
 // org: a label id where they belong to one. intro: when a new face first reaches out (once).
 export const PEOPLE=[
   // ---------- new in phase 7.6 ----------
-  {id:'marcellus-graves',name:'Marcellus "Titan" Graves',short:'Titan',role:'Founder · Iron Crown Records',org:'iron-crown',portraits:'assets/execs/marcellus-graves/portraits.webp',
+  {id:'marcellus-graves',name:'Marcellus "Titan" Graves',short:'Titan',role:'Founder · Iron Crown Records',org:'iron-crown',contact:'exec:iron-crown',portraits:'assets/execs/marcellus-graves/portraits.webp',
     traits:T(85,60,95,55,90,80,75,70,90,65,45),intro:s=>s.fans>=15000||s.hype>=60},
-  {id:'darius-baptiste',name:'Darius "Big Bank" Baptiste',short:'Big Bank',role:'Founder · Dynasty Cash Music',org:'dynasty-cash',portraits:'assets/execs/darius-baptiste/portraits.webp',
+  {id:'darius-baptiste',name:'Darius "Big Bank" Baptiste',short:'Big Bank',role:'Founder · Dynasty Cash Music',org:'dynasty-cash',contact:'exec:dynasty-cash',portraits:'assets/execs/darius-baptiste/portraits.webp',
     traits:T(80,95,55,30,45,85,70,80,60,75,35),intro:s=>s.fans>=8000||s.songs.some(x=>x.breakout)},
-  {id:'victoria-sterling',name:'Victoria Sterling',short:'Victoria',role:'CEO · Sterling Music Group',org:'sterling',portraits:'assets/execs/victoria-sterling/portraits.webp',
+  {id:'victoria-sterling',name:'Victoria Sterling',short:'Victoria',role:'CEO · Sterling Music Group',org:'sterling',contact:'exec:sterling',portraits:'assets/execs/victoria-sterling/portraits.webp',
     traits:T(95,70,60,60,25,55,95,25,50,40,20),intro:s=>interest(s,'sterling')>=50||s.deal?.label==='sterling'},
   {id:'leon-mercer',name:'Leon "The Architect" Mercer',short:'Leon',role:'Industry veteran',org:null,portraits:'assets/execs/leon-mercer/portraits.webp',
     traits:T(95,50,40,50,60,30,90,35,75,45,65),intro:s=>s.respect>=35||s.fans>=20000},
-  {id:'malcolm-ellis',name:'Malcolm "Mack" Ellis',short:'Mack',role:'Independent label founder',org:'mack',portraits:'assets/execs/malcolm-ellis/portraits.webp',
+  {id:'malcolm-ellis',name:'Malcolm "Mack" Ellis',short:'Mack',role:'Founder · Freehold Records',org:'freehold',contact:'exec:freehold',portraits:'assets/execs/malcolm-ellis/portraits.webp',
     traits:T(35,20,15,90,85,25,70,60,15,70,95),intro:s=>released(s)>=2&&s.deal?.type!=='traditional'},
   {id:'ray-voss',name:'Raymond "Ray" Voss',short:'Voss',role:'Artist manager',org:null,portraits:'assets/execs/ray-voss/portraits.webp',
     traits:T(65,85,45,25,30,70,65,65,55,40,30),intro:s=>s.fans>=3000&&!s.manager},
@@ -38,7 +38,7 @@ export const PEOPLE=[
   {id:'naomi-cross',name:'Naomi Cross',short:'Naomi',role:'Senior A&R · Sterling Music Group',org:'sterling',portraits:'assets/execs/naomi-cross/portraits.webp',
     traits:T(60,45,35,65,40,60,85,55,45,50,70),intro:s=>interest(s,'sterling')>=15||s.deal?.label==='sterling'},
   // ---------- already in the game ----------
-  {id:'victor-sterling',name:'Victor Sterling',short:'Victor',role:'Chairman · Sterling Music Group',org:'sterling',contact:'exec:sterling',portraits:'assets/execs/victor-sterling/portraits.webp',
+  {id:'victor-sterling',name:'Victor Sterling',short:'Victor',role:'Chairman · Sterling Music Group',org:'sterling',portraits:'assets/execs/victor-sterling/portraits.webp',
     traits:T(95,75,70,55,30,75,85,20,60,35,25)},
   {id:'bishop',name:'Bishop',short:'Bishop',role:'Founder · Concrete Crown Records',org:'crown',contact:'exec:crown',portraits:'assets/rivals/bishop/portraits.webp',
     traits:T(70,45,70,80,85,70,80,40,55,55,60)},
@@ -63,7 +63,7 @@ export const PEOPLE=[
 ];
 export const NEW=PEOPLE.filter(p=>p.intro).map(p=>p.id);
 // Who runs a label: the person behind its phone contact.
-export const head=labelId=>PEOPLE.find(p=>p.contact===`exec:${labelId}`)?.id??PEOPLE.find(p=>p.org===labelId&&p.intro)?.id??null;
+export const head=labelId=>PEOPLE.find(p=>p.contact===`exec:${labelId}`)?.id??null;
 export const person=id=>PEOPLE.find(p=>p.id===id)??null;
 const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n));
 const interest=(s,label)=>s.labels?.rel?.[label]?.interest??0;

@@ -26,13 +26,8 @@ export const KINDS={
 };
 export const STEPS=2,HALVE=.5,MIN=1,INDEPENDENCE=.8,DRIFT=.35,KEEP_NEWS=20;
 
-// Labels, including the ones arriving in phase 7.6 that don't sign artists yet.
-export const ORGS=[
-  ...L.LABELS.map(l=>({id:l.id,name:l.name,short:l.short,logo:l.logo,head:Ind.PEOPLE.find(p=>p.org===l.id&&p.contact===`exec:${l.id}`)?.id})),
-  {id:'iron-crown',name:'Iron Crown Records',short:'Iron Crown',logo:'assets/labels/iron-crown.webp',head:'marcellus-graves'},
-  {id:'dynasty-cash',name:'Dynasty Cash Music',short:'Dynasty Cash',logo:'assets/labels/dynasty-cash.webp',head:'darius-baptiste'},
-  {id:'mack',name:'Mack\'s label',short:'Mack\'s label',logo:null,head:'malcolm-ellis'}
-];
+// The labels, with the person who runs each.
+export const ORGS=L.LABELS.map(l=>({id:l.id,name:l.name,short:l.short,logo:l.logo,head:Ind.head(l.id)}));
 export const org=id=>ORGS.find(o=>o.id===id)??null;
 // People in the graph who aren't in industry.js: no relationship of their own with you yet, but they pass word on.
 export const OTHERS=[

@@ -32,7 +32,10 @@ export const LABEL_BEATS={
   crown:{style:'boombap',quality:82,producer:'the Concrete Crown beat room'},
   crossline:{style:'experimental',quality:82,producer:'Crossline\'s house band'},
   neon:{style:'trap',quality:80,producer:'Neon District\'s hit factory'},
-  foundation:{style:'soul',quality:72,producer:'a Foundation producer'}
+  foundation:{style:'soul',quality:72,producer:'a Foundation producer'},
+  'iron-crown':{style:'drill',quality:84,producer:'the Iron Crown beat room'},
+  'dynasty-cash':{style:'trap',quality:83,producer:'Metro District, on Big Bank\'s tab'},
+  freehold:{style:'soul',quality:70,producer:'a friend of Mack\'s'}
 };
 
 export const NAME_A=['Night','Concrete','Velvet','Paper','Gold','Rust','Smoke','Glass','Iron','Sugar','Static','Low','High','Slow','Ghost','Cold','Silk','Brick','Neon','Rain','Copper','Midnight','Echo','Stone'];

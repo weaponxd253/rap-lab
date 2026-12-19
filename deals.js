@@ -20,7 +20,7 @@ export const OBLIGATIONS={
   show:{label:'Play a label showcase',done:'Showcase played'}
 };
 // The small asks each label tends to make between albums.
-const ASKS={sterling:['single','interview','single'],crown:['show','interview','single'],crossline:['single','show'],neon:['interview','show','single'],foundation:['show','interview']};
+const ASKS={sterling:['single','interview','single'],crown:['show','interview','single'],crossline:['single','show'],neon:['interview','show','single'],foundation:['show','interview'],'iron-crown':['show','single','show'],'dynasty-cash':['single','interview','single'],freehold:['show']};
 const DROP_AT=20,START=70;
 
 // Set up the obligations and satisfaction when a deal is signed.
@@ -73,7 +73,7 @@ export function monthly(state,random=Math.random){
   }
   // Beef: some labels love it, most don't.
   const rounds=Object.values(state.rivals?.rel??{}).flatMap(r=>(r.rounds??[]).filter(x=>x.month===m));
-  if(rounds.length){const n={neon:2,crown:-3,sterling:-2,foundation:-1,crossline:0}[d.label];if(n)changeSat(d,n*rounds.length,n>0?'Your beef is good for business':'Your beef worries the label',m);}
+  if(rounds.length){const n={neon:2,crown:-3,sterling:-2,foundation:-1,crossline:0,'iron-crown':1,'dynasty-cash':2,freehold:-1}[d.label];if(n)changeSat(d,n*rounds.length,n>0?'Your beef is good for business':'Your beef worries the label',m);}
   // Quiet stretches cost them money.
   const last=Math.max(d.signed,...state.songs.filter(s=>s.status==='released'&&s.label===d.label).map(s=>s.releasedMonth));
   if(m-last>=6)changeSat(d,-3,'Nothing new from you',m);

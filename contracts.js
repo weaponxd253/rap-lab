@@ -3,7 +3,7 @@
 // to recording, releases and payouts.
 import {skill,rating} from './freestyle.js';
 import {addLog,changeRespect,milestone,blocked as actionBlocked,spend} from './career.js';
-import {label,DEAL_TYPES,termMonths,ensure as ensureLabels} from './labels.js';
+import {label,DEAL_TYPES,termMonths,temperament,ensure as ensureLabels} from './labels.js';
 import {start as startLife} from './deals.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
@@ -51,7 +51,18 @@ export const STYLES={
     lines:{yes:'LET\'S GO. Announcement drops tonight.',counter:'Okay okay, meet me here.',firm:'Bro. Be serious.',walk:'Moment\'s gone. I\'m on to the next one.'}},
   foundation:{patience:4,difficulty:'Easy',give:{advance:.25,royalty:5,commit:1,masters:0,marketing:.3,control:0},
     care:{advance:.36,royalty:.24,commit:.14,masters:.06,marketing:.15,control:.05},traps:{option:.2},
-    lines:{yes:'Glad to have you. Now go write.',counter:'We\'re small. This is honestly the best I\'ve got.',firm:'I can\'t pay what we don\'t have.',walk:'I don\'t think we\'re the right home. No hard feelings.'}}
+    lines:{yes:'Glad to have you. Now go write.',counter:'We\'re small. This is honestly the best I\'ve got.',firm:'I can\'t pay what we don\'t have.',walk:'I don\'t think we\'re the right home. No hard feelings.'}},
+  // Titan moves on money and holds on control and the length of the deal. Big Bank throws money at it and never
+  // touches the paper. Mack has nothing to hide and little to give.
+  'iron-crown':{patience:2,difficulty:'Hard',give:{advance:.5,royalty:2,commit:1,masters:0,marketing:.4,control:0},
+    care:{advance:.1,royalty:.15,commit:.25,masters:.25,marketing:.05,control:.2},traps:{option:.7,shelve:.3},
+    lines:{yes:'Then you\'re Iron Crown now. Nobody touches my people.',counter:'Here\'s what I do for family.',firm:'I said what I said.',walk:'You had a seat at my table. Remember that.'}},
+  'dynasty-cash':{patience:3,difficulty:'Fair',give:{advance:.7,royalty:2,commit:1,masters:0,marketing:.6,control:1},
+    care:{advance:.05,royalty:.3,commit:.1,masters:.4,marketing:.05,control:.1},traps:{recoupMarketing:.8,option:.4,shelve:.2},
+    lines:{yes:'Welcome to the Dynasty! We celebrating tonight.',counter:'I\'ll put more money on it. The paper stays how it is.',firm:'Money talk, baby. Not that.',walk:'Somebody else gonna wear this chain.'}},
+  freehold:{patience:5,difficulty:'Easy',give:{advance:.2,royalty:5,commit:0,masters:0,marketing:.2,control:0},
+    care:{advance:.4,royalty:.2,commit:.1,masters:.05,marketing:.2,control:.05},traps:{},
+    lines:{yes:'Then we\'re partners. Your name stays on your music.',counter:'Every dollar I\'ve got is on the table. Here\'s where it lands.',firm:'I won\'t promise money I don\'t have.',walk:'Go do it your way. My door stays open.'}}
 };
 const TRAP_STRAIN=.07;
 
@@ -81,7 +92,7 @@ export function open(state,offerId,random=Math.random){
     marketing:t.marketing+round(t.marketing*give.marketing*g/moneyStep(t.marketing||1))*moneyStep(t.marketing||1),
     control:step(TERMS[5].options,t.control,Math.floor(give.control*g+.3))
   };
-  const traps=o.type==='distribution'?[]:Object.entries(st.traps).filter(([,p])=>random()<p).map(([k])=>k);
+  const greed=temperament(state,o.label).traps,traps=o.type==='distribution'?[]:Object.entries(st.traps).filter(([,p])=>random()<p*greed).map(([k])=>k);
   // A sharp business mind reads the fine print on the spot.
   const spotted=traps.filter(()=>random()<biz(state)*1.2-.2);
   o.neg={ceiling,traps,revealed:spotted,lawyer:false,patience:st.patience,rounds:0,agreed:false,history:[],competing:rival};

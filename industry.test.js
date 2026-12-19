@@ -70,7 +70,7 @@ test('new faces introduce themselves once, one a month, when the career gives th
   assert.equal(new Set(s.industry.messages.map(m=>m.month)).size,s.industry.messages.length,'one introduction a month');
   assert.equal(s.industry.messages.filter(m=>m.from==='ray-voss').length,1,'each says hello once');
   const biz=Box.contacts(s).filter(c=>c.group==='Business').map(c=>c.id);
-  for(const id of met)assert.ok(biz.includes(id),`${id} is in contacts`);
+  for(const id of met)assert.ok(biz.includes(Ind.person(id).contact??id),`${id} is in contacts`);
   assert.ok(Box.threads(s).some(t=>t.id==='ray-voss'&&t.unread===1));
   assert.ok(Box.contacts(s).find(c=>c.id==='ray-voss').n===null,'a word, never a number');
 });

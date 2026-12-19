@@ -115,12 +115,12 @@ test('disputes list the public rivalries; label business moves the heads and the
   const d=Net.disputes(s).map(t=>t.key);
   assert.ok(d.includes(Net.key('marcellus-graves','darius-baptiste')));
   assert.ok(!Net.disputes(s).some(t=>!Net.knownTie(s,t)));
-  assert.equal(Ind.head('sterling'),'victor-sterling');assert.equal(Ind.head('iron-crown'),'marcellus-graves');
+  assert.equal(Ind.head('sterling'),'victoria-sterling','Victoria runs the meetings');assert.equal(Ind.head('iron-crown'),'marcellus-graves');
   // Turning down an offer stings the head and their staff hear about it.
   L.ensure(s);s.labels.offers=[{id:1,label:'sterling',type:'traditional',terms:{},neg:{patience:3}}];
   K.decline(s,1);
-  assert.ok(Ind.rel(s,'victor-sterling').resentment>0,'Victor remembers');
-  assert.match(Ind.seen(s,'victor-sterling')[0].text,/turned down/);
+  assert.ok(Ind.rel(s,'victoria-sterling').resentment>0,'Victoria remembers');
+  assert.match(Ind.seen(s,'victoria-sterling')[0].text,/turned down/);
 });
 
 test('the week spreads what happened; old saves load',()=>{

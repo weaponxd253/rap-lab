@@ -98,7 +98,7 @@ export const PROFILES={
   fan:P({role:'fan',style:'fan',gen:0,formality:5,adaptability:100,profanity:1}),
   critic:P({role:'critic',style:'critic',gen:-10,formality:80,directness:70,humor:30,professionalism:85,profanity:0,adaptability:50})
 };
-export const LABEL_EXECS={sterling:'victor-sterling',crown:'bishop',crossline:'celeste-moreau',neon:'rafi-ortiz',foundation:'marcus-reid'};
+export const LABEL_EXECS={sterling:'victoria-sterling',crown:'bishop',crossline:'celeste-moreau',neon:'rafi-ortiz',foundation:'marcus-reid','iron-crown':'marcellus-graves','dynasty-cash':'darius-baptiste',freehold:'malcolm-ellis'};
 export const profile=id=>PROFILES[id]??PROFILES.fan;
 // The year a speaker's words come from: the year they came up, moved toward now by how readily they adapt.
 export function voiceYear(state,id,now=E.year(state)){
