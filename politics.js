@@ -488,6 +488,6 @@ export function choose(state,choiceId,random=Math.random,lapsed=false){
   p.history.unshift({id:e.id,month:state.month,from:e.from,choice:choiceId,won,lapsed,note:r.note});p.history.length=Math.min(p.history.length,KEEP);
   say(state,e.from,lapsed?`You never answered. ${r.line}`:r.line,lapsed);
   if(Ind.person(e.from))Ind.witness(state,e.from,`${E.title}: ${lapsed?'you never answered':word(c.label,state,e).toLowerCase()}.`);
-  addLog(state,`${E.title}: ${lapsed?'you never answered, so':''} ${r.note}`.replace(/\s+/g,' '),won===false?'bad':'info');
+  addLog(state,`${E.title}: ${lapsed?`you never answered, so ${r.note[0].toLowerCase()}${r.note.slice(1)}`:r.note}`,won===false?'bad':'info');
   return {id:e.id,choice:choiceId,won,lapsed,...r};
 }

@@ -68,7 +68,7 @@ test('Curtis\'s risks: late money comes next month, a short pay bounces, a cance
 
 test('Curtis\'s outcomes follow his traits: mostly paid, sometimes not',()=>{
   const s=career();const n={paid:0,late:0,short:0,cancel:0};
-  for(let i=0;i<400;i++)n[Pol.outcome(s,Math.random)]++;
+  for(let i=0;i<400;i++)n[Pol.outcome(s,()=>(i+.5)/400)]++;
   assert.ok(n.paid>n.short&&n.short>0&&n.late>0,'every outcome happens');
   assert.equal(Pol.outcome(s,()=>0),'cancel');assert.equal(Pol.outcome(s,()=>.999),'paid');
 });

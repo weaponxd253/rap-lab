@@ -2271,6 +2271,54 @@ So an executive can resent you and still push your record because you're their b
 - **How often.** In twelve twenty-year careers across four starting decades, there were 27 moves in all (two or three a career) and about one artist fight every four years.
 - **Saves and balance.** Nothing new on old saves until something moves (`state.moves`). The reference sims run months without the weekly world, so they're unchanged.
 
+**How slice 10 plays (`business.js`).** The business now shows itself: on the HUD, in the reports, on the profile and on the network screen.
+
+- **Open business on the HUD.** When something in the business is waiting on you, a button under the date says "Open business · 3". It turns orange when something is due now. Its panel lists each item with a picture and a line, most urgent first. Clicking one takes you to the right place: the sender's thread, the meeting, the labels, the desk or the network. It lists:
+
+  | Item | Picture |
+  |---|---|
+  | An event waiting for your answer, with the weeks left | Pending briefcase |
+  | A label meeting | Executive |
+  | Money a statement came up short | Royalty statement |
+  | Records the label is holding | Legal warning |
+  | Offers on the table, with the months left | Offer letter |
+  | Curtis's date and his late money | Tour settlement |
+  | Favours you owe, and favours owed to you | Favour given, gift |
+  | Leon's closed doors | Lock |
+  | A labelmate's fight with your label, and whose side you took | Dispute |
+
+- **Event illustrations in the reports.**
+  - **The month report.** A new section, "The business", shows the month's moments with one picture for the biggest: a signing, a deal ending, an executive leaving, a sale, every event answered or waiting.
+  - **The phone.** An open event's thread starts with its picture and title.
+  - **The pictures.** The two event sheets are cut into twelve (`scenes/industry/`), and every event, move and moment has one (`SCENES` in `business.js`): signing, negotiation, lawyer, lounge, bad news, free, mentor, presentation, radio, pitch, statement, peace.
+- **Reputation on the profile.** The laptop's Career tab has a reputation card beside leverage.
+  - **The score.** It weighs trust and respect from everyone you know by their influence, less their grudges.
+  - **The word:**
+    - **Unknown** (nobody knows you yet);
+    - **Unproven** (where a first meeting leaves you);
+    - **Respected**;
+    - **Trusted**;
+    - **Difficult**;
+    - **Burned bridges**.
+    - Three grudges keep you from Respected or Trusted, whatever the average says.
+  - **What people say:** who speaks well of you, who holds a grudge, and the favours people know about.
+  - **Leverage.** It now has a picture too, from the power icons: rejected file, spotlight, money, crown, throne.
+- **The full network screen.**
+  - **People.** Each card shows what the person does, as a picture from the industry icons: executive, manager, lawyer, promoter, producer, radio.
+  - **Labels.** Each card shows major or indie, and marks: closed to you for now (a lock), an offer or invite open (pending), an artist fighting them (dispute). It also lists the label's recent moves: who left, who bought it, who fought it.
+  - **Disputes.** Each public rivalry shows who's on which side, from the ties you know of ("With Big Bank: Metro District").
+- **Documents.** The deal card, the royalty statement, the masters card and the offer card carry their documents:
+  - signed contract (or management agreement for a 360 deal);
+  - statement (an audit when it came up short);
+  - platinum certificate;
+  - offer letter (a buyout ledger for a buyout).
+- **The atlases, cut.** Each sheet is cut into single pieces, trimmed to the artwork and fitted to a square:
+  - power icons into `ui/power/`;
+  - industry icons into `ui/industry/`;
+  - documents into `ui/docs/`;
+  - the three badges from the frames sheet into `ui/marks/`.
+- **Saves and balance.** Nothing is stored: everything here is read from the state. The reference sims are unchanged.
+
 ### 17C. The network (`network.js`)
 
 A graph of everyone who matters: labels, their executives and artists (the rivals and your labelmates), producers, managers, radio and press people, promoters, and media companies.
@@ -2418,7 +2466,7 @@ The journeys (slice 11) check each of these:
 7. **Built.** **Events, part one.** The template engine and the first twelve events.
 8. **Built.** **Managers, promoters and the gatekeeper.** Ray Voss beside Julian Hale, Curtis Walker's shows and their risks, Leon's favours, and events 13–24.
 9. **Built.** **A world that moves on its own.** Executives leave and labels are bought, NPC artists have disputes, and the era rules of 17F.
-10. **Presentation.** The full network screen, the icon and document atlases cut into pieces, event illustrations in the reports, reputation on the profile, and open business on the HUD.
+10. **Built.** **Presentation.** The full network screen, the icon and document atlases cut into pieces, event illustrations in the reports, reputation on the profile, and open business on the HUD.
 11. **Journeys.** The 17I scenarios as browser checks, a balance pass with the simulation, and fixes.
 
 ## Open questions

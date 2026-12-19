@@ -35,6 +35,7 @@ import * as Co from './comms.js';
 import * as Ind from './industry.js';
 import * as Net from './network.js';
 import * as Moves from './moves.js';
+import * as Biz from './business.js';
 import * as Lev from './leverage.js';
 import * as Money from './money.js';
 import * as Pol from './politics.js';
@@ -821,6 +822,7 @@ $('hud-phone').onclick=()=>{if(busy)return;panel==='phone'?closePanel():openPane
 $('hud-end').onclick=()=>endWeek();
 $('hud-due').onclick=()=>{if(!busy)go('phone');};
 $('hud-new').onclick=()=>{if(!busy){closePanel();openPanel('shop');}};
+$('hud-biz').onclick=()=>{if(!busy){if(panel==='business')closePanel();else{closePanel();openPanel('business');}}};
 $('hud-skip').onclick=()=>{if(stuck())return;panel==='skip'?closePanel():openPanel('skip');};
 
 // The year in review, on the report of the month a new year starts.
@@ -1049,6 +1051,9 @@ function render(){
   $('hud-meta').textContent=`${st.word} · ${b.scene} · ${now.label}${now.id!==b.era?` (from the ${era?.label??''})`:''} · age ${C.age(state)}`;
   $('hud-date').textContent=C.dateLabel(state);
   const fresh=Tech.unseen(state);$('hud-new').hidden=!fresh.length||showing;if(fresh.length){$('hud-new').textContent=`New: ${fresh[0].device.short.toLowerCase()}${fresh.length>1?` +${fresh.length-1}`:''}`;$('hud-new').title=Tech.noticeText(fresh[0].device);}
+  // Open business (17H): what's waiting on you in the business, on the HUD.
+  {const biz=Biz.open(state),h=$('hud-biz');h.hidden=!biz.length||showing;h.classList.toggle('urgent',biz.some(x=>x.urgent));
+    h.replaceChildren(el('img',{src:Biz.icon.mark('pending'),alt:'','aria-hidden':'true'}),document.createTextNode(`Open business · ${biz.length}`));h.title=biz.map(x=>x.title).join('\n');}
   const al=Nx.alerts(state);$('hud-due').hidden=!al.appointments;$('hud-due').textContent=al.appointments===1?'1 due this month':`${al.appointments} due this month`;
   $('hud-actions').textContent=state.pendingShow||state.pendingBattle||state.pendingShowcase?'On stage':state.pendingInterview?'On air':`${C.weekLabel(state)} · ${state.actionsLeft} of ${C.ACTIONS_PER_WEEK} actions`;
   $('hud-end').textContent=C.lastWeek(state)?'End month →':'End week →';$('hud-end').title=Nx.cost(state,'end');
@@ -1174,12 +1179,20 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
-const PANEL_NAMES={shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network'};
+const PANEL_NAMES={business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network'};
 const PANELS={
+  business:()=>{
+    const list=Biz.open(state);
+    const goTo=x=>()=>{if(x.go.thread){hubTab='messages';hubThread=x.go.thread;Box.read(state,x.go.thread);save();sub('phone');}else if(x.go.panel==='meeting')enterMeeting();else sub(x.go.panel);};
+    return frame('Open business','What\'s waiting on you in the business: answers, meetings, money, favours and fights.',
+      list.length?el('ul',{class:'biz-list'},...list.map(x=>el('li',{},el('button',{type:'button',class:`biz-item${x.urgent?' urgent':''}`,onclick:goTo(x)},
+        el('img',{src:x.icon,alt:'','aria-hidden':'true'}),el('span',{},el('strong',{text:x.title}),el('small',{text:x.detail})),x.urgent?el('em',{text:'Now'}):null))))
+        :el('p',{class:'muted',text:'Nothing open. Nobody is waiting on you.'}));
+  },
   network:()=>{
     const people=Ind.known(state),orgs=Net.ORGS;
     const tabs=el('div',{class:'tabs',role:'tablist'},...[['people','People'],['labels','Labels'],['disputes','Disputes']].map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(netTab===id),text:label,onclick:()=>{netTab=id;renderPanel();}})));
@@ -1330,7 +1343,7 @@ const PANELS={
     const row=(k,v)=>el('div',{},el('dt',{text:k}),el('dd',{text:v}));
     const unit=t.commit.unit==='album'?'album':'single';
     return frame(`${l.short} · offer`,`${L.DEAL_TYPES[o.type].label}. Good for ${left} more month${left===1?'':'s'}.`,
-      el('div',{class:'offer'},
+      el('div',{class:'offer'},el('img',{class:'doc-icon',src:Biz.icon.doc(o.buyout?'buyout':'offer'),alt:'','aria-hidden':'true'}),
         el('div',{class:'offer-exec'},el('div',{class:'battle-face',role:'img','aria-label':L.execOf(state,l).name,style:{backgroundImage:`url("${L.execOf(state,l).portraits}")`,backgroundPosition:`${EXPRESSION_X.pleased} 0`}}),
           el('div',{},logo(l),el('strong',{text:`${L.execOf(state,l).name} · ${L.execOf(state,l).title}`}),el('p',{class:'battle-line',text:`“${l.pitch}”`}))),
         el('p',{class:'muted',text:L.DEAL_TYPES[o.type].blurb}),
@@ -1414,7 +1427,7 @@ function labelCard(c){
 // Your deal at a glance: time left, what you still owe, and the fine print you know about.
 function dealCard(){
   const d=K.dealCard(state);if(!d)return null;
-  return el('article',{class:'message deal-card'},el('header',{},logo(d),el('div',{},el('strong',{text:`${d.name} · ${d.typeLabel}`}),el('span',{text:`Signed ${monthName(d.signed)} with ${d.exec.name}`}))),
+  return el('article',{class:'message deal-card'},el('header',{},logo(d),el('img',{class:'doc-icon',src:Biz.icon.doc(d.type==='360'?'management':'signed'),alt:'','aria-hidden':'true'}),el('div',{},el('strong',{text:`${d.name} · ${d.typeLabel}`}),el('span',{text:`Signed ${monthName(d.signed)} with ${d.exec.name}`}))),
     el('dl',{class:'offer-terms'},...[['Time remaining',`${d.left} month${d.left===1?'':'s'}${d.extended?' (extended)':''}`],['Unrecouped balance',d.balance?money(d.balance):'Recouped'],
       ['Royalty',`${d.royalty}%`],[`${cap(d.commit.unit)}s owed`,d.commit.unit==='single'?`${d.delivered} of ${d.commit.n} out`:String(d.commit.n)],
       ['Masters',K.CHOICE_LABEL[d.masters]],['Marketing per release',d.marketing?money(d.marketing):'None'],['Creative control',cap(d.control)],['Earned in royalties',money(d.earned)],...(d.cut?[['Their 360 cut',`${d.cut}% · ${money(d.taken??0)} so far`]]:[])]
@@ -1427,7 +1440,7 @@ function statementBlock(){
   const v=Money.view(state),s=v.statements[0];
   if(!s)return el('p',{class:'muted small',text:`Your first royalty statement comes ${Money.QUARTER} months after you signed.`});
   const row=(k,val,cls)=>el('div',{},el('dt',{text:k}),el('dd',{class:cls??null,text:val}));
-  return el('section',{class:'statement'},el('div',{class:'eyebrow',text:`ROYALTY STATEMENT · ${monthName(s.from).toUpperCase()} TO ${monthName(s.to).toUpperCase()}`}),
+  return el('section',{class:'statement'},el('img',{class:'doc-icon',src:Biz.icon.doc(s.short?'audit':'statement'),alt:'','aria-hidden':'true'}),el('div',{class:'eyebrow',text:`ROYALTY STATEMENT · ${monthName(s.from).toUpperCase()} TO ${monthName(s.to).toUpperCase()}`}),
     el('dl',{class:'offer-terms'},row('Their count',fmt(s.reported)),row('Your dashboard',fmt(s.streams),s.short?'down':null),row('Your royalty',money(s.share)),
       row('Against your advance',money(s.recouped)),row('Paid to you',money(s.paid)),row('Still to recoup',s.balance?money(s.balance):'Recouped')),
     s.short?el('p',{class:'warn',text:`The numbers don't add up: about ${money(s.short)} short.${v.owed?' Raise it when they call you in.':''}`}):null,
@@ -1439,7 +1452,7 @@ function mastersBlock(){
   if(!total&&!v.vault.length)return null;
   const afford=(why,price)=>why&&/^They want/.test(why)?`Can't afford ${money(price)}`:why;
   const act=(text,why,fn)=>el('button',{type:'button',class:'ghost-button small',disabled:!!why,title:why??'',text:why??text,onclick:()=>{try{fn();save();render();}catch(e){toast(e.message);}}});
-  return el('section',{class:'masters-block'},el('span',{class:'eyebrow',text:'YOUR MASTERS'}),
+  return el('section',{class:'masters-block'},el('img',{class:'doc-icon',src:Biz.icon.doc('platinum'),alt:'','aria-hidden':'true'}),el('span',{class:'eyebrow',text:'YOUR MASTERS'}),
     el('p',{text:`You own ${m.yours} of your ${total} released recordings${m.shared?`, and share ${m.shared}`:''}. Worth ${money(C.catalogue(state))} to your catalogue.`}),
     ...held.map(h=>el('div',{class:'masters-row'},el('span',{text:`${L.label(h.label).short} holds ${h.songs}${h.shared?` (${h.shared} shared)`:''}`}),
       act(`Buy back · ${money(h.price)}`,afford(Money.buybackBlocked(state,h.label),h.price),
@@ -1772,6 +1785,7 @@ function hubConversation(id){
   const j=id===N.MANAGER.id?N.managerCard(state):null;
   return [el('button',{type:'button',class:'link-button hub-back',text:'‹ All messages',onclick:()=>{hubThread=null;renderPanel();}}),
     el('header',{class:'hub-convo-head'},t.portraits?face(t.portraits,t.expression??'pleased','message-face'):null,el('div',{},el('strong',{text:t.name}),el('span',{text:t.role??''}))),
+    (()=>{const ev=Pol.pending(state);return ev&&ev.thread===id?el('figure',{class:'biz-scene-wrap'},el('img',{class:'biz-scene',src:Biz.scene(ev.id),alt:''}),el('figcaption',{text:ev.title})):null;})(),
     el('ol',{class:'hub-bubbles'},...t.messages.slice(0,8).reverse().map(m=>el('li',{class:'bubble'},el('small',{text:`${m.via} · ${monthName(m.month)}`}),el('p',{text:m.text})))),
     j?.offer?el('ul',{class:'news-list'},...j.perks.map(p=>el('li',{class:'up',text:p}))):null,
     j?.hired?el('p',{class:'muted',text:`Managing you since ${monthName(j.since)}. Paid ${money(j.earned)} so far.`}):null,
@@ -1848,9 +1862,17 @@ function hubContacts(){
 function leverageBlock(){
   const v=Lev.view(state);
   return el('section',{class:'leverage-block'},
-    el('div',{},el('span',{class:'eyebrow',text:'LEVERAGE'}),el('strong',{class:'leverage-word',text:v.word})),
+    el('div',{},el('img',{class:'power-icon',src:Biz.leverageIcon(state),alt:'','aria-hidden':'true'}),el('span',{class:'eyebrow',text:'LEVERAGE'}),el('strong',{class:'leverage-word',text:v.word})),
     el('p',{},v.strong.length?el('span',{text:`Working for you: ${v.strong.join(', ')}. `}):null,v.weak.length?el('span',{class:'muted',text:`Holding you back: ${v.weak.join(', ')}.`}):null),
     el('p',{class:'muted small',text:'It sets the tone in every negotiation and label meeting, against the other side\'s pull.'}));
+}
+// What the business says about you (17H): a word, a picture, and who says what.
+function reputationBlock(){
+  const r=Biz.reputation(state);
+  return el('section',{class:'leverage-block reputation-block'},
+    el('div',{},el('img',{class:'power-icon',src:r.icon,alt:'','aria-hidden':'true'}),el('span',{class:'eyebrow',text:'REPUTATION'}),el('strong',{class:'leverage-word',text:r.word})),
+    el('p',{text:r.line}),
+    r.says.length?el('ul',{class:'rep-says'},...r.says.map(x=>el('li',{},relIcon(x.icon),el('span',{text:x.text})))):null);
 }
 // ---------- the industry network (section 17C, 17H) ----------
 function networkLink(){
@@ -1871,7 +1893,7 @@ function networkPerson(p){
   return el('article',{class:'net-card'},
     face(p.portraits,expr,'net-face'),
     el('div',{class:'net-body'},
-      el('header',{},el('strong',{text:p.name}),el('small',{text:Ind.roleOf(state,p.id)}),el('em',{class:'net-standing',text:st.label})),
+      el('header',{},el('img',{class:'kind-icon',src:Biz.kindIcon(state,p.id),alt:'','aria-hidden':'true'}),el('strong',{text:p.name}),el('small',{text:Ind.roleOf(state,p.id)}),el('em',{class:'net-standing',text:st.label})),
       el('ul',{class:'net-values'},...Ind.describe(state,p.id).map(v=>el('li',{title:v.name},relIcon(v.icon),el('span',{text:v.word})))),
       ties.length?el('ul',{class:'net-ties','aria-label':'Known ties'},...ties.map(tieRow)):null,
       el('div',{class:'net-seen'},el('h4',{text:'What you\'ve seen'}),
@@ -1884,17 +1906,26 @@ function networkLabel(o){
   const staff=Ind.PEOPLE.filter(p=>Ind.orgOf(state,p.id)===o.id&&p.id!==head.id&&Ind.ensure(state).known.includes(p.id));
   return el('article',{class:'net-label'},
     o.logo?el('img',{class:'net-logo',src:o.logo,alt:''}):el('span',{class:'net-logo blank',text:o.short}),
-    el('div',{},el('strong',{text:o.name}),owner?el('p',{class:'muted',text:`Owned by ${L.label(owner).name}`}):null,
+    el('div',{},el('strong',{},el('img',{class:'kind-icon',src:Biz.labelIcon(o.id),alt:'','aria-hidden':'true'}),document.createTextNode(o.name),
+        ...Biz.labelMarks(state,o.id).map(m=>el('img',{class:'mark-icon',src:m.icon,alt:m.text,title:m.text}))),
+      owner?el('p',{class:'muted',text:`Owned by ${L.label(owner).name}`}):null,
       el('p',{},el('span',{class:'muted',text:'Runs it: '}),document.createTextNode(`${head.name}${met?` · ${Ind.standing(state,head.id).label}`:' · you haven\'t met'}`)),
       staff.length?el('p',{},el('span',{class:'muted',text:'Staff you know: '}),document.createTextNode(staff.map(p=>`${p.short} (${Ind.roleOf(state,p.id).split(' · ')[0]})`).join(', '))):null,
-      el('p',{},el('span',{class:'muted',text:'Roster: '}),document.createTextNode(artists.length?artists.join(', '):'Nobody signed right now'))));
+      el('p',{},el('span',{class:'muted',text:'Roster: '}),document.createTextNode(artists.length?artists.join(', '):'Nobody signed right now')),
+      ...Biz.labelMoves(state,o.id).map(h=>el('p',{class:'net-move'},el('span',{class:'muted',text:`${monthName(h.month)}: `}),document.createTextNode(h.text)))));
+}
+// Who's on each side of a rivalry, as far as you know: their known allies, friends and partners.
+function backers(t){
+  const with_=id=>Net.visible(state,id).filter(v=>['ally','friend','works-with','owes'].includes(v.kind)&&v.to!==t.a&&v.to!==t.b&&!v.to.startsWith('label:')).map(v=>Net.node(v.to)?.short).filter(Boolean);
+  const a=with_(t.a),b=with_(t.b);if(!a.length&&!b.length)return null;
+  return el('small',{class:'net-sides'},a.length?`With ${Net.node(t.a).short}: ${a.join(', ')}. `:'',b.length?`With ${Net.node(t.b).short}: ${b.join(', ')}.`:'');
 }
 function networkDisputes(){
   const list=Net.disputes(state),news=Net.recent(state).slice(0,8),fights=Moves.publicDisputes(state);
   const yours=state.rivals?Object.entries(state.rivals.rel).filter(([,r])=>r.status==='rival'&&r.intensity>=20).map(([id])=>R.rival(id)?.name).filter(Boolean):[];
   const side=id=>{const n=Net.node(id);return el('span',{class:'net-side'},n.portraits?face(n.portraits,'skeptical','net-mini'):null,el('strong',{text:n.short??n.name}));};
   return [el('h3',{class:'phone-h',text:'PUBLIC RIVALRIES'}),
-    el('ul',{class:'net-disputes'},...list.map(t=>el('li',{},side(t.a),relIcon('conflict','tie-icon'),side(t.b)))),
+    el('ul',{class:'net-disputes'},...list.map(t=>el('li',{},side(t.a),relIcon('conflict','tie-icon'),side(t.b),backers(t)))),
     ...(fights.length?[el('h3',{class:'phone-h',text:'ARTISTS AND THEIR LABELS'}),
       el('ul',{class:'net-disputes'},...fights.map(d=>el('li',{},side(`artist:${d.artist}`),relIcon('conflict','tie-icon'),side(`label:${d.label}`),el('small',{class:'muted',text:`over ${d.issue}`}))))]:[]),
     el('h3',{class:'phone-h',text:'YOURS'}),
@@ -2173,7 +2204,7 @@ const LAPTOP={
         [`Lifetime ${V.term(state,'unit')}`,fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
         ...(state.feed?.followers!=null?[['Followers',fmt(state.feed.followers)]]:[]),['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[[`Paid to ${C.managerShort(state)}`,money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
-      eraBlock(),leverageBlock(),mastersBlock(),
+      eraBlock(),leverageBlock(),reputationBlock(),mastersBlock(),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
       el('button',{type:'button',class:'link-button',text:`Industry network (${Ind.known(state).length} known)`,onclick:()=>sub('network')}),
       el('button',{type:'button',class:'link-button',text:`Achievements and plaques (${Object.keys(state.achievements??{}).length} of ${A.ACHIEVEMENTS.length})`,onclick:()=>sub('plaques')}),
@@ -2279,6 +2310,12 @@ function radioCountdown(){
 }
 
 // ---------- month report ----------
+// The month's business with its picture (assets/scenes/industry): the biggest moment, and the rest in a line each.
+function businessCard(monthN){
+  const items=Biz.month(state,monthN);if(!items.length)return null;
+  return el('section',{class:'biz-card'},el('img',{class:'biz-scene',src:items[0].image,alt:''}),
+    el('div',{},el('h3',{class:'phone-h',text:'THE BUSINESS'}),el('ul',{class:'log'},...items.slice(0,4).map(x=>el('li',{text:x.text})))));
+}
 function showReport(before,skipped=null){
   // Your label's money has its own row, so take it out of streaming income.
   const d=$('report'),income=state.stats.earnings-before.earnings-(state.imprint&&state.imprint.founded<=before.month?Math.max(0,state.imprint.lastNet??0):0),streams=state.stats.lifetimeStreams-before.streams;
@@ -2312,6 +2349,7 @@ function showReport(before,skipped=null){
     skipped?el('p',{class:'muted',text:skipped}):null,
     el('dl',{class:'stat-grid'},...rows.map(([k,v,cls])=>el('div',{},el('dt',{text:k}),el('dd',{class:cls||null,text:v})))),
     events.length?el('ul',{class:'log'},...events.map(e=>el('li',{class:e.tone,text:e.text}))):el('p',{class:'muted',text:'A quiet month.'}),
+    businessCard(before.month),
     city.length?el('h3',{class:'phone-h',text:'AROUND THE CITY'}):null,
     city.length?el('ul',{class:'news-list'},...city.map(n=>el('li',{text:n.text}))):null,
     press.length?el('h3',{class:'phone-h',text:'IN THE PRESS'}):null,

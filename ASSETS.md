@@ -139,10 +139,10 @@ Since slice 3 the four offices are in use: each label's showcases and meetings h
 | File | What's on it |
 |---|---|
 | `ui/relationship-icons.webp` | 4×4: handshake, loyalty shield, fist bump, linked rings, favour given, neutral, watching, broken heart, switched sides, broken handshake, conflict, payment, alliance, network, fairness scales, crossroads. Cut into `ui/rel/<name>.webp` (96px) for the network screen: handshake, loyalty, fist-bump, linked, favour, neutral, watching, broken-heart, switched, broken-handshake, conflict, payment, alliance, network, fairness, crossroads |
-| `ui/power-icons.webp` | 4×4: crown, money stacks, connections, enforcer, protected, cash in hand, ego mirror, gift, open cage, pressure (press on a note), spotlight, rejected file, risk warning, throne, chess pieces, unlocked |
-| `ui/industry-icons.webp` | 4×4: major label tower, indie label building, executive, artist, producer, manager, lawyer, promoter, radio, press, distribution crate, streaming, artist collective, business deal, partnership shield, label rivalry |
-| `ui/documents.webp` | 4×4 contracts: unsigned, signed, renewal, broken, royalty statement, advance, publishing, platinum certificate, legal warning, offer letter, buyout ledger, management agreement, promo plan, tour settlement, audit, sealed confidential |
-| `ui/industry-frames.webp` | Card frames (grey, green, red, gold), four banner plates, four rule lines, a dashed rule, and three badges: locked, pending (briefcase and clock), dispute |
+| `ui/power-icons.webp` | 4×4: crown, money stacks, connections, enforcer, protected, cash in hand, ego mirror, gift, open cage, pressure (press on a note), spotlight, rejected file, risk warning, throne, chess pieces, unlocked. Cut into `ui/power/<name>.webp` (96px) in slice 10: crown, money, connections, enforcer, protected, cash, ego, gift, open-cage, pressure, spotlight, rejected, risk, throne, chess, unlocked. Leverage and reputation use them |
+| `ui/industry-icons.webp` | 4×4: major label tower, indie label building, executive, artist, producer, manager, lawyer, promoter, radio, press, distribution crate, streaming, artist collective, business deal, partnership shield, label rivalry. Cut into `ui/industry/<name>.webp` (96px) in slice 10: major, indie, executive, artist, producer, manager, lawyer, promoter, radio, press, distribution, streaming, collective, deal, partnership, rivalry. The network screen uses them |
+| `ui/documents.webp` | 4×4 contracts: unsigned, signed, renewal, broken, royalty statement, advance, publishing, platinum certificate, legal warning, offer letter, buyout ledger, management agreement, promo plan, tour settlement, audit, sealed confidential. Cut into `ui/docs/<name>.webp` (128px) in slice 10: unsigned, signed, renewal, broken, statement, advance, publishing, platinum, warning, offer, buyout, management, promo, settlement, audit, sealed. Open business and the deal, statement, masters and offer cards use them |
+| `ui/industry-frames.webp` | Card frames (grey, green, red, gold), four banner plates, four rule lines, a dashed rule, and three badges: locked, pending (briefcase and clock), dispute. The badges are cut into `ui/marks/` (locked, pending, dispute; 96px) in slice 10; the frames and rules aren't used yet |
 
 ### Event illustrations (opaque)
 
@@ -150,6 +150,8 @@ Since slice 3 the four offices are in use: each label's showcases and meetings h
 |---|---|
 | `scenes/industry-events.webp` | 2×3: signing in the mogul's office; boardroom negotiation; the lawyer reviewing; an informal lounge deal; bad news in the studio; leaving the label building free |
 | `scenes/industry-events-2.webp` | 2×3: a mentor's introduction in the studio; a label presentation to the roster; a public dispute on the radio; a contract pitched over marble; a hard conversation over a royalty statement; making peace on the lounge sofa |
+
+Since slice 10 both sheets are cut into `scenes/industry/<name>.webp` (signing, negotiation, lawyer, lounge, bad-news, free, mentor, presentation, radio, pitch, statement, peace) for the month report and open event threads (`SCENES` in `business.js`).
 
 ### Label logos
 

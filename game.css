@@ -1465,3 +1465,44 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .masters-block{display:flex;flex-direction:column;gap:8px;margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
 .masters-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .masters-row>span{flex:1 1 180px}
+
+/* ---------- presentation (phase 7.6 slice 10) ---------- */
+/* Open business on the HUD and its panel */
+.hud-when .hud-due{display:inline-flex;align-items:center;gap:4px;margin-right:4px;vertical-align:middle}
+.hud-biz{border-color:var(--lime);color:var(--lime)}
+.hud-biz img{width:16px;height:16px}
+.hud-biz.urgent{border-color:var(--orange);color:var(--orange)}
+.biz-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.biz-item{width:100%;display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:inherit;font:inherit;cursor:pointer}
+.biz-item:hover,.biz-item:focus-visible{border-color:var(--lime)}
+.biz-item.urgent{border-color:var(--orange)}
+.biz-item img{width:48px;height:48px}
+.biz-item span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.biz-item small{color:var(--muted)}
+.biz-item em{font-style:normal;font-size:12px;color:var(--orange);border:1px solid var(--orange);border-radius:9px;padding:1px 8px}
+/* The month report's business, illustrated, and an open event's picture in the phone */
+.biz-card{display:grid;grid-template-columns:minmax(0,42%) 1fr;gap:14px;align-items:start;margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.biz-card .phone-h{margin-top:0}
+.biz-card .log{margin:0}
+.biz-scene{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.biz-scene-wrap{margin:8px 0}
+.biz-scene-wrap figcaption{margin-top:4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+@media (max-width:640px){.biz-card{grid-template-columns:1fr}}
+/* Leverage and reputation with their pictures */
+.power-icon{width:48px;height:48px;margin-bottom:4px}
+.rep-says{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.rep-says li{display:flex;align-items:center;gap:8px}
+.reputation-block .link-button{justify-self:start}
+/* The network: what people do, label marks, recent moves, sides */
+.net-body header .kind-icon{width:28px;height:28px;float:right}
+.net-label strong{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.net-label .kind-icon{width:26px;height:26px}
+.net-label .mark-icon{width:22px;height:22px}
+.net-move{font-size:.84em!important;color:var(--muted)}
+.net-disputes li{flex-wrap:wrap}
+.net-sides{flex-basis:100%;color:var(--muted);font-size:12px}
+/* Documents */
+.statement,.masters-block,.offer{position:relative}
+.statement>.doc-icon,.masters-block>.doc-icon,.offer>.doc-icon{position:absolute;top:8px;right:10px;width:44px;height:44px}
+.deal-card header .doc-icon{width:36px;height:36px;margin-left:auto;order:2}
+.biz-scene-wrap .biz-scene{aspect-ratio:21/9}
