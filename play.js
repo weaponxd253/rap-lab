@@ -30,6 +30,13 @@ import * as Nx from './next.js';
 import * as World from './world.js';
 import * as S from './seasons.js';
 import * as A from './apartment.js';
+import * as Tech from './tech.js';
+import * as Co from './comms.js';
+import * as Web from './web.js';
+import * as Print from './print.js';
+import * as Cal from './calendar.js';
+import * as Snd from './sound.js';
+import * as Display from './display.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,PLAQUES,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -75,14 +82,16 @@ export async function openPlay(id){
 }
 // What the bedroom scene needs: the artist, where they start, the current objective and anyone who may visit.
 function homeData(spot){return {build:state.build,spot,goal:G.current(state)?.spot??null,guests:state.guide&&!state.guide.skipped?[PRODUCER_LOOK]:[],
-  objects:A.present(state),badges:A.attention(state),plaque:bestPlaque()};}
+  objects:A.present(state),badges:A.attention(state),plaque:bestPlaque(),devices:devices()};}
+// The phone and the desk's art in the room, from what you own.
+function devices(){const r=A.objects(state);return {phone:r.find(o=>o.id==='phone').art,desk:r.find(o=>o.id==='laptop').art};}
 // The plaque that hangs in the room: the best one you have.
 function bestPlaque(){const p=A.wall(state).plaques[0];return p?PLAQUES[Charts.plaqueArt(p.kind,p.level)]:null;}
 // Resolves with the bedroom scene once it has drawn, or null if it never does.
 async function whenHome(){for(let i=0;i<150;i++){const h=home();if(h)return h;if(!active)return null;await wait(40);}return null;}
 const place=()=>state.build.scene.includes('/')?'The city':state.build.scene;
 export function closePlay(){
-  active=false;
+  active=false;Snd.home(false);
   if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
   document.body.classList.remove('show-mode','interview-mode');closePanel();
   if($('report').open)$('report').close();
@@ -111,7 +120,7 @@ async function act(action,run,popText,after=null){
     if(after&&result&&!(state.guide&&G.unread(state))&&!busy){await whenHome();if(!panel&&!busy)after(result);}}
 }
 const writeSong=type=>act('write',()=>C.write(state,type),s=>`"${s.title.toUpperCase()}"`);
-const recordSong=(id,beat,room)=>act('record',()=>C.record(state,id,Math.random,{beat,room}),s=>`QUALITY ${s.quality}`);
+const recordSong=(id,beat,room)=>(state.lastRoom=room,act('record',()=>C.record(state,id,Math.random,{beat,room}),s=>`QUALITY ${s.quality}`));
 const releaseSong=(id,plan={})=>act('release',()=>{Rel.prepare(state,id,plan);return R.releaseDiss(state,id);},s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} ${V.term(state,'unit').toUpperCase()}`,s=>showReactions({songId:s.id}));
 const releaseAlbum=(ids,title)=>act('release',()=>C.releaseAlbum(state,ids,Math.random,title),a=>`"${a.title.toUpperCase()}" IS OUT`,a=>showReactions({album:a.id}));
 const writeDiss=(id,strategy)=>act('write',()=>R.writeDiss(state,id,strategy),s=>`"${s.title.toUpperCase()}"`);
@@ -485,7 +494,7 @@ function openBooth(){
     renderBooth();render();},150);
 }
 function startBooth(songId,beat,room){
-  if(busy)return;
+  if(busy)return;state.lastRoom=room;
   try{T.startSession(state,songId,{beat,room});}catch(e){toast(e.message);return;}
   save();openBooth();
 }
@@ -765,6 +774,7 @@ $('play-menu').onclick=()=>{location.hash='';};
 $('hud-phone').onclick=()=>{if(busy)return;panel==='phone'?closePanel():openPanel('phone');};
 $('hud-end').onclick=()=>endWeek();
 $('hud-due').onclick=()=>{if(!busy)go('phone');};
+$('hud-new').onclick=()=>{if(!busy){closePanel();openPanel('shop');}};
 $('hud-skip').onclick=()=>{if(stuck())return;panel==='skip'?closePanel():openPanel('skip');};
 
 // The year in review, on the report of the month a new year starts.
@@ -776,15 +786,17 @@ function yearCard(state){
 }
 // End the week for everyone (world.js). On the month's last week that's the month too: pay, rent and the report.
 const stuck=()=>busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase;
+// Before the week ends: an appointment that runs out this week gets a warning (calendar.js).
+function warnFirst(){const w=Cal.warning(state);return !w||confirm(w);}
 function endWeek(){
-  if(stuck())return;
+  if(stuck()||!warnFirst())return;
   closePanel();const r=World.endWeek(state);save();render();
   if(r.month)showReport(r.month);
   else toast(`${C.weekLabel(state)}. ${C.ACTIONS_PER_WEEK} actions, energy ${Math.round(state.energy)}.`);
 }
 // Skip ahead: to the end of the month, or to the next thing that needs you. Stops early for anything new.
 function skip(mode){
-  if(stuck())return;
+  if(stuck()||!warnFirst())return;
   closePanel();const out=World.advance(state,{mode});save();render();
   const said=`Skipped ${out.weeks===1?'a week':`${out.weeks} weeks`}. ${out.reason.text}.${out.delegated.includes('show')?' Julian booked a show.':''}`;
   if(out.months.length)showReport(out.months.at(-1),said);
@@ -984,11 +996,13 @@ function render(){
   if(!state||!active)return;
   const got=A.check(state);if(got.length){toast(got.length===1?`Achievement: ${got[0].label}. ${got[0].detail}`:`${got.length} achievements: ${got.map(a=>a.label).join(', ')}.`);save();}
   const b=state.build,era=ERAS.find(e=>e.id===b.era),showing=document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode');
+  Snd.home(!showing);   // the room tone, when it's switched on: only in the apartment
   $('hud-name').textContent=artistName(b);
   const now=E.current(state);
   const st=Nx.status(state);
   $('hud-meta').textContent=`${st.word} · ${b.scene} · ${now.label}${now.id!==b.era?` (from the ${era?.label??''})`:''} · age ${C.age(state)}`;
   $('hud-date').textContent=C.dateLabel(state);
+  const fresh=Tech.unseen(state);$('hud-new').hidden=!fresh.length||showing;if(fresh.length){$('hud-new').textContent=`New: ${fresh[0].device.short.toLowerCase()}${fresh.length>1?` +${fresh.length-1}`:''}`;$('hud-new').title=Tech.noticeText(fresh[0].device);}
   const al=Nx.alerts(state);$('hud-due').hidden=!al.appointments;$('hud-due').textContent=al.appointments===1?'1 due this month':`${al.appointments} due this month`;
   $('hud-actions').textContent=state.pendingShow||state.pendingBattle||state.pendingShowcase?'On stage':state.pendingInterview?'On air':`${C.weekLabel(state)} · ${state.actionsLeft} of ${C.ACTIONS_PER_WEEK} actions`;
   $('hud-end').textContent=C.lastWeek(state)?'End month →':'End week →';$('hud-end').title=Nx.cost(state,'end');
@@ -1009,17 +1023,18 @@ function render(){
   if(h){if(h.goalId!==goal)h.setGoal(goal);
     const key=room.map(o=>`${o.id}:${o.label}:${o.verb}`).join('|');if(h.roomKey!==key){h.roomKey=key;h.setObjects(room);}
     const bk=JSON.stringify(att);if(h.badgeKey!==bk){h.badgeKey=bk;h.setBadges(att);}
-    const pl=bestPlaque();if(h.plaque!==pl)h.setPlaque(pl);}
+    const pl=bestPlaque();if(h.plaque!==pl)h.setPlaque(pl);
+    const dv=devices();if(JSON.stringify(h.devices)!==JSON.stringify(dv))h.setDevices(dv);}
   const o=$('objective');o.hidden=!main||showing||!!state.ended;
   if(main&&!o.hidden){
     const hud=id=>el('img',{class:'obj-icon',src:`assets/ui/hud/${id}.webp`,alt:'','aria-hidden':'true'});
     const same=nx&&!nx.because&&nx.spot===main.spot;
     o.replaceChildren(...[
-      el('button',{type:'button',class:'obj-main',disabled:busy,onclick:()=>go(main.spot)},
+      el('button',{type:'button',class:'obj-main',disabled:busy,onclick:()=>goDo(main)},
         el('span',{class:'eyebrow'},hud('objective'),main.guide?`OBJECTIVE ${main.guide.step} OF ${main.guide.total}`:'OBJECTIVE'),el('strong',{text:main.goal}),el('span',{class:'objective-detail',text:main.detail}),same?el('span',{class:'obj-cost'},hud('tap'),nx.cost):null),
-      nx&&!same?el('button',{type:'button',class:'obj-next',disabled:busy,onclick:()=>go(nx.spot),title:nx.because??null},
+      nx&&!same?el('button',{type:'button',class:'obj-next',disabled:busy,onclick:()=>goDo(nx),title:nx.because??null},
         hud(nx.because?'warning':'tap'),el('span',{},el('b',{text:'Next: '}),nx.text),el('small',{text:nx.because?`${nx.because.split('. ')[0]}. ${nx.cost}`:nx.cost})):null,
-      ...obj.optional.map(x=>el('button',{type:'button',class:`obj-opt${x.urgency>=70?' urgent':''}`,disabled:busy,onclick:()=>go(x.spot)},
+      ...obj.optional.map(x=>el('button',{type:'button',class:`obj-opt${x.urgency>=70?' urgent':''}`,disabled:busy,onclick:()=>goDo(x)},
         hud(x.locked?'locked':x.urgency>=70?'hourglass':'optional'),el('span',{},el('b',{text:x.goal}),el('small',{text:x.locked?`${x.locked.split('. ')[0]}. ${x.detail}`:x.detail}))))].filter(Boolean));
   }
   $('hud-end').disabled=busy||state.pendingShow||!!state.pendingInterview||!!state.pendingBattle||!!state.pendingShowcase;$('hud-end').classList.toggle('primary',!state.actionsLeft);$('hud-skip').disabled=$('hud-end').disabled;
@@ -1035,6 +1050,7 @@ function render(){
   const latest=state.log[0];
   $('action-hint').textContent=state.actionsLeft?latest?.text??'':C.lastWeek(state)?'No actions left. End the month to get paid.':'No actions left this week. End the week for seven more.';
   $('action-hint').className='action-hint '+(state.actionsLeft?latest?.tone??'':'');
+  callCard(showing||busy||!!panel||!!state.ended||!!document.querySelector('dialog[open]')||!!state.pendingShow||!!state.pendingInterview||!!state.pendingBattle||!!state.pendingShowcase);
   if(panel)renderPanel();
 }
 // The phone's count: unread messages and invites, rivalry developments and a meeting to go to.
@@ -1044,6 +1060,19 @@ function badge(){
 }
 const SPOT_ACTION={notebook:'write',mic:'record',bed:'rest'};
 // From the objectives card: an apartment object, the phone, or the end of the month.
+// Quick repeats (section 16I): once you've recorded a song, "Record" from the objectives or the week's plan goes
+// straight into the booth with the song's beat and the room you used last. The mic still has every choice.
+function quickRecord(x){
+  if(x?.action!=='record'||x.song==null)return false;
+  if(!state.songs.some(s=>['recorded','released','shelved'].includes(s.status)))return false;
+  const song=state.songs.find(s=>s.id===x.song&&s.status==='written');if(!song)return false;
+  const rooms=C.rooms(state),room=[roomPick[song.id],state.lastRoom].find(r=>rooms.includes(r)&&!C.roomBlocked(state,song.id,r))??rooms.find(r=>!C.roomBlocked(state,song.id,r));
+  if(!room)return false;
+  const beat=songBeat(song);closePanel();startBooth(song.id,beat,room);
+  if(state.pendingTake)toast(`Straight to the booth: "${song.title}", ${C.ROOMS[room].label.toLowerCase()}. The mic has the other choices.`);
+  return true;
+}
+function goDo(x){if(busy)return;if(!quickRecord(x))go(x.spot);}
 function go(spot){
   if(busy)return;
   if(spot==='end'){endWeek();return;}
@@ -1060,15 +1089,25 @@ function useSpot(id){
 // ---------- panels ----------
 function openPanel(id){
   if(!active||busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase)return;
-  panelBack=[];panel=id;home()?.setControls(false);renderPanel();
+  panelBack=[];panel=id;home()?.setControls(false);$('call').hidden=true;renderPanel();
   $('panel').querySelector('.panel-close')?.focus({preventScroll:true});
 }
 function closePanel(){
   if(!panel)return;
-  const was=panelBack[0]??panel;panel=null;panelBack=[];$('panel').hidden=true;$('panel').replaceChildren();home()?.setControls(true);
+  const was=panelBack[0]??panel;panel=null;panelBack=[];web.dialed=false;$('panel').hidden=true;$('panel').replaceChildren();home()?.setControls(true);
+  queueMicrotask(render);
   document.querySelector(`.hot-item[data-spot="${was}"]`)?.focus({preventScroll:true});
 }
 addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('dialog[open]')){e.preventDefault();panelBack.length?back():closePanel();}});
+// One back-and-close rule everywhere (section 16I): Esc does what the visible leave button does, with the same
+// confirmations: close the notebook or the console, finish the session, leave the office, walk out, leave the venue.
+const LEAVES=['wr-leave','mx-leave','bo-leave','ng-leave','iv-walk','leave-show'];
+addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.defaultPrevented||panel||document.querySelector('dialog[open]')||!active)return;
+  if(e.target.closest?.('input,textarea,select'))return;
+  const b=LEAVES.map(id=>$(id)).find(b=>b&&!b.hidden&&!b.disabled&&b.offsetParent!==null);
+  if(b){e.preventDefault();b.click();}
+});
 // One panel opening another: Back (and Esc) returns to the first.
 let panelBack=[];
 function sub(id){if(!panel){openPanel(id);return;}if(panel!==id)panelBack.push(panel);panel=id;renderPanel();$('panel').querySelector('.panel-back,.panel-close')?.focus({preventScroll:true});}
@@ -1085,15 +1124,15 @@ const monthName=m=>C.dateLabel({startYear:state.startYear,month:m});
 function frame(title,sub,...body){
   return [el('header',{class:'panel-head'},panelBack.length?el('button',{class:'ghost-button panel-back',type:'button','aria-label':`Back to ${PANEL_NAMES[panelBack.at(-1)]??'the last screen'}`,text:'←',title:'Back (Esc)',onclick:back}):null,
     el('div',{},el('h2',{text:title}),sub?el('p',{text:sub}):null),
-    el('button',{class:'ghost-button panel-close',type:'button','aria-label':'Close',text:'✕',onclick:closePanel})),...body];
+    el('button',{class:'ghost-button panel-close',type:'button','aria-label':'Close',text:'✕',onclick:closePanel})),...body.filter(x=>x!=null&&x!==false)];
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
-const PANEL_NAMES={laptop:'the laptop',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques'};
+const PANEL_NAMES={shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques'};
 const PANELS={
   notebook:()=>{
     const why=WR.startBlocked(state,'lyrical'),games=[['lyrical','Lyrical'],['commercial','Commercial'],['storytelling','Storytelling'],['experimental','Experimental']];
@@ -1137,8 +1176,10 @@ const PANELS={
         el('button',{class:'ghost-button',type:'button',disabled:busy,onclick:()=>openBeats({type:written[0]?.type,back:'mic'}),text:'Open the Beat Library'})));
   },
   laptop:()=>{
-    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['gear','Studio'],['stats','Career'],['press','Press'],['charts',Charts.form(state).name.replace(/^The /,'')],['log','Log']].map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
-    return frame('Laptop','Release your music and keep an eye on the numbers.',tabs,LAPTOP[laptopTab]());
+    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['gear','Studio'],['stats','Career'],['press','Press'],['charts',Charts.form(state).name.replace(/^The /,'')],Tech.computer(state)?['web',Tech.computer(state).id.startsWith('laptop')?'Browser':'Desktop']:null,['log','Log']].filter(Boolean).map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
+    const d=Tech.desk(state);if(laptopTab==='web'&&!Tech.computer(state))laptopTab='music';
+    queueMicrotask(()=>{const on=$('panel').querySelector('.tabs [aria-selected=true]');if(on)on.parentElement.scrollLeft=Math.max(0,on.offsetLeft-on.parentElement.offsetLeft-40);});
+    return frame(d.label,Tech.computer(state)?'Release your music and keep an eye on the numbers.':'No computer yet: your tapes, a notebook of numbers and the log. Releasing works the same.',tabs,LAPTOP[laptopTab]());
   },
   skip:()=>{
     const left=C.WEEKS_PER_MONTH-C.weekOf(state),m=state.manager,on=World.delegating(state);
@@ -1169,14 +1210,13 @@ const PANELS={
     const o=A.objects(state).find(x=>x.id==='radio'),news=state.rivals?.news?.slice(0,6)??[];
     if(state.chart?.note&&!state.chart.note.seen){state.chart.note.seen=true;queueMicrotask(()=>{save();render();});}
     return frame(o.label,o.label==='Radio'?'The city\'s news between records, and the countdown.':'Streams, the chart and the news, read out loud.',
+      E.year(state)<2004?radioCountdown():null,
       news.length?el('ul',{class:'radio-news'},...news.map(n=>el('li',{},el('span',{text:monthName(n.month)}),document.createTextNode(n.text)))):el('p',{class:'muted',text:'Quiet in the city this week.'}),
       chartsTab());
   },
-  magazines:()=>{
-    const o=A.objects(state).find(x=>x.id==='magazines');
-    return frame('Magazines',`${o.verb}. What's been written about you, and how you come across.`,LAPTOP.press());
-  },
+  magazines:()=>magazinesPanel(),
   calendar:()=>calendarPanel(),
+  shop:()=>shopPanel(),
   plaques:()=>plaquesPanel(),
   media:()=>frame('Radio and podcasts','Every interview is a chance to win people over, or to lose them. Answers roll against your skills, and the media remembers.',
     el('div',{class:'outlets'},...I.OUTLETS.map(o=>{
@@ -1408,6 +1448,59 @@ function imprintBlock(){
     sharp?null:el('p',{class:'muted',text:'A higher Business IQ, or Julian, would tell you their real odds.'}));
 }
 // A face cut from a portrait strip.
+// ---------- calls (comms.js) ----------
+// Some messages ring: a host with an invite, a rival calling you out, Theo with an offer, your label calling you in.
+// The card sits over the room and blocks nothing; answer, or let it go to the machine, voicemail or a page.
+let callOpen=null;
+// Where each phone's screen sits in its frame (fractions: left, top, right, bottom), measured from the art.
+const SCREENS={'frame-cell':[.125,.272,.872,.435],'frame-flip':[.167,.133,.833,.397],'frame-smart-1':[.137,.148,.861,.828],'frame-smart-2':[.089,.101,.908,.882],'frame-smart-3':[.057,.025,.92,.937],'frame-smart-4':[.05,.024,.921,.962],'pager-page':[.129,.24,.88,.555]};
+// The phone you'd be holding for this call: a desk phone, a pager, or a mobile's frame by year.
+function phoneFrame(){
+  const id=Tech.phone(state).id,y=E.year(state);
+  return id==='landline'?'landline':id==='pager'?'pager':id==='brick'?'frame-cell':id==='flip'?'frame-flip':id==='keyboard'?'frame-smart-1':id==='smartphone'?'frame-smart-2':y<2020?'frame-smart-3':'frame-smart-4';
+}
+function onScreen(name,...kids){
+  const [l,t,r,b]=SCREENS[name];
+  return el('span',{class:'call-screen',style:{left:`${l*100}%`,top:`${t*100}%`,width:`${(r-l)*100}%`,height:`${(b-t)*100}%`}},...kids);
+}
+function callArt(c,talking){
+  const f=phoneFrame(),dev=Tech.phone(state);
+  if(f==='landline')return el('img',{class:'call-art landline',src:`assets/phone/landline-${talking?'offhook':'ringing'}.webp`,alt:dev.label});
+  if(f==='pager')return el('span',{class:'call-art pager',role:'img','aria-label':`Pager showing ${c.number}`},el('img',{src:`assets/phone/pager-${talking?'read':'page'}.webp`,alt:''}),onScreen('pager-page',el('b',{class:'pager-number',text:c.number})));
+  return el('span',{class:`call-art mobile ${f}`,role:'img','aria-label':dev.label},el('img',{src:`assets/phone/${f}.webp`,alt:''}),
+    onScreen(f,c.portraits?face(c.portraits,talking?'neutral':'pleased','call-face'):null,el('small',{text:talking?'On the line':c.name})));
+}
+const CALL_DO={
+  interview:{label:'Book the interview',go:c=>bookInterview(c.act.outlet)},
+  rival:{label:'The rivalry card',go:()=>openPanel('rivals')},
+  offer:{label:'See the offer',go:c=>{offerView=c.act.id;openPanel('offer');}},
+  labels:{label:'The labels',go:()=>openPanel('labels')},
+  meeting:{label:'Head over',go:()=>enterMeeting()},
+  thread:{label:'Reply',go:c=>{hubTab='messages';hubThread=c.act.id;Box.read(state,c.act.id);openPanel('phone');}}
+};
+const rung=new Set();   // calls that have rung already this session
+function hangUp(){callOpen=null;save();render();}
+function callCard(blocked){
+  const card=$('call');
+  if(blocked){card.hidden=true;return;}
+  const before=Co.ensure(state).calls.length;
+  const open=callOpen?Co.ensure(state).calls.find(x=>x.id===callOpen):null;
+  const c=open??Co.ring(state);
+  if(Co.ensure(state).calls.length!==before)queueMicrotask(()=>{save();badge();});
+  if(!c){card.hidden=true;card.replaceChildren();return;}
+  const page=c.mode==='page'&&!open,talking=!!open;
+  const key=`${c.id}:${talking}`;
+  if(card.dataset.key===key&&!card.hidden)return;
+  card.dataset.key=key;card.hidden=false;card.classList.toggle('talking',talking);
+  if(!talking&&!rung.has(c.id)){rung.add(c.id);Snd.play(page?'pager':'ring',c.mode);}
+  const who=el('div',{class:'call-who'},el('small',{class:'call-kind',text:talking?'On the line':page?`Page · ${c.number}`:Tech.phone(state).id==='landline'?'The phone is ringing':'Incoming call'}),el('strong',{text:c.name}),el('span',{class:'muted',text:c.role??''}));
+  const act=CALL_DO[c.act.kind];
+  const buttons=talking
+    ?[act?el('button',{type:'button',class:'cta small',text:act.label,onclick:()=>{callOpen=null;save();act.go(c);render();}}):null,el('button',{type:'button',class:'ghost-button small',text:'Hang up',onclick:hangUp})]
+    :[el('button',{type:'button',class:'cta small',text:page?'Call back':'Answer',onclick:()=>{Co.answer(state,c.id);callOpen=c.id;save();render();badge();}}),
+      el('button',{type:'button',class:'ghost-button small',text:page?'Later':'Let it ring',title:page?'The number stays on your pager.':Co.missedTo(state)==='machine'?'It goes to the machine.':'It goes to voicemail.',onclick:()=>{Co.decline(state,c.id);save();render();badge();}})];
+  card.replaceChildren(callArt(c,talking),el('div',{class:'call-body'},who,talking?el('p',{class:'call-text',text:`“${c.text}”`}):null,el('div',{class:'call-actions'},...buttons.filter(Boolean))));
+}
 function face(url,expression,cls){return el('span',{class:cls,'aria-hidden':'true',style:{backgroundImage:`url("${url}")`,backgroundPosition:`${EXPRESSION_X[expression]??'0%'} 0`}});}
 // ---------- the communication hub (inbox.js) ----------
 // hubTab: which tab is showing. hubThread: the open conversation, or null for the list.
@@ -1419,13 +1512,14 @@ function deviceArt(d,cls='hub-device'){
 function hubPanel(){
   const d=Box.device(state),list=Box.threads(state),inv=Box.invites(state);
   const unread=list.reduce((n,t)=>n+t.unread,0),fresh=inv.filter(x=>x.unread&&!x.used&&!x.expired).length;
-  const tab=(id,label,n)=>el('button',{type:'button',class:`hub-tab${hubTab===id?' on':''}`,'aria-pressed':String(hubTab===id),onclick:()=>{hubTab=id;hubThread=null;renderPanel();}},
-    document.createTextNode(label),n?el('b',{text:String(n)}):null);
-  const body=hubTab==='invites'?hubInvites(inv):hubTab==='contacts'?hubContacts():hubTab==='news'?hubNews():hubTab==='feed'?hubFeed():hubThread?hubConversation(hubThread):hubThreads(list,d);
+  const apps=['keyboard','smartphone','modern'].includes(d.id),APP={messages:'chat',history:'phone',invites:'calendar',contacts:'contacts',news:'news',feed:'community'};
+  const tab=(id,label,n)=>el('button',{type:'button',class:`hub-tab${hubTab===id?' on':''}${apps?' app':''}`,'aria-pressed':String(hubTab===id),onclick:()=>{hubTab=id;hubThread=null;if(id!=='history')machineHeard=[];renderPanel();}},
+    apps?el('img',{class:'hub-app',src:`assets/ui/apps/${APP[id]}.webp`,alt:'','aria-hidden':'true'}):null,document.createTextNode(label),n?el('b',{text:String(n)}):null);
+  const body=hubTab==='history'?hubHistory():hubTab==='invites'?hubInvites(inv):hubTab==='contacts'?hubContacts():hubTab==='news'?hubNews():hubTab==='feed'?hubFeed():hubThread?hubConversation(hubThread):hubThreads(list,d);
   if(hubTab==='invites'&&fresh){Box.readInvites(state);queueMicrotask(()=>{save();badge();});}
   return frame(d.label,`${E.year(state)} · ${d.inbox}`,
     el('div',{class:'hub-top'},deviceArt(d),el('p',{class:'muted',text:{landline:'Messages wait on the machine by the door.',pager:'A number on a pager means call back. Messages wait on the machine.',brick:'Calls, voicemail and the odd page.',flip:'Texts, voicemail and email for the business side.',keyboard:'Texts, email and push mail.',smartphone:'DMs, texts and email.',modern:'DMs, notifications and email.'}[d.id]})),
-    el('nav',{class:'hub-tabs','aria-label':'Phone'},tab('messages',d.id==='landline'?'Machine':'Messages',unread),tab('invites','Invites',fresh),tab('contacts','Contacts'),tab('news','News',Press.unread(state)),tab('feed',Feed.platform(state).tab,Math.min(9,Feed.unseen(state)))),
+    el('nav',{class:'hub-tabs','aria-label':'Phone'},tab('messages','Messages',unread),tab('history',d.id==='landline'?'Machine':d.id==='pager'?'Pages':'Calls',Co.waiting(state).length),tab('invites','Invites',fresh),tab('contacts','Contacts'),tab('news','News',Press.unread(state)),tab('feed',Feed.platform(state).tab,Math.min(9,Feed.unseen(state)))),
     ...[].concat(body).filter(Boolean));
 }
 // The public feed, as this year shows it: a bulletin board, the magazines, the forums or The Wave.
@@ -1443,6 +1537,130 @@ function hubFeed(){
     compose,
     p.full?el('div',{class:'feed-tabs'},...[['all','For you'],['following','Following']].map(([id,label])=>el('button',{type:'button',class:`hub-tab${feedTab===id?' on':''}`,'aria-pressed':String(feedTab===id),text:label,onclick:()=>{feedTab=id;renderPanel();}}))):null,
     list.length?el('ul',{class:`feed-list ${p.id}`},...list.map(i=>feedItem(i,p))):el('p',{class:'muted hub-empty',text:p.posting?'Nothing yet. Put something out.':'Nobody is talking about you yet. Put a record out.'})];
+}
+// ---------- the computer: the desktop and the browser (web.js) ----------
+// The retro PC and the PC with a modem open on a desktop; the Internet icon opens the browser. Laptops open the browser.
+// The tabs and their history live here, not in the save; bookmarks are saved (web.js).
+let web={tabs:[{hist:['home'],i:0}],cur:0,desk:true};
+const webTab=()=>web.tabs[web.cur];
+const webUrl=()=>{const t=webTab();return t.hist[t.i];};
+function webGo(url){if(!url)return;const t=webTab();t.hist=t.hist.slice(0,t.i+1);t.hist.push(url);t.i++;if(t.hist.length>30){t.hist.shift();t.i--;}web.desk=false;renderPanel();$('panel').querySelector('.b-page')?.scrollTo?.(0,0);}
+function webStep(d){const t=webTab();t.i=Math.max(0,Math.min(t.hist.length-1,t.i+d));renderPanel();}
+function webNewTab(){if(web.tabs.length>=Web.MAX_TABS)return;web.tabs.push({hist:['home'],i:0});web.cur=web.tabs.length-1;renderPanel();}
+function webCloseTab(i){if(web.tabs.length<2)return;web.tabs.splice(i,1);web.cur=Math.min(web.cur,web.tabs.length-1);renderPanel();}
+function webPanel(){
+  const comp=Tech.computer(state);
+  if(!comp)return el('p',{class:'muted',text:'No computer yet. The electronics store sells one.'});
+  const desk=!comp.id.startsWith('laptop');
+  if(desk&&web.desk)return desktop(comp);
+  return browser(desk);
+}
+// The retro desktop: a few icons, and the Internet once there's a modem.
+function desktop(comp){
+  const online=Tech.onlineComputer(state);
+  const icon=(id,label,fn,why=null)=>el('button',{type:'button',class:`desk-icon${why?' off':''}`,title:why??label,'aria-disabled':why?'true':null,onclick:()=>why?toast(why):fn()},
+    el('img',{src:`assets/ui/desktop/${id}.webp`,alt:'','aria-hidden':'true'}),el('span',{text:label}));
+  return el('div',{class:'desktop'},
+    el('div',{class:'desk-icons'},
+      icon('computer','My Computer',()=>toast(`${comp.label}. ${online?'It has a modem.':'No modem: it doesn\'t go online.'}`)),
+      icon('music','My Music',()=>{laptopTab='music';renderPanel();}),
+      icon('internet','Internet',()=>{web.desk=false;renderPanel();},online?null:'No modem. A computer with a modem goes online (electronics store, from 1996).'),
+      icon('calendar','Calendar',()=>sub('calendar')),
+      icon('contacts','Address Book',()=>{hubTab='contacts';hubThread=null;sub('phone');}),
+      icon('trash','Recycle Bin',()=>toast('Empty.'))),
+    el('div',{class:'desk-bar'},el('span',{class:'desk-start',text:'Start'}),el('span',{class:'desk-clock',text:C.dateLabel(state)})));
+}
+function browser(desk){
+  if(!web.dialed&&E.year(state)<2004){web.dialed=true;Snd.play('dialup');}   // the modem, once each time you sit down
+  const y=E.year(state),f=Web.frame(y),url=webUrl(),pg=Web.page(state,url),t=webTab(),tabs=y>=Web.TABS_FROM;
+  const pageOf=i=>Web.page(state,web.tabs[i].hist[web.tabs[i].i]).title;
+  const nav=(cls,label,fn,off)=>el('button',{type:'button',class:`b-nav ${cls}`,'aria-label':label,title:label,disabled:off,onclick:fn});
+  const marks=Web.bookmarks(state),on=Web.bookmarked(state,url),root=url.startsWith('news/')||url.startsWith('article/')?null:url.split('/')[0];
+  const markable=pg.site&&Web.sites(state).some(s=>s.id===pg.site.id);
+  return el('div',{class:`browser b-${f}`},
+    el('div',{class:'b-chrome'},
+      el('img',{class:'b-left',src:`assets/browser/${f}-left.webp`,alt:''}),el('span',{class:'b-mid',style:{backgroundImage:`url("assets/browser/${f}-mid.webp")`}}),el('img',{class:'b-right',src:`assets/browser/${f}-right.webp`,alt:''}),
+      f==='grey'?el('span',{class:'b-title',text:`${pg.title} - Web Browser`}):null,
+      tabs?el('div',{class:'b-tabs',role:'tablist'},...web.tabs.map((x,i)=>el('button',{type:'button',role:'tab',class:`b-tab${i===web.cur?' on':''}`,'aria-selected':String(i===web.cur),onclick:()=>{web.cur=i;renderPanel();}},
+          el('span',{text:pageOf(i)}),web.tabs.length>1?el('b',{class:'b-tab-x','aria-label':'Close tab',role:'button',onclick:e=>{e.stopPropagation();webCloseTab(i);}},'×'):null)),
+        web.tabs.length<Web.MAX_TABS?el('button',{type:'button',class:'b-tab-new','aria-label':'New tab',title:'New tab',text:'+',onclick:webNewTab}):null):null,
+      nav('back','Back',()=>webStep(-1),t.i===0),nav('fwd','Forward',()=>webStep(1),t.i>=t.hist.length-1),nav('home','Home',()=>webGo('home'),false),
+      el('span',{class:'b-address',text:Web.address(state,url)})),
+    el('nav',{class:'b-marks','aria-label':'Bookmarks'},
+      desk?el('button',{type:'button',class:'b-mark',text:'⌂ Desktop',onclick:()=>{web.desk=true;renderPanel();}}):null,
+      ...marks.map(id=>{const s=Web.sites(state).find(x=>x.id===id);return s?el('button',{type:'button',class:`b-mark${url===id?' on':''}`,text:s.name,onclick:()=>webGo(id)}):null;}),
+      markable?el('button',{type:'button',class:`b-star${Web.bookmarked(state,pg.site.id)?' on':''}`,'aria-label':'Bookmark this site',title:'Bookmark this site',text:Web.bookmarked(state,pg.site.id)?'★':'☆',onclick:()=>{Web.bookmark(state,pg.site.id);save();renderPanel();}}):null),
+    el('div',{class:`b-page site-${(pg.site?.id??'none').replace('/','-')}`},...pg.blocks.map(webBlock)),
+    el('div',{class:'b-status',text:'Done'}));
+}
+function webBlock(b){
+  if(b.h)return el('h3',{class:'b-h',text:b.h});
+  if(b.p)return el('p',{class:'b-p',text:b.p});
+  if(b.img&&b.cover)return el('img',{class:'b-cover',src:b.img,alt:''});
+  if(b.img)return face(b.img,'neutral','b-face');
+  if(b.board)return el('ol',{class:'chart-list board'},...b.board.map(chartRow));
+  if(b.rows)return el('dl',{class:'b-rows'},...b.rows.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:typeof v==='number'?fmt(v):String(v)}))));
+  if(b.links)return el('ul',{class:'b-links'},...b.links.map(l=>el('li',{},
+    l.url?el('button',{type:'button',class:'b-link',text:l.label,onclick:()=>webGo(l.url)}):el('span',{text:l.label}),
+    l.sub||l.month!=null?el('small',{text:[l.sub,l.month!=null?monthName(l.month):null].filter(Boolean).join(' · ')}):null)));
+  if(b.story){const s=b.story;return el('article',{class:`b-story tone-${s.tone}`},el('small',{text:`${s.outletName} · ${s.form} · ${monthName(s.due)}`}),
+    s.face?el('div',{class:'b-byline'},face(s.face.portraits,'neutral','message-face'),el('span',{text:`${s.face.name}, ${s.face.role}`})):null,
+    el('h3',{text:s.headline}),el('p',{text:s.body}));}
+  if(b.feed){const p=Feed.platform(state);return el('ul',{class:`feed-list ${p.id}`},...b.feed.map(i=>feedItem(i,p)));}
+  if(b.chart){const max=Math.max(1,...b.chart.map(x=>x.value));return el('div',{class:'b-chart',role:'img','aria-label':'Fans by month'},...b.chart.map(x=>el('span',{title:`${monthName(x.month)}: ${fmt(x.value)}`},el('i',{style:{height:`${Math.max(2,x.value/max*100)}%`}}),el('small',{text:monthName(x.month).split(' ')[0]}))));}
+  return null;
+}
+// ---------- print (print.js): the magazine, the newspaper and the stack ----------
+// magTab: the issue, the paper, the stack or your press. magMonth: the issue open (null for the latest). magOpen: past the cover.
+let magTab='issue',magMonth=null,magOpen=false;
+function magazinesPanel(){
+  const o=A.objects(state).find(x=>x.id==='magazines'),list=Print.issues(state),i=magMonth!=null?Print.issue(state,magMonth):list[0];
+  if(Print.unseen(state)&&(magTab==='issue'||magTab==='paper'))queueMicrotask(()=>{Print.markSeen(state);save();render();});
+  const tab=(id,label)=>el('button',{type:'button',role:'tab','aria-selected':String(magTab===id),text:label,onclick:()=>{if(magTab!==id)Snd.play('page');magTab=id;if(id!=='issue')magOpen=false;renderPanel();}});
+  const tabs=el('div',{class:'tabs',role:'tablist'},tab('issue',Print.MAGAZINE),tab('paper',Print.PAPER),tab('stack',`Back issues${list.length?` (${list.length})`:''}`),tab('press','Your press'));
+  const none=el('p',{class:'muted',text:'The first issue comes out when this month ends. Everything that happens this month goes in it.'});
+  const body=magTab==='press'?LAPTOP.press():magTab==='stack'?magStack(list):!i?none:magTab==='paper'?newspaper(i):magOpen?magInside(i):magCover(i,true);
+  return frame('Magazines',`${o.verb}. ${i?`${Print.MAGAZINE}, issue ${i.no} (${monthName(i.month)}).`:''} Reading costs nothing.`,tabs,body);
+}
+function magCover(i,big=false){
+  const c=i.cover;
+  const art=c.portraits?face(c.portraits,'pleased','mag-star'):el('img',{class:'mag-picture',src:`assets/print/event-${c.picture}.webp`,alt:''});
+  return el('button',{type:'button',class:`mag-cover cover-${c.style}${big?' big':''}`,'aria-label':`${Print.MAGAZINE}, ${monthName(i.month)}: ${c.headline}. Open the issue.`,onclick:()=>{magMonth=i.month;magTab='issue';magOpen=true;Snd.play('page');renderPanel();}},
+    el('img',{class:'mag-frame',src:`assets/print/cover-${c.style}.webp`,alt:''}),
+    el('span',{class:'mag-top'},el('b',{text:Print.MAGAZINE.toUpperCase()}),el('small',{text:`${monthName(i.month).toUpperCase()} · No. ${i.no}`})),
+    el('span',{class:'mag-art'},art),
+    el('span',{class:'mag-bottom'},el('strong',{text:c.headline}),c.sub?el('small',{text:c.sub}):null));
+}
+function magInside(i){
+  return el('div',{class:'mag-inside'},
+    el('button',{type:'button',class:'link-button',text:'← The cover',onclick:()=>{magOpen=false;Snd.play('page');renderPanel();}}),
+    el('h3',{class:'phone-h',text:'IN THIS ISSUE'}),
+    i.contents.length?el('ol',{class:'mag-contents'},...i.contents.map(p=>el('li',{class:`mag-piece k-${p.kind}`},
+      el('img',{src:`assets/print/event-${p.picture}.webp`,alt:'',loading:'lazy'}),
+      el('div',{},el('small',{text:{story:Print.MAGAZINE,brief:`In brief · ${p.outlet}`,review:'Album review',roundup:'Releases',event:'Coverage',city:'Around the city'}[p.kind]??''}),
+        el('strong',{text:p.title}),p.score!=null?el('span',{class:'mag-score',text:`${p.score}/100`}):null,el('p',{text:p.body}))))):el('p',{class:'muted',text:'A thin issue. Give them something to write about.'}),
+    printedChart(i.chart));
+}
+function printedChart(ch){
+  const arrow={up:'▲',down:'▼',same:'–',new:'NEW'};
+  return el('div',{class:`chart-sheet sheet-${ch.sheet}`,role:'table','aria-label':ch.title},
+    el('img',{src:`assets/print/chart-${ch.sheet}.webp`,alt:''}),
+    el('span',{class:'cs-title',text:ch.title.toUpperCase()}),
+    el('span',{class:'cs-row cs-head',role:'row'},...['#','Artist','Fans','Move'].map(t=>el('span',{role:'columnheader',text:t}))),
+    ...ch.rows.map((r,k)=>el('span',{class:`cs-row${r.you?' you':''}`,role:'row',style:{top:`${37.7+k*6.75}%`}},el('span',{text:String(r.rank)}),el('span',{text:r.name}),el('span',{text:r.fansText}),el('span',{class:`mv-${r.move}`,text:arrow[r.move]}))));
+}
+function newspaper(i){
+  const p=i.paper;
+  return el('div',{class:'paper-wrap'},el('div',{class:'paper'},
+    el('img',{src:'assets/print/newspaper.webp',alt:''}),
+    el('span',{class:'np-mast'},el('b',{text:p.name.toUpperCase()})),
+    el('span',{class:'np-sub'},el('span',{text:monthName(i.month)}),el('b',{text:'MUSIC'}),el('span',{text:`${E.year(state)-i.year?`${E.year(state)-i.year} year${E.year(state)-i.year>1?'s':''} ago`:'Late edition'}`})),
+    el('span',{class:'np-lead'},el('strong',{text:p.lead.title}),el('span',{text:p.lead.body})),
+    ...p.cols.map((c,k)=>el('span',{class:`np-col c${k}`},el('strong',{text:c.title}),el('span',{text:c.body})))));
+}
+function magStack(list){
+  if(!list.length)return el('p',{class:'muted',text:'No back issues yet.'});
+  return el('div',{class:'mag-stack'},...list.map(i=>magCover(i)));
 }
 function feedItem(i,p){
   const a=i.author,s=i.stats;
@@ -1503,19 +1721,41 @@ function hubInvites(inv){
     return el('article',{class:`message from-npc invite${x.used||x.expired?' spent':''}`},
       el('header',{},gig?null:face(h.portraits,'neutral','message-face'),el('strong',{text:gig?'The Underground':`${h.name} · ${o.name}`}),el('span',{text:`${x.via} · ${status}`})),
       el('p',{text:inviteText(x)}),
+      x.short&&!x.used&&!x.expired?el('p',{class:'muted',text:`They had trouble reaching you, so it's only open ${Tech.BEHIND_WEEKS} weeks. A newer phone fixes that.`}):null,
       x.used||x.expired?null:gig?choice('Book the show',why||cost('perform'),why,perform,'hot')
         :choice('Book the interview',why||cost('interview'),why,()=>bookInterview(o.id),'hot'),
       gig?null:el('button',{type:'button',class:'link-button',text:'See every show',onclick:()=>sub('media')}));
   });
 }
 // Everyone in your phone, and where you stand with them.
+// Calls and pages, newest first; and what's waiting on the machine, in voicemail or on the pager.
+function hubHistory(){
+  const list=Co.history(state),wait=Co.waiting(state),missed=wait.filter(x=>x.status==='missed'),pages=Co.pages(state);
+  const machine=Co.missedTo(state)==='machine';
+  const icon=x=>el('img',{class:'hub-kind',src:`assets/ui/kinds/${x.status==='answered'?'incoming':x.status==='paged'?'page':x.to==='machine'?'voicemail':'missed'}.webp`,alt:'','aria-hidden':'true'});
+  const callBack=x=>()=>{Co.callBack(state,x.id);callOpen=x.id;save();closePanel();render();badge();};
+  const top=machine
+    ?el('div',{class:'hub-machine'},el('img',{src:`assets/phone/machine-${missed.length?'new':'idle'}.webp`,alt:missed.length?'The answering machine, its light blinking':'The answering machine'}),
+      el('div',{},el('strong',{text:missed.length?`${missed.length} new message${missed.length===1?'':'s'} on the machine`:'No new messages'}),
+        missed.length?choice('Play messages','Listening is free.',null,()=>{const heard=Co.play(state);machineHeard=heard.map(x=>x.id);save();renderPanel();badge();},'small'):el('small',{class:'muted',text:'Calls you miss at home land here.'})))
+    :missed.length?el('div',{class:'hub-machine voicemail'},el('img',{src:'assets/ui/kinds/voicemail.webp',alt:''}),
+      el('div',{},el('strong',{text:`${missed.length} voicemail${missed.length===1?'':'s'}`}),choice('Listen','Free.',null,()=>{const heard=Co.play(state);machineHeard=heard.map(x=>x.id);save();renderPanel();badge();},'small'))):null;
+  const heard=machineHeard.length?el('ol',{class:'hub-heard'},...machineHeard.map(id=>list.find(x=>x.id===id)).filter(Boolean).map(x=>el('li',{},el('strong',{text:x.name}),el('q',{text:x.text})))):null;
+  return [top,heard,
+    pages.length?el('p',{class:'hub-pager-note',text:`${pages.length} number${pages.length===1?'':'s'} on your pager to call back.`}):null,
+    list.length?el('ul',{class:'hub-history'},...list.map(x=>el('li',{class:x.heard?null:'unheard'},icon(x),
+      el('span',{class:'hub-thread-text'},el('strong',{text:x.name}),el('small',{text:`${x.line} · ${monthName(x.month)}`})),
+      x.status!=='answered'?el('button',{type:'button',class:'ghost-button small',text:'Call back',onclick:callBack(x)}):null)))
+      :el('p',{class:'muted hub-empty',text:'No calls yet. When someone rings, you can answer or let it go.'})];
+}
+let machineHeard=[];
 function hubContacts(){
-  const list=Box.contacts(state),groups=[...new Set(list.map(c=>c.group))],talked=new Set(Box.threads(state).map(t=>t.id));
+  const list=Co.contacts(state),groups=[...new Set(list.map(c=>c.group))],talked=new Set(Box.threads(state).map(t=>t.id));
   return groups.map(g=>el('section',{class:'hub-contacts'},el('h3',{class:'phone-h',text:g.toUpperCase()}),
     el('ul',{},...list.filter(c=>c.group===g).map(c=>el('li',{},
       el('button',{type:'button',class:'hub-contact',disabled:!talked.has(c.id),title:talked.has(c.id)?'Open the conversation':'No messages yet',onclick:()=>{hubTab='messages';hubThread=c.id;Box.read(state,c.id);save();renderPanel();queueMicrotask(badge);}},
         face(c.portraits,c.expression??'neutral','message-face'),
-        el('span',{class:'hub-thread-text'},el('strong',{text:c.name}),el('small',{text:c.role})),
+        el('span',{class:'hub-thread-text'},el('strong',{text:c.name}),el('small',{text:c.last!=null?`${c.role} · last in touch ${c.last===state.month?'this month':monthName(c.last)}`:c.role})),
         el('span',{class:'hub-standing'},c.n==null?null:el('span',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${c.n}%`}})),el('em',{text:c.n==null?c.word:`${c.n} · ${c.word}`}))))))));
 }
 // One story, in its outlet's frame for that year.
@@ -1628,26 +1868,96 @@ const PLACE_DO={
   media:{detail:()=>{const n=I.OUTLETS.filter(o=>!I.outletBlocked(state,o.id)).length;return n?`Interviews · ${n} open`:'Interviews · none open';},go:()=>sub('media')},
   studio:{detail:()=>C.labelStudio(state)?'Your label books it':`Sessions · ${money(C.proSessionCost(state))} a song`,go:()=>sub('mic')},
   beats:{detail:()=>`Beats · ${B.unused(state).length} in your stash`,go:()=>openBeats({back:'exit'})},
+  electronics:{detail:()=>{const n=Tech.unseen(state).length;return n?`Phones and computers · ${n} new`:'Phones and computers';},go:()=>sub('shop')},
   labels:{detail:()=>{const c=L.cards(state),n=c.filter(x=>x.stage!=='unknown').length,o=c.filter(x=>x.offer).length;return o?`Labels · ${o} offer${o>1?'s':''} waiting`:n?`Labels · ${n} watching`:'Labels · nobody watching yet';},go:()=>sub('labels')}
 };
-// The calendar: this week, the month's four weeks, and everything that falls due.
+// The electronics store: a phone and a computer, the year's models. Each one replaces the last.
+function shopPanel(){
+  if(Tech.unseen(state).length)queueMicrotask(()=>{Tech.markSeen(state);save();render();});
+  const y=E.year(state),behind=Tech.phoneBehind(state),std=Tech.standard(y,'phone');
+  const slot=(id,title)=>{
+    const have=Tech.owned(state,id),list=Tech.inShops(state).filter(d=>d.slot===id&&(!have||d.tier>have.tier)).sort((a,b)=>b.tier-a.tier);
+    const next=Tech.DEVICES.filter(d=>d.slot===id&&d.from>y).sort((a,b)=>a.from-b.from)[0];
+    return el('section',{class:'shop-slot'},el('h3',{class:'phone-h',text:title}),
+      el('div',{class:'shop-have'},have?el('img',{src:`assets/devices/${have.art}.webp`,alt:''}):null,
+        el('div',{},el('strong',{text:have?`You have: ${have.label}`:'You have: nothing yet'}),el('small',{text:have?have.can:'Your numbers live in a notebook, and the music on tape.'}))),
+      list.length?el('div',{class:'choices'},...list.map(d=>{const why=Tech.buyBlocked(state,d.id);
+        return el('div',{class:'shop-item'},el('img',{src:`assets/devices/${d.art}.webp`,alt:''}),
+          choice(`${d.label} · ${money(d.price)}`,`${d.can}${d.standard!=null&&d.standard<=y?' Most people have one.':''}`,why,()=>buyDevice(d.id),'hot small'));})):el('p',{class:'muted',text:'Nothing newer in the shops this year.'}),
+      next?el('p',{class:'muted',text:`Coming: ${next.label.toLowerCase()} in ${next.from}.`}):null);
+  };
+  return frame('Electronics store','Buying takes no action. A new one replaces the old.',
+    behind?el('p',{class:'rl-warn',role:'note'},el('img',{class:'obj-icon',src:'assets/ui/hud/warning.webp',alt:'','aria-hidden':'true'}),`Most people carry a ${std.label.toLowerCase()} now. With an older phone, the shows can't reach you as easily: interview invites stay open ${Tech.BEHIND_WEEKS} weeks instead of ${Tech.REACH_WEEKS}.`):null,
+    slot('phone','PHONE'),slot('computer','COMPUTER'));
+}
+function buyDevice(id){
+  if(busy)return;
+  try{const d=Tech.buy(state,id);C.addLog(state,`Bought a ${d.label.toLowerCase()} for ${money(d.price)}.`,'good');save();toast(`Bought: ${d.label}. ${d.can}`);render();}
+  catch(e){toast(e.message);}
+}
+// The calendar (calendar.js, section 16H): the week with its appointments and a plan, and the month view.
+let calTab='week';
+const CAL_KIND={interview:'Interview',showcase:'Showcase',meeting:'Meeting',show:'Show',release:'Release',deadline:'Deadline',brand:'Brand',rival:'Rival drop',season:'Season',money:'Money'};
+function calWhen(w){
+  const now=C.weekIndex(state),d=w-now;
+  return d<=0?'This week':d===1?'Next week':Cal.monthOfWeek(w)===state.month?`Week ${w%C.WEEKS_PER_MONTH+1}, in ${d} weeks`:`${monthName(Cal.monthOfWeek(w))}, week ${w%C.WEEKS_PER_MONTH+1}`;
+}
+// Go and do it: the activity, the room or the phone, from the calendar.
+function calGo(x){
+  const a=x.appointment;
+  if(a?.kind==='interview'){closePanel();bookInterview(a.ref);return;}
+  if(x.spot==='labels'){panelBack.push(panel);panel='labels';renderPanel();return;}
+  if(x.spot==='meeting'){closePanel();enterMeeting();return;}
+  if(!x.spot)return;
+  closePanel();go(x.spot);
+}
+function calAppointment(a){
+  const go=el('button',{type:'button',class:'cta small',text:a.kind==='meeting'?'Head over':'Go now',disabled:!!a.blocked,title:a.blocked??a.cost,onclick:()=>calGo({appointment:a,spot:a.kind==='showcase'?'labels':a.kind==='meeting'?'meeting':'phone'})});
+  return el('li',{class:`cal-appt ca-${a.kind}${a.accepted?' yes':''}${a.last<=C.weekIndex(state)?' soon':''}`},
+    el('img',{class:'cal-icon',src:`assets/ui/activities/${a.kind==='meeting'?'deal':a.kind==='showcase'?'perform':'interview'}.webp`,alt:''}),
+    el('span',{class:'cal-text'},el('strong',{text:a.title}),
+      el('small',{text:`${a.who} · last chance: ${calWhen(a.last)} · ${a.cost}${a.blocked?` · ${a.blocked}`:''}`}),
+      a.accepted?el('small',{class:'cal-yes',text:'✓ You said yes. Missing it costs more than letting it lapse.'}):null),
+    el('span',{class:'cal-do'},go,
+      a.accepted?null:el('button',{type:'button',class:'ghost-button small',text:'Say yes',onclick:()=>{Cal.accept(state,a.id);save();toast(`On your calendar: ${a.what}.`);renderPanel();}}),
+      el('button',{type:'button',class:'ghost-button small',text:'Cancel',onclick:()=>{if(!confirm(`Cancel ${a.what}? ${Cal.cancelCost(a.kind)}`))return;Cal.cancel(state,a.id);save();render();renderPanel();}})));
+}
+function calItem(x){
+  return el('li',{class:`cal-item k-${x.kind}`},el('b',{class:'cal-kind',text:CAL_KIND[x.kind]??x.kind}),
+    el('span',{class:'cal-text'},x.spot?el('button',{type:'button',class:'link-button',text:x.title,onclick:()=>calGo(x)}):el('strong',{text:x.title}),el('small',{text:x.detail})));
+}
 function calendarPanel(){
-  const w=C.weekOf(state),due=Nx.candidates(state).filter(x=>x.due!=null).sort((a,b)=>a.due-b.due);
-  const when=m=>m<=state.month?'This month':m===state.month+1?'Next month':monthName(m);
-  const toQuarter=(3-state.month%3)%3||3,toYear=(12-state.month%12)%12||12,rest=C.WEEKS_PER_MONTH-w;
-  const ahead=[
-    {text:`Rent and bills: ${money(C.LIVING_COST)}, and ${V.term(state,'plays')} pay out`,when:rest===1?'End of this week':`End of the month (${rest} weeks)`},
-    ...state.songs.filter(x=>x.status==='scheduled').map(x=>({text:`"${x.title}" comes out`,when:when((x.prep?.announced??state.month-1)+1)})),
-    {text:'A new season: the trend changes'+(state.deal&&state.deal.type!=='distribution'?' and your label reviews you':''),when:toQuarter===1?'Next month':`In ${toQuarter} months`},
-    {text:`${S.AWARDS.name} and the year in review`,when:toYear===1?'Next month':`In ${toYear} months`}];
-  return frame('Calendar',`${C.dateLabel(state)} · ${C.weekLabel(state)}. Looking costs nothing.`,
-    el('ol',{class:'cal-weeks','aria-label':'This month'},...Array.from({length:C.WEEKS_PER_MONTH},(_,i)=>el('li',{class:i<w?'past':i===w?'now':null},
-      el('strong',{text:`Week ${i+1}`}),el('span',{text:i<w?'Done':i===w?`${state.actionsLeft} of ${C.ACTIONS_PER_WEEK} actions left`:i===C.WEEKS_PER_MONTH-1?'Month ends':'Coming up'})))),
-    el('h3',{class:'phone-h',text:'DUE'}),
-    due.length?el('ul',{class:'cal-list'},...due.map(x=>el('li',{class:x.due<=state.month?'soon':null},el('button',{type:'button',class:'link-button',onclick:()=>{closePanel();go(x.spot);},text:x.goal}),el('small',{text:`${when(x.due)} · ${x.detail}`}))))
-      :el('p',{class:'muted',text:'Nothing falls due. The month is yours.'}),
-    el('h3',{class:'phone-h',text:'AHEAD'}),
-    el('ul',{class:'cal-list'},...ahead.map(x=>el('li',{},el('strong',{text:x.text}),el('small',{text:x.when})))));
+  const w=C.weekOf(state),appts=Cal.appointments(state);
+  const tab=(id,label)=>el('button',{type:'button',role:'tab','aria-selected':String(calTab===id),text:label,onclick:()=>{calTab=id;renderPanel();}});
+  const tabs=el('div',{class:'tabs',role:'tablist'},tab('week','This week'),tab('month','Three months'));
+  const strip=el('ol',{class:'cal-weeks','aria-label':'This month'},...Array.from({length:C.WEEKS_PER_MONTH},(_,i)=>el('li',{class:i<w?'past':i===w?'now':null},
+    el('strong',{text:`Week ${i+1}`}),el('span',{text:i<w?'Done':i===w?`${state.actionsLeft} of ${C.ACTIONS_PER_WEEK} actions left`:i===C.WEEKS_PER_MONTH-1?'Month ends':'Coming up'}))));
+  let body;
+  if(calTab==='week'){
+    const p=Cal.plan(state),week=Cal.thisWeek(state).filter(x=>!x.appointment);
+    const slots=[];for(const st of p.steps)for(let k=0;k<Math.max(1,st.actions);k++)slots.push(st.action);while(slots.length<state.actionsLeft)slots.push(null);
+    body=[strip,
+      el('h3',{class:'phone-h',text:`APPOINTMENTS${appts.length?` · ${appts.length}`:''}`}),
+      appts.length?el('ul',{class:'cal-list appts'},...appts.map(calAppointment)):el('p',{class:'muted',text:'Nobody is waiting on you.'}),
+      el('h3',{class:'phone-h',text:'THIS WEEK'}),
+      week.length?el('ul',{class:'cal-list'},...week.map(calItem)):el('p',{class:'muted',text:'Nothing else falls this week.'}),
+      el('h3',{class:'phone-h',text:'A PLAN FOR THE WEEK'}),
+      el('div',{class:'cal-slots','aria-label':`${state.actionsLeft} actions left`},...slots.map((a,i)=>el('span',{class:a?`on a-${a}`:null,title:a??'free'},a?el('img',{src:`assets/ui/activities/${a==='meeting'?'deal':a}.webp`,alt:a}):null))),
+      p.steps.length?el('ol',{class:'cal-plan'},...p.steps.map(st=>el('li',{},el('button',{type:'button',class:'link-button',text:st.goal,onclick:()=>{if(!quickRecord(st))calGo({spot:st.spot});}}),el('small',{text:st.cost}))))
+        :el('p',{class:'muted',text:state.actionsLeft?'Nothing pressing fits what you have left. Rest, or end the week.':'No actions left. End the week.'}),
+      el('p',{class:'muted small',text:`After the plan: ${p.left} action${p.left===1?'':'s'} left, energy about ${p.energy}. A suggestion from what's most pressing; nothing is booked.`})];
+  }else{
+    body=Cal.months(state).map(mo=>el('section',{class:'cal-month'},el('h3',{class:'phone-h',text:monthName(mo.month).toUpperCase()}),
+      el('ol',{class:'cal-grid'},...mo.weeks.map(wk=>el('li',{class:wk.past?'past':wk.now?'now':null},el('strong',{text:`Week ${wk.n}`}),
+        ...wk.items.map(x=>el('span',{class:`cal-chip k-${x.kind}${x.appointment?.accepted?' yes':''}`,title:x.detail,text:`${x.appointment?.accepted?'✓ ':''}${x.title}`})))))));
+  }
+  return frame('Calendar',`${C.dateLabel(state)} · ${C.weekLabel(state)}. Looking costs nothing; saying yes or cancelling costs no action.`,tabs,...body);
+}
+// The month report's look ahead: what's coming in the month that's starting.
+function upcomingBlock(){
+  const list=Cal.upcoming(state);if(!list.length||state.ended)return null;
+  return el('section',{class:'report-upcoming'},el('h3',{class:'phone-h',text:'UPCOMING'}),
+    el('ul',{class:'news-list'},...list.map(x=>el('li',{text:`${calWhen(x.week)}: ${x.title}${x.appointment?` (${x.appointment.who})`:''}`}))));
 }
 // The plaques wall: certifications in the units of their year, then the achievements.
 function plaquesPanel(){
@@ -1733,6 +2043,7 @@ const LAPTOP={
         :el('p',{class:'muted',text:'No press yet. Head out the door to the radio station.'}));
   },
   charts:()=>chartsTab(),
+  web:()=>webPanel(),
   log:()=>el('ol',{class:'log'},...state.log.slice(0,40).map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text))))
 };
 
@@ -1757,7 +2068,8 @@ function chartsTab(){
   const banner=el('header',{class:`chart-banner ${f.id}`,style:f.room?{backgroundImage:`linear-gradient(90deg,rgba(12,13,11,.94) 35%,rgba(12,13,11,.55)),url("${f.room}")`}:{}},
     face(f.face.portraits,'neutral','chart-face'),
     el('div',{},el('small',{text:f.by}),el('strong',{text:f.name}),el('p',{text:f.about})));
-  const tabs=el('div',{class:'feed-tabs'},...[['trending','Trending'],['singles','Top singles'],['releases','Releases'],['profile','Your profile']].map(([id,label])=>
+  if(chartTab==='top')chartTab='singles';
+  const tabs=el('div',{class:'feed-tabs'},...[['trending','Trending'],...Charts.CHARTS.map(c=>[c.id,c.name]),['releases','Releases'],['profile','Your profile']].map(([id,label])=>
     el('button',{type:'button',class:`hub-tab${chartTab===id?' on':''}`,'aria-pressed':String(chartTab===id),text:label,onclick:()=>{chartTab=id;renderPanel();}})));
   const avatar=(x)=>x.portraits?face(x.portraits,x.growth<0?'skeptical':'neutral','message-face'):el('span',{class:'message-face chart-you',text:(x.name[0]??'?').toUpperCase()});
   let body;
@@ -1765,11 +2077,7 @@ function chartsTab(){
     body=[el('p',{class:'muted chart-note',text:`Ranked by fan growth over the last ${Charts.TREND_WEEKS} weeks.`}),
       el('ol',{class:'chart-list'},...t.map((x,i)=>el('li',{class:x.you?'you':null},el('b',{text:String(i+1)}),avatar(x),
         el('span',{class:'chart-name'},el('strong',{text:x.name}),el('small',{text:`${fmt(x.fans)} fans`})),el('em',{class:x.growth>0?'up':x.growth<0?'down':'',text:pct(x.growth)}))))];}
-  else if(chartTab==='singles'){const t=Charts.topSingles(state);
-    body=t.length?el('ol',{class:'chart-list'},...t.map(x=>el('li',{},el('b',{text:String(x.rank)}),
-      el('span',{class:'chart-name'},el('strong',{text:x.title}),el('small',{text:`${monthName(x.released)}${x.album?` · from "${x.album}"`:''}${x.breakout?' · breakout':''} · ${fmt(x.total)} total`})),
-      el('em',{text:`${fmt(x.streams)} ${V.term(state,'unit')}`}))))
-      :el('p',{class:'muted',text:'Nothing of yours on the chart yet. Release something.'});}
+  else if(Charts.CHARTS.some(c=>c.id===chartTab))body=chartBoard(chartTab);
   else if(chartTab==='releases'){const r=Charts.releases(state);
     const row=x=>el('li',{},x.portraits?face(x.portraits,'neutral','message-face'):el('span',{class:'message-face chart-you',text:x.you?'★':'?'}),
       el('span',{class:'chart-name'},el('strong',{text:x.you?`"${x.title}"`:x.name}),el('small',{text:`${x.you?'You':'New'} ${x.kind} · ${monthName(x.month)}`})));
@@ -1787,6 +2095,42 @@ function chartsTab(){
   return el('div',{class:'charts'},banner,tabs,...[].concat(body));
 }
 
+// One of the four charts (charts.js, section 16G): position, last week, movement, peak, weeks, cover and artist.
+const MOVE_LABEL={up:'Up',down:'Down',same:'No change',new:'New entry',re:'Re-entry','number-one':'Number one again'};
+function chartCover(x){
+  if(!x.you)return x.cover!=null?el('img',{class:'cb-cover',src:`assets/covers/art/${x.cover}.webp`,alt:''}):el('span',{class:'cb-cover'});
+  const s=x.song!=null?state.songs.find(v=>v.id===x.song):state.songs.find(v=>v.album===x.album&&v.cover);
+  return coverArt(s?.cover??(s?Rel.covers(s)[0]:null),x.title,'cb-cover');
+}
+// The artist's page in the browser, when there's a computer online and a site to show it.
+function artistLink(by,name){
+  const url=`artist/${by}`,ok=Tech.computer(state)&&Web.sites(state).length&&Web.page(state,url);
+  return ok?el('button',{type:'button',class:'cb-artist',text:name,title:`${name}: artist page`,onclick:()=>{if(panel!=='laptop'){panelBack.push(panel);panel='laptop';}laptopTab='web';webGo(url);}}):el('span',{class:'cb-artist',text:name});
+}
+function chartRow(x){
+  return el('li',{class:x.you?'you':null},
+    el('b',{class:'cb-rank',text:String(x.rank)}),
+    el('img',{class:'cb-move',src:`assets/ui/movement/${x.move}.webp`,alt:MOVE_LABEL[x.move],title:MOVE_LABEL[x.move]}),
+    chartCover(x),
+    el('span',{class:'chart-name'},el('strong',{text:x.title}),artistLink(x.by,x.name),
+      el('small',{text:`Last week ${x.last??'—'} · peak ${x.peak} · ${x.weeks} wk${x.weeks===1?'':'s'}`})),
+    el('em',{text:fmt(x.plays)}));
+}
+function chartBoard(id){
+  const c=Charts.CHARTS.find(x=>x.id===id),l=Charts.list(state,id),m=Charts.measure(E.year(state));
+  return [el('p',{class:'muted chart-note'},el('img',{class:'cb-unit',src:`assets/ui/movement/${m.icon}.webp`,alt:''}),
+      `${c.about} Counted by ${m.label.toLowerCase()}, ${l.preview?'worked out now; the first chart comes out when the week turns':`week of ${monthName(l.month)}`}. Last position is last week's.`),
+    l.rows.length?el('ol',{class:'chart-list board'},...l.rows.map(chartRow)):el('p',{class:'muted',text:'Nothing on this chart yet.'})];
+}
+// The radio before 2004: the City Countdown read out from the bottom up.
+const DJ_LINE={new:n=>`New this week at ${n}`,up:n=>`Climbing to ${n}`,down:n=>`Slipping to ${n}`,same:n=>`Holding at ${n}`,re:n=>`Back on the countdown at ${n}`,'number-one':n=>`At ${n}`};
+function radioCountdown(){
+  const rows=Charts.countdown(state);if(!rows.length)return null;
+  return el('section',{class:'radio-countdown'},el('h3',{class:'phone-h',text:'THE CITY COUNTDOWN · ON AIR'}),
+    el('ol',{class:'countdown-list',reversed:true},...rows.map(x=>el('li',{class:x.you?'you':null},
+      el('span',{text:x.rank===1?`And this week's number one${x.move==='number-one'?', for another week':''}… "${x.title}" by ${x.name}!`:`${DJ_LINE[x.move](x.rank)}, "${x.title}" by ${x.name}${x.move==='up'||x.move==='down'?`, from ${x.last}`:''}.`})))));
+}
+
 // ---------- month report ----------
 function showReport(before,skipped=null){
   // Your label's money has its own row, so take it out of streaming income.
@@ -1802,6 +2146,10 @@ function showReport(before,skipped=null){
   else if(state.monthsBroke)notes.push(`You're in the red. ${C.BROKE_MONTHS_LIMIT-state.monthsBroke} more months like this and it's over. Shows pay cash.`);
   if(!state.ended&&state.month===C.RETIRE_AFTER_MONTHS)notes.push('Three years in. You can retire from the laptop whenever you want.');
   if(!state.ended&&state.month%12===0)notes.push(`Happy birthday. You're ${C.age(state)}.`);
+  for(const n of Tech.unseen(state))if(n.month===state.month)notes.push(Tech.noticeText(n.device));
+  {const iss=Print.issue(state,before.month);if(iss)notes.push(`The new ${Print.MAGAZINE} is out (issue ${iss.no}), with The Daily Current's music page. Both are on the magazine stack.`);}
+  {const ms=Cal.missedIn(state,before.month);if(ms.length)notes.push(`Missed appointments: ${ms.map(x=>`${x.what??x.title}${x.accepted?' (you said yes)':''}`).join(', ')}.`);}
+  {const cs=Co.monthSummary(state,before.month);if(cs.missed)notes.push(`Missed calls: ${cs.missed}. ${Co.missedTo(state)==='machine'?'They\'re on the machine.':Tech.phone(state).id==='pager'?'The numbers are on your pager.':'Check your voicemail.'}`);}
   const press=Press.fresh(state);
   if(state.chart?.note?.month===state.month)notes.push(`You're number ${state.chart.note.rank} on ${state.chart.note.name}'s trending list.`);
   {const im=state.image?.last;if(im&&im.month===state.month){if(im.backlash)notes.push('Backlash: the public turned on you. Sentiment and labels took the hit.');
@@ -1822,6 +2170,7 @@ function showReport(before,skipped=null){
     press.length?el('h3',{class:'phone-h',text:'IN THE PRESS'}):null,
     press.length?el('div',{class:'press-list'},...press.slice(0,3).map(pressStory)):null,
     ...notes.map(n=>el('p',{class:'warn',text:n})),
+    upcomingBlock(),
     yearCard(state),
     el('button',{class:'cta',value:'ok',text:state.ended?'See your legacy':`On to ${C.dateLabel(state)}`})));
   d.onclose=()=>{if(state.ended&&active)openLegacy(state);};

@@ -3,7 +3,7 @@
 // before 2004 the chart is a printed countdown in The Vinyl Room; from 2004 a list on Rohan's web page; from 2014 an app.
 import * as E from './era.js';
 import {weekIndex,WEEKS_PER_MONTH} from './career.js';
-import {CAST,rival} from './rivals.js';
+import {CAST,rival,dropKind} from './rivals.js';
 
 export const KEEP=104;         // weeks of history kept: two years
 export const TREND_WEEKS=12;   // how far back trending looks: about three months
@@ -35,7 +35,7 @@ export function snapshot(state){
 }
 // The week's update: a snapshot, and where you now stand. Returns a note when you climb into the top three.
 export function weekly(state){
-  const c=ensure(state);snapshot(state);
+  const c=ensure(state);snapshot(state);compile(state);
   const t=trending(state),me=t.findIndex(x=>x.id==='you')+1,before=c.rank;
   c.rank=me||null;if(me&&(c.best==null||me<c.best))c.best=me;
   c.note=me&&me<=3&&(before==null||me<before)?{rank:me,name:form(state).name,month:state.month,week:weekIndex(state)}:null;
@@ -62,7 +62,7 @@ export function releases(state){
   const latest=[...state.songs.filter(s=>s.status==='released'&&!s.album&&state.month-s.releasedMonth<6).map(s=>({kind:'single',title:s.title,month:s.releasedMonth,you:true})),
     ...(state.albums??[]).filter(a=>state.month-a.month<6).map(a=>({kind:'album',title:a.title,month:a.month,you:true}))].sort((a,b)=>b.month-a.month);
   const upcoming=[...state.songs.filter(s=>s.status==='scheduled').map(s=>({kind:'single',title:s.title,month:(s.prep?.announced??state.month-1)+1,you:true})),
-    ...CAST.filter(r=>state.rivals?.cast?.[r.id]?.nextDrop!=null).map(r=>({kind:r.id==='saint'?'album':'single',name:r.name,portraits:r.portraits,month:state.rivals.cast[r.id].nextDrop}))
+    ...CAST.filter(r=>state.rivals?.cast?.[r.id]?.nextDrop!=null).map(r=>({kind:dropKind(r.id,(state.rivals.cast[r.id].releases??0)+1),name:r.name,portraits:r.portraits,month:state.rivals.cast[r.id].nextDrop}))
       .filter(x=>x.month>=state.month&&x.month<=state.month+3)].sort((a,b)=>a.month-b.month);
   return {latest,upcoming};
 }
@@ -127,3 +127,93 @@ export function certify(state){
   for(const a of state.albums??[])check('album',a.id,a.title,albumUnits(state,a),a.month);
   return out;
 }
+
+// ---------- the charts (section 16G) ----------
+// Four weekly charts, you and the cast worked out the same way: national singles, national albums, the city chart
+// and the underground chart. Each row keeps its position last week, its peak and its weeks on the chart.
+export const CHARTS=[
+  {id:'singles',name:'Singles',size:20,about:'The national singles chart.'},
+  {id:'albums',name:'Albums',size:10,about:'The national album chart.'},
+  {id:'city',name:'City',size:10,about:'What the city is playing: a fan here counts for more than a fan across the country.'},
+  {id:'underground',name:'Underground',size:10,about:'Critics and respect over fans. The heads\' chart.'}
+];
+export const ENTRY_KEEP=60;   // entries remembered per chart, for peaks and re-entries
+// What the chart counts, by year: sales, then airplay and sales, then downloads, then streams.
+export function measure(year){
+  return year<1991?{id:'sales',label:'Sales',icon:'sales'}:year<2000?{id:'airplay',label:'Airplay and sales',icon:'airplay'}
+    :year<2012?{id:'downloads',label:'Sales and downloads',icon:'download'}:{id:'streams',label:'Streams',icon:'streaming'};
+}
+// A rival song's plays this week: its launch, easing off like yours (about .6 a month), a little more in a feud.
+export const RIVAL_DECAY=.6;
+export function rivalPlays(state,song){
+  const age=weekIndex(state)-song.week;if(age<0)return 0;
+  const heat=(state.rivals?.rel?.[song.by]?.intensity??0)>50?1.2:1;
+  return Math.round(song.launch/WEEKS_PER_MONTH*RIVAL_DECAY**(age/WEEKS_PER_MONTH)*heat);
+}
+const you=state=>state.build.name.trim()||'THE UNKNOWN';
+// Everything that can chart this week: your singles and albums, and the cast's songs.
+export function candidates(state){
+  const out=[],name=you(state);
+  for(const s of state.songs)if(s.status==='released'&&!s.album&&s.monthlyStreams>0)
+    out.push({id:`you:s${s.id}`,kind:'single',title:s.title,by:'you',name,you:true,song:s.id,plays:Math.round(s.monthlyStreams/WEEKS_PER_MONTH),critic:s.critic??50});
+  for(const a of state.albums??[]){
+    const t=state.songs.filter(s=>s.album===a.id),plays=Math.round(t.reduce((n,s)=>n+s.monthlyStreams,0)/WEEKS_PER_MONTH);
+    if(plays>0)out.push({id:`you:a${a.id}`,kind:'album',title:a.title,by:'you',name,you:true,album:a.id,plays,critic:a.critic??50});
+  }
+  for(const s of state.rivals?.songs??[]){
+    const r=rival(s.by),plays=rivalPlays(state,s);if(!r||plays<1)continue;
+    out.push({id:s.id,kind:s.kind,title:s.title,by:s.by,name:r.name,cover:s.cover,plays,critic:s.critic});
+  }
+  return out;
+}
+const fansOf=(state,by)=>by==='you'?state.fans:state.rivals?.cast?.[by]?.fans??0;
+const respectOf=(state,by)=>by==='you'?state.respect:rival(by)?.respect??50;
+// Each chart's score for an entry.
+export function score(state,chart,x){
+  if(chart==='city'){const f=fansOf(state,x.by);return x.plays*(1+1e5/(f+1e5))*(x.you?1.5:1);}
+  if(chart==='underground')return x.critic*respectOf(state,x.by)/(1+Math.log10(1+fansOf(state,x.by)))*Math.log10(1+x.plays);
+  return x.plays;
+}
+// The recurrent rule, as real charts have: after twenty weeks a record stays on only in the top half.
+// And a floor: a record has to be played to chart at all.
+export const RECURRENT_WEEKS=20,MIN_PLAYS=50;
+export function ranked(state,chart){
+  const c=CHARTS.find(x=>x.id===chart),seen=state.chart?.entries?.[chart]??{};
+  const all=candidates(state).filter(x=>x.plays>=MIN_PLAYS&&(chart==='albums'?x.kind==='album':chart==='singles'?x.kind==='single':true));
+  return all.map(x=>({...x,score:score(state,chart,x)})).sort((a,b)=>b.score-a.score)
+    .filter((x,i)=>i<c.size/2||(seen[x.id]?.weeks??0)<RECURRENT_WEEKS).slice(0,c.size);
+}
+// Movement from last week: new, re-entry, up, down or the same; number one gets its own badge.
+// prev is the entry's record (undefined if it never charted); its rank is null when it was off last week's chart.
+export function movement(rank,prev){
+  if(!prev)return 'new';if(prev.rank==null)return 're';
+  return rank===1&&prev.rank===1?'number-one':rank<prev.rank?'up':rank>prev.rank?'down':'same';
+}
+// The week's charts, compiled as the week turns.
+export function compile(state){
+  const c=ensure(state),w=weekIndex(state);
+  c.lists??={};c.entries??={};
+  for(const ch of CHARTS){
+    if(c.lists[ch.id]?.week===w)continue;
+    const seen=c.entries[ch.id]??={},rows=ranked(state,ch.id),on=new Set();
+    const list=rows.map((x,i)=>{
+      const rank=i+1,prev=seen[x.id],move=movement(rank,prev),last=prev?.rank??null;
+      const e=seen[x.id]={peak:Math.min(prev?.peak??rank,rank),weeks:(prev?.weeks??0)+1,rank,lastWeek:w};on.add(x.id);
+      return {rank,last,move,peak:e.peak,weeks:e.weeks,
+        id:x.id,kind:x.kind,title:x.title,by:x.by,name:x.name,you:!!x.you,song:x.song??null,album:x.album??null,cover:x.cover??null,plays:x.plays};
+    });
+    for(const [id,e] of Object.entries(seen))if(!on.has(id))e.rank=null;
+    const ids=Object.keys(seen);if(ids.length>ENTRY_KEEP)for(const id of ids.sort((a,b)=>seen[a].lastWeek-seen[b].lastWeek).slice(0,ids.length-ENTRY_KEEP))delete seen[id];
+    c.lists[ch.id]={week:w,month:state.month,rows:list};
+  }
+  return c.lists;
+}
+// A chart to show: this week's list, or a preview worked out now for a save from before the charts.
+export function list(state,chart){
+  const c=ensure(state);if(c.lists?.[chart])return c.lists[chart];
+  return {week:weekIndex(state),month:state.month,preview:true,rows:ranked(state,chart).map((x,i)=>({...x,rank:i+1,last:null,move:'new',peak:i+1,weeks:1,you:!!x.you,song:x.song??null,album:x.album??null,cover:x.cover??null}))};
+}
+// Where you sit on a chart: your best row, or null.
+export const yourBest=(state,chart)=>list(state,chart).rows.find(r=>r.you)??null;
+// The countdown read out on the radio before 2004: the city chart, from the bottom up.
+export const countdown=(state,n=10)=>list(state,'city').rows.slice(0,n).reverse();

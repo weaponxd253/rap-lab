@@ -1559,12 +1559,60 @@ Certifications use the units of the year: tapes and records sold, then downloads
 - **Notifications.** When a technology arrives, the month report says so and so does the HUD ("New: home internet. The computer can go online now"). Each one is shown once.
 - **Old saves.** `ensure()` gives older saves everything that would have been free up to the current year, plus the devices that year makes standard.
 
+**How slice 5 plays (`tech.js`).** `era.js`'s `TECH` stays the world's timeline of channels and formats, which arrive on their own. `tech.js` is what you own: one phone and one computer at a time.
+
+| Device | Slot | In shops | Price | Most people have one |
+|---|---|---|---|---|
+| Landline and answering machine | Phone | Always | Free | Always |
+| Pager | Phone | 1987 | $150 | 1990 |
+| Mobile phone (the brick) | Phone | 1993 | $900 | Never: a luxury |
+| Flip phone | Phone | 1999 | $250 | 2002 |
+| Keyboard phone | Phone | 2005 | $300 | Never: for business |
+| Smartphone | Phone | 2009 | $500 | 2012 |
+| Phone (all screen) | Phone | 2017 | $800 | 2020 |
+| Home computer | Computer | 1990 | $1,500 | Never |
+| Computer with a modem | Computer | 1996 | $1,200 | 2000 |
+| Laptop (2000s) | Computer | 2004 | $1,000 | 2008 |
+| Laptop (2010s) | Computer | 2012 | $1,100 | 2014 |
+| Laptop (modern) | Computer | 2020 | $1,300 | 2022 |
+
+- **Starting out.** A new career, or an old save, has what most people have in its year: a 1984 artist has the landline and no computer, a 1994 one a pager, a 2004 one a flip phone and a computer with a modem, a 2026 one a modern phone and laptop. A device from after the current year is swapped back, so a save can't carry a smartphone into 1990.
+- **What they do.**
+  - **Reach.** With a phone older than the one most people carry this year, interview invites stay open three weeks instead of six, and the invite says why. The store warns you too.
+  - **Online.** The forums (from 1998) and The Wave (from 2008) need a computer that goes online or a smartphone. Without one, the feed is the scene and the magazines, the way the street hears about you.
+  - **Production software** (the last piece of studio gear) needs a computer.
+  - **The room.** The phone sits on the nightstand: the landline and answering machine, then whichever handset you own. The desk holds a stack of tapes until you own a computer, then the beige PC, the PC with a modem, or the era's laptop. The desk's panel is called Desk, Computer or Laptop to match. The HUD's phone button and the phone hub use the device you own.
+- **Buying** happens at the **electronics store**, a new pin on the city map. It takes no action, and a new device replaces the old one in its slot. You can't buy backwards.
+- **Arrivals.** When a device reaches the shops (January of its year), the log, the city news and the month report say so ("New: pager. Pagers are everywhere now. People can't book you if they can't reach you. $150 at the electronics store."). A lime "New: pager" chip appears under the date until you've looked at the store. Each arrival is told once, and not at all if you already own something better.
+- **Free devices.** A label (not a distribution deal) sends you the newest phone in the shops when yours is behind the year.
+- **Balance.** The reference careers have the year's standard devices, so nothing moves: hitmaker 1.25M fans and 67 respect, pen-first 375K and 85, rookie 28K and 28.
+- **Not yet.** The pager's numbers-only screen and calls came in slice 6 (the phone). The browser is slice 7. Julian handing you email isn't in yet, since email has no screen until then.
+
 ### 16D. The phone, and one way to send a message
 
 - **Frames by era.** Use `landline-states.webp` (idle, ringing, off the hook), `answering-machine.webp`, `pager.webp`, `frames/cellphone.webp`, `frames/flip.webp`, `frames/smartphones.webp` (four) and `app-icons.webp` on the smartphone home screen.
 - **Calls.** Some messages arrive as an incoming call: a producer invite, a promoter offer, a rival calling you out, a label calling you in. Answer, or let it go to voicemail and the thread. On a pager it's a number, and you call back later.
 - **History and contacts.** Recent calls and pages, plus contacts with their relationship and last contact, from `inbox.js`.
 - **Shared events.** `comms.js` is the single way anything sends you a message, with a kind, sender, priority, expiry and an optional appointment. The inbox, the call screen, the HUD alerts, the calendar and the month report all read from it. Producer invites, promoter offers, rival messages and appointment confirmations move onto it.
+
+**How slice 6 plays (`comms.js`).** Some messages now ring. A card comes up in the corner of the room with the phone you own: the desk phone shaking on its cradle, a number on the pager's green screen, or the caller's face on a candybar, flip or smartphone screen. It blocks nothing, and it waits while a panel, a show, an interview or a report is open, or while Tez is still walking you through the start.
+
+| Who calls | When | Answer, then |
+|---|---|---|
+| A host (Ray Booker, Big Mook and the rest) | A new interview invite | Book the interview |
+| A rival calling you out | They drop a diss track at you | The rivalry card |
+| Theo Banks | A label puts an offer on the table, or wants you at a showcase | See the offer, or the labels |
+| Your label's executive | They call you in for a meeting | Head over |
+| Young Kade, Julian Hale | Kade asks a favour; Julian offers to manage you | Reply in the thread |
+
+- **Answer or let it ring.** Answering reads what the call was about (the invite, the rivalry, the meeting) and offers the next step. A call left ringing past its week, or one you let ring, goes to the **answering machine** at home (landline and pager years) or to **voicemail** (any mobile). On a **pager** a call is a number (555-0 and three digits, the same for each caller), and you call back when you like.
+- **The phone hub** has a new tab after Messages, **Machine** (landline), **Pages** (pager) or **Calls** (mobiles): every call and page, newest first, with an icon for answered, missed, voicemail or page. The answering machine sits at the top with its light on when there's something new; **Play messages** (or **Listen** for voicemail) plays them, free. Anything missed has **Call back**, which puts the caller on the line again.
+- **Contacts** say when you were last in touch: their latest message or call.
+- **Smartphones** (keyboard phone onward) show the tabs as app icons from `ui/app-icons.webp`.
+- **One list.** `comms.js` reads the existing stores (Tez's tips, the rivals', labels', Julian's and the brands' messages, the invites) and its own calls into one list of events, each with a kind, a sender, a priority, an expiry and an optional appointment. `Comms.send()` is the way to send anything new: it stores the message and the inbox shows it in the sender's thread. The label's phone gift is the first sender to use it. The stores that existed before stay where they are; comms reads them rather than moving them.
+- **Who reads it.** The phone's badge counts unheard messages on the machine and pages to call back. The month report says "Missed calls: 2. They're on the machine." The calendar's Ahead list shows when an unused interview invite runs out.
+- **Balance.** Calls are a way of being told, not a new action or reward, so the balance sims are unchanged.
+- **Not yet.** Producers and promoters calling with their own invites wait for those invites to exist (session invites and booking offers). Text-only private beef, collaborators reaching out, and the other message kinds in `comms/icons.webp` come later. Sending to a full voicemail, and missing a call because you were out of the apartment, are not modelled.
 
 ### 16E. The computer and the virtual internet
 
@@ -1580,12 +1628,51 @@ Certifications use the units of the year: tapes and records sold, then downloads
 - **Pages.** Front page, article, artist profile (you and each rival), release page. Links go between them: a review links to the artist, the artist to their releases.
 - **All the data is real**, from the press stories, the feed, the charts and releases.
 
+**How slice 7 plays (`web.js`).** The laptop panel has a new tab once you own a computer: **Desktop** on the beige PCs, **Browser** on a laptop. Nothing goes online: every site is the game's own and every page is built from the career's data. Looking costs nothing.
+
+- **The desktop** (the home computer and the computer with a modem) is the retro PC from `desktop-icons.webp`: My Computer, My Music (the laptop's Music tab), Internet, Calendar, Address Book (the phone's contacts) and the Recycle Bin. Without a modem, Internet says so.
+- **The browser** is drawn in its year's frame from `browser-frames.webp`: grey to 2000, glossy blue 2001–2008, flat 2009–2017, dark from 2018. Back, forward and home sit on the drawn buttons, the address bar shows a made-up address (`http://www.heatcheck.com` in 2006, `heatcheck.com/artist/saint` in 2026), and the grey browser's title bar names the page. **Tabs** arrive in 2004 (up to four, each with its own history). The bookmarks bar lists every site that's up; the star adds or removes the one you're on, and bookmarks are saved.
+- **Sites by year.** You need a computer that goes online (the computer with a modem from 1996, or any laptop).
+
+| Site | Up from | What's on it |
+|---|---|---|
+| Start page | 1996 | Every site that's up this year |
+| The Cipher Boards (`cipherboards.net`) | 1998 | The forum's threads while it's the year's feed, then the city talk |
+| Business Frequency | 2000 | Its stories about you; Culture Wire from 2003, Flashline from 2005 and The Daily Current from 2010 when they go online |
+| Heat Check (`heatcheck.com`) | 2004 | Trending artists, your top singles and what's coming |
+| Your site | 2004 | Your profile, your music and your press |
+| The Wave (`thewave.com`) | 2008 | Your timeline and followers (posting stays on the phone) |
+| Soundwell (`soundwell.fm`) | 2012 | Your plays: monthly, all time, and your most popular songs |
+| Soundwell for Artists | 2020 | Fans, peak, growth, your best Heat Check rank, your top song and fans month by month |
+
+- **Pages and links.** Every outlet has a front page of its stories; a story opens as an article with links to you, the release it reviews and the rival it mentions. The artist pages (you and every rival) link to their releases; a release links back to the artist, and yours to its reviews. A page the year doesn't have yet ("thewave.com" in 2005) is not found.
+- **Rival releases** have no titles elsewhere in the game, so the web gives each one a title that stays the same ("Corner Talk").
+- **Balance.** The browser only reads, so nothing moves.
+- **Not yet.** The outlet wordmarks in `outlet-logos.webp` (The Frequency, Concrete Press, Versewire and so on) don't match the game's outlet names yet, so the outlet sites use their names in type; the logos are cut to `ui/logos/` for when the mapping is decided. The Vinyl Room, The Spotlight and The National Frequency stay offline (print, TV and radio). Print readers are slice 8, the full charts slice 9.
+
 ### 16F. Print: magazines and newspapers
 
 - **The magazine** has a cover (`cards.webp`, one frame per outlet style) with a generated headline and cover star, and a contents page. Inside, the articles are this month's press stories, plus album reviews, event coverage (shows, battles, signings) and the printed chart (`chart-sheets.webp`).
 - **The newspaper** (`newspaper.webp`) is The Daily Current's music page: a headline, a lead story and three columns.
 - **Issues** come out monthly with a date and are archived on the magazine stack. The wording follows `voice.js`, so a 1988 issue reads like 1988.
 - **Event pictures** come from `scenes/events.webp` (cypher, concert, studio, podcast, video shoot, signing, press conference, listening party, arena, record store, street battle, awards).
+
+**How slice 8 plays (`print.js`).** As each month closes, The Vinyl Room's issue and The Daily Current's music page go to print with what really happened that month, and the issue joins the magazine stack. The magazines get a badge until you've read it, and the month report says it's out. Reading costs nothing.
+
+- **The magazines panel** has four tabs: **The Vinyl Room** (the latest issue), **The Daily Current**, **Back issues** (every cover on the stack, the last two years) and **Your press** (what used to be the whole panel: your interviews, image and stories).
+- **The cover** uses the year's frame from `ui/cards.webp`: aged paper before 1990, red in the 1990s, gold and black in the 2000s, chrome blue in the 2010s, white from 2020, and black and gold for a month you earned a plaque. The masthead carries the month and issue number. The cover star is the month's biggest piece: you, with the event's picture from `scenes/events.webp` (the listening party for an album, the concert for a breakout, the signing, the battle and so on), or a rival's portrait when they made the bigger news. The cover line follows it ("INSIDE “CITY LIGHTS”", critics 88).
+- **Inside** (tap the cover) is the contents, biggest first, each with its picture:
+  - The Vinyl Room's own stories in full, and other outlets' stories in brief
+  - an album review with the critics' score
+  - the month's new singles
+  - coverage of shows, battles, diss rounds, signings and certifications, from the month's log
+  - the rivals' drops and feuds
+- **The printed chart** sits under the contents on the year's paper (`ui/chart-sheets.webp`): aged, newsprint, magazine red, clean white. It's titled with the year's word for the charts ("Published sales charts", "Sales and digital charts", "Heat Check") and lists the city's top eight by fans at the month's end, with ▲, ▼, – or NEW against the month before.
+- **The Daily Current** (`ui/newspaper.webp`): masthead, the month, a lead story (The Daily Current's own when it ran one, otherwise the month's biggest piece) and three columns.
+- **The voice.** A piece using a word its year wouldn't use is left out (`voice.js`), so a 1988 issue never mentions a podcast or a stream.
+- **Saved.** Each issue is stored when the month closes (`state.print`), so back issues keep what happened even after the press, the log and the city news have moved on.
+- **Balance.** Print only reads, so nothing moves.
+- **Not yet.** You don't have a portrait of your own, so your covers use the event picture. The magazine's interior is laid out as cards rather than on `book-spread.webp`. The outlet logos still wait on their mapping, so the masthead is set in type.
 
 ### 16G. Charts and platforms
 
@@ -1598,6 +1685,29 @@ Certifications use the units of the year: tapes and records sold, then downloads
 - **The radio countdown** (before 2004) is read out on the radio object. After that, the chart lives on Heat Check and on the streaming page.
 - **Units by era:** sales, then airplay and sales, then downloads, then streams.
 
+**How slice 9 plays (`charts.js`, `rivals.js`).** The charts tab, on the laptop and on the radio, has four real charts beside Trending: **Singles**, **Albums**, **City** and **Underground**. You and the cast sit on the same lists, worked out the same way. Reading them costs nothing.
+
+- **Rival songs.** Every rival drop is now a song (`state.rivals.songs`, the last 48). It has a title that never changes (the browser shows the same one), a cover from `covers/art.webp`, a critics' score from the rival's ratings and launch plays from their fans. Saint makes albums. The others put out an album every fourth release and singles in between. The drop is in the city news by name ("Crash dropped a new single, “Velvet Weather”."). All of it is seeded, so it uses none of the game's dice.
+- **Plays.** Your songs count a quarter of their month's plays each week, and an album counts all its tracks. A rival song starts at its launch and eases off about .6 a month, the same as yours. It plays a fifth more while that rival is in a hot feud with you.
+- **The charts** are compiled as each week turns:
+  - **Singles:** top 20, by plays.
+  - **Albums:** top 10.
+  - **City:** top 10. A fan here counts for more than a fan across the country, so a small artist does better here, and you get a hometown boost.
+  - **Underground:** top 10. Critics and respect over fans, though a record still has to be played.
+- **Recurrent rule.** As on real charts, after twenty weeks a record stays on only in the top half. A record needs some plays to chart at all.
+- **Each row** shows:
+  - the position
+  - last week's position. Charts are weekly now, so the spec's "last month" became last week.
+  - movement, from `ui/movement/`: up, down, same, new, re-entry, or the number-one badge for a record that holds the top spot
+  - the peak and weeks on the chart
+  - the cover: yours from your release, the rivals' from `covers/art/`
+  - the artist's name. With an online computer it links to their page in the browser.
+- **Units by era.** The note above each chart names what it counts, with its icon: sales before 1991, airplay and sales in the 1990s, sales and downloads from 2000, streams from 2012.
+- **The radio countdown.** Before 2004 the radio reads out the City Countdown from the bottom up: "Climbing to 4…", "Slipping to 2, from 1…", "And this week's number one…". From 2004 the chart lives on **Heat Check** (its top 10 in the browser) and on **Soundwell** (Top songs on Soundwell). A rival's release page shows its cover, critics, plays this week and its peak on each chart.
+- **Saved.** Each chart's list, and every entry's peak, weeks and last position, are kept in `state.chart` (60 entries a chart). An older save sees a preview worked out on the spot until its first week turns.
+- **Balance.** The charts only read the numbers, so nothing moves in the sims.
+- **Not yet.** The magazine's printed chart still ranks artists by fans (slice 8). The plaque icons from `chart-movement.webp` (gold, platinum, diamond) are cut but not used yet.
+
 ### 16H. The calendar
 
 - **The month view** shows this month and the next two: invites with their expiry, scheduled releases, label deadlines (delivery dates, contract options), booked shows, brand offers, rival drops and interviews.
@@ -1607,11 +1717,66 @@ Certifications use the units of the year: tapes and records sold, then downloads
 - **Missed appointments** cost relationship and can lose the opportunity. That's reported in the month summary.
 - **The month summary** gets an "upcoming" section.
 
+**How slice 10 plays (`calendar.js`).** The calendar object opens on **This week**, with a second tab, **Three months**. Looking costs nothing, and so do saying yes and cancelling.
+
+- **Appointments** are the dates with someone waiting on you:
+  - an interview invite, open until its last week
+  - a label's showcase invite, two months
+  - a meeting your label called you to
+  
+  Each shows who's waiting, the last week you can go, what going costs in actions and energy, and why you can't go yet if you can't. The buttons are **Go now** (straight to the interview, the labels or the meeting), **Say yes** and **Cancel**.
+- **Saying yes** puts the appointment at the front of the week's plan and marks it ✓ everywhere. It's a promise: if its last week ends and you never went, you lose more than if you'd let it lapse. That's −2 respect and −3 hype for an interview, −4 interest on top of the usual lapse for a showcase, and −4 satisfaction on top of the −8 for a skipped meeting.
+- **Cancelling** asks first and costs a little goodwill: −1 respect for an interview; −4 interest and a two-month cooldown for a showcase (letting it lapse costs −6 and three months); −4 satisfaction for a meeting (skipping costs −8). Then the chance is gone.
+- **Missed appointments** are noted as the week ends, before the rest of the world moves. Every missed one is listed in the month report ("Missed appointments: the interview on The Corner (you said yes)."), and a missed yes is also in the log.
+- **The warning.** End week and the skip button both ask first when an appointment runs out this week: "Your interview with Ray Booker runs out this week. You said yes. End anyway?"
+- **This week** shows:
+  - the month's four weeks
+  - the appointments
+  - what else falls this week: the Underground's open slot, a release, a rival's drop, a deadline
+  - **a plan for the week**: the seven action slots filled with icons, then the steps with their costs, each a link that takes you there. The plan starts with what you said yes to, then takes the most pressing things from `next.js` that fit the actions and energy left, with a rest where you'd run dry. It's a suggestion; nothing is booked.
+- **Three months** is this month and the next two, four weeks each, with everything in its week:
+  - appointments, by their last week
+  - scheduled releases
+  - the label's deadlines and the end of your deal
+  - brand offers running out
+  - rival drops (the week each rival plans to drop)
+  - the new season and the awards
+  - rent at each month's end
+- **The month report** gets an **Upcoming** section: the month ahead's appointments, releases, deadlines and drops, with when.
+- **Saved** in `state.calendar`: your yeses, and the last 24 missed and cancelled appointments.
+- **Balance.** The sims don't say yes to anything, so nothing moves.
+- **Changed from the brief.** The plan covers the week, not the month, because actions come by the week now. The warning comes before End week. The brief's "booked shows" are the Underground's weekly open slot, since there's no other show booking. Brand offers are listed but not appointments: you answer them from your press page, as before.
+
 ### 16I. Polish
 
 - **Transitions.** The notebook opens, the phone slides up, magazine pages turn, and the computer fades in.
 - **Sounds,** made with WebAudio so no audio files are needed: phone ring, pager beep, dial-up handshake, page turn, and a quiet room tone.
 - **Accessibility.** One back and close rule everywhere (a button plus Esc), layouts checked on a phone, a 14px minimum text size, and `prefers-reduced-motion` respected. Repeat actions are quick: after the first time, recording skips straight to the session.
+
+**How slice 11 plays (`sound.js`, `display.js`).** The game moves and sounds like the objects it's made of, and it can be set up to be easier to read.
+
+- **Transitions** (CSS, `game.css`):
+  - the notebook opens up from its spine
+  - the phone slides up from below
+  - the computer fades in like a screen warming up
+  - a magazine's page turns when you open the issue, go back to the cover or switch to the newspaper
+  - a new page in the browser fades in
+- **Sounds** are made in the browser with WebAudio, so there are no audio files:
+  - **the phone ringing** when a call comes in: a bell on a landline, a trill on a mobile
+  - **a pager's three beeps** for a page
+  - **the dial-up handshake** the first time you sit at the computer before 2004 (once each time you sit down)
+  - **a page turn** in the magazines
+  - **a quiet room tone** in the apartment, off by default
+  
+  Nothing plays until your first click or key, as browsers require.
+- **Settings** (the main menu, Settings): sound effects, room tone, larger text and reduce motion. Each is saved as you flip it, and they hold across careers.
+- **Text size.** Nothing in the game is set under 12px. The exception is text that's part of a picture: covers, the creator's artist cards, the phone's tiny screens, the printed paper's columns and the month labels under bar charts. **Larger text** scales the panels, the reports, the call card, the objectives and the interview box by 7/6, so the smallest text is 14px. The scene and the HUD stay as they are. A unit test checks the stylesheet, and the browser check measures every panel in both modes.
+- **Reduce motion.** The system setting always counts. The game's own setting does the same: every animation and transition is cut, the character jumps to an object instead of walking, and the stage's idle movement stops.
+- **One back and close rule.** Panels already closed with a button or Esc. Now Esc also does what the leave button does on every full-screen screen, with the same confirmations: close the notebook, close the console, finish the session, leave the office, walk out, leave the venue.
+- **Quick repeats.** Once you've recorded a song, "Record …" from the objectives or the week's plan goes straight into the booth, with the song's beat and the room you used last ("Straight to the booth: “Second Wind”, bedroom studio."). The mic still has every choice. The first recording always goes through the mic.
+- **Layouts** are checked on a 390px phone: no panel runs off the side, in either text size. The check found that the chart tabs added in slice 9 pushed the radio panel wider than a phone, so tab rows now scroll sideways.
+- **Balance.** Nothing in the rules changed.
+- **Not yet.** Text in pictures stays small by design. The brief's 14px minimum holds only with Larger text on; the default is 12px, so the panels keep their density.
 
 ### 16J. Journeys
 
@@ -1716,13 +1881,13 @@ Weekly turns go straight after slice 1, because the calendar, the HUD and the ch
 2. **Built.** **Weekly turns.** `state.week`, seven actions with the new costs, weekly energy, End week, monthly money and reports on the month's last week, migrating old saves, balance sims re-tuned.
 3. **Built.** **The weekly world.** Streams, fans, the chart, rivals, invites and hype move weekly. Quarterly label reviews and industry trends, yearly awards and the career review. Advance a month, advance to the next event, interrupts, and delegating to a manager.
 4. **Built.** **The apartment.** Hotspots for every object, hover and attention badges, back and Esc everywhere, the quick-access menu, the plaques wall and certifications, the city map from the door.
-5. **Technology and devices.** `tech.js`, buying and upgrading, objects that change with the year, arrival notices, migration.
-6. **The phone.** Device frames, incoming calls and pages, the answering machine, history and contacts, `comms.js`.
-7. **The computer and browser.** Browser frames, navigation, the sites by year, profile and article pages.
-8. **Print.** Magazine and newspaper readers, covers, reviews, event coverage, the archive.
-9. **Charts and platforms.** Rival singles, singles and album charts, regional and underground, movement, the countdown, units by era.
-10. **The calendar.** The week and month views, appointments, cancelling, warnings before End week, missed appointments, the summary.
-11. **Polish.** Transitions, WebAudio sounds, reduced motion, layout and type checks, quick repeats.
+5. **Built.** **Technology and devices.** `tech.js`, buying and upgrading, objects that change with the year, arrival notices, migration.
+6. **Built.** **The phone.** Device frames, incoming calls and pages, the answering machine, history and contacts, `comms.js`.
+7. **Built.** **The computer and browser.** Browser frames, navigation, the sites by year, profile and article pages.
+8. **Built.** **Print.** Magazine and newspaper readers, covers, reviews, event coverage, the archive.
+9. **Built.** **Charts and platforms.** Rival singles, singles and album charts, regional and underground, movement, the countdown, units by era.
+10. **Built.** **The calendar.** The week and month views, appointments, cancelling, warnings before End week, missed appointments, the summary.
+11. **Built.** **Polish.** Transitions, WebAudio sounds, reduced motion, layout and type checks, quick repeats.
 12. **Journeys.** The integration checks in 16J, and fixes for whatever they find.
 
 ---

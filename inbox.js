@@ -3,6 +3,7 @@
 // have (state.messages, rivals.messages, labels.messages, indie.messages). The inbox reads them as
 // threads, one per contact. Invites with an expiry date live here in state.inbox.
 import * as E from './era.js';
+import * as Tech from './tech.js';
 import {PRODUCER} from './guide.js';
 import * as R from './rivals.js';
 import * as L from './labels.js';
@@ -29,7 +30,11 @@ export const DEVICES=[
   {from:2017,id:'modern',label:'Phone',hud:'Phone',cell:5,inbox:'Inbox'}
 ];
 const yearAt=(state,month)=>state.startYear+Math.floor(month/12);
-export function device(state,at=E.year(state)){let d=DEVICES[0];for(const x of DEVICES)if(at>=x.from)d=x;return d;}
+// The phone you own (tech.js); given a year, the one that year's phones look like.
+export function device(state,at=null){
+  if(at==null){const id=Tech.phone(state)?.id;const own=DEVICES.find(d=>d.id===id);if(own)return own;at=E.year(state);}
+  let d=DEVICES[0];for(const x of DEVICES)if(at>=x.from)d=x;return d;
+}
 // How one message reached you in the year it was sent. Business mail goes to email once there is email.
 export function via(state,month,business=false){
   const y=yearAt(state,month);
@@ -104,6 +109,8 @@ export function threads(state){
   for(const m of state.indie?.messages??[])push(MANAGER_ID,{name:N.MANAGER.name,role:N.MANAGER.role,portraits:N.MANAGER.portraits},m,'indie',true);
   // Brands: the partnerships team, by email once there is email.
   for(const m of state.image?.messages??[]){const b=Img.BRANDS.find(x=>x.id===m.brand);if(b)push(`brand:${b.id}`,{name:b.name,role:'Brand partnerships'},m,'image',true);}
+  // Whatever was sent through comms.js (comms.send), under its sender.
+  for(const m of state.comms?.sent??[])push(m.from,{name:m.name,role:m.role,portraits:m.portraits},m,'comms',m.kind==='email');
   return [...map.values()].map(t=>{t.messages.sort((a,b)=>b.month-a.month);return {...t,unread:t.messages.filter(m=>m.unread).length,latest:t.messages[0]};})
     .sort((a,b)=>(b.unread>0)-(a.unread>0)||b.latest.month-a.latest.month);
 }
@@ -149,7 +156,8 @@ export function ensure(state){
 // Old saves' invites have only a month (expires); new ones also have the week they run out (expiresWeek).
 const past=(x,m,w)=>x.expiresWeek!=null?w>x.expiresWeek:m>x.expires;
 const stale=(x,m,w)=>x.expiresWeek!=null?w-x.expiresWeek>2*WEEKS_PER_MONTH:m-x.expires>2;
-const invite=(kind,m,w,extra)=>{const end=w+INVITE_WEEKS[kind]-1;return {kind,month:m,week:w,expiresWeek:end,expires:Math.floor(end/WEEKS_PER_MONTH),used:false,expired:false,unread:true,...extra};};
+// An interview invite stays open as long as people can reach you: shorter with a phone behind the year (tech.js).
+const invite=(kind,m,w,extra,weeks=INVITE_WEEKS[kind])=>{const end=w+weeks-1;return {kind,month:m,week:w,expiresWeek:end,expires:Math.floor(end/WEEKS_PER_MONTH),used:false,expired:false,unread:true,...extra};};
 export function refresh(state){
   const box=ensure(state),m=state.month,w=weekIndex(state);
   for(const x of box.invites)if(!x.used&&!x.expired&&past(x,m,w))x.expired=true;
@@ -160,7 +168,7 @@ export function refresh(state){
   if(!live){
     const o=[...I.OUTLETS].reverse().find(o=>!I.outletBlocked(state,o.id));
     if(o&&!box.invites.some(x=>x.kind==='interview'&&x.month===m))
-      box.invites.unshift(invite('interview',m,w,{id:`interview:${m}:${o.id}`,from:o.id,host:o.hosts[0]}));
+      box.invites.unshift(invite('interview',m,w,{id:`interview:${m}:${o.id}`,from:o.id,host:o.hosts[0],short:Tech.phoneBehind(state)},Tech.reachWeeks(state)));
   }
   return box.invites;
 }

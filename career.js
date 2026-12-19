@@ -12,6 +12,10 @@ import * as Feed from './feed.js';
 import * as Camp from './campaigns.js';
 import * as Charts from './charts.js';
 import * as Seasons from './seasons.js';
+import * as Tech from './tech.js';
+import * as Comms from './comms.js';
+import * as Print from './print.js';
+import {label as LabelsOf} from './labels.js';
 
 // Time moves in weeks, four to a month (docs/career-mode.md 16K). Money, streams and reports stay monthly.
 export const WEEKS_PER_MONTH=4;
@@ -77,7 +81,7 @@ export function startCareer(build,{ambition='balanced',artistId='draft'}={}){
     songs:[],log:[],pendingShow:false,ended:null,legacy:null,
     stats:{peakFans:0,peakRespect:10,lifetimeStreams:0,earnings:0,releases:0,shows:0,breakouts:0,releaseYears:[],bestGrade:null}};
   addLog(state,`Day one. ${build.name.trim()||'THE UNKNOWN'} sets up in a bedroom studio in ${build.scene}, ${era.year}.`,'info');
-  Seasons.ensure(state);
+  Seasons.ensure(state);Tech.ensure(state);
   return state;
 }
 export const weekOf=state=>state.week??0;
@@ -128,10 +132,10 @@ export const GEAR=[
   {id:'mic',label:'Condenser microphone',cost:900,step:2,blurb:'The single biggest jump from a bedroom sound.'},
   {id:'treatment',label:'Acoustic treatment',cost:1200,step:2,blurb:'Foam and bass traps. The room stops talking back.'},
   {id:'monitors',label:'Studio monitors',cost:1800,step:2,blurb:'Flat speakers. Mixes that travel.'},
-  {id:'software',label:'Production software',cost:2500,step:2,blurb:'A real session, plugins and all.'}
+  {id:'software',label:'Production software',cost:2500,step:2,blurb:'A real session, plugins and all.',computer:true}
 ];
 export const homeCeiling=state=>ROOMS.home.ceiling+GEAR.filter(g=>(state.gear??[]).includes(g.id)).reduce((n,g)=>n+g.step,0);
-export function gearBlocked(state,id){const g=GEAR.find(x=>x.id===id);if(!g)return 'Unknown gear.';if((state.gear??[]).includes(id))return 'You have it.';return state.cash<discounted(state,g.cost)?`It costs $${discounted(state,g.cost).toLocaleString('en-US')}.`:null;}
+export function gearBlocked(state,id){const g=GEAR.find(x=>x.id===id);if(!g)return 'Unknown gear.';if((state.gear??[]).includes(id))return 'You have it.';if(g.computer&&!Tech.computer(state))return 'Needs a computer.';return state.cash<discounted(state,g.cost)?`It costs $${discounted(state,g.cost).toLocaleString('en-US')}.`:null;}
 export function buyGear(state,id){
   const why=gearBlocked(state,id);if(why)throw new Error(why);
   const g=GEAR.find(x=>x.id===id),cost=discounted(state,g.cost);state.cash-=cost;(state.gear??=[]).push(id);(state.stats.gear??=0);state.stats.gear+=cost;
@@ -487,11 +491,15 @@ function closeMonth(state){
   // Plaques: certifications counted in the units of the year.
   for(const p of Charts.certify(state)){milestone(state,'certified',{title:p.title,level:p.level,of:p.kind});addLog(state,`"${p.title}" is certified ${p.label}: ${Math.round(p.units).toLocaleString('en-US')} ${p.word}.`,'good');}
   addLog(state,`${dateLabel(state)} wrap-up: ${streams.toLocaleString('en-US')} streams, $${income} in${recouped?`, $${recouped} to the label`:''}, $${LIVING_COST} rent and bills.`,'month');
+  // The month's magazine and newspaper go to print with everything above in them (print.js).
+  Print.publish(state);
   state.month++;state.week=0;state.actionsLeft=ACTIONS_PER_WEEK;state.showsThisMonth=0;
   dealMonth(state);B.monthly(state);
   Img.monthly(state);Feed.monthly(state);
   // New technology and a new era arrive with the new year.
   eraNews(state);
+  // Devices: arrivals told once, and a label wants to be able to reach you.
+  techMonth(state);
   // A new quarter brings the label's review and a new trend; a new year, the awards and the year in review.
   seasonTurn(state);
   // Songs announced last month come out on the first day.
@@ -509,6 +517,14 @@ function seasonTurn(state){
     if(a.win)milestone(state,'award',{category:a.category,year:a.year});
   }
   state.seasons.last={month:state.month,...out};
+}
+function techMonth(state){
+  for(const d of Tech.arrivals(state)){const t=Tech.noticeText(d);addLog(state,t,'info');if(state.rivals){state.rivals.news.unshift({month:state.month,text:t});state.rivals.news.length=Math.min(state.rivals.news.length,30);}}
+  const d=state.deal;
+  if(d&&d.type!=='distribution'&&Tech.phoneBehind(state)){const p=Tech.gift(state,'phone');if(p){
+    addLog(state,`Your label sent over a ${p.label.toLowerCase()}. They need to be able to reach you.`,'good');
+    const l=LabelsOf(d.label);if(l)Comms.send(state,{from:`exec:${l.id}`,name:l.exec.name,role:`${l.exec.title} · ${l.short}`,portraits:l.exec.portraits,kind:'email',priority:2,text:`We sent over a ${p.label.toLowerCase()}. When we call, pick up.`});
+  }}
 }
 function eraNews(state){
   const a=E.arrivals(state),y=E.year(state),said=t=>{addLog(state,t,'info');if(state.rivals){state.rivals.news.unshift({month:state.month,text:t});state.rivals.news.length=Math.min(state.rivals.news.length,30);}};

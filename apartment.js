@@ -4,6 +4,9 @@ import * as E from './era.js';
 import * as Box from './inbox.js';
 import * as Press from './media.js';
 import * as Nx from './next.js';
+import * as Tech from './tech.js';
+import * as Co from './comms.js';
+import * as Print from './print.js';
 
 // Every object, in the order of the object bar. `icon` is a cut of ui/activities.webp (or a plaque or a pin).
 // Where it stands in the room is home-scene.js's business.
@@ -27,7 +30,8 @@ export function objects(state){
   const y=E.year(state),dev=Box.device(state);
   return OBJECTS.map(o=>{
     const x={...o,present:true};
-    if(o.id==='phone'){x.label=dev.id==='landline'?'Phone':dev.label;x.verb=y<MACHINE_UNTIL?'Messages and the answering machine':'Messages';}
+    if(o.id==='phone'){x.label=dev.id==='landline'?'Phone':dev.label;x.verb=y<MACHINE_UNTIL?'Messages and the answering machine':'Messages';x.art=Tech.phone(state).art;}
+    if(o.id==='laptop'){const d=Tech.desk(state);x.label=d.label;x.verb=d.verb;x.art=d.art;}
     if(o.id==='radio'&&y>=STREAMING_YEAR){x.label='Speaker';x.verb='Streams, charts and news';}
     if(o.id==='magazines'&&y>=PRINT_FADES)x.verb='Reviews, mostly online now';
     if(o.id==='plaques')x.present=(state.plaques??[]).length>0;
@@ -38,12 +42,13 @@ export const present=state=>objects(state).filter(o=>o.present);
 
 // The phone's count: unread messages and invites, press calls, rivalry developments and a meeting to go to.
 export function phoneCount(state){
-  return Box.badge(state)+Press.unread(state)+Object.values(state.rivals?.rel??{}).filter(r=>!r.seen).length+(state.deal?.meeting&&!state.deal.meetingSeen?1:0);
+  return Box.badge(state)+Co.waiting(state).length+Press.unread(state)+Object.values(state.rivals?.rel??{}).filter(r=>!r.seen).length+(state.deal?.meeting&&!state.deal.meetingSeen?1:0);
 }
 // What needs you, object by object: a count for a badge. The bed's is a warning, not a number.
 export function attention(state){
   const al=Nx.alerts(state),out={...al.spots,phone:phoneCount(state),calendar:al.appointments};
   const note=state.chart?.note;if(note&&note.week===weekNow(state)&&!note.seen)out.radio=1;   // you climbed the chart this week
+  if(Print.unseen(state))out.magazines=1;   // a new issue is out
   out.plaques=(state.plaques??[]).filter(p=>!p.seen).length+Object.values(state.achievements??{}).filter(a=>!a.seen).length;
   for(const k of Object.keys(out))if(!out[k])delete out[k];
   return out;
@@ -57,6 +62,7 @@ export const PLACES=[
   {id:'underground',label:'The Underground',pin:'club',x:48,y:72},
   {id:'media',label:'Radio and podcasts',pin:'radio',x:25,y:28},
   {id:'labels',label:'Record labels',pin:'label-hq',x:40,y:19},
+  {id:'electronics',label:'Electronics store',pin:'downtown',x:71,y:62},
   {id:'studio',label:'Pro studio',pin:'studio',x:17,y:68},
   {id:'beats',label:'Beat Lab',pin:'beat-lab',x:62,y:23},
   {id:'store',label:'Record store',pin:'record-store',x:57,y:59,later:'Coming later'},

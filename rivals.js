@@ -2,7 +2,7 @@
 // Beef starts from what you say on air (interview sparks), from rivals who need the attention, or from a friend
 // you let down. Each relationship has meters; both sides' choices move them. Pure functions on state.rivals.
 // docs/career-mode.md section 7 has the whole plan; diss tracks, battles and endings come in later slices.
-import {addLog,changeRespect,spend,draft,release} from './career.js';
+import {addLog,changeRespect,spend,draft,release,weekIndex} from './career.js';
 import {ATTRIBUTES} from './model.js';
 import {skill,RECIPE as FREESTYLE_RECIPE,PLAY_WEIGHT,RATING_WEIGHT,GRADES} from './freestyle.js';
 import {label as labelInfo} from './labels.js';
@@ -128,8 +128,8 @@ const pick=(list,random)=>list[Math.floor(random()*list.length)];
 // ---------- state ----------
 // Creates the cast and your day one on a new career, or on an older save the first time it loads.
 export function ensure(state){
-  if(state.rivals){state.rivals.endings??=[];state.rivals.feuds??=[];return state.rivals;}
-  const R=state.rivals={cast:{},rel:{},news:[],messages:[],endings:[],feuds:[]};
+  if(state.rivals){state.rivals.endings??=[];state.rivals.feuds??=[];state.rivals.songs??=[];return state.rivals;}
+  const R=state.rivals={cast:{},rel:{},news:[],messages:[],endings:[],feuds:[],songs:[]};
   for(const r of CAST)R.cast[r.id]={fans:r.fans,releases:0};
   const kade=relation(state,DAY_ONE);kade.status='friend';kade.mutual=80;kade.flags={};
   message(state,DAY_ONE,V.say(state,'kade_hello',{speaker:DAY_ONE}));
@@ -337,10 +337,26 @@ export function weekly(state,random=Math.random){
     if(state.month>c.nextDrop||state.month===c.nextDrop&&w>=c.dropWeek)drop(state,r,c,rel,random);
   }
 }
+// ---------- rival songs (section 16G) ----------
+// Every drop is a real song: a title that stays the same, a cover from covers/art.webp, critics from the rival's
+// ratings and plays from their fans, so you and the cast sit in the same charts. Seeded, so the game's dice are untouched.
+const WORDS=['Concrete','Midnight','Crown','Paper','Ghost','Gold','Static','Corner','Empire','Neon','Smoke','River','Steel','Velvet','Signal','Halo','Brick','Echo'];
+const NOUNS=['Season','Dreams','Talk','Tape','Rules','Hours','Weather','Letters','Money','Sermon','Lights','Ritual','Motion','Theory','Avenue','Witness'];
+export function songTitle(id,n){const r=V.seeded(`release:${id}:${n}`);return `${WORDS[Math.floor(r()*WORDS.length)]} ${NOUNS[Math.floor(r()*NOUNS.length)]}`;}
+export const SONG_KEEP=48;
+// Saint makes albums; the others put out an album every fourth release.
+export const dropKind=(id,n)=>id==='saint'||n%4===0?'album':'single';
+function addSong(state,r,c){
+  const n=c.releases,kind=dropKind(r.id,n),sr=V.seeded(`song:${r.id}:${n}`);
+  const song={id:`${r.id}:${n}`,by:r.id,n,title:songTitle(r.id,n),kind,month:state.month,week:weekIndex(state),
+    critic:round(clamp(overall(r)-8+sr()*16,30,98)),launch:round(c.fans*(.55+.3*sr())*(kind==='album'?1.6:1)),cover:Math.floor(sr()*16)};
+  const list=(state.rivals.songs??=[]);list.unshift(song);if(list.length>SONG_KEEP)list.length=SONG_KEEP;
+  return song;
+}
 // A rival's release, and the next one planned (release.js shows them to you).
 function drop(state,r,c,rel,random){
   c.nextDrop=state.month+1+gapTo(r.releaseChance,random);c.dropWeek=Math.floor(random()*4);
-  c.releases++;news(state,`${r.name} dropped a new ${r.id==='saint'?'album':'single'}.`,{by:r.id,kind:'drop'});
+  c.releases++;const song=addSong(state,r,c);news(state,`${r.name} dropped a new ${song.kind}, "${song.title}".`,{by:r.id,kind:'drop',title:song.title});
   // Crash picks a fight right before he drops.
   if(r.id==='crash'&&(state.fans>=1500||state.hype>=35)&&(!rel||rel.intensity<50)&&random()<.5)
     goAt(state,r.id,'publicity',fill(r.lines.publicity,state),null);
