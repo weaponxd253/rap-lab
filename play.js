@@ -35,6 +35,8 @@ import * as Co from './comms.js';
 import * as Web from './web.js';
 import * as Print from './print.js';
 import * as Cal from './calendar.js';
+import * as Snd from './sound.js';
+import * as Display from './display.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,PLAQUES,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -89,7 +91,7 @@ function bestPlaque(){const p=A.wall(state).plaques[0];return p?PLAQUES[Charts.p
 async function whenHome(){for(let i=0;i<150;i++){const h=home();if(h)return h;if(!active)return null;await wait(40);}return null;}
 const place=()=>state.build.scene.includes('/')?'The city':state.build.scene;
 export function closePlay(){
-  active=false;
+  active=false;Snd.home(false);
   if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
   document.body.classList.remove('show-mode','interview-mode');closePanel();
   if($('report').open)$('report').close();
@@ -118,7 +120,7 @@ async function act(action,run,popText,after=null){
     if(after&&result&&!(state.guide&&G.unread(state))&&!busy){await whenHome();if(!panel&&!busy)after(result);}}
 }
 const writeSong=type=>act('write',()=>C.write(state,type),s=>`"${s.title.toUpperCase()}"`);
-const recordSong=(id,beat,room)=>act('record',()=>C.record(state,id,Math.random,{beat,room}),s=>`QUALITY ${s.quality}`);
+const recordSong=(id,beat,room)=>(state.lastRoom=room,act('record',()=>C.record(state,id,Math.random,{beat,room}),s=>`QUALITY ${s.quality}`));
 const releaseSong=(id,plan={})=>act('release',()=>{Rel.prepare(state,id,plan);return R.releaseDiss(state,id);},s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} ${V.term(state,'unit').toUpperCase()}`,s=>showReactions({songId:s.id}));
 const releaseAlbum=(ids,title)=>act('release',()=>C.releaseAlbum(state,ids,Math.random,title),a=>`"${a.title.toUpperCase()}" IS OUT`,a=>showReactions({album:a.id}));
 const writeDiss=(id,strategy)=>act('write',()=>R.writeDiss(state,id,strategy),s=>`"${s.title.toUpperCase()}"`);
@@ -492,7 +494,7 @@ function openBooth(){
     renderBooth();render();},150);
 }
 function startBooth(songId,beat,room){
-  if(busy)return;
+  if(busy)return;state.lastRoom=room;
   try{T.startSession(state,songId,{beat,room});}catch(e){toast(e.message);return;}
   save();openBooth();
 }
@@ -994,6 +996,7 @@ function render(){
   if(!state||!active)return;
   const got=A.check(state);if(got.length){toast(got.length===1?`Achievement: ${got[0].label}. ${got[0].detail}`:`${got.length} achievements: ${got.map(a=>a.label).join(', ')}.`);save();}
   const b=state.build,era=ERAS.find(e=>e.id===b.era),showing=document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode');
+  Snd.home(!showing);   // the room tone, when it's switched on: only in the apartment
   $('hud-name').textContent=artistName(b);
   const now=E.current(state);
   const st=Nx.status(state);
@@ -1027,11 +1030,11 @@ function render(){
     const hud=id=>el('img',{class:'obj-icon',src:`assets/ui/hud/${id}.webp`,alt:'','aria-hidden':'true'});
     const same=nx&&!nx.because&&nx.spot===main.spot;
     o.replaceChildren(...[
-      el('button',{type:'button',class:'obj-main',disabled:busy,onclick:()=>go(main.spot)},
+      el('button',{type:'button',class:'obj-main',disabled:busy,onclick:()=>goDo(main)},
         el('span',{class:'eyebrow'},hud('objective'),main.guide?`OBJECTIVE ${main.guide.step} OF ${main.guide.total}`:'OBJECTIVE'),el('strong',{text:main.goal}),el('span',{class:'objective-detail',text:main.detail}),same?el('span',{class:'obj-cost'},hud('tap'),nx.cost):null),
-      nx&&!same?el('button',{type:'button',class:'obj-next',disabled:busy,onclick:()=>go(nx.spot),title:nx.because??null},
+      nx&&!same?el('button',{type:'button',class:'obj-next',disabled:busy,onclick:()=>goDo(nx),title:nx.because??null},
         hud(nx.because?'warning':'tap'),el('span',{},el('b',{text:'Next: '}),nx.text),el('small',{text:nx.because?`${nx.because.split('. ')[0]}. ${nx.cost}`:nx.cost})):null,
-      ...obj.optional.map(x=>el('button',{type:'button',class:`obj-opt${x.urgency>=70?' urgent':''}`,disabled:busy,onclick:()=>go(x.spot)},
+      ...obj.optional.map(x=>el('button',{type:'button',class:`obj-opt${x.urgency>=70?' urgent':''}`,disabled:busy,onclick:()=>goDo(x)},
         hud(x.locked?'locked':x.urgency>=70?'hourglass':'optional'),el('span',{},el('b',{text:x.goal}),el('small',{text:x.locked?`${x.locked.split('. ')[0]}. ${x.detail}`:x.detail}))))].filter(Boolean));
   }
   $('hud-end').disabled=busy||state.pendingShow||!!state.pendingInterview||!!state.pendingBattle||!!state.pendingShowcase;$('hud-end').classList.toggle('primary',!state.actionsLeft);$('hud-skip').disabled=$('hud-end').disabled;
@@ -1057,6 +1060,19 @@ function badge(){
 }
 const SPOT_ACTION={notebook:'write',mic:'record',bed:'rest'};
 // From the objectives card: an apartment object, the phone, or the end of the month.
+// Quick repeats (section 16I): once you've recorded a song, "Record" from the objectives or the week's plan goes
+// straight into the booth with the song's beat and the room you used last. The mic still has every choice.
+function quickRecord(x){
+  if(x?.action!=='record'||x.song==null)return false;
+  if(!state.songs.some(s=>['recorded','released','shelved'].includes(s.status)))return false;
+  const song=state.songs.find(s=>s.id===x.song&&s.status==='written');if(!song)return false;
+  const rooms=C.rooms(state),room=[roomPick[song.id],state.lastRoom].find(r=>rooms.includes(r)&&!C.roomBlocked(state,song.id,r))??rooms.find(r=>!C.roomBlocked(state,song.id,r));
+  if(!room)return false;
+  const beat=songBeat(song);closePanel();startBooth(song.id,beat,room);
+  if(state.pendingTake)toast(`Straight to the booth: "${song.title}", ${C.ROOMS[room].label.toLowerCase()}. The mic has the other choices.`);
+  return true;
+}
+function goDo(x){if(busy)return;if(!quickRecord(x))go(x.spot);}
 function go(spot){
   if(busy)return;
   if(spot==='end'){endWeek();return;}
@@ -1078,11 +1094,20 @@ function openPanel(id){
 }
 function closePanel(){
   if(!panel)return;
-  const was=panelBack[0]??panel;panel=null;panelBack=[];$('panel').hidden=true;$('panel').replaceChildren();home()?.setControls(true);
+  const was=panelBack[0]??panel;panel=null;panelBack=[];web.dialed=false;$('panel').hidden=true;$('panel').replaceChildren();home()?.setControls(true);
   queueMicrotask(render);
   document.querySelector(`.hot-item[data-spot="${was}"]`)?.focus({preventScroll:true});
 }
 addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('dialog[open]')){e.preventDefault();panelBack.length?back():closePanel();}});
+// One back-and-close rule everywhere (section 16I): Esc does what the visible leave button does, with the same
+// confirmations: close the notebook or the console, finish the session, leave the office, walk out, leave the venue.
+const LEAVES=['wr-leave','mx-leave','bo-leave','ng-leave','iv-walk','leave-show'];
+addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.defaultPrevented||panel||document.querySelector('dialog[open]')||!active)return;
+  if(e.target.closest?.('input,textarea,select'))return;
+  const b=LEAVES.map(id=>$(id)).find(b=>b&&!b.hidden&&!b.disabled&&b.offsetParent!==null);
+  if(b){e.preventDefault();b.click();}
+});
 // One panel opening another: Back (and Esc) returns to the first.
 let panelBack=[];
 function sub(id){if(!panel){openPanel(id);return;}if(panel!==id)panelBack.push(panel);panel=id;renderPanel();$('panel').querySelector('.panel-back,.panel-close')?.focus({preventScroll:true});}
@@ -1103,7 +1128,7 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
@@ -1453,6 +1478,7 @@ const CALL_DO={
   meeting:{label:'Head over',go:()=>enterMeeting()},
   thread:{label:'Reply',go:c=>{hubTab='messages';hubThread=c.act.id;Box.read(state,c.act.id);openPanel('phone');}}
 };
+const rung=new Set();   // calls that have rung already this session
 function hangUp(){callOpen=null;save();render();}
 function callCard(blocked){
   const card=$('call');
@@ -1466,6 +1492,7 @@ function callCard(blocked){
   const key=`${c.id}:${talking}`;
   if(card.dataset.key===key&&!card.hidden)return;
   card.dataset.key=key;card.hidden=false;card.classList.toggle('talking',talking);
+  if(!talking&&!rung.has(c.id)){rung.add(c.id);Snd.play(page?'pager':'ring',c.mode);}
   const who=el('div',{class:'call-who'},el('small',{class:'call-kind',text:talking?'On the line':page?`Page · ${c.number}`:Tech.phone(state).id==='landline'?'The phone is ringing':'Incoming call'}),el('strong',{text:c.name}),el('span',{class:'muted',text:c.role??''}));
   const act=CALL_DO[c.act.kind];
   const buttons=talking
@@ -1544,6 +1571,7 @@ function desktop(comp){
     el('div',{class:'desk-bar'},el('span',{class:'desk-start',text:'Start'}),el('span',{class:'desk-clock',text:C.dateLabel(state)})));
 }
 function browser(desk){
+  if(!web.dialed&&E.year(state)<2004){web.dialed=true;Snd.play('dialup');}   // the modem, once each time you sit down
   const y=E.year(state),f=Web.frame(y),url=webUrl(),pg=Web.page(state,url),t=webTab(),tabs=y>=Web.TABS_FROM;
   const pageOf=i=>Web.page(state,web.tabs[i].hist[web.tabs[i].i]).title;
   const nav=(cls,label,fn,off)=>el('button',{type:'button',class:`b-nav ${cls}`,'aria-label':label,title:label,disabled:off,onclick:fn});
@@ -1588,7 +1616,7 @@ let magTab='issue',magMonth=null,magOpen=false;
 function magazinesPanel(){
   const o=A.objects(state).find(x=>x.id==='magazines'),list=Print.issues(state),i=magMonth!=null?Print.issue(state,magMonth):list[0];
   if(Print.unseen(state)&&(magTab==='issue'||magTab==='paper'))queueMicrotask(()=>{Print.markSeen(state);save();render();});
-  const tab=(id,label)=>el('button',{type:'button',role:'tab','aria-selected':String(magTab===id),text:label,onclick:()=>{magTab=id;if(id!=='issue')magOpen=false;renderPanel();}});
+  const tab=(id,label)=>el('button',{type:'button',role:'tab','aria-selected':String(magTab===id),text:label,onclick:()=>{if(magTab!==id)Snd.play('page');magTab=id;if(id!=='issue')magOpen=false;renderPanel();}});
   const tabs=el('div',{class:'tabs',role:'tablist'},tab('issue',Print.MAGAZINE),tab('paper',Print.PAPER),tab('stack',`Back issues${list.length?` (${list.length})`:''}`),tab('press','Your press'));
   const none=el('p',{class:'muted',text:'The first issue comes out when this month ends. Everything that happens this month goes in it.'});
   const body=magTab==='press'?LAPTOP.press():magTab==='stack'?magStack(list):!i?none:magTab==='paper'?newspaper(i):magOpen?magInside(i):magCover(i,true);
@@ -1597,7 +1625,7 @@ function magazinesPanel(){
 function magCover(i,big=false){
   const c=i.cover;
   const art=c.portraits?face(c.portraits,'pleased','mag-star'):el('img',{class:'mag-picture',src:`assets/print/event-${c.picture}.webp`,alt:''});
-  return el('button',{type:'button',class:`mag-cover cover-${c.style}${big?' big':''}`,'aria-label':`${Print.MAGAZINE}, ${monthName(i.month)}: ${c.headline}. Open the issue.`,onclick:()=>{magMonth=i.month;magTab='issue';magOpen=true;renderPanel();}},
+  return el('button',{type:'button',class:`mag-cover cover-${c.style}${big?' big':''}`,'aria-label':`${Print.MAGAZINE}, ${monthName(i.month)}: ${c.headline}. Open the issue.`,onclick:()=>{magMonth=i.month;magTab='issue';magOpen=true;Snd.play('page');renderPanel();}},
     el('img',{class:'mag-frame',src:`assets/print/cover-${c.style}.webp`,alt:''}),
     el('span',{class:'mag-top'},el('b',{text:Print.MAGAZINE.toUpperCase()}),el('small',{text:`${monthName(i.month).toUpperCase()} · No. ${i.no}`})),
     el('span',{class:'mag-art'},art),
@@ -1605,7 +1633,7 @@ function magCover(i,big=false){
 }
 function magInside(i){
   return el('div',{class:'mag-inside'},
-    el('button',{type:'button',class:'link-button',text:'← The cover',onclick:()=>{magOpen=false;renderPanel();}}),
+    el('button',{type:'button',class:'link-button',text:'← The cover',onclick:()=>{magOpen=false;Snd.play('page');renderPanel();}}),
     el('h3',{class:'phone-h',text:'IN THIS ISSUE'}),
     i.contents.length?el('ol',{class:'mag-contents'},...i.contents.map(p=>el('li',{class:`mag-piece k-${p.kind}`},
       el('img',{src:`assets/print/event-${p.picture}.webp`,alt:'',loading:'lazy'}),
@@ -1915,7 +1943,7 @@ function calendarPanel(){
       week.length?el('ul',{class:'cal-list'},...week.map(calItem)):el('p',{class:'muted',text:'Nothing else falls this week.'}),
       el('h3',{class:'phone-h',text:'A PLAN FOR THE WEEK'}),
       el('div',{class:'cal-slots','aria-label':`${state.actionsLeft} actions left`},...slots.map((a,i)=>el('span',{class:a?`on a-${a}`:null,title:a??'free'},a?el('img',{src:`assets/ui/activities/${a==='meeting'?'deal':a}.webp`,alt:a}):null))),
-      p.steps.length?el('ol',{class:'cal-plan'},...p.steps.map(st=>el('li',{},el('button',{type:'button',class:'link-button',text:st.goal,onclick:()=>calGo({spot:st.spot})}),el('small',{text:st.cost}))))
+      p.steps.length?el('ol',{class:'cal-plan'},...p.steps.map(st=>el('li',{},el('button',{type:'button',class:'link-button',text:st.goal,onclick:()=>{if(!quickRecord(st))calGo({spot:st.spot});}}),el('small',{text:st.cost}))))
         :el('p',{class:'muted',text:state.actionsLeft?'Nothing pressing fits what you have left. Rest, or end the week.':'No actions left. End the week.'}),
       el('p',{class:'muted small',text:`After the plan: ${p.left} action${p.left===1?'':'s'} left, energy about ${p.energy}. A suggestion from what's most pressing; nothing is booked.`})];
   }else{

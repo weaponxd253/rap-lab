@@ -30,7 +30,8 @@ const IDLE={x:780,y:770,face:'down'},OFFSTAGE={x:W+140,y:800};
 const ACTION_SPOT={write:'notebook',record:'mic',release:'laptop',rest:'bed',perform:'exit'};
 const NEAR=95,SPEED=400; // pixels, pixels a second
 const FONT='"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
-const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The system setting, or the game's own Reduce motion (display.js puts .reduce-motion on <html>).
+const reducedMotion=()=>document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Characters further from the camera draw a little smaller.
 const depthScale=y=>.8+(y-600)*.0012;
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -153,7 +154,7 @@ export class HomeScene extends Phaser.Scene{
     if(!h){this.label.setVisible(false);return;}
     const [x,y,w,hh]=h.rect;
     this.outline.lineStyle(4,0xd8f780,.9).strokeRoundedRect(x-6,y-6,w+12,hh+12,12);
-    this.outline.setAlpha(1);if(!reducedMotion)this.tweens.add({targets:this.outline,alpha:{from:1,to:.35},duration:700,yoyo:true,repeat:-1});
+    this.outline.setAlpha(1);if(!reducedMotion())this.tweens.add({targets:this.outline,alpha:{from:1,to:.35},duration:700,yoyo:true,repeat:-1});
     const key=h===this.near&&!this.sys.game.device.input.touch?'  [E]':'';
     this.label.setText(`${h.label.toUpperCase()} · ${h.verb.toUpperCase()}${key}`).setPosition(clamp(x+w/2,170,W-170),Math.max(48,y-14)).setVisible(true);
   }
@@ -167,7 +168,7 @@ export class HomeScene extends Phaser.Scene{
     const a=this.artist;this.stopWalk();this.tweens.killTweensOf(a);
     const dx=x-a.x,dy=y-a.y,distance=Math.hypot(dx,dy);
     const arrive=()=>{a.stop();this.facing=face??this.facing;a.setFrame(frameIndex(this.facing));this.breathe();};
-    if(reducedMotion||distance<4){a.setPosition(x,y).setScale(depthScale(y));arrive();return Promise.resolve(true);}
+    if(reducedMotion()||distance<4){a.setPosition(x,y).setScale(depthScale(y));arrive();return Promise.resolve(true);}
     this.facing=Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
     a.play(walkKey(this.look,this.facing));
     return new Promise(resolve=>{
@@ -177,7 +178,7 @@ export class HomeScene extends Phaser.Scene{
   }
   breathe(){
     const a=this.artist;this.tweens.killTweensOf(a);a.setScale(depthScale(a.y));const base=a.scaleY;
-    if(!reducedMotion)this.tweens.add({targets:a,scaleY:{from:base,to:base*1.012},duration:1400,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+    if(!reducedMotion())this.tweens.add({targets:a,scaleY:{from:base,to:base*1.012},duration:1400,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
   }
 
   // ---------- hotspots ----------
@@ -198,7 +199,7 @@ export class HomeScene extends Phaser.Scene{
     if(!h){this.goal.setVisible(false);return;}
     const [x,y,w]=h.rect,top=Math.max(70,y-(id==='exit'?60:70));
     this.goal.setPosition(x+w/2,top).setVisible(true);
-    if(!reducedMotion)this.tweens.add({targets:this.goal,y:top-16,duration:600,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+    if(!reducedMotion())this.tweens.add({targets:this.goal,y:top-16,duration:600,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
   }
 
   // ---------- visitors ----------
@@ -219,7 +220,7 @@ export class HomeScene extends Phaser.Scene{
   moveGuest(x,y,face){
     const g=this.guest,look=this.guestLook,dx=x-g.x,dy=y-g.y,distance=Math.hypot(dx,dy);
     const done=()=>{g.stop();g.setFrame(frameIndex(face));};
-    if(reducedMotion||distance<4){g.setPosition(x,y).setScale(depthScale(y));done();return Promise.resolve();}
+    if(reducedMotion()||distance<4){g.setPosition(x,y).setScale(depthScale(y));done();return Promise.resolve();}
     g.play(walkKey(look,Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')));
     return new Promise(r=>this.tweens.add({targets:g,x,y,scale:depthScale(y),duration:distance/SPEED*1000,onUpdate:()=>this.sortDepth(),onComplete:()=>{done();r();}}));
   }

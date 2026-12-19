@@ -1753,6 +1753,31 @@ Certifications use the units of the year: tapes and records sold, then downloads
 - **Sounds,** made with WebAudio so no audio files are needed: phone ring, pager beep, dial-up handshake, page turn, and a quiet room tone.
 - **Accessibility.** One back and close rule everywhere (a button plus Esc), layouts checked on a phone, a 14px minimum text size, and `prefers-reduced-motion` respected. Repeat actions are quick: after the first time, recording skips straight to the session.
 
+**How slice 11 plays (`sound.js`, `display.js`).** The game moves and sounds like the objects it's made of, and it can be set up to be easier to read.
+
+- **Transitions** (CSS, `game.css`):
+  - the notebook opens up from its spine
+  - the phone slides up from below
+  - the computer fades in like a screen warming up
+  - a magazine's page turns when you open the issue, go back to the cover or switch to the newspaper
+  - a new page in the browser fades in
+- **Sounds** are made in the browser with WebAudio, so there are no audio files:
+  - **the phone ringing** when a call comes in: a bell on a landline, a trill on a mobile
+  - **a pager's three beeps** for a page
+  - **the dial-up handshake** the first time you sit at the computer before 2004 (once each time you sit down)
+  - **a page turn** in the magazines
+  - **a quiet room tone** in the apartment, off by default
+  
+  Nothing plays until your first click or key, as browsers require.
+- **Settings** (the main menu, Settings): sound effects, room tone, larger text and reduce motion. Each is saved as you flip it, and they hold across careers.
+- **Text size.** Nothing in the game is set under 12px. The exception is text that's part of a picture: covers, the creator's artist cards, the phone's tiny screens, the printed paper's columns and the month labels under bar charts. **Larger text** scales the panels, the reports, the call card, the objectives and the interview box by 7/6, so the smallest text is 14px. The scene and the HUD stay as they are. A unit test checks the stylesheet, and the browser check measures every panel in both modes.
+- **Reduce motion.** The system setting always counts. The game's own setting does the same: every animation and transition is cut, the character jumps to an object instead of walking, and the stage's idle movement stops.
+- **One back and close rule.** Panels already closed with a button or Esc. Now Esc also does what the leave button does on every full-screen screen, with the same confirmations: close the notebook, close the console, finish the session, leave the office, walk out, leave the venue.
+- **Quick repeats.** Once you've recorded a song, "Record …" from the objectives or the week's plan goes straight into the booth, with the song's beat and the room you used last ("Straight to the booth: “Second Wind”, bedroom studio."). The mic still has every choice. The first recording always goes through the mic.
+- **Layouts** are checked on a 390px phone: no panel runs off the side, in either text size. The check found that the chart tabs added in slice 9 pushed the radio panel wider than a phone, so tab rows now scroll sideways.
+- **Balance.** Nothing in the rules changed.
+- **Not yet.** Text in pictures stays small by design. The brief's 14px minimum holds only with Larger text on; the default is 12px, so the panels keep their density.
+
 ### 16J. Journeys
 
 Browser checks that play the game, not just open panels:
@@ -1862,7 +1887,7 @@ Weekly turns go straight after slice 1, because the calendar, the HUD and the ch
 8. **Built.** **Print.** Magazine and newspaper readers, covers, reviews, event coverage, the archive.
 9. **Built.** **Charts and platforms.** Rival singles, singles and album charts, regional and underground, movement, the countdown, units by era.
 10. **Built.** **The calendar.** The week and month views, appointments, cancelling, warnings before End week, missed appointments, the summary.
-11. **Polish.** Transitions, WebAudio sounds, reduced motion, layout and type checks, quick repeats.
+11. **Built.** **Polish.** Transitions, WebAudio sounds, reduced motion, layout and type checks, quick repeats.
 12. **Journeys.** The integration checks in 16J, and fixes for whatever they find.
 
 ---

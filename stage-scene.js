@@ -12,7 +12,8 @@ const FEET_Y=538,MIC_X=840,WALK_FROM=430,HIT_X=210,LANE_Y=892,SPEED=560;
 const C={line:0x2c302b,muted:0x8d948b,text:0xf1f1e8,lime:0xd8f780,orange:0xec8853,dark:0x0b0c0b};
 const FONT='"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
 const css=n=>'#'+n.toString(16).padStart(6,'0');
-const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The system setting, or the game's own Reduce motion (display.js puts .reduce-motion on <html>).
+const reducedMotion=()=>document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
 let audioCtx;
 
 export class FreestyleScene extends Phaser.Scene{
@@ -80,13 +81,13 @@ export class FreestyleScene extends Phaser.Scene{
   }
   walkIn(){
     this.artist.setPosition(this.walkFrom,this.feetY).setAlpha(0);
-    if(reducedMotion){this.artist.setPosition(this.micX,this.feetY).setAlpha(1).setFrame(this.frame('down'));this.arrived();return;}
+    if(reducedMotion()){this.artist.setPosition(this.micX,this.feetY).setAlpha(1).setFrame(this.frame('down'));this.arrived();return;}
     this.artist.play(walkKey(this.look,'right'));
     this.tweens.add({targets:this.artist,alpha:1,duration:250});
     this.tweens.add({targets:this.artist,x:this.micX,duration:(this.micX-this.walkFrom)/260*1000,onComplete:()=>{this.artist.stop();this.artist.setFrame(this.frame('down'));this.arrived();}});
   }
   arrived(){if(this.state==='entering'){this.state='ready';this.showIntro();}this.breathe();}
-  breathe(){if(!reducedMotion)this.tweens.add({targets:this.artist,scaleY:{from:1,to:1.012},duration:1400,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});}
+  breathe(){if(!reducedMotion())this.tweens.add({targets:this.artist,scaleY:{from:1,to:1.012},duration:1400,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});}
 
   drawHud(){
     const style=(size,color=C.text)=>({fontFamily:FONT,fontSize:size,fontStyle:'700',color:css(color)});
@@ -160,7 +161,7 @@ export class FreestyleScene extends Phaser.Scene{
     const obj=this.noteObjects[this.round.notes.indexOf(result.note)];
     this.tweens.add({targets:obj,scale:1.6,alpha:0,duration:180,onComplete:()=>obj.setVisible(false)});
     this.tweens.add({targets:this.ring,scale:{from:1.35,to:1},duration:160});
-    if(result.grade==='perfect'){this.flash('PERFECT',C.lime);this.bumpEnergy(.12);if(!reducedMotion)this.sparks.explode(16,HIT_X,LANE_Y);}
+    if(result.grade==='perfect'){this.flash('PERFECT',C.lime);this.bumpEnergy(.12);if(!reducedMotion())this.sparks.explode(16,HIT_X,LANE_Y);}
     else{this.flash(result.offsetMs<0?'GOOD · EARLY':'GOOD · LATE',C.text);this.bumpEnergy(.06);}
     this.addWord(result.note);
   }
@@ -184,9 +185,9 @@ export class FreestyleScene extends Phaser.Scene{
   onBeat(beat){
     const {countInBeats}=this.round.settings;
     if(beat<countInBeats){this.countText.setText(String(countInBeats-beat)).setAlpha(1).setScale(1.2);this.tweens.add({targets:this.countText,alpha:0,scale:1,duration:this.spb*900});}
-    this.tweens.add({targets:this.artist,scaleY:{from:reducedMotion?.99:.97,to:1},duration:150,ease:'Quad.easeOut'});
+    this.tweens.add({targets:this.artist,scaleY:{from:reducedMotion()?.99:.97,to:1},duration:150,ease:'Quad.easeOut'});
     this.tweens.add({targets:this.pool,alpha:{from:.25+this.energy*.35,to:.15},duration:this.spb*900});
-    const lift=(reducedMotion?3:6)+this.energy*(reducedMotion?4:26);
+    const lift=(reducedMotion()?3:6)+this.energy*(reducedMotion()?4:26);
     for(const person of this.crowd){
       person.setTexture(this.energy>.7&&Math.random()<this.energy-.45?'crowd-hands':'crowd');
       this.tweens.add({targets:person,y:person.getData('baseY')-lift*Phaser.Math.FloatBetween(.6,1),duration:120,yoyo:true,ease:'Quad.easeOut'});
@@ -205,7 +206,7 @@ export class FreestyleScene extends Phaser.Scene{
   bumpEnergy(n){this.energy=Phaser.Math.Clamp(this.energy+n,0,1);}
   // The artist reacts on stage, then the results overlay shows the matching portrait.
   react(expression,done){
-    if(reducedMotion)return done();
+    if(reducedMotion())return done();
     if(expression==='pleased')this.tweens.add({targets:this.artist,y:this.feetY-26,duration:160,yoyo:true,repeat:1,ease:'Quad.easeOut',onComplete:done});
     else if(expression==='skeptical'){this.artist.setFrame(this.frame('left'));this.time.delayedCall(700,()=>{this.artist.setFrame(this.frame('down'));done();});}
     else this.tweens.add({targets:this.artist,scaleY:{from:.95,to:1},duration:220,onComplete:done});

@@ -105,7 +105,7 @@ export function next(state){
   if(w?.fix==='end')return {text:'End the week',cost:cost(state,'end'),spot:'end',action:'end',because:w.reason};
   const verb={write:'Write a song',record:'Record',release:'Release',perform:'Play a show',rest:'Rest',interview:'Do the interview',phone:'Check the phone',end:'End the week'}[action];
   const song=o.song!=null?state.songs.find(s=>s.id===o.song):null;
-  return {text:song?`${verb} ${quote(song.title)}`:o.guide?o.goal:verb,cost:cost(state,action),spot:o.spot,action};
+  return {text:song?`${verb} ${quote(song.title)}`:o.guide?o.goal:verb,cost:cost(state,action),spot:o.spot,action,song:o.song??null};
 }
 
 // Counts for the HUD and the apartment's objects.
