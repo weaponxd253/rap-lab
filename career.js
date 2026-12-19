@@ -14,6 +14,7 @@ import * as Charts from './charts.js';
 import * as Seasons from './seasons.js';
 import * as Tech from './tech.js';
 import * as Comms from './comms.js';
+import * as Print from './print.js';
 import {label as LabelsOf} from './labels.js';
 
 // Time moves in weeks, four to a month (docs/career-mode.md 16K). Money, streams and reports stay monthly.
@@ -490,6 +491,8 @@ function closeMonth(state){
   // Plaques: certifications counted in the units of the year.
   for(const p of Charts.certify(state)){milestone(state,'certified',{title:p.title,level:p.level,of:p.kind});addLog(state,`"${p.title}" is certified ${p.label}: ${Math.round(p.units).toLocaleString('en-US')} ${p.word}.`,'good');}
   addLog(state,`${dateLabel(state)} wrap-up: ${streams.toLocaleString('en-US')} streams, $${income} in${recouped?`, $${recouped} to the label`:''}, $${LIVING_COST} rent and bills.`,'month');
+  // The month's magazine and newspaper go to print with everything above in them (print.js).
+  Print.publish(state);
   state.month++;state.week=0;state.actionsLeft=ACTIONS_PER_WEEK;state.showsThisMonth=0;
   dealMonth(state);B.monthly(state);
   Img.monthly(state);Feed.monthly(state);

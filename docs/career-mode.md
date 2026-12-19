@@ -1657,6 +1657,23 @@ Certifications use the units of the year: tapes and records sold, then downloads
 - **Issues** come out monthly with a date and are archived on the magazine stack. The wording follows `voice.js`, so a 1988 issue reads like 1988.
 - **Event pictures** come from `scenes/events.webp` (cypher, concert, studio, podcast, video shoot, signing, press conference, listening party, arena, record store, street battle, awards).
 
+**How slice 8 plays (`print.js`).** As each month closes, The Vinyl Room's issue and The Daily Current's music page go to print with what really happened that month, and the issue joins the magazine stack. The magazines get a badge until you've read it, and the month report says it's out. Reading costs nothing.
+
+- **The magazines panel** has four tabs: **The Vinyl Room** (the latest issue), **The Daily Current**, **Back issues** (every cover on the stack, the last two years) and **Your press** (what used to be the whole panel: your interviews, image and stories).
+- **The cover** uses the year's frame from `ui/cards.webp`: aged paper before 1990, red in the 1990s, gold and black in the 2000s, chrome blue in the 2010s, white from 2020, and black and gold for a month you earned a plaque. The masthead carries the month and issue number. The cover star is the month's biggest piece: you, with the event's picture from `scenes/events.webp` (the listening party for an album, the concert for a breakout, the signing, the battle and so on), or a rival's portrait when they made the bigger news. The cover line follows it ("INSIDE “CITY LIGHTS”", critics 88).
+- **Inside** (tap the cover) is the contents, biggest first, each with its picture:
+  - The Vinyl Room's own stories in full, and other outlets' stories in brief
+  - an album review with the critics' score
+  - the month's new singles
+  - coverage of shows, battles, diss rounds, signings and certifications, from the month's log
+  - the rivals' drops and feuds
+- **The printed chart** sits under the contents on the year's paper (`ui/chart-sheets.webp`): aged, newsprint, magazine red, clean white. It's titled with the year's word for the charts ("Published sales charts", "Sales and digital charts", "Heat Check") and lists the city's top eight by fans at the month's end, with ▲, ▼, – or NEW against the month before.
+- **The Daily Current** (`ui/newspaper.webp`): masthead, the month, a lead story (The Daily Current's own when it ran one, otherwise the month's biggest piece) and three columns.
+- **The voice.** A piece using a word its year wouldn't use is left out (`voice.js`), so a 1988 issue never mentions a podcast or a stream.
+- **Saved.** Each issue is stored when the month closes (`state.print`), so back issues keep what happened even after the press, the log and the city news have moved on.
+- **Balance.** Print only reads, so nothing moves.
+- **Not yet.** You don't have a portrait of your own, so your covers use the event picture. The magazine's interior is laid out as cards rather than on `book-spread.webp`. The outlet logos still wait on their mapping, so the masthead is set in type.
+
 ### 16G. Charts and platforms
 
 - **More charts.** Built on slice 8's history:
@@ -1789,7 +1806,7 @@ Weekly turns go straight after slice 1, because the calendar, the HUD and the ch
 5. **Built.** **Technology and devices.** `tech.js`, buying and upgrading, objects that change with the year, arrival notices, migration.
 6. **Built.** **The phone.** Device frames, incoming calls and pages, the answering machine, history and contacts, `comms.js`.
 7. **Built.** **The computer and browser.** Browser frames, navigation, the sites by year, profile and article pages.
-8. **Print.** Magazine and newspaper readers, covers, reviews, event coverage, the archive.
+8. **Built.** **Print.** Magazine and newspaper readers, covers, reviews, event coverage, the archive.
 9. **Charts and platforms.** Rival singles, singles and album charts, regional and underground, movement, the countdown, units by era.
 10. **The calendar.** The week and month views, appointments, cancelling, warnings before End week, missed appointments, the summary.
 11. **Polish.** Transitions, WebAudio sounds, reduced motion, layout and type checks, quick repeats.

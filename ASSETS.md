@@ -151,10 +151,10 @@ Planned in docs/career-mode.md section 16 (phase 7.5). Transparent WebP sheets u
 | File | What's on it | Planned use |
 |---|---|---|
 | `ui/frames.webp` | Six panel frames: neutral, lime, gold, red, cream wide, small lime | Objective card, dialogs, warnings |
-| `ui/cards.webp` | 3×2 card frames: aged paper, red, gold and black, chrome blue, white, black and gold | Magazine covers by outlet style, artist cards (16F) |
+| `ui/cards.webp` | 3×2 card frames: aged paper, red, gold and black, chrome blue, white, black and gold | Magazine covers by year (in use: `print/cover-<aged, red, gold, chrome, white, black-gold>.webp`, 360px wide; black and gold for a plaque month) |
 | `ui/book-spread.webp` | Open notebook, two blank pages (1672×941) | Songwriting and the magazine inside pages (16B, 16F) |
-| `ui/newspaper.webp` | Folded newspaper page: masthead, headline band, three columns | The Daily Current's music page (16F) |
-| `ui/chart-sheets.webp` | 2×2 printed chart sheets: aged, newsprint, magazine red, clean white | The printed chart by era (16F, 16G) |
+| `ui/newspaper.webp` | Folded newspaper page: masthead, headline band, three columns | The Daily Current's music page (in use: `print/newspaper.webp`, 900px wide) |
+| `ui/chart-sheets.webp` | 2×2 printed chart sheets: aged, newsprint, magazine red, clean white | The magazine's printed chart by year (in use: `print/chart-<aged, newsprint, red, white>.webp`, 560px wide; the rows and columns are measured to the drawn rules) |
 | `ui/browser-frames.webp` | 2×2 browser windows: 1990s grey, 2000s glossy blue, 2010 flat, modern dark | The browser by era (in use: each window's top cut into `browser/<grey, glossy, flat, dark>-<left, mid, right>.webp`, 64px tall; the middle stretches, and the buttons and address bar are laid over the drawn ones) |
 | `ui/plaques.webp` | 3×2: gold single, platinum single, multi-platinum, gold album, platinum album, diamond | The plaques wall and the plaque in the room (in use: cut to `ui/plaques/<name>.webp`, 240px tall) |
 | `ui/badges.webp` | 4×4 achievement badges in bronze, silver and gold | Achievements (in use: cut to `ui/badges/<id>.webp`, 128px) |
@@ -179,7 +179,7 @@ Planned in docs/career-mode.md section 16 (phase 7.5). Transparent WebP sheets u
 | File | What's on it | Planned use |
 |---|---|---|
 | `covers/art.webp` | 4×4 album covers, opaque (1254×1254) | Rival singles and albums (16G); a cover option for you |
-| `scenes/events.webp` | 4×3 event scenes, opaque (1672×941): cypher, concert, studio, podcast, video shoot, signing, press conference, listening party, empty arena, record store line, street battle, awards | Pictures for print and web articles (16F) |
+| `scenes/events.webp` | 4×3 event scenes, opaque (1672×941): cypher, concert, studio, podcast, video shoot, signing, press conference, listening party, empty arena, record store line, street battle, awards | Magazine covers and pieces (in use: `print/event-<cypher, concert, studio, podcast, video, signing, press, listening, arena, store, battle, awards>.webp`, 418px wide) |
 | `fx/bursts.webp` | 4×2 hit effects | The minigame and big moments |
 | `fx/ambient.webp` | 4×2 glows: lamp cone, light beam, purple glow, LEDs, rain, window lights, dust, neon reflection | Apartment and city atmosphere (16I) |
 

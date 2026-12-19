@@ -33,6 +33,7 @@ import * as A from './apartment.js';
 import * as Tech from './tech.js';
 import * as Co from './comms.js';
 import * as Web from './web.js';
+import * as Print from './print.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,PLAQUES,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -1184,10 +1185,7 @@ const PANELS={
       news.length?el('ul',{class:'radio-news'},...news.map(n=>el('li',{},el('span',{text:monthName(n.month)}),document.createTextNode(n.text)))):el('p',{class:'muted',text:'Quiet in the city this week.'}),
       chartsTab());
   },
-  magazines:()=>{
-    const o=A.objects(state).find(x=>x.id==='magazines');
-    return frame('Magazines',`${o.verb}. What's been written about you, and how you come across.`,LAPTOP.press());
-  },
+  magazines:()=>magazinesPanel(),
   calendar:()=>calendarPanel(),
   shop:()=>shopPanel(),
   plaques:()=>plaquesPanel(),
@@ -1577,6 +1575,58 @@ function webBlock(b){
   if(b.feed){const p=Feed.platform(state);return el('ul',{class:`feed-list ${p.id}`},...b.feed.map(i=>feedItem(i,p)));}
   if(b.chart){const max=Math.max(1,...b.chart.map(x=>x.value));return el('div',{class:'b-chart',role:'img','aria-label':'Fans by month'},...b.chart.map(x=>el('span',{title:`${monthName(x.month)}: ${fmt(x.value)}`},el('i',{style:{height:`${Math.max(2,x.value/max*100)}%`}}),el('small',{text:monthName(x.month).split(' ')[0]}))));}
   return null;
+}
+// ---------- print (print.js): the magazine, the newspaper and the stack ----------
+// magTab: the issue, the paper, the stack or your press. magMonth: the issue open (null for the latest). magOpen: past the cover.
+let magTab='issue',magMonth=null,magOpen=false;
+function magazinesPanel(){
+  const o=A.objects(state).find(x=>x.id==='magazines'),list=Print.issues(state),i=magMonth!=null?Print.issue(state,magMonth):list[0];
+  if(Print.unseen(state)&&(magTab==='issue'||magTab==='paper'))queueMicrotask(()=>{Print.markSeen(state);save();render();});
+  const tab=(id,label)=>el('button',{type:'button',role:'tab','aria-selected':String(magTab===id),text:label,onclick:()=>{magTab=id;if(id!=='issue')magOpen=false;renderPanel();}});
+  const tabs=el('div',{class:'tabs',role:'tablist'},tab('issue',Print.MAGAZINE),tab('paper',Print.PAPER),tab('stack',`Back issues${list.length?` (${list.length})`:''}`),tab('press','Your press'));
+  const none=el('p',{class:'muted',text:'The first issue comes out when this month ends. Everything that happens this month goes in it.'});
+  const body=magTab==='press'?LAPTOP.press():magTab==='stack'?magStack(list):!i?none:magTab==='paper'?newspaper(i):magOpen?magInside(i):magCover(i,true);
+  return frame('Magazines',`${o.verb}. ${i?`${Print.MAGAZINE}, issue ${i.no} (${monthName(i.month)}).`:''} Reading costs nothing.`,tabs,body);
+}
+function magCover(i,big=false){
+  const c=i.cover;
+  const art=c.portraits?face(c.portraits,'pleased','mag-star'):el('img',{class:'mag-picture',src:`assets/print/event-${c.picture}.webp`,alt:''});
+  return el('button',{type:'button',class:`mag-cover cover-${c.style}${big?' big':''}`,'aria-label':`${Print.MAGAZINE}, ${monthName(i.month)}: ${c.headline}. Open the issue.`,onclick:()=>{magMonth=i.month;magTab='issue';magOpen=true;renderPanel();}},
+    el('img',{class:'mag-frame',src:`assets/print/cover-${c.style}.webp`,alt:''}),
+    el('span',{class:'mag-top'},el('b',{text:Print.MAGAZINE.toUpperCase()}),el('small',{text:`${monthName(i.month).toUpperCase()} · No. ${i.no}`})),
+    el('span',{class:'mag-art'},art),
+    el('span',{class:'mag-bottom'},el('strong',{text:c.headline}),c.sub?el('small',{text:c.sub}):null));
+}
+function magInside(i){
+  return el('div',{class:'mag-inside'},
+    el('button',{type:'button',class:'link-button',text:'← The cover',onclick:()=>{magOpen=false;renderPanel();}}),
+    el('h3',{class:'phone-h',text:'IN THIS ISSUE'}),
+    i.contents.length?el('ol',{class:'mag-contents'},...i.contents.map(p=>el('li',{class:`mag-piece k-${p.kind}`},
+      el('img',{src:`assets/print/event-${p.picture}.webp`,alt:'',loading:'lazy'}),
+      el('div',{},el('small',{text:{story:Print.MAGAZINE,brief:`In brief · ${p.outlet}`,review:'Album review',roundup:'Releases',event:'Coverage',city:'Around the city'}[p.kind]??''}),
+        el('strong',{text:p.title}),p.score!=null?el('span',{class:'mag-score',text:`${p.score}/100`}):null,el('p',{text:p.body}))))):el('p',{class:'muted',text:'A thin issue. Give them something to write about.'}),
+    printedChart(i.chart));
+}
+function printedChart(ch){
+  const arrow={up:'▲',down:'▼',same:'–',new:'NEW'};
+  return el('div',{class:`chart-sheet sheet-${ch.sheet}`,role:'table','aria-label':ch.title},
+    el('img',{src:`assets/print/chart-${ch.sheet}.webp`,alt:''}),
+    el('span',{class:'cs-title',text:ch.title.toUpperCase()}),
+    el('span',{class:'cs-row cs-head',role:'row'},...['#','Artist','Fans','Move'].map(t=>el('span',{role:'columnheader',text:t}))),
+    ...ch.rows.map((r,k)=>el('span',{class:`cs-row${r.you?' you':''}`,role:'row',style:{top:`${37.7+k*6.75}%`}},el('span',{text:String(r.rank)}),el('span',{text:r.name}),el('span',{text:r.fansText}),el('span',{class:`mv-${r.move}`,text:arrow[r.move]}))));
+}
+function newspaper(i){
+  const p=i.paper;
+  return el('div',{class:'paper-wrap'},el('div',{class:'paper'},
+    el('img',{src:'assets/print/newspaper.webp',alt:''}),
+    el('span',{class:'np-mast'},el('b',{text:p.name.toUpperCase()})),
+    el('span',{class:'np-sub'},el('span',{text:monthName(i.month)}),el('b',{text:'MUSIC'}),el('span',{text:`${E.year(state)-i.year?`${E.year(state)-i.year} year${E.year(state)-i.year>1?'s':''} ago`:'Late edition'}`})),
+    el('span',{class:'np-lead'},el('strong',{text:p.lead.title}),el('span',{text:p.lead.body})),
+    ...p.cols.map((c,k)=>el('span',{class:`np-col c${k}`},el('strong',{text:c.title}),el('span',{text:c.body})))));
+}
+function magStack(list){
+  if(!list.length)return el('p',{class:'muted',text:'No back issues yet.'});
+  return el('div',{class:'mag-stack'},...list.map(i=>magCover(i)));
 }
 function feedItem(i,p){
   const a=i.author,s=i.stats;
@@ -1987,6 +2037,7 @@ function showReport(before,skipped=null){
   if(!state.ended&&state.month===C.RETIRE_AFTER_MONTHS)notes.push('Three years in. You can retire from the laptop whenever you want.');
   if(!state.ended&&state.month%12===0)notes.push(`Happy birthday. You're ${C.age(state)}.`);
   for(const n of Tech.unseen(state))if(n.month===state.month)notes.push(Tech.noticeText(n.device));
+  {const iss=Print.issue(state,before.month);if(iss)notes.push(`The new ${Print.MAGAZINE} is out (issue ${iss.no}), with The Daily Current's music page. Both are on the magazine stack.`);}
   {const cs=Co.monthSummary(state,before.month);if(cs.missed)notes.push(`Missed calls: ${cs.missed}. ${Co.missedTo(state)==='machine'?'They\'re on the machine.':Tech.phone(state).id==='pager'?'The numbers are on your pager.':'Check your voicemail.'}`);}
   const press=Press.fresh(state);
   if(state.chart?.note?.month===state.month)notes.push(`You're number ${state.chart.note.rank} on ${state.chart.note.name}'s trending list.`);

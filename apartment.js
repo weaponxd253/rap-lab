@@ -6,6 +6,7 @@ import * as Press from './media.js';
 import * as Nx from './next.js';
 import * as Tech from './tech.js';
 import * as Co from './comms.js';
+import * as Print from './print.js';
 
 // Every object, in the order of the object bar. `icon` is a cut of ui/activities.webp (or a plaque or a pin).
 // Where it stands in the room is home-scene.js's business.
@@ -47,6 +48,7 @@ export function phoneCount(state){
 export function attention(state){
   const al=Nx.alerts(state),out={...al.spots,phone:phoneCount(state),calendar:al.appointments};
   const note=state.chart?.note;if(note&&note.week===weekNow(state)&&!note.seen)out.radio=1;   // you climbed the chart this week
+  if(Print.unseen(state))out.magazines=1;   // a new issue is out
   out.plaques=(state.plaques??[]).filter(p=>!p.seen).length+Object.values(state.achievements??{}).filter(a=>!a.seen).length;
   for(const k of Object.keys(out))if(!out[k])delete out[k];
   return out;
