@@ -120,7 +120,7 @@ Transparent WebP sheets for section 15, to be cut into single pieces when they'r
 |---|---|---|
 | `comms/landline.webp` | Beige desk phone and cassette answering machine | The hub before 1987 (`inbox.js`) |
 | `comms/devices.webp` | Pager, brick phone, flip phone, keyboard phone, early smartphone, modern smartphone (3×2) | The hub's device art by year (`inbox.js`): pager 1987, brick 1993, flip 1999, keyboard 2005, smartphone 2009, modern 2017 |
-| `comms/icons.webp` | 4×4: incoming call, missed call, voicemail, chat, mail, page, sent, new contact, record deal, collab, interview, breaking news, diss, growth, contract, business alert | Message kinds in the inbox |
+| `comms/icons.webp` | 4×4: incoming call, missed call, voicemail, chat, mail, page, sent, new contact, record deal, collab, interview, breaking news, diss, growth, contract, business alert | Message kinds (in use: cut to `ui/kinds/<incoming, missed, voicemail, chat, mail, page, sent, contact, deal, collab, interview, news, diss, growth, contract, business>.webp`, 64px; the call history uses the first four and page) |
 | `comms/apps.webp` | 3×2: forum computer, radio and podcast, Flashline, reposts, streaming, the web | Hub app tiles and outlet badges |
 | `media/formats.webp` | 3×4: cassette, vinyl, LP sleeve, CD case, CD, mixtape stack, MP3 player, download, upload, streaming, playlist, music video | Release formats and revenue by era |
 | `media/cards.webp` | 3×2: newspaper clipping, red magazine, blue magazine, browser window, news card, social post | Frames for press stories in the phone and month report, by outlet and year (`media.js`) |
@@ -141,7 +141,7 @@ Planned in docs/career-mode.md section 16 (phase 7.5). Transparent WebP sheets u
 | `ui/chart-icons.webp` | 4×4: up, down, same, new entry, re-entry, number one, peak, trending, gold record, album, hit single, airplay, fan-favourite tape, certified album, sold-out ticket, award | Charts and the profile (16G) |
 | `ui/chart-movement.webp` | 4×4: up, down, same, new entry, re-entry, number one, sales, download, airplay, streaming, listeners, audience growth, hit, gold, platinum, diamond | Chart rows and the units of each era (16G) |
 | `ui/social-icons.webp` | 4×4: like, comment, share, repost, follow, send, verified, trending, notification, upload image, upload video, live, bookmark, search, profile, more | The Wave and the feed (`feed.js`) |
-| `ui/app-icons.webp` | 4×4 dark tiles: phone, chat, contacts, mail, calendar, web, charts, audio, community, news, camera, video, analytics, money, label, settings | Smartphone home screen (16D) |
+| `ui/app-icons.webp` | 4×4 dark tiles: phone, chat, contacts, mail, calendar, web, charts, audio, community, news, camera, video, analytics, money, label, settings | Smartphone tabs (in use: cut to `ui/apps/<name>.webp`, 96px) |
 | `ui/desktop-icons.webp` | 4×4 retro: computer, folder, internet, inbox, music file, player, playlist, chat, address book, calendar, CDs, podcast, downloads, modem, trash, settings | The retro PC desktop (16E) |
 | `ui/map-pins.webp` | 4×4: label office, studio, beat lab, battle, club, radio, podcast, label HQ, manager, lawyer, merch, record store, arena, video shoot, downtown, new | The city map from the door (in use: cut to `ui/pins/<name>.webp`, 96px) |
 | `ui/outlet-logos.webp` | 4×2 wordmarks: The Frequency, Concrete Press, Versewire, Streettape, Soundwave, Pulse, Backstage, City FM | Outlet sites and magazine mastheads (16E, 16F). How they map onto the outlets is an open question. |
@@ -164,12 +164,12 @@ Planned in docs/career-mode.md section 16 (phase 7.5). Transparent WebP sheets u
 
 | File | What's on it | Planned use |
 |---|---|---|
-| `comms/landline-states.webp` | Desk phone: idle, ringing, off the hook | The phone before mobiles (16D) |
-| `comms/answering-machine.webp` | Idle, message light, playing | Missed calls and voicemail (16D) |
-| `comms/pager.webp` | Off, new page, read | Pages (16D) |
-| `comms/frames/cellphone.webp` | Candybar phone, green screen | Mobile from 1997 (16D) |
-| `comms/frames/flip.webp` | Flip phone | Mobile from 2004 (16D) |
-| `comms/frames/smartphones.webp` | Four smartphones, early to modern | Mobile from 2009 (16D) |
+| `comms/landline-states.webp` | Desk phone: idle, ringing, off the hook | The call card on a landline (in use: `phone/landline-<idle, ringing, offhook>.webp`) |
+| `comms/answering-machine.webp` | Idle, message light, playing | The phone hub's machine (in use: `phone/machine-<idle, new, playing>.webp`) |
+| `comms/pager.webp` | Off, new page, read | The call card on a pager, the number drawn on its screen (in use: `phone/pager-<off, page, read>.webp`) |
+| `comms/frames/cellphone.webp` | Candybar phone, green screen | The call card on the brick phone (in use: `phone/frame-cell.webp`) |
+| `comms/frames/flip.webp` | Flip phone | The call card on a flip phone (in use: `phone/frame-flip.webp`) |
+| `comms/frames/smartphones.webp` | Four smartphones, early to modern | The call card on the keyboard phone, the smartphone, and the modern phone before and from 2020 (in use: `phone/frame-smart-<1–4>.webp`). The screen boxes are measured in `play.js` (`SCREENS`) |
 | `devices/computer-retro.webp` | Beige PC and CRT | The apartment's first computer (in use: cut to `devices/computer-retro-pc.webp`) |
 | `devices/computer-90s.webp` | Beige tower, CRT, speakers and modem | The computer with home internet (1996) (in use: `devices/computer-net-pc.webp`) |
 | `devices/laptops.webp` | Three laptops: 2000s, 2010s, modern | The computer from 2004 (in use: `devices/computer-laptop-<2000s, 2010s, modern>.webp`). Cut phones are `devices/phone-<id>.webp` (from `comms/devices.webp` and `comms/landline.webp`), and `devices/desk-tapes.webp` is the mixtape stack from `media/formats.webp` for a desk with no computer |

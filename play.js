@@ -31,6 +31,7 @@ import * as World from './world.js';
 import * as S from './seasons.js';
 import * as A from './apartment.js';
 import * as Tech from './tech.js';
+import * as Co from './comms.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,PLAQUES,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -1041,6 +1042,7 @@ function render(){
   const latest=state.log[0];
   $('action-hint').textContent=state.actionsLeft?latest?.text??'':C.lastWeek(state)?'No actions left. End the month to get paid.':'No actions left this week. End the week for seven more.';
   $('action-hint').className='action-hint '+(state.actionsLeft?latest?.tone??'':'');
+  callCard(showing||busy||!!panel||!!state.ended||!!document.querySelector('dialog[open]')||!!state.pendingShow||!!state.pendingInterview||!!state.pendingBattle||!!state.pendingShowcase);
   if(panel)renderPanel();
 }
 // The phone's count: unread messages and invites, rivalry developments and a meeting to go to.
@@ -1066,12 +1068,13 @@ function useSpot(id){
 // ---------- panels ----------
 function openPanel(id){
   if(!active||busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase)return;
-  panelBack=[];panel=id;home()?.setControls(false);renderPanel();
+  panelBack=[];panel=id;home()?.setControls(false);$('call').hidden=true;renderPanel();
   $('panel').querySelector('.panel-close')?.focus({preventScroll:true});
 }
 function closePanel(){
   if(!panel)return;
   const was=panelBack[0]??panel;panel=null;panelBack=[];$('panel').hidden=true;$('panel').replaceChildren();home()?.setControls(true);
+  queueMicrotask(render);
   document.querySelector(`.hot-item[data-spot="${was}"]`)?.focus({preventScroll:true});
 }
 addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('dialog[open]')){e.preventDefault();panelBack.length?back():closePanel();}});
@@ -1416,6 +1419,57 @@ function imprintBlock(){
     sharp?null:el('p',{class:'muted',text:'A higher Business IQ, or Julian, would tell you their real odds.'}));
 }
 // A face cut from a portrait strip.
+// ---------- calls (comms.js) ----------
+// Some messages ring: a host with an invite, a rival calling you out, Theo with an offer, your label calling you in.
+// The card sits over the room and blocks nothing; answer, or let it go to the machine, voicemail or a page.
+let callOpen=null;
+// Where each phone's screen sits in its frame (fractions: left, top, right, bottom), measured from the art.
+const SCREENS={'frame-cell':[.125,.272,.872,.435],'frame-flip':[.167,.133,.833,.397],'frame-smart-1':[.137,.148,.861,.828],'frame-smart-2':[.089,.101,.908,.882],'frame-smart-3':[.057,.025,.92,.937],'frame-smart-4':[.05,.024,.921,.962],'pager-page':[.129,.24,.88,.555]};
+// The phone you'd be holding for this call: a desk phone, a pager, or a mobile's frame by year.
+function phoneFrame(){
+  const id=Tech.phone(state).id,y=E.year(state);
+  return id==='landline'?'landline':id==='pager'?'pager':id==='brick'?'frame-cell':id==='flip'?'frame-flip':id==='keyboard'?'frame-smart-1':id==='smartphone'?'frame-smart-2':y<2020?'frame-smart-3':'frame-smart-4';
+}
+function onScreen(name,...kids){
+  const [l,t,r,b]=SCREENS[name];
+  return el('span',{class:'call-screen',style:{left:`${l*100}%`,top:`${t*100}%`,width:`${(r-l)*100}%`,height:`${(b-t)*100}%`}},...kids);
+}
+function callArt(c,talking){
+  const f=phoneFrame(),dev=Tech.phone(state);
+  if(f==='landline')return el('img',{class:'call-art landline',src:`assets/phone/landline-${talking?'offhook':'ringing'}.webp`,alt:dev.label});
+  if(f==='pager')return el('span',{class:'call-art pager',role:'img','aria-label':`Pager showing ${c.number}`},el('img',{src:`assets/phone/pager-${talking?'read':'page'}.webp`,alt:''}),onScreen('pager-page',el('b',{class:'pager-number',text:c.number})));
+  return el('span',{class:`call-art mobile ${f}`,role:'img','aria-label':dev.label},el('img',{src:`assets/phone/${f}.webp`,alt:''}),
+    onScreen(f,c.portraits?face(c.portraits,talking?'neutral':'pleased','call-face'):null,el('small',{text:talking?'On the line':c.name})));
+}
+const CALL_DO={
+  interview:{label:'Book the interview',go:c=>bookInterview(c.act.outlet)},
+  rival:{label:'The rivalry card',go:()=>openPanel('rivals')},
+  offer:{label:'See the offer',go:c=>{offerView=c.act.id;openPanel('offer');}},
+  labels:{label:'The labels',go:()=>openPanel('labels')},
+  meeting:{label:'Head over',go:()=>enterMeeting()},
+  thread:{label:'Reply',go:c=>{hubTab='messages';hubThread=c.act.id;Box.read(state,c.act.id);openPanel('phone');}}
+};
+function hangUp(){callOpen=null;save();render();}
+function callCard(blocked){
+  const card=$('call');
+  if(blocked){card.hidden=true;return;}
+  const before=Co.ensure(state).calls.length;
+  const open=callOpen?Co.ensure(state).calls.find(x=>x.id===callOpen):null;
+  const c=open??Co.ring(state);
+  if(Co.ensure(state).calls.length!==before)queueMicrotask(()=>{save();badge();});
+  if(!c){card.hidden=true;card.replaceChildren();return;}
+  const page=c.mode==='page'&&!open,talking=!!open;
+  const key=`${c.id}:${talking}`;
+  if(card.dataset.key===key&&!card.hidden)return;
+  card.dataset.key=key;card.hidden=false;card.classList.toggle('talking',talking);
+  const who=el('div',{class:'call-who'},el('small',{class:'call-kind',text:talking?'On the line':page?`Page · ${c.number}`:Tech.phone(state).id==='landline'?'The phone is ringing':'Incoming call'}),el('strong',{text:c.name}),el('span',{class:'muted',text:c.role??''}));
+  const act=CALL_DO[c.act.kind];
+  const buttons=talking
+    ?[act?el('button',{type:'button',class:'cta small',text:act.label,onclick:()=>{callOpen=null;save();act.go(c);render();}}):null,el('button',{type:'button',class:'ghost-button small',text:'Hang up',onclick:hangUp})]
+    :[el('button',{type:'button',class:'cta small',text:page?'Call back':'Answer',onclick:()=>{Co.answer(state,c.id);callOpen=c.id;save();render();badge();}}),
+      el('button',{type:'button',class:'ghost-button small',text:page?'Later':'Let it ring',title:page?'The number stays on your pager.':Co.missedTo(state)==='machine'?'It goes to the machine.':'It goes to voicemail.',onclick:()=>{Co.decline(state,c.id);save();render();badge();}})];
+  card.replaceChildren(callArt(c,talking),el('div',{class:'call-body'},who,talking?el('p',{class:'call-text',text:`“${c.text}”`}):null,el('div',{class:'call-actions'},...buttons.filter(Boolean))));
+}
 function face(url,expression,cls){return el('span',{class:cls,'aria-hidden':'true',style:{backgroundImage:`url("${url}")`,backgroundPosition:`${EXPRESSION_X[expression]??'0%'} 0`}});}
 // ---------- the communication hub (inbox.js) ----------
 // hubTab: which tab is showing. hubThread: the open conversation, or null for the list.
@@ -1427,13 +1481,14 @@ function deviceArt(d,cls='hub-device'){
 function hubPanel(){
   const d=Box.device(state),list=Box.threads(state),inv=Box.invites(state);
   const unread=list.reduce((n,t)=>n+t.unread,0),fresh=inv.filter(x=>x.unread&&!x.used&&!x.expired).length;
-  const tab=(id,label,n)=>el('button',{type:'button',class:`hub-tab${hubTab===id?' on':''}`,'aria-pressed':String(hubTab===id),onclick:()=>{hubTab=id;hubThread=null;renderPanel();}},
-    document.createTextNode(label),n?el('b',{text:String(n)}):null);
-  const body=hubTab==='invites'?hubInvites(inv):hubTab==='contacts'?hubContacts():hubTab==='news'?hubNews():hubTab==='feed'?hubFeed():hubThread?hubConversation(hubThread):hubThreads(list,d);
+  const apps=['keyboard','smartphone','modern'].includes(d.id),APP={messages:'chat',history:'phone',invites:'calendar',contacts:'contacts',news:'news',feed:'community'};
+  const tab=(id,label,n)=>el('button',{type:'button',class:`hub-tab${hubTab===id?' on':''}${apps?' app':''}`,'aria-pressed':String(hubTab===id),onclick:()=>{hubTab=id;hubThread=null;if(id!=='history')machineHeard=[];renderPanel();}},
+    apps?el('img',{class:'hub-app',src:`assets/ui/apps/${APP[id]}.webp`,alt:'','aria-hidden':'true'}):null,document.createTextNode(label),n?el('b',{text:String(n)}):null);
+  const body=hubTab==='history'?hubHistory():hubTab==='invites'?hubInvites(inv):hubTab==='contacts'?hubContacts():hubTab==='news'?hubNews():hubTab==='feed'?hubFeed():hubThread?hubConversation(hubThread):hubThreads(list,d);
   if(hubTab==='invites'&&fresh){Box.readInvites(state);queueMicrotask(()=>{save();badge();});}
   return frame(d.label,`${E.year(state)} · ${d.inbox}`,
     el('div',{class:'hub-top'},deviceArt(d),el('p',{class:'muted',text:{landline:'Messages wait on the machine by the door.',pager:'A number on a pager means call back. Messages wait on the machine.',brick:'Calls, voicemail and the odd page.',flip:'Texts, voicemail and email for the business side.',keyboard:'Texts, email and push mail.',smartphone:'DMs, texts and email.',modern:'DMs, notifications and email.'}[d.id]})),
-    el('nav',{class:'hub-tabs','aria-label':'Phone'},tab('messages',d.id==='landline'?'Machine':'Messages',unread),tab('invites','Invites',fresh),tab('contacts','Contacts'),tab('news','News',Press.unread(state)),tab('feed',Feed.platform(state).tab,Math.min(9,Feed.unseen(state)))),
+    el('nav',{class:'hub-tabs','aria-label':'Phone'},tab('messages','Messages',unread),tab('history',d.id==='landline'?'Machine':d.id==='pager'?'Pages':'Calls',Co.waiting(state).length),tab('invites','Invites',fresh),tab('contacts','Contacts'),tab('news','News',Press.unread(state)),tab('feed',Feed.platform(state).tab,Math.min(9,Feed.unseen(state)))),
     ...[].concat(body).filter(Boolean));
 }
 // The public feed, as this year shows it: a bulletin board, the magazines, the forums or The Wave.
@@ -1518,13 +1573,34 @@ function hubInvites(inv){
   });
 }
 // Everyone in your phone, and where you stand with them.
+// Calls and pages, newest first; and what's waiting on the machine, in voicemail or on the pager.
+function hubHistory(){
+  const list=Co.history(state),wait=Co.waiting(state),missed=wait.filter(x=>x.status==='missed'),pages=Co.pages(state);
+  const machine=Co.missedTo(state)==='machine';
+  const icon=x=>el('img',{class:'hub-kind',src:`assets/ui/kinds/${x.status==='answered'?'incoming':x.status==='paged'?'page':x.to==='machine'?'voicemail':'missed'}.webp`,alt:'','aria-hidden':'true'});
+  const callBack=x=>()=>{Co.callBack(state,x.id);callOpen=x.id;save();closePanel();render();badge();};
+  const top=machine
+    ?el('div',{class:'hub-machine'},el('img',{src:`assets/phone/machine-${missed.length?'new':'idle'}.webp`,alt:missed.length?'The answering machine, its light blinking':'The answering machine'}),
+      el('div',{},el('strong',{text:missed.length?`${missed.length} new message${missed.length===1?'':'s'} on the machine`:'No new messages'}),
+        missed.length?choice('Play messages','Listening is free.',null,()=>{const heard=Co.play(state);machineHeard=heard.map(x=>x.id);save();renderPanel();badge();},'small'):el('small',{class:'muted',text:'Calls you miss at home land here.'})))
+    :missed.length?el('div',{class:'hub-machine voicemail'},el('img',{src:'assets/ui/kinds/voicemail.webp',alt:''}),
+      el('div',{},el('strong',{text:`${missed.length} voicemail${missed.length===1?'':'s'}`}),choice('Listen','Free.',null,()=>{const heard=Co.play(state);machineHeard=heard.map(x=>x.id);save();renderPanel();badge();},'small'))):null;
+  const heard=machineHeard.length?el('ol',{class:'hub-heard'},...machineHeard.map(id=>list.find(x=>x.id===id)).filter(Boolean).map(x=>el('li',{},el('strong',{text:x.name}),el('q',{text:x.text})))):null;
+  return [top,heard,
+    pages.length?el('p',{class:'hub-pager-note',text:`${pages.length} number${pages.length===1?'':'s'} on your pager to call back.`}):null,
+    list.length?el('ul',{class:'hub-history'},...list.map(x=>el('li',{class:x.heard?null:'unheard'},icon(x),
+      el('span',{class:'hub-thread-text'},el('strong',{text:x.name}),el('small',{text:`${x.line} · ${monthName(x.month)}`})),
+      x.status!=='answered'?el('button',{type:'button',class:'ghost-button small',text:'Call back',onclick:callBack(x)}):null)))
+      :el('p',{class:'muted hub-empty',text:'No calls yet. When someone rings, you can answer or let it go.'})];
+}
+let machineHeard=[];
 function hubContacts(){
-  const list=Box.contacts(state),groups=[...new Set(list.map(c=>c.group))],talked=new Set(Box.threads(state).map(t=>t.id));
+  const list=Co.contacts(state),groups=[...new Set(list.map(c=>c.group))],talked=new Set(Box.threads(state).map(t=>t.id));
   return groups.map(g=>el('section',{class:'hub-contacts'},el('h3',{class:'phone-h',text:g.toUpperCase()}),
     el('ul',{},...list.filter(c=>c.group===g).map(c=>el('li',{},
       el('button',{type:'button',class:'hub-contact',disabled:!talked.has(c.id),title:talked.has(c.id)?'Open the conversation':'No messages yet',onclick:()=>{hubTab='messages';hubThread=c.id;Box.read(state,c.id);save();renderPanel();queueMicrotask(badge);}},
         face(c.portraits,c.expression??'neutral','message-face'),
-        el('span',{class:'hub-thread-text'},el('strong',{text:c.name}),el('small',{text:c.role})),
+        el('span',{class:'hub-thread-text'},el('strong',{text:c.name}),el('small',{text:c.last!=null?`${c.role} · last in touch ${c.last===state.month?'this month':monthName(c.last)}`:c.role})),
         el('span',{class:'hub-standing'},c.n==null?null:el('span',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${c.n}%`}})),el('em',{text:c.n==null?c.word:`${c.n} · ${c.word}`}))))))));
 }
 // One story, in its outlet's frame for that year.
@@ -1673,7 +1749,9 @@ function calendarPanel(){
     {text:`Rent and bills: ${money(C.LIVING_COST)}, and ${V.term(state,'plays')} pay out`,when:rest===1?'End of this week':`End of the month (${rest} weeks)`},
     ...state.songs.filter(x=>x.status==='scheduled').map(x=>({text:`"${x.title}" comes out`,when:when((x.prep?.announced??state.month-1)+1)})),
     {text:'A new season: the trend changes'+(state.deal&&state.deal.type!=='distribution'?' and your label reviews you':''),when:toQuarter===1?'Next month':`In ${toQuarter} months`},
-    {text:`${S.AWARDS.name} and the year in review`,when:toYear===1?'Next month':`In ${toYear} months`}];
+    {text:`${S.AWARDS.name} and the year in review`,when:toYear===1?'Next month':`In ${toYear} months`},
+    // Appointments from comms.js: the interview invite you haven't used, and when it runs out.
+    ...Co.events(state).filter(e=>e.appointment&&e.text==='interview').map(e=>{const left=e.expiresWeek-C.weekIndex(state);return {text:`${e.name}'s interview invite runs out`,when:left<=0?'End of this week':left===1?'Next week':`In ${left} weeks`};})];
   return frame('Calendar',`${C.dateLabel(state)} · ${C.weekLabel(state)}. Looking costs nothing.`,
     el('ol',{class:'cal-weeks','aria-label':'This month'},...Array.from({length:C.WEEKS_PER_MONTH},(_,i)=>el('li',{class:i<w?'past':i===w?'now':null},
       el('strong',{text:`Week ${i+1}`}),el('span',{text:i<w?'Done':i===w?`${state.actionsLeft} of ${C.ACTIONS_PER_WEEK} actions left`:i===C.WEEKS_PER_MONTH-1?'Month ends':'Coming up'})))),
@@ -1837,6 +1915,7 @@ function showReport(before,skipped=null){
   if(!state.ended&&state.month===C.RETIRE_AFTER_MONTHS)notes.push('Three years in. You can retire from the laptop whenever you want.');
   if(!state.ended&&state.month%12===0)notes.push(`Happy birthday. You're ${C.age(state)}.`);
   for(const n of Tech.unseen(state))if(n.month===state.month)notes.push(Tech.noticeText(n.device));
+  {const cs=Co.monthSummary(state,before.month);if(cs.missed)notes.push(`Missed calls: ${cs.missed}. ${Co.missedTo(state)==='machine'?'They\'re on the machine.':Tech.phone(state).id==='pager'?'The numbers are on your pager.':'Check your voicemail.'}`);}
   const press=Press.fresh(state);
   if(state.chart?.note?.month===state.month)notes.push(`You're number ${state.chart.note.rank} on ${state.chart.note.name}'s trending list.`);
   {const im=state.image?.last;if(im&&im.month===state.month){if(im.backlash)notes.push('Backlash: the public turned on you. Sentiment and labels took the hit.');

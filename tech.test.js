@@ -77,6 +77,7 @@ test('production software needs a computer; a label sends a phone when yours is 
   const t=at(2003,{fans:60000});t.tech.owned.phone='landline';t.labels.rel.sterling.interest=80;const o=L.makeOffer(t,'sterling');t.labels.offers.push(o);K.sign(t,o.id,()=>.99);assert.ok(t.deal);
   t.week=3;t.month=0;C.endWeek(t);
   assert.ok(T.phone(t).tier>=3);assert.ok(t.log.some(e=>/Your label sent over/.test(e.text)));
+  assert.match(Box.thread(t,`exec:${t.deal.label}`)?.messages[0]?.text??"",/We sent over/,"the gift comes through comms.send");
 });
 
 test('the desk: tapes until you own a computer, then the computer',()=>{

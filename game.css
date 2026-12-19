@@ -1168,3 +1168,46 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint,body.inte
 .shop-have img,.shop-item img{height:56px;width:72px;object-fit:contain;flex:none}
 .shop-have div{display:grid;gap:2px}.shop-have small{color:var(--muted);font-size:12px}
 .shop-item{display:flex;gap:10px;align-items:center}.shop-item .choice{flex:1}
+
+/* ---------- calls (comms.js): the card over the room, the machine and the call history ---------- */
+.call-card{position:absolute;right:14px;bottom:14px;z-index:5;display:flex;align-items:center;gap:14px;width:min(400px,calc(100% - 28px));padding:12px 14px;background:#111311f2;border:1px solid #3a4234;border-radius:12px;box-shadow:0 14px 40px #000b;animation:panel-in .2s ease-out}
+.call-card:not(.talking) .call-art{animation:call-shake 1.2s ease-in-out infinite}
+@keyframes call-shake{0%,60%,100%{transform:none}65%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}85%{transform:rotate(-3deg)}95%{transform:rotate(2deg)}}
+.call-art{flex:none;position:relative;display:block}
+.call-art img{display:block;width:100%;height:auto}
+.call-art.landline{width:96px;height:auto}
+.call-art.pager{width:120px}
+.call-art.mobile{height:132px}.call-art.mobile img{height:100%;width:auto}
+.call-screen{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden;text-align:center}
+.call-screen small{font-size:8px;color:#e9ebe4;line-height:1.1;padding:0 2px}
+.frame-cell .call-screen small,.frame-cell .call-screen{color:#1b2a10}.frame-cell .call-screen small{color:#1b2a10}
+.call-face{width:34px;height:34px;border-radius:50%;background-size:auto 100%;background-repeat:no-repeat;box-shadow:0 0 0 1px #0004}
+.frame-cell .call-face{width:22px;height:22px;filter:grayscale(1) contrast(1.2) sepia(.4)}
+.pager-number{font:700 13px/1 ui-monospace,Menlo,monospace;color:#1b2a10;letter-spacing:.5px}
+.call-body{min-width:0;display:flex;flex-direction:column;gap:6px}
+.call-who{display:flex;flex-direction:column}
+.call-who strong{font-size:16px}.call-who .muted{font-size:12px}
+.call-kind{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--lime)}
+.call-text{margin:0;font-size:13px;line-height:1.4}
+.call-actions{display:flex;flex-wrap:wrap;gap:6px}
+.call-actions .small{padding:7px 12px;font-size:12px}
+.hub-machine{display:flex;align-items:center;gap:12px;padding:8px 10px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px}
+.hub-machine img{width:92px;height:auto;flex:none}
+.hub-machine.voicemail img{width:40px}
+.hub-machine > div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.hub-heard{margin:0 0 10px;padding-left:18px;font-size:13px}.hub-heard li{margin:4px 0}.hub-heard q{display:block;color:var(--muted)}
+.hub-pager-note{font-size:12px;color:var(--lime);margin:0 0 8px}
+.hub-history{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.hub-history li{display:flex;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid #ffffff0d}
+.hub-history li.unheard strong::after{content:" •";color:var(--orange)}
+.hub-kind{width:28px;height:28px;flex:none}
+.hub-history .hub-thread-text{flex:1;min-width:0}
+.hub-tab.app{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px}
+.hub-tab .hub-app{width:30px;height:30px;border-radius:7px}
+.hub-tab.app b{position:absolute;top:2px;right:calc(50% - 22px);margin:0}
+@media(max-width:640px){
+  .call-card{right:8px;bottom:8px;width:calc(100% - 16px);padding:8px 10px;gap:10px}
+  .call-art.mobile{height:96px}.call-art.landline{width:72px}.call-art.pager{width:92px}
+  .call-text{font-size:12px}
+}
+@media(max-height:500px){.call-card{bottom:8px;right:8px;padding:6px 10px}.call-art.mobile{height:80px}.call-art.landline{width:64px}.call-art.pager{width:80px}.call-text{font-size:12px}}

@@ -5,6 +5,7 @@ import * as Box from './inbox.js';
 import * as Press from './media.js';
 import * as Nx from './next.js';
 import * as Tech from './tech.js';
+import * as Co from './comms.js';
 
 // Every object, in the order of the object bar. `icon` is a cut of ui/activities.webp (or a plaque or a pin).
 // Where it stands in the room is home-scene.js's business.
@@ -40,7 +41,7 @@ export const present=state=>objects(state).filter(o=>o.present);
 
 // The phone's count: unread messages and invites, press calls, rivalry developments and a meeting to go to.
 export function phoneCount(state){
-  return Box.badge(state)+Press.unread(state)+Object.values(state.rivals?.rel??{}).filter(r=>!r.seen).length+(state.deal?.meeting&&!state.deal.meetingSeen?1:0);
+  return Box.badge(state)+Co.waiting(state).length+Press.unread(state)+Object.values(state.rivals?.rel??{}).filter(r=>!r.seen).length+(state.deal?.meeting&&!state.deal.meetingSeen?1:0);
 }
 // What needs you, object by object: a count for a badge. The bed's is a warning, not a number.
 export function attention(state){

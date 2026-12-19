@@ -1586,7 +1586,7 @@ Certifications use the units of the year: tapes and records sold, then downloads
 - **Arrivals.** When a device reaches the shops (January of its year), the log, the city news and the month report say so ("New: pager. Pagers are everywhere now. People can't book you if they can't reach you. $150 at the electronics store."). A lime "New: pager" chip appears under the date until you've looked at the store. Each arrival is told once, and not at all if you already own something better.
 - **Free devices.** A label (not a distribution deal) sends you the newest phone in the shops when yours is behind the year.
 - **Balance.** The reference careers have the year's standard devices, so nothing moves: hitmaker 1.25M fans and 67 respect, pen-first 375K and 85, rookie 28K and 28.
-- **Not yet.** The pager's numbers-only screen and calls on the move are slice 6 (the phone). The browser is slice 7. Julian handing you email isn't in yet, since email has no screen until then.
+- **Not yet.** The pager's numbers-only screen and calls came in slice 6 (the phone). The browser is slice 7. Julian handing you email isn't in yet, since email has no screen until then.
 
 ### 16D. The phone, and one way to send a message
 
@@ -1594,6 +1594,25 @@ Certifications use the units of the year: tapes and records sold, then downloads
 - **Calls.** Some messages arrive as an incoming call: a producer invite, a promoter offer, a rival calling you out, a label calling you in. Answer, or let it go to voicemail and the thread. On a pager it's a number, and you call back later.
 - **History and contacts.** Recent calls and pages, plus contacts with their relationship and last contact, from `inbox.js`.
 - **Shared events.** `comms.js` is the single way anything sends you a message, with a kind, sender, priority, expiry and an optional appointment. The inbox, the call screen, the HUD alerts, the calendar and the month report all read from it. Producer invites, promoter offers, rival messages and appointment confirmations move onto it.
+
+**How slice 6 plays (`comms.js`).** Some messages now ring. A card comes up in the corner of the room with the phone you own: the desk phone shaking on its cradle, a number on the pager's green screen, or the caller's face on a candybar, flip or smartphone screen. It blocks nothing, and it waits while a panel, a show, an interview or a report is open, or while Tez is still walking you through the start.
+
+| Who calls | When | Answer, then |
+|---|---|---|
+| A host (Ray Booker, Big Mook and the rest) | A new interview invite | Book the interview |
+| A rival calling you out | They drop a diss track at you | The rivalry card |
+| Theo Banks | A label puts an offer on the table, or wants you at a showcase | See the offer, or the labels |
+| Your label's executive | They call you in for a meeting | Head over |
+| Young Kade, Julian Hale | Kade asks a favour; Julian offers to manage you | Reply in the thread |
+
+- **Answer or let it ring.** Answering reads what the call was about (the invite, the rivalry, the meeting) and offers the next step. A call left ringing past its week, or one you let ring, goes to the **answering machine** at home (landline and pager years) or to **voicemail** (any mobile). On a **pager** a call is a number (555-0 and three digits, the same for each caller), and you call back when you like.
+- **The phone hub** has a new tab after Messages, **Machine** (landline), **Pages** (pager) or **Calls** (mobiles): every call and page, newest first, with an icon for answered, missed, voicemail or page. The answering machine sits at the top with its light on when there's something new; **Play messages** (or **Listen** for voicemail) plays them, free. Anything missed has **Call back**, which puts the caller on the line again.
+- **Contacts** say when you were last in touch: their latest message or call.
+- **Smartphones** (keyboard phone onward) show the tabs as app icons from `ui/app-icons.webp`.
+- **One list.** `comms.js` reads the existing stores (Tez's tips, the rivals', labels', Julian's and the brands' messages, the invites) and its own calls into one list of events, each with a kind, a sender, a priority, an expiry and an optional appointment. `Comms.send()` is the way to send anything new: it stores the message and the inbox shows it in the sender's thread. The label's phone gift is the first sender to use it. The stores that existed before stay where they are; comms reads them rather than moving them.
+- **Who reads it.** The phone's badge counts unheard messages on the machine and pages to call back. The month report says "Missed calls: 2. They're on the machine." The calendar's Ahead list shows when an unused interview invite runs out.
+- **Balance.** Calls are a way of being told, not a new action or reward, so the balance sims are unchanged.
+- **Not yet.** Producers and promoters calling with their own invites wait for those invites to exist (session invites and booking offers). Text-only private beef, collaborators reaching out, and the other message kinds in `comms/icons.webp` come later. Sending to a full voicemail, and missing a call because you were out of the apartment, are not modelled.
 
 ### 16E. The computer and the virtual internet
 
@@ -1746,7 +1765,7 @@ Weekly turns go straight after slice 1, because the calendar, the HUD and the ch
 3. **Built.** **The weekly world.** Streams, fans, the chart, rivals, invites and hype move weekly. Quarterly label reviews and industry trends, yearly awards and the career review. Advance a month, advance to the next event, interrupts, and delegating to a manager.
 4. **Built.** **The apartment.** Hotspots for every object, hover and attention badges, back and Esc everywhere, the quick-access menu, the plaques wall and certifications, the city map from the door.
 5. **Built.** **Technology and devices.** `tech.js`, buying and upgrading, objects that change with the year, arrival notices, migration.
-6. **The phone.** Device frames, incoming calls and pages, the answering machine, history and contacts, `comms.js`.
+6. **Built.** **The phone.** Device frames, incoming calls and pages, the answering machine, history and contacts, `comms.js`.
 7. **The computer and browser.** Browser frames, navigation, the sites by year, profile and article pages.
 8. **Print.** Magazine and newspaper readers, covers, reviews, event coverage, the archive.
 9. **Charts and platforms.** Rival singles, singles and album charts, regional and underground, movement, the countdown, units by era.

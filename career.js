@@ -13,6 +13,8 @@ import * as Camp from './campaigns.js';
 import * as Charts from './charts.js';
 import * as Seasons from './seasons.js';
 import * as Tech from './tech.js';
+import * as Comms from './comms.js';
+import {label as LabelsOf} from './labels.js';
 
 // Time moves in weeks, four to a month (docs/career-mode.md 16K). Money, streams and reports stay monthly.
 export const WEEKS_PER_MONTH=4;
@@ -516,7 +518,10 @@ function seasonTurn(state){
 function techMonth(state){
   for(const d of Tech.arrivals(state)){const t=Tech.noticeText(d);addLog(state,t,'info');if(state.rivals){state.rivals.news.unshift({month:state.month,text:t});state.rivals.news.length=Math.min(state.rivals.news.length,30);}}
   const d=state.deal;
-  if(d&&d.type!=='distribution'&&Tech.phoneBehind(state)){const p=Tech.gift(state,'phone');if(p)addLog(state,`Your label sent over a ${p.label.toLowerCase()}. They need to be able to reach you.`,'good');}
+  if(d&&d.type!=='distribution'&&Tech.phoneBehind(state)){const p=Tech.gift(state,'phone');if(p){
+    addLog(state,`Your label sent over a ${p.label.toLowerCase()}. They need to be able to reach you.`,'good');
+    const l=LabelsOf(d.label);if(l)Comms.send(state,{from:`exec:${l.id}`,name:l.exec.name,role:`${l.exec.title} · ${l.short}`,portraits:l.exec.portraits,kind:'email',priority:2,text:`We sent over a ${p.label.toLowerCase()}. When we call, pick up.`});
+  }}
 }
 function eraNews(state){
   const a=E.arrivals(state),y=E.year(state),said=t=>{addLog(state,t,'info');if(state.rivals){state.rivals.news.unshift({month:state.month,text:t});state.rivals.news.length=Math.min(state.rivals.news.length,30);}};
