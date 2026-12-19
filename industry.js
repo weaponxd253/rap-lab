@@ -96,7 +96,7 @@ function base(state,p){
     out.respect=Math.max(out.respect,Math.round(interest(state,p.org)));
     if(state.deal?.label===p.org){out.trust=Math.round(state.deal.satisfaction??60);out.loyalty=20;}
   }
-  if(p.id==='julian-hale'&&state.manager){out.trust=65;out.loyalty=30;}
+  if(p.id===state.manager?.id){out.trust=65;out.loyalty=30;}
   return out;
 }
 // What you're worth to them: your audience and standing, more if you're theirs.
@@ -141,7 +141,7 @@ export function standing(state,id){
   const r=rel(state,id),p=person(id);if(!r)return null;
   const warmth=r.trust*.45+r.respect*.35+r.loyalty*.2-r.resentment*.7;
   // No history and no tie the game already tracks: you've only just met.
-  const tied=!!B.producer(id)||(p.org&&(interest(state,p.org)>0||state.deal?.label===p.org))||(id==='julian-hale'&&!!state.manager);
+  const tied=!!B.producer(id)||(p.org&&(interest(state,p.org)>0||state.deal?.label===p.org))||(id===state.manager?.id);
   const fresh=!ensure(state).adj[id]&&!tied&&!r.favours;
   let word=fresh?'Just met':warmth>=70?'Tight':warmth>=50?'Good terms':warmth>=32?'Cordial':warmth>=18?'Cool':warmth>=5?'Distant':warmth>=-10?'Cold':'Hostile';
   if(r.resentment>=40&&r.value>=60)word='Doesn\'t like you. Likes your numbers';

@@ -83,7 +83,7 @@ export function delegate(state,random=Math.random){
   if(!delegating(state))return done;
   if(!(state.showsThisMonth??0)&&state.energy>=C.ENERGY.perform+25&&!C.blocked(state,'perform')){
     C.startShow(state);const r=C.finishShow(state,C.simulatedFreestyle(state.build,MANAGER_ACCURACY),random);
-    C.addLog(state,`Julian booked a show while you were heads-down: ${r.crowd} people, +${r.newFans} fans.`,'info');done.push('show');
+    C.addLog(state,`${C.managerShort(state)} booked a show while you were heads-down: ${r.crowd} people, +${r.newFans} fans.`,'info');done.push('show');
   }
   while(state.energy<60&&!C.blocked(state,'rest')){C.rest(state);if(!done.includes('rest'))done.push('rest');}
   return done;

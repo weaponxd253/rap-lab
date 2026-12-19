@@ -135,7 +135,7 @@ export function unreadMessages(state){return threads(state).reduce((n,t)=>n+t.un
 export function replies(state,id){
   // An industry event waiting on you (politics.js): its choices are the replies.
   const ev=Pol.pending(state);
-  if(ev&&ev.thread===id)return ev.choices.map(c=>({id:`event:${c.id}`,label:c.label,detail:`${c.detail}${c.chance!=null?` Business IQ: ${I.odds(c.chance).toLowerCase()}.`:''}`}));
+  if(ev&&ev.thread===id)return ev.choices.map(c=>({id:`event:${c.id}`,label:c.label,detail:`${c.detail}${c.chance!=null?` Business IQ: ${I.odds(c.chance).toLowerCase()}.`:''}`,blocked:c.blocked}));
   if(id===R.DAY_ONE&&R.kadeAsk(state))return [{id:'kade-yes',label:'You\'re on',detail:'He opens your next show at the Underground.'},{id:'kade-no',label:'Not right now',detail:'He won\'t take it well.',confirm:'Tell Kade no? Your day one will remember it.'}];
   if(id===MANAGER_ID){
     const j=N.managerCard(state);

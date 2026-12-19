@@ -22,7 +22,7 @@ const fire=(s,id)=>{const e=Pol.EVENTS[id].when(s);assert.ok(e,`${id} should tri
 const nextWeek=s=>{s.week=(s.week??0)+1;if(s.week>=4){s.week=0;s.month++;}};
 
 test('the engine: one event at a time, a gap between events, a fallback when you never answer, and a cooldown',()=>{
-  const s=career();s.manager={id:'julian-hale',since:0,earned:0};
+  const s=career();s.manager={id:'julian-hale',since:0,earned:0};Pol.ensure(s).last.voss=s.month;   // Voss's pitch waits
   const e=Pol.weekly(s,always);assert.equal(e?.id,'bypass','Curtis calls behind Julian\'s back');
   assert.equal(Pol.pending(s).choices.length,3);assert.equal(Pol.pending(s).thread,'curtis-walker');
   assert.equal(Pol.weekly(s,always),null,'nothing new while one is open');
@@ -47,7 +47,7 @@ test('events 1 and 12: a date behind your manager\'s back, then Curtis\'s check 
   const e=fire(s,'bypass');const trust=Ind.rel(s,'julian-hale').trust;
   Pol.choose(s,'take');assert.ok(Ind.rel(s,'julian-hale').trust<trust);
   assert.equal(Pol.EVENTS.bounced.when(s),null,'not until you play');
-  s.lastShow={month:s.month,grade:'A'};
+  Pol.ensure(s).flags.curtisShow.outcome='short';Pol.onShow(s,1000);
   fire(s,'bounced');const cash=s.cash;
   Pol.choose(s,'public');
   assert.equal(s.cash,cash+Math.round(e.fee/2));assert.ok(s.press.events.some(x=>x.kind==='bounced'));assert.ok(Ind.rel(s,'curtis-walker').resentment>0);
@@ -80,7 +80,9 @@ test('event 9: two executives with a public feud both want you',()=>{
 test('event 11: a manager who skims, caught by Andrea',()=>{
   const s=career();s.manager={id:'julian-hale',since:0,earned:5000};
   assert.equal(Pol.EVENTS.skim.when(s),null,'Julian is honest');
-  s.manager={id:'ray-voss',since:0,earned:5000};
+  s.manager={id:'ray-voss',since:0,earned:5000,skimmed:300};
+  assert.equal(Pol.EVENTS.skim.when(s),null,'not enough to notice yet');
+  s.manager.skimmed=1000;
   const e=fire(s,'skim');assert.equal(e.from,'andrea-wells');assert.equal(e.extra,1000);
   Pol.choose(s,'fire');assert.equal(s.manager,null);
 });

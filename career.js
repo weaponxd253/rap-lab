@@ -17,6 +17,7 @@ import * as Comms from './comms.js';
 import * as Print from './print.js';
 import {label as LabelsOf} from './labels.js';
 import * as Money from './money.js';
+import * as Pol from './politics.js';
 
 // Time moves in weeks, four to a month (docs/career-mode.md 16K). Money, streams and reports stay monthly.
 export const WEEKS_PER_MONTH=4;
@@ -37,6 +38,13 @@ export const BOOKED_CAPACITY=1200;    // the rooms a manager can book
 export const PRO_SESSION_COST=1000;    // a day in the pro studio, before Business IQ
 export const ELITE_SESSION_COST=3000;  // a day in the elite studio
 export const MANAGER_CUT=.15;          // Julian's share of streaming and show money
+// The two managers (phase 7.6 slice 8): Julian takes what he says. Voss gets you into bigger rooms, agrees to 20%
+// and takes 24%; the difference is in state.manager.skimmed, for whoever reads the statements (politics.js).
+export const MANAGERS={'julian-hale':{short:'Julian',cut:MANAGER_CUT,take:MANAGER_CUT,capacity:1200,fill:1.25},'ray-voss':{short:'Voss',cut:.2,take:.24,capacity:2500,fill:1.4}};
+export const manager=state=>state.manager?MANAGERS[state.manager.id]??MANAGERS['julian-hale']:null;
+export const managerShort=state=>manager(state)?.short??'Your manager';
+// A manager's share of some income: what they take, and what of it you never agreed to.
+function managerTake(state,income){const m=manager(state);if(!m)return 0;const cut=Math.round(income*m.take),extra=Math.round(income*(m.take-m.cut));state.manager.earned+=cut;if(extra)state.manager.skimmed=(state.manager.skimmed??0)+extra;return cut;}
 export const BROKE_MONTHS_LIMIT=6;
 export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-20};
 
@@ -377,7 +385,7 @@ export function marketingPush(deal,song){
 export function payout(state,streams){
   const deal=state.deal;
   // A manager takes his cut of independent and distributed money.
-  const manage=r=>{if(!state.manager||(deal&&deal.type!=='distribution'))return r;const cut=Math.round(r.income*MANAGER_CUT);state.manager.earned+=cut;return {...r,income:r.income-cut,cut};};
+  const manage=r=>{if(!state.manager||(deal&&deal.type!=='distribution'))return r;const cut=managerTake(state,r.income);return {...r,income:r.income-cut,cut};};
   if(!deal)return manage({income:Math.round(streams*PAYOUT_PER_STREAM),recouped:0});
   // The statement may keep some back (money.js).
   const share=Money.royalty(deal,streams,streams*GROSS_PER_STREAM),recouped=Math.min(deal.balance,share);
@@ -409,7 +417,7 @@ export function endDeal(state,reason){
 // A manager books bigger rooms, and fills them.
 // The same town only turns out so often: each show already played this month draws 35% fewer.
 export const REPEAT_CROWD=.65;
-export function expectedCrowd(state){const m=!!state.manager;return Math.round(Math.min(m?BOOKED_CAPACITY:VENUE_CAPACITY,(30+state.fans*.03+state.hype*2)*(m?1.25:1))*REPEAT_CROWD**(state.showsThisMonth??0));}
+export function expectedCrowd(state){const m=manager(state);return Math.round(Math.min(m?m.capacity:VENUE_CAPACITY,(30+state.fans*.03+state.hype*2)*(m?m.fill:1))*REPEAT_CROWD**(state.showsThisMonth??0));}
 // How strong the artist is at a recipe, 0–100, before the dice. The average of what a roll gives.
 export function strength(build,recipe){return Math.round(100*Math.max(0,Math.min(1,Object.entries(recipe).reduce((n,[id,w])=>n+w*skill(rating(build,id)),0))));}
 // A show is two steps: start it (spends the action), then apply the freestyle result from the minigame.
@@ -422,9 +430,10 @@ export function finishShow(state,result,random=Math.random){
   if(state.stats.shows===1)milestone(state,'first-show',{crowd});
   const fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
   const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show));
-  const cut=state.manager?Math.round(fee*MANAGER_CUT):0;if(cut)state.manager.earned+=cut;
+  const cut=managerTake(state,fee);
   const taken=Money.take(state,fee);   // a 360 deal's cut
   state.cash+=fee-cut-taken;state.stats.earnings+=fee-cut-taken;state.fans+=newFans;
+  Pol.onShow(state,crowd);   // a date Curtis booked: his crowd, and whether he pays (politics.js)
   state.hype=clamp(state.hype+result.hype,0,100);changeRespect(state,result.respect);
   state.loyalty=clamp(state.loyalty+(result.performance>=.62?2:-1),0,100);
   const rank=g=>GRADES.findIndex(x=>x.grade===g);

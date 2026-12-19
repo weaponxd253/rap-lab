@@ -843,7 +843,7 @@ function endWeek(){
 function skip(mode){
   if(stuck()||!warnFirst())return;
   closePanel();const out=World.advance(state,{mode});save();render();
-  const said=`Skipped ${out.weeks===1?'a week':`${out.weeks} weeks`}. ${out.reason.text}.${out.delegated.includes('show')?' Julian booked a show.':''}`;
+  const said=`Skipped ${out.weeks===1?'a week':`${out.weeks} weeks`}. ${out.reason.text}.${out.delegated.includes('show')?` ${C.managerShort(state)} booked a show.`:''}`;
   if(out.months.length)showReport(out.months.at(-1),said);
   else toast(said);
 }
@@ -1241,7 +1241,7 @@ const PANELS={
         choice('End the week',Nx.cost(state,'end'),null,endWeek),
         choice('Skip to the end of the month',`${left===1?'This is the last week':`${left} weeks`}, then the month report.`,null,()=>skip('month'),'hot'),
         choice('Skip to the next event',`Up to ${World.MAX_SKIP} weeks, until something needs you.`,null,()=>skip('event'))),
-      m?el('div',{class:'choices'},choice(on?'Julian handles the routine: on':'Julian handles the routine: off',
+      m?el('div',{class:'choices'},choice(on?`${C.managerShort(state)} handles the routine: on`:`${C.managerShort(state)} handles the routine: off`,
           on?'While you skip, he books one show a month when there\'s energy, and you rest when you\'re tired. Click to turn it off.':'Turn it on and the weeks you skip still get a show and rest.',null,
           ()=>{m.delegate=!on;save();renderPanel();})):el('p',{class:'muted',text:'With a manager, the weeks you skip still get a show and rest.'}));
   },
@@ -2169,7 +2169,7 @@ const LAPTOP={
     return el('div',{},el('dl',{class:'stat-grid four'},...[['Fans',fmt(state.fans)],['Cash',money(state.cash)],[`${V.term(state,'Plays')} this month`,fmt(streaming)],['Payout this month',money(streaming*(state.deal?C.GROSS_PER_STREAM*state.deal.royalty/100:C.PAYOUT_PER_STREAM))],
         [`Lifetime ${V.term(state,'unit')}`,fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
-        ...(state.feed?.followers!=null?[['Followers',fmt(state.feed.followers)]]:[]),['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[['Paid to Julian',money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
+        ...(state.feed?.followers!=null?[['Followers',fmt(state.feed.followers)]]:[]),['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[[`Paid to ${C.managerShort(state)}`,money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
       eraBlock(),leverageBlock(),mastersBlock(),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
       el('button',{type:'button',class:'link-button',text:`Industry network (${Ind.known(state).length} known)`,onclick:()=>sub('network')}),

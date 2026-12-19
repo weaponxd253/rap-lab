@@ -2158,11 +2158,59 @@ So an executive can resent you and still push your record because you're their b
   | 8 | Money trouble | Your head, if their risk is 70 or more | One year in four, on a deal with marketing | Ride it out (marketing down a third), demand your contract (a check), ask to be let go (the deal ends; they keep what they own) |
   | 9 | Pick a side | One of two heads with a public feud | You know both and each trusts you at least 15. Whoever trusts you less calls first | Stand with one, stand with the other, stay neutral |
   | 10 | Second thoughts | A head whose label passed on you | A bad showcase six months ago or more, or they dropped you, and their interest is now 60+ | Hear them out, make them sweat, tell them no (a year's cooldown) |
-  | 11 | Your manager's cut | Andrea | Your manager's integrity is under 50 (not Julian; Ray Voss comes in slice 8) and they've earned $2,000 | Confront them (a check: all of it back, or half), fire them, let it slide |
+  | 11 | Your manager's cut | Andrea | Your manager's integrity is under 50 (not Julian; Ray Voss, from slice 8) and has taken $500 more than agreed | Confront them (a check: all of it back, or half), fire them, let it slide |
   | 12 | The check bounced | Curtis | You took his date and played your next show. An honest promoter would just pay | Chase it (a check), let him owe you a favour, go public (half back, a story, a grudge) |
 
 - **Cooldowns.** Most templates rest 12–24 months, a feud 36, money trouble 36, and the mentor never comes twice. A five-year run of the real weekly loop gives three to five events, depending on who you know and where you're signed.
 - **Saves and balance.** Nothing new on old saves until an event happens (`state.politics`). The reference sims run months without the weekly world, so they're unchanged.
+
+**How slice 8 plays (`career.js`, `politics.js`).** Two managers, a promoter who doesn't always pay, a gatekeeper who keeps score, and the next twelve events.
+
+- **Two managers.**
+
+  | | Julian Hale | Ray Voss |
+  |---|---|---|
+  | Agrees to | 15% | 20% |
+  | Takes | 15% | 24% |
+  | Rooms up to | 1,200 | 2,500 |
+  | Crowds | 1.25 times | 1.4 times |
+
+  - **The pitch.** Voss pitches himself (a message, with Sign or Not interested) once you have 3,000 fans and no manager, or 8,000 fans with Julian. Only independent or on a distribution deal; at most once a year.
+  - **Leaving Julian.** Signing with Voss costs Julian's trust and leaves a grudge.
+  - **The skim.** The four points between what Voss agrees and what he takes build up on `state.manager.skimmed`. Once it reaches $500, Andrea can find it (event 11, which now names the real amount). Confronting him resets it.
+  - **Shared wiring.** Everything that said "Julian" (bookings, the routine, "paid to") now names whoever manages you.
+- **Curtis's shows.**
+  - **The offer.** With no manager, Curtis offers a date of his own: $2,500 plus 4 cents a fan, up to $60,000. Your next show is his.
+  - **The night.** His crowd adds a fifth again in fans, on top of the usual.
+  - **The money.** Decided when you book, from his integrity and risk:
+    - most often he pays;
+    - one time in five, a month late;
+    - sometimes short, and the check bounces (event 12, now only after a short pay);
+    - now and then he cancels two weeks after booking, "money's tight".
+  - **Event 1.** The date behind your manager's back works the same way.
+- **Leon's favours.**
+  - **The door.** Leon offers one: a showcase invitation from the label that wants you most, a radio add (streams and hype), or a meeting with Victoria. Each costs a favour.
+  - **Calling it in.** He calls it in within a few months: headline a friend's benefit at your own cost, turn Danny Vance down, or a free verse for one of his artists.
+  - **Refusing.** Refusing turns the debt into a grudge. Label interest slips everywhere, his doors close, and radio passes on your next record (event 23) until you make peace, which costs another favour.
+- **The next twelve.**
+
+  | # | Event | From | Trigger | Choices |
+  |---|---|---|---|---|
+  | 13 | A door from Leon | Leon | You know him, he trusts you 20+, and you don't already owe him two | A showcase slot, a radio add, a meeting with Victoria (each a favour owed), no thanks |
+  | 14 | Leon calls it in | Leon | You owe him | Pay the favour, refuse (a grudge, doors close) |
+  | 15 | Your date is gone | Your head, if their integrity is under 45 | You have a release scheduled and a labelmate. The date moves before you answer | Let it go, complain, go public (hype, an angry label) |
+  | 16 | Naomi is leaving | Naomi Cross | She trusts you 40+, and you're on Sterling or Sterling's interest is 40+. Once | Follow her to Crossline, stay with Sterling (Victoria notices), wish her well |
+  | 17 | A feature for the favourite | Your head | A labelmate, or the label's priority | Do the feature, ask to be paid (a check), say no |
+  | 18 | An offer for your producer | Otis, Metro or Tez | You work with them, and a rival label's head is greedy | Let them go (their beats cost more), match the offer, ask them to stay (loyalty decides) |
+  | 19 | Your contract leaked | Andrea | One deal in three where the label owns the masters or the royalty is low, four months in. Once | Own it, blame the label, say nothing |
+  | 20 | A greatest hits | Your old label's head | A year after a deal ended, with five or more of your releases on their masters | Promote it, condemn it, buy your masters back |
+  | 21 | Awards season | Leon | A release in the last year with critics at 80+, once a year | Ask Leon (sure, a favour), run a campaign (money and a check), let the music speak (a harder check) |
+  | 22 | A labelmate's fight | A labelmate who likes you | They're fighting the label | Back them, stay out of it, side with the label |
+  | 23 | Radio passed | Theo Banks | You crossed Leon, and you released something this month | Make peace with Leon (a favour), go around him (a check), let it go (the record stalls) |
+  | 24 | An olive branch | Someone you burned | Their grudge is 30+ and they aren't vindictive | Accept, accept on terms (a check: they owe you one), refuse |
+
+- **Pace.** A five-year run of the real weekly loop now gives ten to seventeen events, two or three a year, spread over the twenty-six templates.
+- **Saves and balance.** Nothing new on old saves until an event or a booking happens (`state.politics.flags`, `state.manager.skimmed`). The reference sims are unchanged.
 
 ### 17C. The network (`network.js`)
 
@@ -2309,7 +2357,7 @@ The journeys (slice 11) check each of these:
 5. **Built.** **Label politics.** New meeting kinds limited by contract terms, Andrea's office, the negotiation room and the VIP lounge.
 6. **Built.** **The money side.** Royalty statements, audits, masters buyback and sale, the vault, buyout offers from other labels, and the 360 deal.
 7. **Built.** **Events, part one.** The template engine and the first twelve events.
-8. **Managers, promoters and the gatekeeper.** Ray Voss beside Julian Hale, Curtis Walker's shows and their risks, Leon's favours, and events 13–24.
+8. **Built.** **Managers, promoters and the gatekeeper.** Ray Voss beside Julian Hale, Curtis Walker's shows and their risks, Leon's favours, and events 13–24.
 9. **A world that moves on its own.** Executives leave and labels are bought, NPC artists have disputes, and the era rules of 17F.
 10. **Presentation.** The full network screen, the icon and document atlases cut into pieces, event illustrations in the reports, reputation on the profile, and open business on the HUD.
 11. **Journeys.** The 17I scenarios as browser checks, a balance pass with the simulation, and fixes.

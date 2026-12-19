@@ -28,7 +28,7 @@ export const offerOpen=state=>(state.indie?.messages??[]).some(m=>m.choice==='hi
 // He reaches out once you have a following and no label, and again a year after you say no or let him go.
 export function monthly(state){
   const I=ensure(state),m=state.month;
-  if(state.manager&&!independent(state)){message(state,LINES.label);addLog(state,'Julian Hale stepped aside: your label runs the business now.','info');state.manager=null;I.fired=m;return;}
+  if(state.manager&&!independent(state)){const voss=state.manager.id!==MANAGER.id;if(!voss)message(state,LINES.label);addLog(state,`${voss?'Voss':'Julian Hale'} stepped aside: your label runs the business now.`,'info');state.manager=null;if(!voss)I.fired=m;return;}
   if(!state.manager&&independent(state)&&state.fans>=3000&&!offerOpen(state)){
     const last=Math.max(I.declined??-99,I.fired??-99);
     if(I.offered===null||(m-last>=12&&last>=I.offered)){const first=I.offered===null;I.offered=m;message(state,V.say(state,first?'manager_hello':'manager_again',{speaker:'julian-hale'}),'hire');addLog(state,'Julian Hale, an artist manager, wants to work with you.','info');}
@@ -40,7 +40,7 @@ export function monthly(state){
 // Whether the player is big enough for their own label (imprint.js checks the details).
 const imprintReady=state=>!state.imprint&&state.fans>=250000&&state.respect>=50;
 export function hire(state){
-  if(state.manager)throw new Error('Julian already works for you.');
+  if(state.manager)throw new Error(state.manager.id===MANAGER.id?'Julian already works for you.':'You already have a manager.');
   if(!independent(state))throw new Error('Your label runs the business.');
   const m=(state.indie?.messages??[]).find(x=>x.choice==='hire'&&!x.answered);if(m)m.answered='yes';
   state.manager={id:MANAGER.id,since:state.month,earned:0};message(state,LINES.hired);
@@ -53,12 +53,13 @@ export function decline(state){
 }
 export function fire(state){
   if(!state.manager)return;
-  const earned=state.manager.earned;state.manager=null;ensure(state).fired=state.month;message(state,LINES.fired);
-  addLog(state,`You let Julian Hale go. He earned $${earned.toLocaleString('en-US')} from you.`,'info');
+  const earned=state.manager.earned,julian=state.manager.id===MANAGER.id;state.manager=null;
+  if(julian){ensure(state).fired=state.month;message(state,LINES.fired);}
+  addLog(state,`You let ${julian?'Julian Hale':'Voss'} go. He earned $${earned.toLocaleString('en-US')} from you.`,'info');
 }
 // What Julian changes, for the screens.
 export function managerCard(state){
-  return {...MANAGER,hired:!!state.manager,since:state.manager?.since??null,earned:state.manager?.earned??0,cut:MANAGER_CUT,
+  return {...MANAGER,hired:state.manager?.id===MANAGER.id,since:state.manager?.since??null,earned:state.manager?.earned??0,cut:MANAGER_CUT,
     perks:['Books rooms up to 1,200 and fills them 25% better',`Pitches every release ${V.term(state,'pitch')}: +5% new listeners`,'Runs your business like a 85 Business IQ: cheaper studio time and campaigns, better odds when you sign artists'],
     offer:offerOpen(state)};
 }
