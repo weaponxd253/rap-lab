@@ -72,6 +72,10 @@ export const STORIES={
     business:[S('{label} Drops {you}','The numbers didn\'t add up, sources say.','down')],
     flashline:[S('{label} Cuts {you} Loose','Flashline hears it wasn\'t friendly.','down')]
   },
+  bounced:{
+    flashline:[S('{you} Says {promoter} Stiffed Them','A sold-out show and a check that bounced. Flashline has the receipts.','down')],
+    business:[S('Promoter Trouble','{promoter}\'s checks are bouncing again, artists say.')]
+  },
   poached:{
     business:[S('{buyer} Buys {you} Out of {label}','A rare move: {buyer} paid to pry {you} loose from a deal.')],
     flashline:[S('{label} Loses {you} to {buyer}','Flashline hears the {label} offices took it badly.','down')]
@@ -145,6 +149,7 @@ function coverage(state,kind,f){
     add('signed',['sterling','neon'].includes(f.labelId)?'vinylMajor':['crown','foundation'].includes(f.labelId)?'vinylHome':'none');add('signed','culturewire',f.traps>0);}
   if(kind==='declined'){add('declined','vinyl');add('declined','flashline',state.fans>=5e3||f.labelId==='sterling');add('declined','business');}
   if(kind==='dropped'){add('dropped','business');add('dropped','flashline');}
+  if(kind==='bounced'){add('bounced','flashline');add('bounced','business',state.fans>=1e4);}
   if(kind==='poached'){add('poached','business');add('poached','flashline',state.fans>=1e4);}
   if(kind==='masters'){add('masters','business');add('masters','vinyl');}
   if(kind==='catalogue'){add('catalogue','business');add('catalogue','culturewire',!f.half);}

@@ -13,6 +13,7 @@ import * as B from './beats.js';
 import * as M from './mixing.js';
 import * as I from './interview.js';
 import * as Ind from './industry.js';
+import * as Pol from './politics.js';
 import {weekIndex,WEEKS_PER_MONTH} from './career.js';
 
 export const VERSION=1;
@@ -132,6 +133,9 @@ export function unreadMessages(state){return threads(state).reduce((n,t)=>n+t.un
 
 // What you can say back, by contact. The game acts on the id; the inbox only says what's on offer.
 export function replies(state,id){
+  // An industry event waiting on you (politics.js): its choices are the replies.
+  const ev=Pol.pending(state);
+  if(ev&&ev.thread===id)return ev.choices.map(c=>({id:`event:${c.id}`,label:c.label,detail:`${c.detail}${c.chance!=null?` Business IQ: ${I.odds(c.chance).toLowerCase()}.`:''}`}));
   if(id===R.DAY_ONE&&R.kadeAsk(state))return [{id:'kade-yes',label:'You\'re on',detail:'He opens your next show at the Underground.'},{id:'kade-no',label:'Not right now',detail:'He won\'t take it well.',confirm:'Tell Kade no? Your day one will remember it.'}];
   if(id===MANAGER_ID){
     const j=N.managerCard(state);

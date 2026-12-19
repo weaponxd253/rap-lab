@@ -36,6 +36,7 @@ import * as Ind from './industry.js';
 import * as Net from './network.js';
 import * as Lev from './leverage.js';
 import * as Money from './money.js';
+import * as Pol from './politics.js';
 import * as Web from './web.js';
 import * as Print from './print.js';
 import * as Cal from './calendar.js';
@@ -1781,6 +1782,8 @@ function hubReplies(id){
   const go={'kade-yes':()=>R.answerKade(state,true),'kade-no':()=>R.answerKade(state,false),hire:()=>N.hire(state),decline:()=>N.decline(state),fire:()=>N.fire(state),
     reach:()=>R.reachOut(state,id),labels:()=>{panelBack.push(panel);panel='labels';},rivals:()=>{panelBack.push(panel);panel='rivals';},deal:()=>{hubTab='news';},meeting:()=>enterMeeting(),
     'brand-yes':()=>{const b=Img.acceptBrand(state,id.slice(6));toast(`Signed with ${b.name}.`);},'brand-no':()=>Img.declineBrand(state,id.slice(6)),image:()=>{panelBack.push(panel);panel='laptop';laptopTab='press';}};
+  // An industry event's choices (politics.js).
+  for(const x of r)if(x.id.startsWith('event:'))go[x.id]=()=>{const res=Pol.choose(state,x.id.slice(6));toast(res.won===null?res.note:`${res.won?'Landed':'Missed'}. ${res.note}`);};
   return el('div',{class:'iv-actions hub-replies'},...r.map((x,i)=>choice(x.label,x.detail,x.blocked??null,x.confirm?()=>{if(confirm(x.confirm))run(go[x.id])();}:run(go[x.id]),i===0&&!x.blocked?'hot small':'small')));
 }
 // What an invite says, by who sent it.

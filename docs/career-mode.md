@@ -2136,6 +2136,34 @@ So an executive can resent you and still push your record because you're their b
   - Mack never offers one.
 - **Saves and balance.** Old deals get a statement period at their next payout, and their first statement three months after that. The reference sims don't sign deals, so they're unchanged. Payouts under a deal go through the statement now; with nothing kept back they're the same as before.
 
+**How slice 7 plays (`politics.js`).** The industry now comes to you with situations, not storylines. Each event is a template with a trigger, the people it uses, a message, choices and effects.
+
+- **The engine.**
+  - **Pace.** Every week, if nothing is open and at least three weeks have passed since the last event, the templates are checked in a seeded order (by the week, so the game's own dice aren't touched). The first one whose trigger fires and isn't on cooldown opens.
+  - **Delivery.** The message arrives in the sender's phone thread, by the year's channel (a page, an email or a notification). The choices are the replies. A line in the log says who wrote.
+  - **Answering.** Your answer applies its effects, the sender replies, they remember it, and the log says what changed.
+  - **Not answering.** Three weeks without an answer and the template's fallback happens ("You never answered.").
+  - **Business IQ checks.** Some choices are checks against the other side's pull (the same odds as meetings), shown as a word.
+- **The first twelve.**
+
+  | # | Event | From | Trigger | Choices |
+  |---|---|---|---|---|
+  | 1 | A date off the books | Curtis | You have a manager, and Curtis knows you or you have 5,000 fans | Take the date (paid after your next show; your manager trusts you less), tell your manager, turn it down |
+  | 2 | Outselling the favourite | Your head | A labelmate has the priority and your last release did 1.3 times what they expected | Ask for the priority (a check: four months as the priority), stay humble, take a victory lap (hype, a labelmate's grudge) |
+  | 3 | Your sound | Your head, if their artistry is under 50 | Your last two or three label releases weren't commercial, and your control isn't high | Go commercial (a commercial single within three months), keep your sound, meet halfway (a check) |
+  | 4 | Off the record | Another label's head you know | Their label's interest is 60 or more and your deal has over six months left | Keep talking (+10 interest; a head with influence 70 or more hears, and satisfaction drops), shut it down, tell your label |
+  | 5 | A former labelmate talks | Your head | A rival who left your label (from now on the game remembers who left where) | Back the label, back the artist, stay out of it |
+  | 6 | Your producer and your label | Otis, Metro or Tez | You work with them (artistry 80+) and your head's greed is 65 or more | Back your producer, side with the label, broker the peace (a check) |
+  | 7 | A mentor | Leon or Mack | You know them, and their respect is 40+ and trust 30+. Once per career | Accept (5 points better at every Business IQ check, in meetings too, and you owe them a favour), pass |
+  | 8 | Money trouble | Your head, if their risk is 70 or more | One year in four, on a deal with marketing | Ride it out (marketing down a third), demand your contract (a check), ask to be let go (the deal ends; they keep what they own) |
+  | 9 | Pick a side | One of two heads with a public feud | You know both and each trusts you at least 15. Whoever trusts you less calls first | Stand with one, stand with the other, stay neutral |
+  | 10 | Second thoughts | A head whose label passed on you | A bad showcase six months ago or more, or they dropped you, and their interest is now 60+ | Hear them out, make them sweat, tell them no (a year's cooldown) |
+  | 11 | Your manager's cut | Andrea | Your manager's integrity is under 50 (not Julian; Ray Voss comes in slice 8) and they've earned $2,000 | Confront them (a check: all of it back, or half), fire them, let it slide |
+  | 12 | The check bounced | Curtis | You took his date and played your next show. An honest promoter would just pay | Chase it (a check), let him owe you a favour, go public (half back, a story, a grudge) |
+
+- **Cooldowns.** Most templates rest 12–24 months, a feud 36, money trouble 36, and the mentor never comes twice. A five-year run of the real weekly loop gives three to five events, depending on who you know and where you're signed.
+- **Saves and balance.** Nothing new on old saves until an event happens (`state.politics`). The reference sims run months without the weekly world, so they're unchanged.
+
 ### 17C. The network (`network.js`)
 
 A graph of everyone who matters: labels, their executives and artists (the rivals and your labelmates), producers, managers, radio and press people, promoters, and media companies.
@@ -2280,7 +2308,7 @@ The journeys (slice 11) check each of these:
 4. **Built.** **Leverage.** The score, the word on the profile, and its use in contract odds and meeting tone.
 5. **Built.** **Label politics.** New meeting kinds limited by contract terms, Andrea's office, the negotiation room and the VIP lounge.
 6. **Built.** **The money side.** Royalty statements, audits, masters buyback and sale, the vault, buyout offers from other labels, and the 360 deal.
-7. **Events, part one.** The template engine and the first twelve events.
+7. **Built.** **Events, part one.** The template engine and the first twelve events.
 8. **Managers, promoters and the gatekeeper.** Ray Voss beside Julian Hale, Curtis Walker's shows and their risks, Leon's favours, and events 13–24.
 9. **A world that moves on its own.** Executives leave and labels are bought, NPC artists have disputes, and the era rules of 17F.
 10. **Presentation.** The full network screen, the icon and document atlases cut into pieces, event illustrations in the reports, reputation on the profile, and open business on the HUD.

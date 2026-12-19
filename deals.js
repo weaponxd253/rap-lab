@@ -148,7 +148,7 @@ export const MEETINGS={
     options:{comply:{label:'Take it',say:'Let\'s go.'},negotiate:{label:'Keep it off your balance',say:'Make it a real investment, not a loan.',biz:true},refuse:{label:'Pass',say:'Keep it. I like owing you less.'}}}
 };
 // Your Business IQ, how happy they are with you, and your leverage against the head's influence (17G).
-export const meetingChance=state=>clamp(.3+.55*skill(rating(state.build,'business'))+(state.deal.satisfaction-50)/250+mentorBonus(state)+.2*Lev.edge(state,Ind.head(state.deal.label))+(state.deal.meeting?.advised?.1:0),.1,.9);
+export const meetingChance=state=>clamp(.3+.55*skill(rating(state.build,'business'))+(state.deal.satisfaction-50)/250+mentorBonus(state)+.2*Lev.edge(state,Ind.head(state.deal.label))+(state.deal.meeting?.advised?.1:0)+(state.politics?.flags?.mentor&&state.politics.flags.mentor!=='declined'?.05:0),.1,.9);
 export function meeting(state){const d=state.deal;if(!d?.meeting)return null;const M=MEETINGS[d.meeting.kind],l=label(d.label);
   const t=Lev.tone(state,Ind.head(d.label));
   return {kind:d.meeting.kind,title:M.title,exec:l.exec,label:l,ask:M.ask(state,d),expires:d.meeting.expires,tone:{key:t.key,word:t.word,line:t.meet[d.meeting.month%t.meet.length]},
