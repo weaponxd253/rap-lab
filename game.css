@@ -292,7 +292,7 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint,body.inte
 
 /* ---------- first steps: objective, dialogue, intro ---------- */
 .objective{position:absolute;top:14px;left:14px;z-index:4;max-width:min(320px,calc(100% - 28px))}
-.objective button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;background:#0b0c0bd9;border:1px solid #5d7043;border-left:3px solid var(--lime);border-radius:8px;padding:10px 14px;backdrop-filter:blur(4px);animation:panel-in-left .3s ease-out}
+.objective button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;background:#0b0c0bf2;border:1px solid #5d7043;border-left:3px solid var(--lime);border-radius:8px;padding:10px 14px;animation:panel-in-left .3s ease-out}
 .objective button:hover:not(:disabled){border-color:var(--lime)}
 .objective strong{font-family:var(--display);font-size:22px;line-height:1.05}
 .objective-detail{font-size:12px;color:var(--muted);line-height:1.4}
@@ -632,7 +632,7 @@ html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{an
 .offer-terms dt{color:var(--muted)}.offer-terms dd{margin:0;font-weight:600;text-align:right}
 .offer-benefits{font-size:12px;color:var(--muted)}
 .offer-benefits span{color:var(--text)}
-@media (max-width:640px){.label-card{grid-template-columns:72px 1fr}.label-logo{width:72px;height:72px;padding:6px}.label-logo b{font-size:12px}.offer-terms{grid-template-columns:1fr}.offer-exec{grid-template-columns:90px 1fr}.offer-exec .battle-face{width:90px;height:90px}}
+@media (max-width:640px){.label-card{grid-template-columns:72px 1fr}.label-body header{flex-wrap:wrap}.label-card .choice{min-width:0;align-self:stretch}.label-logo{width:72px;height:72px;padding:6px}.label-logo b{font-size:12px}.offer-terms{grid-template-columns:1fr}.offer-exec{grid-template-columns:90px 1fr}.offer-exec .battle-face{width:90px;height:90px}}
 /* contract negotiation */
 .negotiate .iv-box{border-top-color:#c8b25a;width:min(980px,calc(100% - 24px))}
 .ng-logo{width:auto;height:44px;padding:4px 10px;align-self:center}
@@ -1407,3 +1407,52 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .setting{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:14px;letter-spacing:0;color:var(--text)}
 .setting input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--lime)}
 .setting span{display:flex;flex-direction:column;gap:3px}.setting small{color:var(--muted);font-size:13px}
+
+/* ---------- the industry network (phase 7.6) ---------- */
+.network-link{display:flex;align-items:center;gap:12px;width:100%;margin:4px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.network-link:hover{border-color:var(--lime)}
+.network-link img{width:40px;height:40px;flex:none}
+.network-link span{display:flex;flex-direction:column;gap:2px}
+.network-link small{color:var(--muted)}
+.rel-icon{width:22px;height:22px;flex:none}
+.tie-icon{width:20px;height:20px;flex:none;vertical-align:middle}
+.net-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.net-card{display:grid;grid-template-columns:96px 1fr;gap:12px;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:12px}
+.net-face{width:96px;height:96px;border-radius:8px;background-size:300% 100%;background-color:#111;border:1px solid var(--line)}
+.net-body{display:flex;flex-direction:column;gap:8px;min-width:0}
+.net-body header{display:flex;flex-direction:column;gap:2px}
+.net-body header small{color:var(--muted)}
+.net-standing{font-style:normal;color:var(--lime);font-size:.9em}
+.net-values{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:.86em}
+.net-values li{display:flex;align-items:center;gap:6px}
+.net-ties{list-style:none;margin:0;padding:6px 0 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.86em}
+.net-ties li{display:flex;align-items:center;gap:4px}
+.net-seen h4{margin:0 0 4px;font-size:.78em;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.net-seen ul{list-style:none;margin:0;padding:0;font-size:.86em;display:flex;flex-direction:column;gap:3px}
+.net-seen li span{color:var(--muted);margin-right:6px}
+.net-seen p{margin:0;font-size:.86em}
+.net-labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.net-label{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:12px}
+.net-label p{margin:4px 0 0;font-size:.9em}
+.net-logo{width:120px;height:80px;object-fit:contain;background:#0b0c0b;border-radius:8px}
+.net-logo.blank{display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;color:var(--muted);border:1px dashed var(--line);padding:6px}
+.net-disputes{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:8px}
+.net-disputes li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.net-disputes .tie-icon{width:28px;height:28px}
+.net-side{display:flex;align-items:center;gap:8px;flex:1}
+.net-disputes .net-side:last-child{justify-content:flex-end;flex-direction:row-reverse}
+.net-mini{width:40px;height:40px;border-radius:6px;background-size:300% 100%;background-color:#111;flex:none}
+@media (max-width:640px){
+  .net-cards,.net-labels{grid-template-columns:1fr}
+  .net-card{grid-template-columns:64px 1fr}.net-face{width:64px;height:64px}
+  .net-values{grid-template-columns:1fr}
+  .net-label{grid-template-columns:84px 1fr}.net-logo{width:84px;height:56px}
+}
+
+/* ---------- leverage (phase 7.6) ---------- */
+.leverage-block{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:center;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:12px 14px;margin:12px 0}
+.leverage-block>div{display:flex;flex-direction:column;gap:2px;grid-row:span 2}
+.leverage-word{font-family:var(--display);font-size:28px;line-height:1;color:var(--lime)}
+.leverage-block p{margin:0;font-size:13px;line-height:1.45}
+.leverage-block .small{font-size:12px}
+@media (max-width:640px){.leverage-block{grid-template-columns:1fr}.leverage-block>div{grid-row:auto}}

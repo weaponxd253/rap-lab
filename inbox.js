@@ -12,6 +12,7 @@ import * as Img from './image.js';
 import * as B from './beats.js';
 import * as M from './mixing.js';
 import * as I from './interview.js';
+import * as Ind from './industry.js';
 import {weekIndex,WEEKS_PER_MONTH} from './career.js';
 
 export const VERSION=1;
@@ -76,6 +77,11 @@ export function contacts(state){
     const j=N.managerCard(state);
     add({id:MANAGER_ID,name:j.name,role:j.hired?'Your manager':j.role,portraits:j.portraits,n:j.hired?Math.min(100,60+Math.round((state.month-j.since)/2)):null,word:j.hired?'Your manager':j.offer?'Wants to manage you':'Keeps in touch',group:'Business'});
   }
+  // The industry people you know (industry.js): a word for where you stand, never a number.
+  if(state.industry)for(const p of Ind.known(state)){
+    const id=p.contact??p.id;if(out.some(x=>x.id===id))continue;
+    add({id,name:p.name,role:p.role,portraits:p.portraits,n:null,word:Ind.standing(state,p.id).label,group:'Business'});
+  }
   // The hosts who've had you on.
   for(const [id,month] of Object.entries(state.media?.last??{})){
     const o=I.outlet(id);if(!o)continue;
@@ -107,6 +113,8 @@ export function threads(state){
   }
   // Julian.
   for(const m of state.indie?.messages??[])push(MANAGER_ID,{name:N.MANAGER.name,role:N.MANAGER.role,portraits:N.MANAGER.portraits},m,'indie',true);
+  // The new faces in the business, by email once there is email.
+  for(const m of state.industry?.messages??[]){const p=Ind.person(m.from);if(p)push(p.contact??p.id,{name:p.name,role:p.role,portraits:p.portraits},m,'industry',true);}
   // Brands: the partnerships team, by email once there is email.
   for(const m of state.image?.messages??[]){const b=Img.BRANDS.find(x=>x.id===m.brand);if(b)push(`brand:${b.id}`,{name:b.name,role:'Brand partnerships'},m,'image',true);}
   // Whatever was sent through comms.js (comms.send), under its sender.

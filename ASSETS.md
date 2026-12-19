@@ -101,6 +101,60 @@ Portrait strips in `assets/execs/<id>/portraits.webp` (neutral, pleased, skeptic
 | `execs/julian-hale` | Julian Hale | Artist manager (independent path) |
 | `execs/mateo-reyes` | Mateo Reyes | Manager in the phase 7 contacts (role to settle: see docs/career-mode.md section 15) |
 
+## Industry politics (phase 7.6)
+
+Planned in docs/career-mode.md section 17. Transparent WebP unless marked opaque. Sheets get cut into single pieces when a slice uses them.
+
+### People
+
+Portrait strips in the same format as the label heads above (neutral, pleased, skeptical). The supplied strips started with the pleased face, so the first two frames were swapped to match `EXPRESSION_X` in `ui.js`. In use since slice 1: listed in `industry.js` (`industry.test.js` checks each file), shown in phone contacts and message threads.
+
+| Folder | Character | Planned role |
+|---|---|---|
+| `execs/marcellus-graves` | Marcellus "Titan" Graves | Founder of Iron Crown Records |
+| `execs/darius-baptiste` | Darius "Big Bank" Baptiste | Founder of Dynasty Cash Music |
+| `execs/victoria-sterling` | Victoria Sterling | CEO of Sterling Music Group (see the open questions) |
+| `execs/leon-mercer` | Leon "The Architect" Mercer | Gatekeeper with no label of his own |
+| `execs/malcolm-ellis` | Malcolm "Mack" Ellis | Independent label founder |
+| `execs/ray-voss` | Raymond "Ray" Voss | Artist manager |
+| `execs/curtis-walker` | Curtis "Crown" Walker | Concert promoter |
+| `execs/naomi-cross` | Naomi Cross | Senior A&R at Sterling |
+
+### Rooms (opaque, 1672×941)
+
+Since slice 3 the four offices are in use: each label's showcases and negotiations happen there (`ROOMS` and `office` in `labels.js`). The other three rooms come with slice 5.
+
+| File | Room |
+|---|---|
+| `backgrounds/office-iron-crown.webp` | Titan's office: dark wood, leather, plaques, a night skyline |
+| `backgrounds/office-dynasty.webp` | Big Bank's office: marble, a chandelier, a panther statue, cars on the wall |
+| `backgrounds/office-sterling.webp` | Victoria's office: glass, steel and a grey skyline |
+| `backgrounds/office-indie-loft.webp` | Mack's loft: brick, records and a desk with a DAW |
+| `backgrounds/negotiation-room.webp` | The boardroom table for contracts and disputes |
+| `backgrounds/attorney-office.webp` | The lawyer's office (Andrea Wells) |
+| `backgrounds/vip-lounge.webp` | The VIP lounge over a club floor, for informal deals |
+
+### Icons and documents
+
+| File | What's on it |
+|---|---|
+| `ui/relationship-icons.webp` | 4×4: handshake, loyalty shield, fist bump, linked rings, favour given, neutral, watching, broken heart, switched sides, broken handshake, conflict, payment, alliance, network, fairness scales, crossroads. Cut into `ui/rel/<name>.webp` (96px) for the network screen: handshake, loyalty, fist-bump, linked, favour, neutral, watching, broken-heart, switched, broken-handshake, conflict, payment, alliance, network, fairness, crossroads |
+| `ui/power-icons.webp` | 4×4: crown, money stacks, connections, enforcer, protected, cash in hand, ego mirror, gift, open cage, pressure (press on a note), spotlight, rejected file, risk warning, throne, chess pieces, unlocked |
+| `ui/industry-icons.webp` | 4×4: major label tower, indie label building, executive, artist, producer, manager, lawyer, promoter, radio, press, distribution crate, streaming, artist collective, business deal, partnership shield, label rivalry |
+| `ui/documents.webp` | 4×4 contracts: unsigned, signed, renewal, broken, royalty statement, advance, publishing, platinum certificate, legal warning, offer letter, buyout ledger, management agreement, promo plan, tour settlement, audit, sealed confidential |
+| `ui/industry-frames.webp` | Card frames (grey, green, red, gold), four banner plates, four rule lines, a dashed rule, and three badges: locked, pending (briefcase and clock), dispute |
+
+### Event illustrations (opaque)
+
+| File | Panels |
+|---|---|
+| `scenes/industry-events.webp` | 2×3: signing in the mogul's office; boardroom negotiation; the lawyer reviewing; an informal lounge deal; bad news in the studio; leaving the label building free |
+| `scenes/industry-events-2.webp` | 2×3: a mentor's introduction in the studio; a label presentation to the roster; a public dispute on the radio; a contract pitched over marble; a hard conversation over a royalty statement; making peace on the lounge sofa |
+
+### Label logos
+
+`labels/iron-crown.webp` (Iron Crown Records) and `labels/dynasty-cash.webp` (Dynasty Cash Music), cropped to the artwork and fitted to the 800×533 box like the others.
+
 ## Press and social
 
 Planned in docs/career-mode.md section 15. Portrait strips (neutral, pleased, skeptical) in `assets/press/<id>/portraits.webp`. Names and roles are working names.
@@ -212,6 +266,8 @@ Transparent WebP in `assets/labels/`, cropped to the artwork, shown on the label
 | `labels/concrete-crown.webp` | Concrete Crown Records |
 | `labels/crossline.webp` | Crossline Entertainment |
 | `labels/neon-district.webp` | Neon District Music |
+| `labels/iron-crown.webp` | Iron Crown Records (phase 7.6) |
+| `labels/dynasty-cash.webp` | Dynasty Cash Music (phase 7.6) |
 | — | Foundation Records: no logo yet |
 
 ### Art spec for new characters

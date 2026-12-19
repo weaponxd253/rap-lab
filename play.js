@@ -32,6 +32,9 @@ import * as S from './seasons.js';
 import * as A from './apartment.js';
 import * as Tech from './tech.js';
 import * as Co from './comms.js';
+import * as Ind from './industry.js';
+import * as Net from './network.js';
+import * as Lev from './leverage.js';
 import * as Web from './web.js';
 import * as Print from './print.js';
 import * as Cal from './calendar.js';
@@ -53,7 +56,7 @@ function save(){if(!touch(state))toast('Could not save. Browser storage may be f
 
 export async function openPlay(id){
   state=careers[id];active=true;
-  if(!state.ended&&(!state.rivals||!state.labels)){R.ensure(state);L.ensure(state);save();}
+  if(!state.ended&&(!state.rivals||!state.labels||L.LABELS.some(l=>!state.labels.rel[l.id]))){R.ensure(state);L.ensure(state);save();}
   if(C.ensureWeeks(state))save();
   const intro=introNext;introNext=false;
   closePanel();render();
@@ -65,7 +68,10 @@ export async function openPlay(id){
     game.scene.add('home',HomeScene,false);game.scene.add('freestyle',FreestyleScene,false);
     game.events.on('home-hotspot',id=>openPanel(id));
     window.raplabGame=game; // handy for debugging in the browser console
-  }else requestAnimationFrame(()=>game.scale.refresh());
+    keepCanvasFresh(game);
+  }
+  // Repaint once the screen has settled (and again after the menu's fade), as a window resize would.
+  requestAnimationFrame(()=>game.scale.refresh());
   if(!active)return;
   if(state.pendingShow)goToShow();
   else if(state.pendingInterview)enterInterview();
@@ -90,6 +96,23 @@ function bestPlaque(){const p=A.wall(state).plaques[0];return p?PLAQUES[Charts.p
 // Resolves with the bedroom scene once it has drawn, or null if it never does.
 async function whenHome(){for(let i=0;i<150;i++){const h=home();if(h)return h;if(!active)return null;await wait(40);}return null;}
 const place=()=>state.build.scene.includes('/')?'The city':state.build.scene;
+// Chrome sometimes shows a WebGL canvas as black until something forces a repaint (opening the
+// inspector "fixes" it by resizing the page). Refresh on any size change of the room's box, when the tab
+// comes back into view, and after a lost GPU context is restored.
+function keepCanvasFresh(g){
+  const refresh=()=>{if(g.isBooted)g.scale.refresh();};
+  // Phaser only rescales when its parent's size changes, so a canvas left at the wrong size while the box
+  // stays the same never heals by itself. Check after layout settles: the box has a size but the canvas doesn't fill it.
+  const stale=()=>{const box=$('game').getBoundingClientRect(),c=g.canvas?.getBoundingClientRect();
+    return box.width>0&&box.height>0&&(!c||c.width<1||c.height<1||Math.abs(Math.max(c.width/box.width,c.height/box.height)-1)>.02);};
+  const check=()=>requestAnimationFrame(()=>{if(stale())refresh();});
+  if(window.ResizeObserver)new ResizeObserver(check).observe($('game'));
+  setInterval(()=>{if(!document.hidden&&g.isBooted&&stale())refresh();},1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestAnimationFrame(refresh);});
+  window.addEventListener('pageshow',()=>requestAnimationFrame(refresh));
+  g.canvas?.addEventListener('webglcontextlost',e=>e.preventDefault());
+  g.canvas?.addEventListener('webglcontextrestored',()=>requestAnimationFrame(refresh));
+}
 export function closePlay(){
   active=false;Snd.home(false);
   if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
@@ -237,7 +260,7 @@ function showNegotiation(){
   const o=state.labels.offers.find(x=>x.id===ngOffer),l=L.label(o?.label??ngSigned?.label);
   $('negotiate').hidden=false;$('ng-room').style.backgroundImage=`url("${l.office}")`;
   $('ng-logo').replaceChildren(l.logo?el('img',{src:l.logo,alt:''}):el('b',{text:l.name.toUpperCase()}));
-  $('ng-title').textContent=l.name;$('ng-meta').textContent=o?`${L.DEAL_TYPES[o.type].label} · good for ${o.expires-state.month} more month${o.expires-state.month===1?'':'s'} · ${K.STYLES[l.id].difficulty} to negotiate`:'Signed';
+  $('ng-title').textContent=l.name;$('ng-meta').textContent=o?`${L.DEAL_TYPES[o.type].label} · good for ${o.expires-state.month} more month${o.expires-state.month===1?'':'s'} · ${K.STYLES[l.id].difficulty} to negotiate · ${K.tone(state,o.id).word}`:'Signed';
   const ex=$('ng-exec');ex.querySelector('.iv-portrait').style.backgroundImage=`url("${l.exec.portraits}")`;ex.querySelector('figcaption').textContent=l.exec.name;
   const you=$('ng-you');you.querySelector('.iv-portrait').style.backgroundImage=`url("${lookFor(state.build).portraits}")`;you.querySelector('figcaption').textContent=artistName(state.build);
   renderNegotiation();
@@ -279,7 +302,7 @@ function renderNegotiation(){
   const traps=n.revealed.filter(k=>n.traps.includes(k)),hidden=n.traps.length-traps.length;
   const fee=K.lawyerFee(o);
   ngBox(
-    el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(ngReply?.line??(n.agreed?'We have a deal. Sign when you\'re ready.':n.rounds?'Well?':l.pitch))),
+    el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(ngReply?.line??(n.agreed?'We have a deal. Sign when you\'re ready.':n.rounds?'Well?':`${l.pitch} ${K.tone(state,o.id).line}`))),
     el('div',{class:'ng-terms'},...K.TERMS.map(row)),
     el('p',{class:'offer-benefits'},el('span',{text:'Included: '}),document.createTextNode(o.benefits.join(' · ')),document.createTextNode(` · Recoupable: the advance${o.type==='distribution'?'':' and recording costs'}`)),
     traps.length?el('div',{class:'ng-traps'},...traps.map(k=>el('label',{class:'ng-trap'},el('input',{type:'checkbox',checked:ngAsk.strike.includes(k),disabled:n.agreed,onchange:e=>set('strike',e.target.checked?[...ngAsk.strike,k]:ngAsk.strike.filter(x=>x!==k))}),
@@ -298,10 +321,11 @@ function renderNegotiation(){
       el('button',{type:'button',class:'ghost-button',text:'Walk away',onclick:()=>{if(confirm(`Turn down ${l.short}? They won't come back for a while.`)){K.decline(state,o.id);save();exitNegotiation();}}})));
 }
 function submitCounter(){
+  const ngLabel=state.labels.offers.find(x=>x.id===ngOffer)?.label;
   let r;try{r=K.counter(state,ngOffer,ngAsk);}catch(e){toast(e.message);return;}
   save();ngReply=r;
   const o=state.labels.offers.find(x=>x.id===ngOffer);
-  if(r.result==='walked'){const l=L.label(ngOffer.split('-')[0]);ngFaces('skeptical','skeptical');
+  if(r.result==='walked'){const l=L.label(ngLabel);ngFaces('skeptical','skeptical');
     $('ng-box').replaceChildren(el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(r.line)),el('p',{class:'warn',text:`${l.short} pulled the offer. They won't come back for a while.`}),el('button',{type:'button',class:'cta',text:'Head home',onclick:exitNegotiation}));
     $('ng-patience').textContent='Offer withdrawn';render();return;}
   ngAsk=K.startingAsk(o);renderNegotiation();render();
@@ -744,7 +768,7 @@ function showMeeting(){
   const mt=D.meeting(state),l=L.label(state.deal?.label??mtResult?.label);
   $('negotiate').hidden=false;$('ng-room').style.backgroundImage=`url("${l.office}")`;
   $('ng-logo').replaceChildren(l.logo?el('img',{src:l.logo,alt:''}):el('b',{text:l.name.toUpperCase()}));
-  $('ng-title').textContent=l.name;$('ng-meta').textContent=mt?`Meeting: ${mt.title.toLowerCase()}`:'Meeting';$('ng-patience').textContent=state.deal?`Satisfaction ${Math.round(state.deal.satisfaction)}`:'';
+  $('ng-title').textContent=l.name;$('ng-meta').textContent=mt?`Meeting: ${mt.title.toLowerCase()} · ${mt.tone.word}`:'Meeting';$('ng-patience').textContent=state.deal?`Satisfaction ${Math.round(state.deal.satisfaction)}`:'';
   const ex=$('ng-exec');ex.querySelector('.iv-portrait').style.backgroundImage=`url("${l.exec.portraits}")`;ex.querySelector('figcaption').textContent=l.exec.name;
   const you=$('ng-you');you.querySelector('.iv-portrait').style.backgroundImage=`url("${lookFor(state.build).portraits}")`;you.querySelector('figcaption').textContent=artistName(state.build);
   if(mtResult){
@@ -758,7 +782,7 @@ function showMeeting(){
     return;
   }
   ngFaces('neutral','neutral');
-  ngBox(el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(mt.ask)),
+  ngBox(el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(`${mt.tone.line} ${mt.ask}`)),
     el('div',{class:'iv-options'},...mt.options.map((o,i)=>el('button',{type:'button',class:'iv-option',onclick:()=>pickMeeting(o.id)},
       el('span',{class:'iv-approach'},el('kbd',{text:String(i+1)}),el('strong',{text:o.label}),el('span',{class:'trait',text:{comply:'Comply',negotiate:'Negotiate',refuse:'Refuse',push:'Push back'}[o.id]})),
       el('span',{class:'iv-say',text:`“${o.say}”`}),
@@ -1128,12 +1152,20 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
-const PANEL_NAMES={shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques'};
+const PANEL_NAMES={shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network'};
 const PANELS={
+  network:()=>{
+    const people=Ind.known(state),orgs=Net.ORGS;
+    const tabs=el('div',{class:'tabs',role:'tablist'},...[['people','People'],['labels','Labels'],['disputes','Disputes']].map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(netTab===id),text:label,onclick:()=>{netTab=id;renderPanel();}})));
+    const body=netTab==='labels'?el('div',{class:'net-labels'},...orgs.map(networkLabel))
+      :netTab==='disputes'?el('div',{class:'net-dispute-view'},...networkDisputes())
+      :people.length?el('div',{class:'net-cards'},...people.map(networkPerson)):el('p',{class:'muted',text:'You don\'t know anyone in the business yet. Put records out and people will reach out.'});
+    return frame('Industry network',`Who you know, who they know and what you've seen them do. Your leverage: ${Lev.view(state).word.toLowerCase()}. ${newsSpeed()}`,tabs,body);
+  },
   notebook:()=>{
     const why=WR.startBlocked(state,'lyrical'),games=[['lyrical','Lyrical'],['commercial','Commercial'],['storytelling','Storytelling'],['experimental','Experimental']];
     return frame('Notebook','Write a song. Each kind is its own game; what you\'re offered depends on your skills.',
@@ -1505,7 +1537,7 @@ function callCard(blocked){
 function face(url,expression,cls){return el('span',{class:cls,'aria-hidden':'true',style:{backgroundImage:`url("${url}")`,backgroundPosition:`${EXPRESSION_X[expression]??'0%'} 0`}});}
 // ---------- the communication hub (inbox.js) ----------
 // hubTab: which tab is showing. hubThread: the open conversation, or null for the list.
-let hubTab='messages',hubThread=null,feedTab='all';
+let hubTab='messages',hubThread=null,feedTab='all',netTab='people';
 function deviceArt(d,cls='hub-device'){
   if(d.cell==null)return el('span',{class:`${cls} landline`,role:'img','aria-label':d.label});
   return el('span',{class:cls,role:'img','aria-label':d.label,style:{backgroundPosition:`${(d.cell%3)*50}% ${Math.floor(d.cell/3)*100}%`}});
@@ -1752,13 +1784,70 @@ function hubHistory(){
 let machineHeard=[];
 function hubContacts(){
   const list=Co.contacts(state),groups=[...new Set(list.map(c=>c.group))],talked=new Set(Box.threads(state).map(t=>t.id));
-  return groups.map(g=>el('section',{class:'hub-contacts'},el('h3',{class:'phone-h',text:g.toUpperCase()}),
+  return [networkLink(),...groups.map(g=>el('section',{class:'hub-contacts'},el('h3',{class:'phone-h',text:g.toUpperCase()}),
     el('ul',{},...list.filter(c=>c.group===g).map(c=>el('li',{},
       el('button',{type:'button',class:'hub-contact',disabled:!talked.has(c.id),title:talked.has(c.id)?'Open the conversation':'No messages yet',onclick:()=>{hubTab='messages';hubThread=c.id;Box.read(state,c.id);save();renderPanel();queueMicrotask(badge);}},
         face(c.portraits,c.expression??'neutral','message-face'),
         el('span',{class:'hub-thread-text'},el('strong',{text:c.name}),el('small',{text:c.last!=null?`${c.role} · last in touch ${c.last===state.month?'this month':monthName(c.last)}`:c.role})),
-        el('span',{class:'hub-standing'},c.n==null?null:el('span',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${c.n}%`}})),el('em',{text:c.n==null?c.word:`${c.n} · ${c.word}`}))))))));
+        el('span',{class:'hub-standing'},c.n==null?null:el('span',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${c.n}%`}})),el('em',{text:c.n==null?c.word:`${c.n} · ${c.word}`}))))))))];
 }
+// Your leverage (17G): a word, never the number, and what's behind it.
+function leverageBlock(){
+  const v=Lev.view(state);
+  return el('section',{class:'leverage-block'},
+    el('div',{},el('span',{class:'eyebrow',text:'LEVERAGE'}),el('strong',{class:'leverage-word',text:v.word})),
+    el('p',{},v.strong.length?el('span',{text:`Working for you: ${v.strong.join(', ')}. `}):null,v.weak.length?el('span',{class:'muted',text:`Holding you back: ${v.weak.join(', ')}.`}):null),
+    el('p',{class:'muted small',text:'It sets the tone in every negotiation and label meeting, against the other side\'s pull.'}));
+}
+// ---------- the industry network (section 17C, 17H) ----------
+function networkLink(){
+  const n=Ind.known(state).length;
+  return el('button',{type:'button',class:'network-link',onclick:()=>sub('network')},
+    el('img',{src:'assets/ui/rel/network.webp',alt:'','aria-hidden':'true'}),
+    el('span',{},el('strong',{text:'Industry network'}),el('small',{text:n?`${n} ${n===1?'person':'people'} in the business know you`:'Nobody in the business knows you yet'})));
+}
+const relIcon=(name,cls='rel-icon')=>el('img',{class:cls,src:`assets/ui/rel/${name}.webp`,alt:'','aria-hidden':'true'});
+function newsSpeed(){const y=E.year(state);return y<2004?'Word gets around when the month\'s magazines come out.':y<2012?'Word gets around within the week.':'Word gets around in days.';}
+function tieRow(t){
+  const k=Net.KINDS[t.kind],n=Net.node(t.to);
+  return el('li',{},relIcon(k.icon,'tie-icon'),el('span',{text:`${k.word} `}),el('strong',{text:n.short??n.name}));
+}
+function networkPerson(p){
+  const st=Ind.standing(state,p.id),seen=Ind.seen(state,p.id),ties=Net.visible(state,p.id);
+  const expr=st.warmth>=50?'pleased':st.warmth<18&&st.word!=='Just met'?'skeptical':'neutral';
+  return el('article',{class:'net-card'},
+    face(p.portraits,expr,'net-face'),
+    el('div',{class:'net-body'},
+      el('header',{},el('strong',{text:p.name}),el('small',{text:p.role}),el('em',{class:'net-standing',text:st.label})),
+      el('ul',{class:'net-values'},...Ind.describe(state,p.id).map(v=>el('li',{title:v.name},relIcon(v.icon),el('span',{text:v.word})))),
+      ties.length?el('ul',{class:'net-ties','aria-label':'Known ties'},...ties.map(tieRow)):null,
+      el('div',{class:'net-seen'},el('h4',{text:'What you\'ve seen'}),
+        seen.length?el('ul',{},...seen.slice(0,4).map(x=>el('li',{},el('span',{text:monthName(x.month)}),document.createTextNode(x.text)))):el('p',{class:'muted',text:'Nothing yet. You learn people from what they do.'}))));
+}
+function networkLabel(o){
+  const head=Ind.person(o.head),met=Ind.ensure(state).known.includes(o.head);
+  const artists=[...Net.around(state,`label:${o.id}`).filter(t=>t.kind==='signed-to').map(t=>Net.node(t.to).name),...(L.label(o.id).house??[])];
+  if(state.deal?.label===o.id)artists.unshift('You');
+  const staff=Ind.PEOPLE.filter(p=>p.org===o.id&&p.id!==o.head&&Ind.ensure(state).known.includes(p.id));
+  return el('article',{class:'net-label'},
+    o.logo?el('img',{class:'net-logo',src:o.logo,alt:''}):el('span',{class:'net-logo blank',text:o.short}),
+    el('div',{},el('strong',{text:o.name}),
+      el('p',{},el('span',{class:'muted',text:'Runs it: '}),document.createTextNode(`${head.name}${met?` · ${Ind.standing(state,head.id).label}`:' · you haven\'t met'}`)),
+      staff.length?el('p',{},el('span',{class:'muted',text:'Staff you know: '}),document.createTextNode(staff.map(p=>`${p.short} (${p.role.split(' · ')[0]})`).join(', '))):null,
+      el('p',{},el('span',{class:'muted',text:'Roster: '}),document.createTextNode(artists.length?artists.join(', '):'Nobody signed right now'))));
+}
+function networkDisputes(){
+  const list=Net.disputes(state),news=Net.recent(state).slice(0,8);
+  const yours=state.rivals?Object.entries(state.rivals.rel).filter(([,r])=>r.status==='rival'&&r.intensity>=20).map(([id])=>R.rival(id)?.name).filter(Boolean):[];
+  const side=id=>{const n=Net.node(id);return el('span',{class:'net-side'},n.portraits?face(n.portraits,'skeptical','net-mini'):null,el('strong',{text:n.short??n.name}));};
+  return [el('h3',{class:'phone-h',text:'PUBLIC RIVALRIES'}),
+    el('ul',{class:'net-disputes'},...list.map(t=>el('li',{},side(t.a),relIcon('conflict','tie-icon'),side(t.b)))),
+    el('h3',{class:'phone-h',text:'YOURS'}),
+    yours.length?el('p',{},document.createTextNode(`You're in it with ${yours.join(', ')}. `),el('button',{type:'button',class:'link-button',text:'Open the rivalries',onclick:()=>sub('rivals')})):el('p',{class:'muted',text:'No one is at war with you right now.'}),
+    el('h3',{class:'phone-h',text:'INDUSTRY NEWS'}),
+    news.length?el('ul',{class:'log'},...news.map(n=>el('li',{},el('span',{text:monthName(n.month)}),document.createTextNode(n.text)))):el('p',{class:'muted',text:'Quiet so far.'})];
+}
+
 // One story, in its outlet's frame for that year.
 function pressStory(s){
   const o=Press.OUTLETS[s.outlet];
@@ -2029,8 +2118,9 @@ const LAPTOP={
         [`Lifetime ${V.term(state,'unit')}`,fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
         ...(state.feed?.followers!=null?[['Followers',fmt(state.feed.followers)]]:[]),['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[['Paid to Julian',money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
-      eraBlock(),
+      eraBlock(),leverageBlock(),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
+      el('button',{type:'button',class:'link-button',text:`Industry network (${Ind.known(state).length} known)`,onclick:()=>sub('network')}),
       el('button',{type:'button',class:'link-button',text:`Achievements and plaques (${Object.keys(state.achievements??{}).length} of ${A.ACHIEVEMENTS.length})`,onclick:()=>sub('plaques')}),
       C.canRetire(state)?choice('Retire','Score your legacy and end this career.',null,retire):null);
   },

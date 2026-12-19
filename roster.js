@@ -10,7 +10,7 @@ const pick=(list,random)=>list[Math.floor(random()*list.length)];
 export const BISHOP='bishop';
 
 // Which labels each rival would sign with, best fit first. King Dre stays independent on principle.
-const FITS={saint:['foundation','crossline'],'rico-v':['sterling'],nyx:['crossline','foundation'],crash:['neon','sterling'],'young-kade':['neon','crossline']};
+const FITS={saint:['foundation','crossline','freehold'],'rico-v':['sterling','iron-crown'],nyx:['crossline','foundation','freehold'],crash:['neon','sterling','dynasty-cash'],'young-kade':['neon','crossline','dynasty-cash']};
 // What a rival says when they get the deal you passed on, or don't get dropped like you did.
 const GLOAT={
   saint:'Funny. They wanted someone who writes their own songs.',

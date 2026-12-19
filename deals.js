@@ -7,6 +7,8 @@ import {maxLevel,rival} from './rivals.js';
 import {labelmates,crossBishop,mentorBonus} from './roster.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
+import * as Ind from './industry.js';
+import * as Lev from './leverage.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -20,7 +22,7 @@ export const OBLIGATIONS={
   show:{label:'Play a label showcase',done:'Showcase played'}
 };
 // The small asks each label tends to make between albums.
-const ASKS={sterling:['single','interview','single'],crown:['show','interview','single'],crossline:['single','show'],neon:['interview','show','single'],foundation:['show','interview']};
+const ASKS={sterling:['single','interview','single'],crown:['show','interview','single'],crossline:['single','show'],neon:['interview','show','single'],foundation:['show','interview'],'iron-crown':['show','single','show'],'dynasty-cash':['single','interview','single'],freehold:['show']};
 const DROP_AT=20,START=70;
 
 // Set up the obligations and satisfaction when a deal is signed.
@@ -73,7 +75,7 @@ export function monthly(state,random=Math.random){
   }
   // Beef: some labels love it, most don't.
   const rounds=Object.values(state.rivals?.rel??{}).flatMap(r=>(r.rounds??[]).filter(x=>x.month===m));
-  if(rounds.length){const n={neon:2,crown:-3,sterling:-2,foundation:-1,crossline:0}[d.label];if(n)changeSat(d,n*rounds.length,n>0?'Your beef is good for business':'Your beef worries the label',m);}
+  if(rounds.length){const n={neon:2,crown:-3,sterling:-2,foundation:-1,crossline:0,'iron-crown':1,'dynasty-cash':2,freehold:-1}[d.label];if(n)changeSat(d,n*rounds.length,n>0?'Your beef is good for business':'Your beef worries the label',m);}
   // Quiet stretches cost them money.
   const last=Math.max(d.signed,...state.songs.filter(s=>s.status==='released'&&s.label===d.label).map(s=>s.releasedMonth));
   if(m-last>=6)changeSat(d,-3,'Nothing new from you',m);
@@ -124,9 +126,11 @@ export const MEETINGS={
   budget:{title:'Good news',ask:()=>'You\'re delivering. I want to put more money behind your next releases.',
     options:{comply:{label:'Take it',say:'Let\'s go.'},negotiate:{label:'Keep it off your balance',say:'Make it a real investment, not a loan.',biz:true},refuse:{label:'Pass',say:'Keep it. I like owing you less.'}}}
 };
-export const meetingChance=state=>clamp(.3+.55*skill(rating(state.build,'business'))+(state.deal.satisfaction-50)/250+mentorBonus(state),.1,.9);
+// Your Business IQ, how happy they are with you, and your leverage against the head's influence (17G).
+export const meetingChance=state=>clamp(.3+.55*skill(rating(state.build,'business'))+(state.deal.satisfaction-50)/250+mentorBonus(state)+.2*Lev.edge(state,Ind.head(state.deal.label)),.1,.9);
 export function meeting(state){const d=state.deal;if(!d?.meeting)return null;const M=MEETINGS[d.meeting.kind],l=label(d.label);
-  return {kind:d.meeting.kind,title:M.title,exec:l.exec,label:l,ask:M.ask(state,d),expires:d.meeting.expires,
+  const t=Lev.tone(state,Ind.head(d.label));
+  return {kind:d.meeting.kind,title:M.title,exec:l.exec,label:l,ask:M.ask(state,d),expires:d.meeting.expires,tone:{key:t.key,word:t.word,line:t.meet[d.meeting.month%t.meet.length]},
     options:Object.entries(M.options).map(([id,o])=>({id,...o,chance:o.biz?meetingChance(state):null}))};}
 
 export function attend(state,choice,random=Math.random){

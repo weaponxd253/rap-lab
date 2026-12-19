@@ -42,7 +42,10 @@ export const LABEL_PLANS={
   neon:['social','viral','livestream','immersive','radio','street'],
   crown:['street','radio','magazine','blog','social','livestream'],
   foundation:['magazine','blog','street','livestream','radio','social'],
-  crossline:['blog','social','radio','viral','magazine','street']
+  crossline:['blog','social','radio','viral','magazine','street'],
+  'iron-crown':['street','radio','magazine','social','viral','livestream'],
+  'dynasty-cash':['viral','social','radio','street','immersive','magazine'],
+  freehold:['blog','street','livestream','social','magazine','radio']
 };
 
 export const open=(state,id,year=E.year(state))=>{const c=CHANNELS[id];return year>=c.from&&(c.to==null||year<=c.to);};

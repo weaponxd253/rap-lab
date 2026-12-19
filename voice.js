@@ -87,10 +87,18 @@ export const PROFILES={
   danny:P({role:'host',style:'host',gen:-8,formality:20,directness:85,humor:60,expressiveness:90,confidence:85,profanity:1,adaptability:80}),
   tasha:P({role:'host',style:'host',gen:2,formality:15,humor:70,expressiveness:90,profanity:1,adaptability:100}),
   dana:P({role:'host',style:'host',gen:-10,formality:70,directness:35,humor:35,professionalism:90,profanity:0,adaptability:60}),
+  'marcellus-graves':P({role:'label founder',style:'mogul',gen:-15,home:'Los Angeles',formality:45,directness:95,humor:10,confidence:100,expressiveness:30,professionalism:60,profanity:1,adaptability:40}),
+  'darius-baptiste':P({role:'label founder',style:'mogul',gen:-10,home:'Houston',formality:20,directness:70,humor:65,confidence:100,expressiveness:90,professionalism:55,profanity:2,adaptability:75}),
+  'victoria-sterling':P({role:'label CEO',style:'business',gen:-12,home:'New York',formality:90,directness:85,humor:15,confidence:90,expressiveness:20,professionalism:100,profanity:0,adaptability:85}),
+  'leon-mercer':P({role:'gatekeeper',style:'veteran',gen:-28,formality:70,directness:30,humor:30,confidence:85,expressiveness:20,professionalism:90,profanity:0,adaptability:40}),
+  'malcolm-ellis':P({role:'label founder',style:'independent',gen:-12,formality:35,directness:70,humor:50,confidence:65,expressiveness:60,professionalism:75,profanity:0,adaptability:65}),
+  'ray-voss':P({role:'manager',style:'business',gen:-14,home:'Los Angeles',formality:50,directness:45,humor:65,confidence:90,expressiveness:80,professionalism:65,profanity:1,adaptability:80}),
+  'curtis-walker':P({role:'promoter',style:'business',gen:-12,formality:15,directness:75,humor:80,confidence:95,expressiveness:95,professionalism:35,profanity:2,adaptability:60}),
+  'naomi-cross':P({role:'A&R',style:'scout',gen:-4,formality:60,directness:75,humor:35,confidence:80,expressiveness:55,professionalism:90,profanity:0,adaptability:85}),
   fan:P({role:'fan',style:'fan',gen:0,formality:5,adaptability:100,profanity:1}),
   critic:P({role:'critic',style:'critic',gen:-10,formality:80,directness:70,humor:30,professionalism:85,profanity:0,adaptability:50})
 };
-export const LABEL_EXECS={sterling:'victor-sterling',crown:'bishop',crossline:'celeste-moreau',neon:'rafi-ortiz',foundation:'marcus-reid'};
+export const LABEL_EXECS={sterling:'victoria-sterling',crown:'bishop',crossline:'celeste-moreau',neon:'rafi-ortiz',foundation:'marcus-reid','iron-crown':'marcellus-graves','dynasty-cash':'darius-baptiste',freehold:'malcolm-ellis'};
 export const profile=id=>PROFILES[id]??PROFILES.fan;
 // The year a speaker's words come from: the year they came up, moved toward now by how readily they adapt.
 export function voiceYear(state,id,now=E.year(state)){
@@ -220,6 +228,32 @@ export const EVENTS={
   scout_good:{intent:'react',emotion:'pleased',any:['People in the buildings are playing "{song}" in meetings. Keep this up.','"{song}" got passed around two offices this week. Keep going.']},
   scout_fine:{intent:'react',emotion:'skeptical',any:['"{song}" is fine. Fine doesn\'t get you signed.','"{song}" is okay. The labels want more than okay.']},
   scout_bad:{intent:'react',emotion:'disappointed',any:['Labels heard "{song}". Let\'s say they\'re waiting for the next one.','"{song}" didn\'t land upstairs. Next one.']},
+  // Phase 7.6: the new faces in the business, the first time each reaches out (industry.js).
+  industry_intro:{intent:'introduce',emotion:'neutral',important:true,any:['I\'ve been hearing your name. We should talk sometime.'],by:{
+    'marcellus-graves':['This is Marcellus Graves. Iron Crown. I take care of mine, and mine take care of me. I\'m watching how you move.',
+      'Marcellus Graves. People call me Titan. I don\'t chase artists. I\'m telling you I noticed. That should mean something.',
+      'Graves. Iron Crown. Everybody in this city knows my name. Now I know yours. Don\'t make me regret learning it.'],
+    'darius-baptiste':['Darius Baptiste, Dynasty Cash. Big Bank to my friends. I find talent before anybody, and I make it famous. You\'re on my list.',
+      'Big Bank. Dynasty Cash. Your {plays} got my attention, and that\'s hard to do. Let\'s talk money soon.',
+      'Darius Baptiste. I don\'t sign artists, I build empires. You could be a piece of one. Think about it.'],
+    'victoria-sterling':['Victoria Sterling. I run Sterling day to day. Your {plays} came across my desk this morning. Keep them going this way and we\'ll meet.',
+      'This is Victoria Sterling. I don\'t take meetings on potential. Show me {plays} and I\'ll make the time.',
+      'Victoria Sterling, Sterling Music Group. My team flagged you. I read every flag. This is me saying I read yours.'],
+    'leon-mercer':['Leon Mercer. You don\'t know me. That\'s how I like it. A few people I trust mentioned your name. Keep doing what you\'re doing.',
+      'My name is Leon Mercer. I\'ve been in this business longer than you\'ve been alive. I like what I hear. We\'ll speak again.',
+      'Leon Mercer. Most doors in this business have my fingerprints on them. Yours is still closed. For now.'],
+    'malcolm-ellis':['Mack Ellis. I run a small label out of a loft. Fair splits, your masters stay yours, and nobody tells you what to sound like. Not much money, though. Just so you know where I stand.',
+      'This is Mack Ellis. I\'m independent, and I keep it that way. I heard what you\'re doing on your own. Respect. If you ever want a partner and not a boss, call me.',
+      'Mack Ellis. I put out records I believe in and I pay people what they\'re owed. That\'s rarer than it should be. Your stuff is real. Keep it that way.'],
+    'ray-voss':['Ray Voss. Everybody calls me Voss. I don\'t do deals on napkins. I do them in rooms you can\'t get into yet. Call me when you\'re tired of booking yourself.',
+      'Voss here. I manage people you\'ve heard of. I\'d like to manage someone everybody\'s going to hear of. Lunch sometime?',
+      'Ray Voss. Talent gets you noticed. Management gets you paid. You\'ve got the first part handled. Think about the second.'],
+    'curtis-walker':['Curtis Walker. Promoter. People call me Crown. I saw you work a room. I\'ve got rooms ten times that size. We\'ll talk.',
+      'Curtis Walker here. I put on the biggest shows in this city. You\'ve got something on a stage. Stay ready.',
+      'Crown. Curtis Walker. Every big night in this town goes through me. Keep packing those little rooms and I\'ll find you a bigger one.'],
+    'naomi-cross':['Naomi Cross, senior A&R at Sterling. Theo isn\'t the only one listening. I don\'t make promises. I make cases. Keep giving me reasons.',
+      'Naomi Cross, Sterling A&R. I bring artists into that building and I fight for them once they\'re in. You\'re on my radar.',
+      'This is Naomi Cross at Sterling. I heard your last three songs back to back. Keep that up and I\'ll be the one in the room saying your name.']}},
   danny_noise:{intent:'react',emotion:'excited',any:['Everybody\'s calling about "{song}". Is it a hit or is it hype? Wave 97.1 wants to know.','My phones won\'t stop about "{song}". Love it or hate it, people are TALKING.','"{song}"! The city can\'t decide, and I love it. Call in!','Half my callers love "{song}". The other half want to fight about it.']},
   danny_diss:{intent:'react',emotion:'excited',any:['"{song}" just went at {rival}! Lines are lit. Pick up the phone!','{you} went at {rival} on "{song}"! Phones are ringing off the hook!','"{song}" is aimed at {rival}, and the whole city heard it. Call in!']},
   // An old head and a younger host disagree on air about the year's debate. Keyed by the speaker's own words.

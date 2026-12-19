@@ -77,7 +77,7 @@ test('the industry weighs in: your label head when signed, Theo while labels wat
   assert.equal(a.reactions.voices[0].who,'Theo Banks');assert.ok(s.labels.messages.some(m=>m.text===a.reactions.voices[0].text));
   const t=career();t.labels.rel.sterling.interest=80;const o=L.makeOffer(t,'sterling');t.labels.offers.push(o);K.sign(t,o.id);
   const b=recorded(t);t.actionsLeft=3;C.release(t,b.id,seeded(5));
-  assert.equal(b.reactions.voices[0].who,'Victor Sterling');
+  assert.equal(b.reactions.voices[0].who,'Victoria Sterling');
 });
 test('an album gets a cover, a review and a feed',()=>{
   const s=career(),ids=[];for(let i=0;i<6;i++)ids.push(recorded(s,'commercial',10+i).id);

@@ -124,7 +124,7 @@ export const ROOMS={
   elite:{label:'Elite studio',short:'in the elite studio',ceiling:100,art:'booth-elite'}
 };
 export const LOCAL_SESSION_COST=200;
-export const ELITE_LABELS=['sterling','crown','crossline'];
+export const ELITE_LABELS=['sterling','crown','crossline','iron-crown','dynasty-cash'];
 // Home equipment, bought from the laptop. Each step lifts the bedroom ceiling, from 75 up to 85.
 export const GEAR=[
   {id:'interface',label:'Audio interface',cost:300,step:1,blurb:'Clean signal in. No more hiss.'},
