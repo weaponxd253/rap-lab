@@ -35,7 +35,7 @@ const ensureLife=state=>{if(state.deal&&state.deal.satisfaction===undefined)star
 
 // What the label expects a release to do in its first month.
 export function expected(state,song){const d=state.deal;return Math.max(5000,state.fans*1.4*(1+marketingPush(d,song??{type:'commercial'})));}
-function changeSat(d,n,why,month){d.satisfaction=clamp(d.satisfaction+n,0,100);if(why&&Math.abs(n)>=3)d.history.unshift({month,n:round(n),why});d.history.length=Math.min(d.history.length,12);}
+export function changeSat(d,n,why,month){d.satisfaction=clamp(d.satisfaction+n,0,100);if(why&&Math.abs(n)>=3)d.history.unshift({month,n:round(n),why});d.history.length=Math.min(d.history.length,12);}
 
 function isDone(state,ob){
   const d=state.deal,m=ob.created;

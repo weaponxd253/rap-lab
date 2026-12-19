@@ -34,6 +34,7 @@ import * as Tech from './tech.js';
 import * as Co from './comms.js';
 import * as Web from './web.js';
 import * as Print from './print.js';
+import * as Cal from './calendar.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,PLAQUES,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -783,15 +784,17 @@ function yearCard(state){
 }
 // End the week for everyone (world.js). On the month's last week that's the month too: pay, rent and the report.
 const stuck=()=>busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase;
+// Before the week ends: an appointment that runs out this week gets a warning (calendar.js).
+function warnFirst(){const w=Cal.warning(state);return !w||confirm(w);}
 function endWeek(){
-  if(stuck())return;
+  if(stuck()||!warnFirst())return;
   closePanel();const r=World.endWeek(state);save();render();
   if(r.month)showReport(r.month);
   else toast(`${C.weekLabel(state)}. ${C.ACTIONS_PER_WEEK} actions, energy ${Math.round(state.energy)}.`);
 }
 // Skip ahead: to the end of the month, or to the next thing that needs you. Stops early for anything new.
 function skip(mode){
-  if(stuck())return;
+  if(stuck()||!warnFirst())return;
   closePanel();const out=World.advance(state,{mode});save();render();
   const said=`Skipped ${out.weeks===1?'a week':`${out.weeks} weeks`}. ${out.reason.text}.${out.delegated.includes('show')?' Julian booked a show.':''}`;
   if(out.months.length)showReport(out.months.at(-1),said);
@@ -1100,7 +1103,7 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
@@ -1864,26 +1867,69 @@ function buyDevice(id){
   try{const d=Tech.buy(state,id);C.addLog(state,`Bought a ${d.label.toLowerCase()} for ${money(d.price)}.`,'good');save();toast(`Bought: ${d.label}. ${d.can}`);render();}
   catch(e){toast(e.message);}
 }
-// The calendar: this week, the month's four weeks, and everything that falls due.
+// The calendar (calendar.js, section 16H): the week with its appointments and a plan, and the month view.
+let calTab='week';
+const CAL_KIND={interview:'Interview',showcase:'Showcase',meeting:'Meeting',show:'Show',release:'Release',deadline:'Deadline',brand:'Brand',rival:'Rival drop',season:'Season',money:'Money'};
+function calWhen(w){
+  const now=C.weekIndex(state),d=w-now;
+  return d<=0?'This week':d===1?'Next week':Cal.monthOfWeek(w)===state.month?`Week ${w%C.WEEKS_PER_MONTH+1}, in ${d} weeks`:`${monthName(Cal.monthOfWeek(w))}, week ${w%C.WEEKS_PER_MONTH+1}`;
+}
+// Go and do it: the activity, the room or the phone, from the calendar.
+function calGo(x){
+  const a=x.appointment;
+  if(a?.kind==='interview'){closePanel();bookInterview(a.ref);return;}
+  if(x.spot==='labels'){panelBack.push(panel);panel='labels';renderPanel();return;}
+  if(x.spot==='meeting'){closePanel();enterMeeting();return;}
+  if(!x.spot)return;
+  closePanel();go(x.spot);
+}
+function calAppointment(a){
+  const go=el('button',{type:'button',class:'cta small',text:a.kind==='meeting'?'Head over':'Go now',disabled:!!a.blocked,title:a.blocked??a.cost,onclick:()=>calGo({appointment:a,spot:a.kind==='showcase'?'labels':a.kind==='meeting'?'meeting':'phone'})});
+  return el('li',{class:`cal-appt ca-${a.kind}${a.accepted?' yes':''}${a.last<=C.weekIndex(state)?' soon':''}`},
+    el('img',{class:'cal-icon',src:`assets/ui/activities/${a.kind==='meeting'?'deal':a.kind==='showcase'?'perform':'interview'}.webp`,alt:''}),
+    el('span',{class:'cal-text'},el('strong',{text:a.title}),
+      el('small',{text:`${a.who} · last chance: ${calWhen(a.last)} · ${a.cost}${a.blocked?` · ${a.blocked}`:''}`}),
+      a.accepted?el('small',{class:'cal-yes',text:'✓ You said yes. Missing it costs more than letting it lapse.'}):null),
+    el('span',{class:'cal-do'},go,
+      a.accepted?null:el('button',{type:'button',class:'ghost-button small',text:'Say yes',onclick:()=>{Cal.accept(state,a.id);save();toast(`On your calendar: ${a.what}.`);renderPanel();}}),
+      el('button',{type:'button',class:'ghost-button small',text:'Cancel',onclick:()=>{if(!confirm(`Cancel ${a.what}? ${Cal.cancelCost(a.kind)}`))return;Cal.cancel(state,a.id);save();render();renderPanel();}})));
+}
+function calItem(x){
+  return el('li',{class:`cal-item k-${x.kind}`},el('b',{class:'cal-kind',text:CAL_KIND[x.kind]??x.kind}),
+    el('span',{class:'cal-text'},x.spot?el('button',{type:'button',class:'link-button',text:x.title,onclick:()=>calGo(x)}):el('strong',{text:x.title}),el('small',{text:x.detail})));
+}
 function calendarPanel(){
-  const w=C.weekOf(state),due=Nx.candidates(state).filter(x=>x.due!=null).sort((a,b)=>a.due-b.due);
-  const when=m=>m<=state.month?'This month':m===state.month+1?'Next month':monthName(m);
-  const toQuarter=(3-state.month%3)%3||3,toYear=(12-state.month%12)%12||12,rest=C.WEEKS_PER_MONTH-w;
-  const ahead=[
-    {text:`Rent and bills: ${money(C.LIVING_COST)}, and ${V.term(state,'plays')} pay out`,when:rest===1?'End of this week':`End of the month (${rest} weeks)`},
-    ...state.songs.filter(x=>x.status==='scheduled').map(x=>({text:`"${x.title}" comes out`,when:when((x.prep?.announced??state.month-1)+1)})),
-    {text:'A new season: the trend changes'+(state.deal&&state.deal.type!=='distribution'?' and your label reviews you':''),when:toQuarter===1?'Next month':`In ${toQuarter} months`},
-    {text:`${S.AWARDS.name} and the year in review`,when:toYear===1?'Next month':`In ${toYear} months`},
-    // Appointments from comms.js: the interview invite you haven't used, and when it runs out.
-    ...Co.events(state).filter(e=>e.appointment&&e.text==='interview').map(e=>{const left=e.expiresWeek-C.weekIndex(state);return {text:`${e.name}'s interview invite runs out`,when:left<=0?'End of this week':left===1?'Next week':`In ${left} weeks`};})];
-  return frame('Calendar',`${C.dateLabel(state)} · ${C.weekLabel(state)}. Looking costs nothing.`,
-    el('ol',{class:'cal-weeks','aria-label':'This month'},...Array.from({length:C.WEEKS_PER_MONTH},(_,i)=>el('li',{class:i<w?'past':i===w?'now':null},
-      el('strong',{text:`Week ${i+1}`}),el('span',{text:i<w?'Done':i===w?`${state.actionsLeft} of ${C.ACTIONS_PER_WEEK} actions left`:i===C.WEEKS_PER_MONTH-1?'Month ends':'Coming up'})))),
-    el('h3',{class:'phone-h',text:'DUE'}),
-    due.length?el('ul',{class:'cal-list'},...due.map(x=>el('li',{class:x.due<=state.month?'soon':null},el('button',{type:'button',class:'link-button',onclick:()=>{closePanel();go(x.spot);},text:x.goal}),el('small',{text:`${when(x.due)} · ${x.detail}`}))))
-      :el('p',{class:'muted',text:'Nothing falls due. The month is yours.'}),
-    el('h3',{class:'phone-h',text:'AHEAD'}),
-    el('ul',{class:'cal-list'},...ahead.map(x=>el('li',{},el('strong',{text:x.text}),el('small',{text:x.when})))));
+  const w=C.weekOf(state),appts=Cal.appointments(state);
+  const tab=(id,label)=>el('button',{type:'button',role:'tab','aria-selected':String(calTab===id),text:label,onclick:()=>{calTab=id;renderPanel();}});
+  const tabs=el('div',{class:'tabs',role:'tablist'},tab('week','This week'),tab('month','Three months'));
+  const strip=el('ol',{class:'cal-weeks','aria-label':'This month'},...Array.from({length:C.WEEKS_PER_MONTH},(_,i)=>el('li',{class:i<w?'past':i===w?'now':null},
+    el('strong',{text:`Week ${i+1}`}),el('span',{text:i<w?'Done':i===w?`${state.actionsLeft} of ${C.ACTIONS_PER_WEEK} actions left`:i===C.WEEKS_PER_MONTH-1?'Month ends':'Coming up'}))));
+  let body;
+  if(calTab==='week'){
+    const p=Cal.plan(state),week=Cal.thisWeek(state).filter(x=>!x.appointment);
+    const slots=[];for(const st of p.steps)for(let k=0;k<Math.max(1,st.actions);k++)slots.push(st.action);while(slots.length<state.actionsLeft)slots.push(null);
+    body=[strip,
+      el('h3',{class:'phone-h',text:`APPOINTMENTS${appts.length?` · ${appts.length}`:''}`}),
+      appts.length?el('ul',{class:'cal-list appts'},...appts.map(calAppointment)):el('p',{class:'muted',text:'Nobody is waiting on you.'}),
+      el('h3',{class:'phone-h',text:'THIS WEEK'}),
+      week.length?el('ul',{class:'cal-list'},...week.map(calItem)):el('p',{class:'muted',text:'Nothing else falls this week.'}),
+      el('h3',{class:'phone-h',text:'A PLAN FOR THE WEEK'}),
+      el('div',{class:'cal-slots','aria-label':`${state.actionsLeft} actions left`},...slots.map((a,i)=>el('span',{class:a?`on a-${a}`:null,title:a??'free'},a?el('img',{src:`assets/ui/activities/${a==='meeting'?'deal':a}.webp`,alt:a}):null))),
+      p.steps.length?el('ol',{class:'cal-plan'},...p.steps.map(st=>el('li',{},el('button',{type:'button',class:'link-button',text:st.goal,onclick:()=>calGo({spot:st.spot})}),el('small',{text:st.cost}))))
+        :el('p',{class:'muted',text:state.actionsLeft?'Nothing pressing fits what you have left. Rest, or end the week.':'No actions left. End the week.'}),
+      el('p',{class:'muted small',text:`After the plan: ${p.left} action${p.left===1?'':'s'} left, energy about ${p.energy}. A suggestion from what's most pressing; nothing is booked.`})];
+  }else{
+    body=Cal.months(state).map(mo=>el('section',{class:'cal-month'},el('h3',{class:'phone-h',text:monthName(mo.month).toUpperCase()}),
+      el('ol',{class:'cal-grid'},...mo.weeks.map(wk=>el('li',{class:wk.past?'past':wk.now?'now':null},el('strong',{text:`Week ${wk.n}`}),
+        ...wk.items.map(x=>el('span',{class:`cal-chip k-${x.kind}${x.appointment?.accepted?' yes':''}`,title:x.detail,text:`${x.appointment?.accepted?'✓ ':''}${x.title}`})))))));
+  }
+  return frame('Calendar',`${C.dateLabel(state)} · ${C.weekLabel(state)}. Looking costs nothing; saying yes or cancelling costs no action.`,tabs,...body);
+}
+// The month report's look ahead: what's coming in the month that's starting.
+function upcomingBlock(){
+  const list=Cal.upcoming(state);if(!list.length||state.ended)return null;
+  return el('section',{class:'report-upcoming'},el('h3',{class:'phone-h',text:'UPCOMING'}),
+    el('ul',{class:'news-list'},...list.map(x=>el('li',{text:`${calWhen(x.week)}: ${x.title}${x.appointment?` (${x.appointment.who})`:''}`}))));
 }
 // The plaques wall: certifications in the units of their year, then the achievements.
 function plaquesPanel(){
@@ -2074,6 +2120,7 @@ function showReport(before,skipped=null){
   if(!state.ended&&state.month%12===0)notes.push(`Happy birthday. You're ${C.age(state)}.`);
   for(const n of Tech.unseen(state))if(n.month===state.month)notes.push(Tech.noticeText(n.device));
   {const iss=Print.issue(state,before.month);if(iss)notes.push(`The new ${Print.MAGAZINE} is out (issue ${iss.no}), with The Daily Current's music page. Both are on the magazine stack.`);}
+  {const ms=Cal.missedIn(state,before.month);if(ms.length)notes.push(`Missed appointments: ${ms.map(x=>`${x.what??x.title}${x.accepted?' (you said yes)':''}`).join(', ')}.`);}
   {const cs=Co.monthSummary(state,before.month);if(cs.missed)notes.push(`Missed calls: ${cs.missed}. ${Co.missedTo(state)==='machine'?'They\'re on the machine.':Tech.phone(state).id==='pager'?'The numbers are on your pager.':'Check your voicemail.'}`);}
   const press=Press.fresh(state);
   if(state.chart?.note?.month===state.month)notes.push(`You're number ${state.chart.note.rank} on ${state.chart.note.name}'s trending list.`);
@@ -2095,6 +2142,7 @@ function showReport(before,skipped=null){
     press.length?el('h3',{class:'phone-h',text:'IN THE PRESS'}):null,
     press.length?el('div',{class:'press-list'},...press.slice(0,3).map(pressStory)):null,
     ...notes.map(n=>el('p',{class:'warn',text:n})),
+    upcomingBlock(),
     yearCard(state),
     el('button',{class:'cta',value:'ok',text:state.ended?'See your legacy':`On to ${C.dateLabel(state)}`})));
   d.onclose=()=>{if(state.ended&&active)openLegacy(state);};

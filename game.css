@@ -1158,6 +1158,34 @@ span.cb-artist{color:var(--muted)}
 .cal-list li.soon{border-color:var(--orange)}
 .cal-list small{color:var(--muted);font-size:11px}
 .cal-list .link-button{justify-self:start;text-align:left;font-weight:700}
+.cal-list li.cal-appt,.cal-list li.cal-item{display:flex;align-items:center;gap:10px;border-left-width:3px;padding:6px 8px 6px 10px;background:rgba(255,255,255,.03);border-radius:0 8px 8px 0}
+.cal-list li.cal-appt.yes{border-color:var(--lime)}.cal-list li.cal-appt.soon{border-color:var(--orange)}
+.cal-icon{width:34px;height:34px;flex:none;object-fit:contain}
+.cal-text{display:flex;flex-direction:column;flex:1;min-width:0;gap:1px}
+.cal-text strong{font-size:14px}
+.cal-yes{color:var(--lime)!important}
+.cal-do{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.cal-do .small{padding:5px 10px;font-size:12px;min-height:0}
+.cal-kind{flex:none;width:6.5em;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.cal-item.k-rival .cal-kind{color:#ff7a59}.cal-item.k-deadline .cal-kind{color:var(--orange)}.cal-item.k-release .cal-kind,.cal-item.k-show .cal-kind{color:var(--lime)}
+.cal-slots{display:flex;gap:6px;margin:0 0 8px}
+.cal-slots span{width:34px;height:34px;border-radius:8px;border:1px dashed var(--line);display:grid;place-items:center}
+.cal-slots span.on{border-style:solid;border-color:var(--lime);background:var(--lime-dark)}
+.cal-slots img{width:26px;height:26px;object-fit:contain}
+.cal-plan{margin:0 0 6px;padding-left:1.4em;display:grid;gap:4px}
+.cal-plan li small{margin-left:8px;color:var(--muted);font-size:11px}
+.cal-plan .link-button{font-weight:700;text-align:left}
+p.small{font-size:11px}
+.cal-month{margin:0 0 12px}
+.cal-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cal-grid li{border:1px solid var(--line);border-radius:7px;padding:6px 8px;display:flex;flex-direction:column;gap:4px;min-height:70px;background:var(--panel2)}
+.cal-grid li.past{opacity:.5}.cal-grid li.now{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime) inset}
+.cal-grid strong{font-size:12px}
+.cal-chip{font-size:11px;line-height:1.25;padding:3px 6px;border-radius:5px;background:rgba(255,255,255,.06);border-left:2px solid var(--muted)}
+.cal-chip.k-interview,.cal-chip.k-showcase,.cal-chip.k-meeting{border-color:#7aa7ff}.cal-chip.yes{border-color:var(--lime);color:var(--lime)}
+.cal-chip.k-rival{border-color:#ff7a59}.cal-chip.k-deadline,.cal-chip.k-brand{border-color:var(--orange)}.cal-chip.k-release,.cal-chip.k-show{border-color:var(--lime)}
+.cal-chip.k-money,.cal-chip.k-season{opacity:.75}
+.report-upcoming{margin:8px 0}
 .plaque-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:0 0 16px}
 .plaque{margin:0;display:grid;justify-items:center;gap:6px;text-align:center}
 .plaque img{height:150px;width:auto;filter:drop-shadow(0 4px 8px #000c)}
@@ -1172,6 +1200,8 @@ span.cb-artist{color:var(--muted)}
 @media(max-width:700px){
   .pin{padding:2px 5px 3px}.pin span{display:none}.pin strong{font-size:10px}.pin img{width:26px;height:26px;margin-top:-17px}
   .cal-weeks{grid-template-columns:repeat(2,1fr)}
+  .cal-grid{grid-template-columns:repeat(2,1fr)}
+  .cal-list li.cal-appt{flex-wrap:wrap}.cal-do{width:100%;justify-content:flex-start}
 }
 
 /* ---------- technology (16C) ---------- */

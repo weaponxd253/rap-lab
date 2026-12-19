@@ -34,7 +34,7 @@ The game is one full-window page with four screens, switched by the URL hash:
   - **Wardrobe**: outfits are coming in a later update.
   - **Magazines**: your press and public image.
   - **Radio** (a speaker from 2014): the city's news and the chart.
-  - **Calendar**: the month's four weeks, what falls due and what's ahead.
+  - **Calendar** (`calendar.js`): this week, with your appointments (interviews, showcases, label meetings) and a plan that fits your actions and energy, and a three-month view of everything with a date: releases, deadlines, brand offers, rival drops, seasons and rent. Say yes to an appointment or cancel it. Missing one you said yes to costs more, End week warns you first, and the month report lists what you missed and what's coming.
   - **Plaques**: once a record is certified, the wall of plaques and achievements. Certifications are counted at the end of each month in the year's units (tapes and records, then downloads, then streams), so a hit goes gold in any era. Sixteen achievements come with their own badges.
   - **Door**: the city map, with pins on the Underground (shows), radio and podcasts (interviews), the record labels, the pro studio and the Beat Lab; the record store, merch shop and Arena are marked for later.
 

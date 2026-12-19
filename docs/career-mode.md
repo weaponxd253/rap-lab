@@ -1717,6 +1717,36 @@ Certifications use the units of the year: tapes and records sold, then downloads
 - **Missed appointments** cost relationship and can lose the opportunity. That's reported in the month summary.
 - **The month summary** gets an "upcoming" section.
 
+**How slice 10 plays (`calendar.js`).** The calendar object opens on **This week**, with a second tab, **Three months**. Looking costs nothing, and so do saying yes and cancelling.
+
+- **Appointments** are the dates with someone waiting on you:
+  - an interview invite, open until its last week
+  - a label's showcase invite, two months
+  - a meeting your label called you to
+  
+  Each shows who's waiting, the last week you can go, what going costs in actions and energy, and why you can't go yet if you can't. The buttons are **Go now** (straight to the interview, the labels or the meeting), **Say yes** and **Cancel**.
+- **Saying yes** puts the appointment at the front of the week's plan and marks it ✓ everywhere. It's a promise: if its last week ends and you never went, you lose more than if you'd let it lapse. That's −2 respect and −3 hype for an interview, −4 interest on top of the usual lapse for a showcase, and −4 satisfaction on top of the −8 for a skipped meeting.
+- **Cancelling** asks first and costs a little goodwill: −1 respect for an interview; −4 interest and a two-month cooldown for a showcase (letting it lapse costs −6 and three months); −4 satisfaction for a meeting (skipping costs −8). Then the chance is gone.
+- **Missed appointments** are noted as the week ends, before the rest of the world moves. Every missed one is listed in the month report ("Missed appointments: the interview on The Corner (you said yes)."), and a missed yes is also in the log.
+- **The warning.** End week and the skip button both ask first when an appointment runs out this week: "Your interview with Ray Booker runs out this week. You said yes. End anyway?"
+- **This week** shows:
+  - the month's four weeks
+  - the appointments
+  - what else falls this week: the Underground's open slot, a release, a rival's drop, a deadline
+  - **a plan for the week**: the seven action slots filled with icons, then the steps with their costs, each a link that takes you there. The plan starts with what you said yes to, then takes the most pressing things from `next.js` that fit the actions and energy left, with a rest where you'd run dry. It's a suggestion; nothing is booked.
+- **Three months** is this month and the next two, four weeks each, with everything in its week:
+  - appointments, by their last week
+  - scheduled releases
+  - the label's deadlines and the end of your deal
+  - brand offers running out
+  - rival drops (the week each rival plans to drop)
+  - the new season and the awards
+  - rent at each month's end
+- **The month report** gets an **Upcoming** section: the month ahead's appointments, releases, deadlines and drops, with when.
+- **Saved** in `state.calendar`: your yeses, and the last 24 missed and cancelled appointments.
+- **Balance.** The sims don't say yes to anything, so nothing moves.
+- **Changed from the brief.** The plan covers the week, not the month, because actions come by the week now. The warning comes before End week. The brief's "booked shows" are the Underground's weekly open slot, since there's no other show booking. Brand offers are listed but not appointments: you answer them from your press page, as before.
+
 ### 16I. Polish
 
 - **Transitions.** The notebook opens, the phone slides up, magazine pages turn, and the computer fades in.
@@ -1831,7 +1861,7 @@ Weekly turns go straight after slice 1, because the calendar, the HUD and the ch
 7. **Built.** **The computer and browser.** Browser frames, navigation, the sites by year, profile and article pages.
 8. **Built.** **Print.** Magazine and newspaper readers, covers, reviews, event coverage, the archive.
 9. **Built.** **Charts and platforms.** Rival singles, singles and album charts, regional and underground, movement, the countdown, units by era.
-10. **The calendar.** The week and month views, appointments, cancelling, warnings before End week, missed appointments, the summary.
+10. **Built.** **The calendar.** The week and month views, appointments, cancelling, warnings before End week, missed appointments, the summary.
 11. **Polish.** Transitions, WebAudio sounds, reduced motion, layout and type checks, quick repeats.
 12. **Journeys.** The integration checks in 16J, and fixes for whatever they find.
 

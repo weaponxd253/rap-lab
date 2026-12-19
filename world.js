@@ -13,6 +13,7 @@ import * as P from './imprint.js';
 import * as D from './deals.js';
 import * as L from './labels.js';
 import * as Box from './inbox.js';
+import * as Cal from './calendar.js';
 import * as Press from './media.js';
 
 export const RIVALS_WEEK=1,BUSINESS_WEEK=2;   // 0-based: the end of week 2 and week 3
@@ -35,6 +36,7 @@ export function monthStart(state){
 export function endWeek(state,random=Math.random){
   if(state.ended)return {month:null};
   const w=C.weekOf(state),before=monthStart(state);
+  Cal.weekly(state);   // appointments in their last week that you never went to
   if(w===RIVALS_WEEK)R.monthly(state,random);
   if(w===BUSINESS_WEEK){X.monthly(state,random);N.monthly(state,random);P.monthly(state,random);L.monthly(state,random);}
   if(C.lastWeek(state))D.monthly(state,random);
