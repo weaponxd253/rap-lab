@@ -2047,6 +2047,29 @@ So an executive can resent you and still push your record because you're their b
 - **Saves.** Old saves gain the three labels when they load, not watching you yet. A Sterling deal signed before this slice now reports to Victoria.
 - **Balance.** The reference sims don't sign deals, so they're unchanged. An offer comparison (a Hitmaker at 5K, 50K and 500K fans, interest 80) places the new labels as planned: at 50K fans Dynasty $205K advance, 16% royalty, $125K marketing; Iron Crown $190K, 17%, four albums; Sterling $200K, 19%; Freehold $40K, 47%, masters kept.
 
+**How slice 4 plays (`leverage.js`).** You now bring power into a room, or you don't. Leverage is a score from 0 to 100, worked out from your situation each time it's needed and never saved:
+
+| Part | Weight | From |
+|---|---|---|
+| Fans | 25% | 100 fans count for nothing, about three million for everything (on a log scale) |
+| Charts | 15% | Your best place this week: #1 of the top 20 singles or top 10 albums is all of it |
+| Connections | 15% | The three people who trust you most, each weighted by their hidden influence |
+| Critics | 10% | Your last three reviewed releases, from 40 (nothing) to 90 |
+| Money | 10% | The months you could keep going without an advance, at $1,500 a month. Two years is all of it |
+| Offers | 10% | Offers on the table: one is 60%, two or more all of it |
+| Ownership | 8% | The share of your released music whose masters are yours (half for shared) |
+| Contract | 7% | Free: 70%. The last four months of a deal: 80% (labels can bid). Otherwise 10–40%, rising as the deal runs down; distribution 60% |
+
+- **The word.** Your profile (the laptop's Career tab) shows it as a word, never the number: Unknown (under 20), On the rise, In demand (40+), A power (60+), Untouchable (80+). Underneath it says what's working for you and what's holding you back ("a real following, offers on the table"; "not on the charts, nobody powerful vouching for you"). The Industry Network header shows the word too.
+- **You against them.** Every negotiation and label meeting compares your leverage with the head's hidden influence, counted at 85% (Victoria 95 is about 81, Titan about 72, Big Bank about 68, Mack about 30). The difference, from −1 to 1, is your edge.
+  - **Tone.** At −0.25 or worse they hold the cards: "This is the deal." From 0.15 you hold them: "What would it take?" In between it's even footing. The negotiation screen and meetings name it in the header ("They hold the cards"), and the head opens with the line.
+  - **Negotiations.** Your edge moves how far they'll go (up to 30% more room, or 25% less), how long they'll listen (one more patience from 0.2, one less at −0.4 or worse) and the odds of every counter (±15 points at the extremes).
+  - **Meetings.** The odds of a negotiate option move up to 20 points either way, and the head's opening line follows the tone ("I know you have options, so I'll be straight with you").
+  - A 30,000-fan newcomer with an offer in hand is On the rise. Against Big Bank they hold the cards, while Mack is even footing. A star with two million fans, a number one, the critics, money, powerful friends and two offers is Untouchable: they hold the cards with Mack and stand at least even with Victoria.
+- **Not yet.** Executives coming to you, and your demands becoming their meetings (the top of 17G), arrive with the new meeting kinds in slice 5.
+- **Fixed.** When Iron Crown or Dynasty Cash walked out of a negotiation, the screen looked the label up from the offer's id (`iron-crown-20` read as "iron") and broke. It now uses the offer's own label.
+- **Saves and balance.** Nothing new is saved, so old saves load as they are. The reference sims don't negotiate, so they're unchanged. A 100,000-fan artist facing Victoria now starts with one less patience; the contract tests say so.
+
 ### 17C. The network (`network.js`)
 
 A graph of everyone who matters: labels, their executives and artists (the rivals and your labelmates), producers, managers, radio and press people, promoters, and media companies.
@@ -2188,7 +2211,7 @@ The journeys (slice 11) check each of these:
 1. **Built.** **The people.** `industry.js`: the eight characters and the existing industry people, with traits, the six relationship values, old scores mapped in, save migration, portraits, and contacts on the phone.
 2. **Built.** **The network.** `network.js`: edges, spreading, the era's speed, NPC-to-NPC relationships, and the first version of the Industry Network screen.
 3. **Built.** **New labels.** Iron Crown and Dynasty Cash in `labels.js` (taste, offers, rosters, offices, logos), Victoria and Naomi at Sterling, and Mack's label. Offers are shaped by greed and generosity.
-4. **Leverage.** The score, the word on the profile, and its use in contract odds and meeting tone.
+4. **Built.** **Leverage.** The score, the word on the profile, and its use in contract odds and meeting tone.
 5. **Label politics.** New meeting kinds limited by contract terms, Andrea's office, the negotiation room and the VIP lounge.
 6. **The money side.** Royalty statements, audits, masters buyback and sale, the vault, buyout offers from other labels, and the 360 deal.
 7. **Events, part one.** The template engine and the first twelve events.

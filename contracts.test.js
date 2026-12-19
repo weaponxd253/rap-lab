@@ -17,8 +17,8 @@ test('opening an offer sets hidden ceilings that never go below the offer',()=>{
   const s=career(),o=offer(s);K.open(s,o.id,seeded(2));
   const c=o.neg.ceiling,t=o.terms;
   assert.ok(c.advance>=t.advance);assert.ok(c.royalty>=t.royalty);assert.ok(c.commit<=t.commit.n);assert.ok(c.marketing>=t.marketing);
-  assert.equal(c.masters,'label','Victor won\'t move on masters');
-  assert.equal(o.neg.patience,3);
+  assert.equal(c.masters,'label','Sterling won\'t move on masters');
+  assert.equal(o.neg.patience,K.STYLES.sterling.patience-1,'a 100K-fan artist has little leverage against Victoria: one less patience');
 });
 
 test('asking for more lowers the odds, and past the ceiling they collapse',()=>{
@@ -73,7 +73,7 @@ test('a failed counter costs patience and they meet you partway, then walk',()=>
 });
 
 test('a greedy ask insults them: two patience at once',()=>{
-  const s=career(),o=offer(s,'sterling');K.open(s,o.id,never);
+  const s=career(),o=offer(s,'sterling');K.open(s,o.id,never);o.neg.patience=3;
   const r=K.counter(s,o.id,{...K.startingAsk(o),advance:o.terms.advance*5,masters:'artist',royalty:50},never);
   assert.equal(o.neg.patience,1);assert.notEqual(r.result,'accepted');
 });

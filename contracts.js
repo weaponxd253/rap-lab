@@ -9,6 +9,7 @@ import * as Press from './media.js';
 import * as Img from './image.js';
 import {onSign,passedOver,crossBishop,mentorBonus} from './roster.js';
 import * as Ind from './industry.js';
+import * as Lev from './leverage.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -81,7 +82,9 @@ export function open(state,offerId,random=Math.random){
   const why=actionBlocked(state,'negotiate');if(why)throw new Error(why);spend(state,'negotiate');
   const st=STYLES[o.label],L=state.labels,rival=L.offers.some(x=>x!==o);
   // How far they'll go: more with interest, more again with another offer on the table.
-  const g=clamp(.4+.6*(L.rel[o.label].interest-60)/40,.4,1)+(rival?.25:0);
+  // Leverage against the head's influence (17G) moves both: how far they'll go, and how long they'll listen.
+  const edge=Lev.edge(state,Ind.head(o.label));
+  const g=clamp(.4+.6*(L.rel[o.label].interest-60)/40,.4,1)+(rival?.25:0)+clamp(edge*.4,-.25,.3);
   const t=o.terms,give=o.type==='distribution'?{advance:.5,royalty:5,commit:0,masters:0,marketing:0,control:0}:st.give;
   const step=(options,v,n)=>options[clamp(options.indexOf(v)+n,0,options.length-1)];
   const ceiling={
@@ -95,7 +98,8 @@ export function open(state,offerId,random=Math.random){
   const greed=temperament(state,o.label).traps,traps=o.type==='distribution'?[]:Object.entries(st.traps).filter(([,p])=>random()<p*greed).map(([k])=>k);
   // A sharp business mind reads the fine print on the spot.
   const spotted=traps.filter(()=>random()<biz(state)*1.2-.2);
-  o.neg={ceiling,traps,revealed:spotted,lawyer:false,patience:st.patience,rounds:0,agreed:false,history:[],competing:rival};
+  const patience=Math.max(1,st.patience+(edge>=.2?1:edge<=-.4?-1:0));
+  o.neg={ceiling,traps,revealed:spotted,lawyer:false,patience,rounds:0,agreed:false,history:[],competing:rival,tone:Lev.tone(state,Ind.head(o.label)).key};
   return o;
 }
 // The ask you start from: what's on the table now.
@@ -119,7 +123,14 @@ export function chance(state,offerId,ask){
   strain+=(ask.strike??[]).filter(k=>o.neg.traps.includes(k)).length*TRAP_STRAIN;
   const tired=o.neg.rounds*.05;
   // Bishop's mentoring: he taught you how these rooms work.
-  return clamp(.9-strain-tired+.12*biz(state)+mentorBonus(state)*.5,.03,.97);
+  const edge=Lev.edge(state,Ind.head(o.label));
+  return clamp(.9-strain-tired+.12*biz(state)+mentorBonus(state)*.5+.15*edge,.03,.97);
+}
+// Who holds the cards across this desk, and how they open (17G).
+export function tone(state,offerId){
+  const o=findOffer(state,offerId);if(!o)return null;
+  const t=Lev.tone(state,Ind.head(o.label));
+  return {...t,line:t.deal[o.month%t.deal.length]};
 }
 // What you can see of those odds: a Business IQ read.
 export function estimate(state,c){
