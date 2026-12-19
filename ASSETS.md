@@ -139,7 +139,7 @@ Planned in docs/career-mode.md section 16 (phase 7.5). Transparent WebP sheets u
 | `ui/notices.webp` | 4×3: fans up, money up, money spent, release done, rank up, respect up, relationship up, beef, new opportunity, deadline missed, award, appointment | Toasts and month-report lines |
 | `ui/notices-gold.webp` | The same twelve in gold and black | Big moments (awards, number ones) |
 | `ui/chart-icons.webp` | 4×4: up, down, same, new entry, re-entry, number one, peak, trending, gold record, album, hit single, airplay, fan-favourite tape, certified album, sold-out ticket, award | Charts and the profile (16G) |
-| `ui/chart-movement.webp` | 4×4: up, down, same, new entry, re-entry, number one, sales, download, airplay, streaming, listeners, audience growth, hit, gold, platinum, diamond | Chart rows and the units of each era (16G) |
+| `ui/chart-movement.webp` | 4×4: up, down, same, new entry, re-entry, number one, sales, download, airplay, streaming, listeners, audience growth, hit, gold, platinum, diamond | Chart rows and the units of each era (in use: cut to `ui/movement/<up, down, same, new, re, number-one, sales, download, airplay, streaming, listeners, growth, hit, gold, platinum, diamond>.webp`, 48px) |
 | `ui/social-icons.webp` | 4×4: like, comment, share, repost, follow, send, verified, trending, notification, upload image, upload video, live, bookmark, search, profile, more | The Wave and the feed (`feed.js`) |
 | `ui/app-icons.webp` | 4×4 dark tiles: phone, chat, contacts, mail, calendar, web, charts, audio, community, news, camera, video, analytics, money, label, settings | Smartphone tabs (in use: cut to `ui/apps/<name>.webp`, 96px) |
 | `ui/desktop-icons.webp` | 4×4 retro: computer, folder, internet, inbox, music file, player, playlist, chat, address book, calendar, CDs, podcast, downloads, modem, trash, settings | The retro PC desktop (in use: cut to `ui/desktop/<computer, folder, internet, inbox, music, player, playlist, chat, contacts, calendar, cds, podcast, downloads, modem, trash, settings>.webp`, 72px) |
@@ -178,7 +178,7 @@ Planned in docs/career-mode.md section 16 (phase 7.5). Transparent WebP sheets u
 
 | File | What's on it | Planned use |
 |---|---|---|
-| `covers/art.webp` | 4×4 album covers, opaque (1254×1254) | Rival singles and albums (16G); a cover option for you |
+| `covers/art.webp` | 4×4 album covers, opaque (1254×1254) | Rival singles and albums on the charts and release pages (in use: cut to `covers/art/<0–15>.webp`, 160px); a cover option for you later |
 | `scenes/events.webp` | 4×3 event scenes, opaque (1672×941): cypher, concert, studio, podcast, video shoot, signing, press conference, listening party, empty arena, record store line, street battle, awards | Magazine covers and pieces (in use: `print/event-<cypher, concert, studio, podcast, video, signing, press, listening, arena, store, battle, awards>.webp`, 418px wide) |
 | `fx/bursts.webp` | 4×2 hit effects | The minigame and big moments |
 | `fx/ambient.webp` | 4×2 glows: lamp cone, light beam, purple glow, LEDs, rain, window lights, dust, neon reflection | Apartment and city atmosphere (16I) |

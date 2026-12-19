@@ -1685,6 +1685,29 @@ Certifications use the units of the year: tapes and records sold, then downloads
 - **The radio countdown** (before 2004) is read out on the radio object. After that, the chart lives on Heat Check and on the streaming page.
 - **Units by era:** sales, then airplay and sales, then downloads, then streams.
 
+**How slice 9 plays (`charts.js`, `rivals.js`).** The charts tab, on the laptop and on the radio, has four real charts beside Trending: **Singles**, **Albums**, **City** and **Underground**. You and the cast sit on the same lists, worked out the same way. Reading them costs nothing.
+
+- **Rival songs.** Every rival drop is now a song (`state.rivals.songs`, the last 48). It has a title that never changes (the browser shows the same one), a cover from `covers/art.webp`, a critics' score from the rival's ratings and launch plays from their fans. Saint makes albums. The others put out an album every fourth release and singles in between. The drop is in the city news by name ("Crash dropped a new single, “Velvet Weather”."). All of it is seeded, so it uses none of the game's dice.
+- **Plays.** Your songs count a quarter of their month's plays each week, and an album counts all its tracks. A rival song starts at its launch and eases off about .6 a month, the same as yours. It plays a fifth more while that rival is in a hot feud with you.
+- **The charts** are compiled as each week turns:
+  - **Singles:** top 20, by plays.
+  - **Albums:** top 10.
+  - **City:** top 10. A fan here counts for more than a fan across the country, so a small artist does better here, and you get a hometown boost.
+  - **Underground:** top 10. Critics and respect over fans, though a record still has to be played.
+- **Recurrent rule.** As on real charts, after twenty weeks a record stays on only in the top half. A record needs some plays to chart at all.
+- **Each row** shows:
+  - the position
+  - last week's position. Charts are weekly now, so the spec's "last month" became last week.
+  - movement, from `ui/movement/`: up, down, same, new, re-entry, or the number-one badge for a record that holds the top spot
+  - the peak and weeks on the chart
+  - the cover: yours from your release, the rivals' from `covers/art/`
+  - the artist's name. With an online computer it links to their page in the browser.
+- **Units by era.** The note above each chart names what it counts, with its icon: sales before 1991, airplay and sales in the 1990s, sales and downloads from 2000, streams from 2012.
+- **The radio countdown.** Before 2004 the radio reads out the City Countdown from the bottom up: "Climbing to 4…", "Slipping to 2, from 1…", "And this week's number one…". From 2004 the chart lives on **Heat Check** (its top 10 in the browser) and on **Soundwell** (Top songs on Soundwell). A rival's release page shows its cover, critics, plays this week and its peak on each chart.
+- **Saved.** Each chart's list, and every entry's peak, weeks and last position, are kept in `state.chart` (60 entries a chart). An older save sees a preview worked out on the spot until its first week turns.
+- **Balance.** The charts only read the numbers, so nothing moves in the sims.
+- **Not yet.** The magazine's printed chart still ranks artists by fans (slice 8). The plaque icons from `chart-movement.webp` (gold, platinum, diamond) are cut but not used yet.
+
 ### 16H. The calendar
 
 - **The month view** shows this month and the next two: invites with their expiry, scheduled releases, label deadlines (delivery dates, contract options), booked shows, brand offers, rival drops and interviews.
@@ -1807,7 +1830,7 @@ Weekly turns go straight after slice 1, because the calendar, the HUD and the ch
 6. **Built.** **The phone.** Device frames, incoming calls and pages, the answering machine, history and contacts, `comms.js`.
 7. **Built.** **The computer and browser.** Browser frames, navigation, the sites by year, profile and article pages.
 8. **Built.** **Print.** Magazine and newspaper readers, covers, reviews, event coverage, the archive.
-9. **Charts and platforms.** Rival singles, singles and album charts, regional and underground, movement, the countdown, units by era.
+9. **Built.** **Charts and platforms.** Rival singles, singles and album charts, regional and underground, movement, the countdown, units by era.
 10. **The calendar.** The week and month views, appointments, cancelling, warnings before End week, missed appointments, the summary.
 11. **Polish.** Transitions, WebAudio sounds, reduced motion, layout and type checks, quick repeats.
 12. **Journeys.** The integration checks in 16J, and fixes for whatever they find.

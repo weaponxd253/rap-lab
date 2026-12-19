@@ -48,15 +48,14 @@ export function bookmark(state,id){const w=ensure(state),list=bookmarks(state);w
 export const bookmarked=(state,url)=>bookmarks(state).includes(url.split('/').slice(0,url.startsWith('news/')?2:1).join('/'));
 
 // ---------- the data behind the pages ----------
-// Rival releases have no titles of their own in the game, so each gets one, the same every time.
-const WORDS=['Concrete','Midnight','Crown','Paper','Ghost','Gold','Static','Corner','Empire','Neon','Smoke','River','Steel','Velvet','Signal','Halo','Brick','Echo'];
-const NOUNS=['Season','Dreams','Talk','Tape','Rules','Hours','Weather','Letters','Money','Sermon','Lights','Ritual','Motion','Theory','Avenue','Witness'];
-export function rivalTitle(id,n){const r=V.seeded(`release:${id}:${n}`);return `${WORDS[Math.floor(r()*WORDS.length)]} ${NOUNS[Math.floor(r()*NOUNS.length)]}`;}
+// Rival releases: the songs rivals.js keeps (section 16G), or for an older save titles made the same way.
+export const rivalTitle=(id,n)=>R.songTitle(id,n);
 export function rivalReleases(state,id){
   const c=state.rivals?.cast?.[id];if(!c)return [];
+  const kept=(state.rivals.songs??[]).filter(s=>s.by===id);
+  if(kept.length)return kept.slice(0,8).map(s=>({n:s.n,kind:s.kind,title:s.title,month:s.month,critic:s.critic,cover:s.cover,song:s}));
   const drops=(state.rivals.news??[]).filter(n=>n.by===id&&n.kind==='drop').map(n=>n.month);
-  const kind=id==='saint'?'album':'single';
-  return Array.from({length:Math.min(c.releases??0,8)},(_,i)=>{const n=c.releases-i;return {n,kind,title:rivalTitle(id,n),month:drops[i]??null};});
+  return Array.from({length:Math.min(c.releases??0,8)},(_,i)=>{const n=c.releases-i;return {n,kind:R.dropKind(id,n),title:rivalTitle(id,n),month:drops[i]??null};});
 }
 const storyEvent=(state,s)=>(state.press?.events??[]).find(e=>e.id===s.event)?.facts??{};
 // The release a story is about, if it's one of yours.
@@ -144,7 +143,11 @@ function release(state,kind,id,n){
   }
   if(kind==='rival'){
     const r=R.rival(id),x=rivalReleases(state,id).find(v=>String(v.n)===String(n));if(!r||!x)return null;
-    return {url:`release/rival/${id}/${n}`,site:site(state,'heatcheck')??site(state,'cipher'),title:x.title,blocks:[{h:x.title},{p:`${x.kind==='album'?'An album':'A single'} by ${r.name}`},{links:[{label:r.name,url:`artist/${id}`,sub:'Artist profile'}]}]};
+    const best=Charts.CHARTS.map(c=>({c,e:state.chart?.entries?.[c.id]?.[x.song?.id]})).filter(v=>v.e);
+    return {url:`release/rival/${id}/${n}`,site:site(state,'heatcheck')??site(state,'cipher'),title:x.title,blocks:[{h:x.title},
+      x.cover!=null?{img:`assets/covers/art/${x.cover}.webp`,cover:true}:null,{p:`${x.kind==='album'?'An album':'A single'} by ${r.name}`},
+      x.song?{rows:[['Critics',x.critic],[`${V.term(state,'Plays')} this week`,Charts.rivalPlays(state,x.song)],...best.map(v=>[`Peak, ${v.c.name.toLowerCase()} chart`,`No. ${v.e.peak} · ${v.e.weeks} wk`])]}:null,
+      {links:[{label:r.name,url:`artist/${id}`,sub:'Artist profile'}]}].filter(Boolean)};
   }
   return null;
 }
@@ -159,6 +162,7 @@ function heatcheck(state,s){
   const t=Charts.trending(state).slice(0,10),top=Charts.topSingles(state,5),up=Charts.releases(state).upcoming;
   return {url:'heatcheck',site:s,title:'Heat Check',blocks:[{h:'Heat Check'},{p:`By ${Charts.form(state).by}. Ranked by real fan growth over twelve weeks.`},
     {h:'Trending'},{links:t.map((x,i)=>({label:`${i+1}. ${x.name}`,url:x.you?'artist/you':`artist/${x.id}`,sub:`${x.growth>=0?'+':''}${Math.round(x.growth*100)}% · ${num(x.fans)} fans`}))},
+    {h:'The singles chart'},{p:`Top 10 this week, counted by ${Charts.measure(E.year(state)).label.toLowerCase()}.`},{board:Charts.list(state,'singles').rows.slice(0,10)},
     {h:'Your top singles'},top.length?{links:top.map(x=>({label:`${x.rank}. ${x.title}`,url:`release/song/${x.id}`,sub:`${num(x.streams)} this month`}))}:{p:'Nothing out yet.'},
     up.length?{h:'Coming soon'}:null,up.length?{links:up.map(x=>({label:x.you?`${you(state)}: "${x.title}"`:`${x.name}: a new ${x.kind}`,url:x.you?'artist/you':`artist/${R.ROSTER.find(r=>r.name===x.name)?.id}`,month:x.month}))}:null].filter(Boolean)};
 }
@@ -170,7 +174,8 @@ function wave(state,s){
 function stream(state,s){
   const top=Charts.topSingles(state,10),plays=V.term(state,'plays');
   return {url:'stream',site:s,title:'Soundwell',blocks:[{h:`${you(state)} on Soundwell`},{rows:[[`Monthly ${plays.toLowerCase()}`,top.reduce((n,x)=>n+x.streams,0)],['Lifetime',state.stats.lifetimeStreams??0]]},
-    {h:'Popular'},top.length?{links:top.map(x=>({label:x.title,url:`release/song/${x.id}`,sub:`${num(x.streams)} this month · ${num(x.total)} all time`}))}:{p:'Nothing out yet.'}]};
+    {h:'Top songs on Soundwell'},{board:Charts.list(state,'singles').rows.slice(0,10)},
+    {h:'Your most popular'},top.length?{links:top.map(x=>({label:x.title,url:`release/song/${x.id}`,sub:`${num(x.streams)} this month · ${num(x.total)} all time`}))}:{p:'Nothing out yet.'}]};
 }
 function analytics(state,s){
   const p=Charts.profile(state),pts=p.points.slice(-12);

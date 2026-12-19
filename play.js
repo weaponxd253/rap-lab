@@ -1182,6 +1182,7 @@ const PANELS={
     const o=A.objects(state).find(x=>x.id==='radio'),news=state.rivals?.news?.slice(0,6)??[];
     if(state.chart?.note&&!state.chart.note.seen){state.chart.note.seen=true;queueMicrotask(()=>{save();render();});}
     return frame(o.label,o.label==='Radio'?'The city\'s news between records, and the countdown.':'Streams, the chart and the news, read out loud.',
+      E.year(state)<2004?radioCountdown():null,
       news.length?el('ul',{class:'radio-news'},...news.map(n=>el('li',{},el('span',{text:monthName(n.month)}),document.createTextNode(n.text)))):el('p',{class:'muted',text:'Quiet in the city this week.'}),
       chartsTab());
   },
@@ -1564,7 +1565,9 @@ function browser(desk){
 function webBlock(b){
   if(b.h)return el('h3',{class:'b-h',text:b.h});
   if(b.p)return el('p',{class:'b-p',text:b.p});
+  if(b.img&&b.cover)return el('img',{class:'b-cover',src:b.img,alt:''});
   if(b.img)return face(b.img,'neutral','b-face');
+  if(b.board)return el('ol',{class:'chart-list board'},...b.board.map(chartRow));
   if(b.rows)return el('dl',{class:'b-rows'},...b.rows.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:typeof v==='number'?fmt(v):String(v)}))));
   if(b.links)return el('ul',{class:'b-links'},...b.links.map(l=>el('li',{},
     l.url?el('button',{type:'button',class:'b-link',text:l.label,onclick:()=>webGo(l.url)}):el('span',{text:l.label}),
@@ -1991,7 +1994,8 @@ function chartsTab(){
   const banner=el('header',{class:`chart-banner ${f.id}`,style:f.room?{backgroundImage:`linear-gradient(90deg,rgba(12,13,11,.94) 35%,rgba(12,13,11,.55)),url("${f.room}")`}:{}},
     face(f.face.portraits,'neutral','chart-face'),
     el('div',{},el('small',{text:f.by}),el('strong',{text:f.name}),el('p',{text:f.about})));
-  const tabs=el('div',{class:'feed-tabs'},...[['trending','Trending'],['singles','Top singles'],['releases','Releases'],['profile','Your profile']].map(([id,label])=>
+  if(chartTab==='top')chartTab='singles';
+  const tabs=el('div',{class:'feed-tabs'},...[['trending','Trending'],...Charts.CHARTS.map(c=>[c.id,c.name]),['releases','Releases'],['profile','Your profile']].map(([id,label])=>
     el('button',{type:'button',class:`hub-tab${chartTab===id?' on':''}`,'aria-pressed':String(chartTab===id),text:label,onclick:()=>{chartTab=id;renderPanel();}})));
   const avatar=(x)=>x.portraits?face(x.portraits,x.growth<0?'skeptical':'neutral','message-face'):el('span',{class:'message-face chart-you',text:(x.name[0]??'?').toUpperCase()});
   let body;
@@ -1999,11 +2003,7 @@ function chartsTab(){
     body=[el('p',{class:'muted chart-note',text:`Ranked by fan growth over the last ${Charts.TREND_WEEKS} weeks.`}),
       el('ol',{class:'chart-list'},...t.map((x,i)=>el('li',{class:x.you?'you':null},el('b',{text:String(i+1)}),avatar(x),
         el('span',{class:'chart-name'},el('strong',{text:x.name}),el('small',{text:`${fmt(x.fans)} fans`})),el('em',{class:x.growth>0?'up':x.growth<0?'down':'',text:pct(x.growth)}))))];}
-  else if(chartTab==='singles'){const t=Charts.topSingles(state);
-    body=t.length?el('ol',{class:'chart-list'},...t.map(x=>el('li',{},el('b',{text:String(x.rank)}),
-      el('span',{class:'chart-name'},el('strong',{text:x.title}),el('small',{text:`${monthName(x.released)}${x.album?` · from "${x.album}"`:''}${x.breakout?' · breakout':''} · ${fmt(x.total)} total`})),
-      el('em',{text:`${fmt(x.streams)} ${V.term(state,'unit')}`}))))
-      :el('p',{class:'muted',text:'Nothing of yours on the chart yet. Release something.'});}
+  else if(Charts.CHARTS.some(c=>c.id===chartTab))body=chartBoard(chartTab);
   else if(chartTab==='releases'){const r=Charts.releases(state);
     const row=x=>el('li',{},x.portraits?face(x.portraits,'neutral','message-face'):el('span',{class:'message-face chart-you',text:x.you?'★':'?'}),
       el('span',{class:'chart-name'},el('strong',{text:x.you?`"${x.title}"`:x.name}),el('small',{text:`${x.you?'You':'New'} ${x.kind} · ${monthName(x.month)}`})));
@@ -2019,6 +2019,42 @@ function chartsTab(){
         el('small',{text:`${x.kind==='album'?`Album · ${x.tracks} tracks`:C.songType(x).label} · ${monthName(x.month)} · critics ${x.critic??'—'}${x.breakout?' · breakout':''}`})),el('em',{text:`${fmt(x.total)} ${V.term(state,'unit')}`}))))
         :el('p',{class:'muted',text:'No releases yet.'})];}
   return el('div',{class:'charts'},banner,tabs,...[].concat(body));
+}
+
+// One of the four charts (charts.js, section 16G): position, last week, movement, peak, weeks, cover and artist.
+const MOVE_LABEL={up:'Up',down:'Down',same:'No change',new:'New entry',re:'Re-entry','number-one':'Number one again'};
+function chartCover(x){
+  if(!x.you)return x.cover!=null?el('img',{class:'cb-cover',src:`assets/covers/art/${x.cover}.webp`,alt:''}):el('span',{class:'cb-cover'});
+  const s=x.song!=null?state.songs.find(v=>v.id===x.song):state.songs.find(v=>v.album===x.album&&v.cover);
+  return coverArt(s?.cover??(s?Rel.covers(s)[0]:null),x.title,'cb-cover');
+}
+// The artist's page in the browser, when there's a computer online and a site to show it.
+function artistLink(by,name){
+  const url=`artist/${by}`,ok=Tech.computer(state)&&Web.sites(state).length&&Web.page(state,url);
+  return ok?el('button',{type:'button',class:'cb-artist',text:name,title:`${name}: artist page`,onclick:()=>{if(panel!=='laptop'){panelBack.push(panel);panel='laptop';}laptopTab='web';webGo(url);}}):el('span',{class:'cb-artist',text:name});
+}
+function chartRow(x){
+  return el('li',{class:x.you?'you':null},
+    el('b',{class:'cb-rank',text:String(x.rank)}),
+    el('img',{class:'cb-move',src:`assets/ui/movement/${x.move}.webp`,alt:MOVE_LABEL[x.move],title:MOVE_LABEL[x.move]}),
+    chartCover(x),
+    el('span',{class:'chart-name'},el('strong',{text:x.title}),artistLink(x.by,x.name),
+      el('small',{text:`Last week ${x.last??'—'} · peak ${x.peak} · ${x.weeks} wk${x.weeks===1?'':'s'}`})),
+    el('em',{text:fmt(x.plays)}));
+}
+function chartBoard(id){
+  const c=Charts.CHARTS.find(x=>x.id===id),l=Charts.list(state,id),m=Charts.measure(E.year(state));
+  return [el('p',{class:'muted chart-note'},el('img',{class:'cb-unit',src:`assets/ui/movement/${m.icon}.webp`,alt:''}),
+      `${c.about} Counted by ${m.label.toLowerCase()}, ${l.preview?'worked out now; the first chart comes out when the week turns':`week of ${monthName(l.month)}`}. Last position is last week's.`),
+    l.rows.length?el('ol',{class:'chart-list board'},...l.rows.map(chartRow)):el('p',{class:'muted',text:'Nothing on this chart yet.'})];
+}
+// The radio before 2004: the City Countdown read out from the bottom up.
+const DJ_LINE={new:n=>`New this week at ${n}`,up:n=>`Climbing to ${n}`,down:n=>`Slipping to ${n}`,same:n=>`Holding at ${n}`,re:n=>`Back on the countdown at ${n}`,'number-one':n=>`At ${n}`};
+function radioCountdown(){
+  const rows=Charts.countdown(state);if(!rows.length)return null;
+  return el('section',{class:'radio-countdown'},el('h3',{class:'phone-h',text:'THE CITY COUNTDOWN · ON AIR'}),
+    el('ol',{class:'countdown-list',reversed:true},...rows.map(x=>el('li',{class:x.you?'you':null},
+      el('span',{text:x.rank===1?`And this week's number one${x.move==='number-one'?', for another week':''}… "${x.title}" by ${x.name}!`:`${DJ_LINE[x.move](x.rank)}, "${x.title}" by ${x.name}${x.move==='up'||x.move==='down'?`, from ${x.last}`:''}.`})))));
 }
 
 // ---------- month report ----------
