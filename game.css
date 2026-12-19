@@ -1460,3 +1460,8 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .iv-option.advice{border-style:dashed;background:transparent}
 .iv-option.advice .trait{color:var(--lime)}
 .iv-options:has(> :nth-child(5)){grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+/* The money side (17D): statements, masters and the vault */
+.statement{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.masters-block{display:flex;flex-direction:column;gap:8px;margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.masters-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.masters-row>span{flex:1 1 180px}

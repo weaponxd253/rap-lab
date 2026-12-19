@@ -2088,8 +2088,53 @@ So an executive can resent you and still push your record because you're their b
 - **Go public.** The revision, scheduling and budget meetings have a fourth option: tell people what the label did. Hype +6, respect +1, a big drop in satisfaction (14–16), and the head's trust falls by 6 while their resentment rises by 8. Flashline writes it up (Culture Wire too from 10,000 fans). In the budget meeting the label backs down and backs you for three months.
 - **The extension, weighed by leverage.** The advance moves with your edge (up to half again, or half less), the rate gains a point when you hold the cards and loses one when they do, and the head's ask follows the tone ("name the advance and we'll get close", "The advance is what it is").
 - **Rooms.** Contract negotiations and the extension happen in the negotiation room (`negotiation-room.webp`), the approach over a drink in the VIP lounge (`vip-lounge.webp`), and every other meeting in the label's own office.
-- **Not yet.** Royalty disputes, masters deals, the vault and buyouts come with the money side (slice 6). Acquisitions and executive departures come with slice 9.
+- **Since slice 6.** Royalty disputes, masters deals, the vault and buyouts from other labels are built (below). Acquisitions and executive departures come with slice 9.
 - **Saves and balance.** The new meetings and fields (`held`, `revised`, `promise`, `approached`) appear on old saves as they happen. The reference sims don't sign deals, so they're unchanged.
+
+**How slice 6 plays (`money.js`).** A deal now has a money side you can see, and sometimes have to fight for.
+
+- **Royalty statements.** Every three months your label sends a statement. The deal card shows the latest one: their stream count against your own dashboard, your royalty, what went against your advance, what was paid to you and what's left to recoup, plus a line for earlier quarters.
+  - **What they keep back.** Each quarter the head may quietly keep part of your royalty.
+    - Integrity under 45 (Big Bank): three quarters out of four, 5–20% by their greed (Big Bank keeps about 16%).
+    - Integrity 45–64 (Titan sometimes, Victoria now and then): a 4% "mistake" one quarter in four.
+    - Mack: never.
+  - A short statement says so ("The numbers don't add up: about $X short"), and the amount becomes owed to you.
+- **The statement meeting.** When $250 or more is owed, the head calls you in ("Accounting is complicated").
+
+  | Option | Cost | What happens |
+  |---|---|---|
+  | Order an audit | 1.5% of your advance ($2,500 to $25,000) | All of it back. Satisfaction −4. The head trusts you less and respects you more |
+  | Settle it between you | A Business IQ check | All of it back if it lands, 30% if not |
+  | Let it go | Nothing | The money stays with them. Satisfaction +2, and the head respects you less |
+  | Take legal action | Twice the audit fee | Back with half again in damages. Satisfaction −15, a grudge, respect +1, and a lawsuit in the business press |
+
+  - After an audit or a lawsuit, nobody skims for the rest of that deal.
+  - Andrea's read gives the fees and the amount, so you can see when an audit costs more than it recovers.
+- **Your masters.** The laptop's Career tab has a masters panel. It shows how many released recordings you own or share, what they add to your catalogue, and who holds the rest.
+  - **Buying back.** A label sells back the masters it holds for three times their catalogue value, at least $2,000 a song. The price is higher from a greedy head and half again while you're still signed there.
+    - They won't sell while they're unhappy with you (satisfaction under 50).
+    - A vindictive head (vindictiveness 80+) with a grudge of 30 or more won't sell at all.
+    - Buying back adds respect +1 and a story in the business press and The Vinyl Room.
+  - **Selling.** With three or more released songs you own, the label most interested in you buys your catalogue for four times its value (half that for half the rights).
+    - Cash now, less owned. That lowers your catalogue value, your legacy wealth and your ownership leverage.
+    - Selling it all costs 2 respect.
+    - Having said on air you'd never sell your masters costs 3 more.
+- **The vault.** A record the label shelves goes in its vault.
+  - When the deal ends it comes back if you owned your masters. Otherwise the label keeps it, and the panel offers to buy it out.
+  - The price is about $4,000 for a 70-quality record, more from a greedy head. A record you buy out is yours, masters and all.
+  - While you're on that label it stays locked.
+  - A record held for changes (slice 5) always comes back at the end.
+- **Buyouts from other labels.** Six months into a deal, with more than six months to run, a label whose interest is 75 or more may offer to buy you out (about one month in eight while one qualifies).
+  - It pays 30–70% of your buyout, by the head's generosity, and puts it at the top of the offer ("They pay $181,500 of your $288,000 buyout"). The offer lasts two months.
+  - You can negotiate it like any offer. Signing pays your part and ends the old deal as "poached".
+  - The label you leave cools for two years, and its head holds it against you (trust −8, resentment +10). The press reports it.
+- **The 360 deal.** A new deal type from 2006, when you have 20,000 fans or more:
+  - Dynasty Cash always offers one from 2006. Sterling offers one about half the time from 2010, and Iron Crown about half the time from 2012.
+  - 30% more advance and 40% more marketing than their traditional deal.
+  - The label takes 10–30% (by the head's greed, in steps of 5) of every show fee and brand payment.
+  - The offer lists the cut first. The deal card shows it with what they've taken so far.
+  - Mack never offers one.
+- **Saves and balance.** Old deals get a statement period at their next payout, and their first statement three months after that. The reference sims don't sign deals, so they're unchanged. Payouts under a deal go through the statement now; with nothing kept back they're the same as before.
 
 ### 17C. The network (`network.js`)
 
@@ -2234,7 +2279,7 @@ The journeys (slice 11) check each of these:
 3. **Built.** **New labels.** Iron Crown and Dynasty Cash in `labels.js` (taste, offers, rosters, offices, logos), Victoria and Naomi at Sterling, and Mack's label. Offers are shaped by greed and generosity.
 4. **Built.** **Leverage.** The score, the word on the profile, and its use in contract odds and meeting tone.
 5. **Built.** **Label politics.** New meeting kinds limited by contract terms, Andrea's office, the negotiation room and the VIP lounge.
-6. **The money side.** Royalty statements, audits, masters buyback and sale, the vault, buyout offers from other labels, and the 360 deal.
+6. **Built.** **The money side.** Royalty statements, audits, masters buyback and sale, the vault, buyout offers from other labels, and the 360 deal.
 7. **Events, part one.** The template engine and the first twelve events.
 8. **Managers, promoters and the gatekeeper.** Ray Voss beside Julian Hale, Curtis Walker's shows and their risks, Leon's favours, and events 13–24.
 9. **A world that moves on its own.** Executives leave and labels are bought, NPC artists have disputes, and the era rules of 17F.

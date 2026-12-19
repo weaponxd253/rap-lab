@@ -10,6 +10,7 @@ import * as Img from './image.js';
 import * as Ind from './industry.js';
 import * as Lev from './leverage.js';
 import {LAWYER} from './contracts.js';
+import * as Money from './money.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -56,7 +57,7 @@ function isDone(state,ob){
 export function monthly(state,random=Math.random){
   const d=ensureLife(state);if(!d)return;
   const m=state.month,l=label(d.label);
-  keepPromise(state,random);
+  keepPromise(state,random);Money.monthly(state,random);if(!state.deal)return;
   // Releases this month against what they expected.
   for(const s of state.songs.filter(s=>s.status==='released'&&!s.album&&s.releasedMonth===m&&s.label===d.label)){
     const r=(s.launchStreams??s.monthlyStreams)/expected(state,s);d.lastRatio=r;changeSat(d,clamp((r-1)*10,-8,8),r>=1?`"${s.title}" beat expectations`:`"${s.title}" underperformed`,m);
@@ -92,6 +93,8 @@ export function monthly(state,random=Math.random){
 // ---------- meetings ----------
 // Why the executive calls you in. Each returns the details for the meeting, or null.
 const TRIGGERS={
+  // The statement didn't add up (money.js).
+  royalty:(s,d)=>(d.owed??0)>=250?{owed:d.owed}:null,
   extension:(s,d)=>d.ends-s.month<=6&&d.ends-s.month>1&&d.satisfaction>=65&&!d.renewal?{}:null,
   // With the leverage on your side, the head comes to you before the deal runs out (17G).
   approach:(s,d)=>!d.approached&&!d.renewal&&d.ends-s.month<=12&&d.ends-s.month>2&&s.month-d.signed>=6&&Lev.edge(s,Ind.head(d.label))>=.15?{}:null,
@@ -131,6 +134,8 @@ export const MEETINGS={
     options:{comply:{label:'Give them a commercial single',say:'You\'ll get your hit.'},negotiate:{label:'Pitch your plan',say:'Here\'s how we turn it around.',biz:true},refuse:{label:'Do it your way',say:'I\'m going to keep making my music.'},push:{label:'Blame the marketing',say:'Maybe push it like you meant it.'}}},
   creative:{title:'Creative direction',ask:()=>'Less experimenting. That\'s not what we signed.',
     options:{comply:{label:'Make what they want',say:'Okay. Something for radio next.'},negotiate:{label:'Ask for more freedom',say:'Trust me with more room and I\'ll deliver.',biz:true},refuse:{label:'Keep your sound',say:'This is who I am.'},push:{label:'Remind them who the artist is',say:'You signed me for me.'}}},
+  royalty:{title:'The statement',ask:(s,d)=>`You asked about the statement. These things happen. Accounting is complicated.`,
+    options:{audit:{label:'Order an audit',say:'Then you won\'t mind an auditor in your books.',fee:'audit'},negotiate:{label:'Settle it between you',say:'Pay me what I\'m owed and we forget it.',biz:true},refuse:{label:'Let it go',say:'Fine. Just get it right next time.'},legal:{label:'Take legal action',say:'My lawyer will be in touch.',fee:'legal'}}},
   approach:{title:'A drink',room:'vip',ask:()=>`Off the record: your deal's up soon and I hear the phone ringing. What would it take for you to stay?`,
     options:{comply:{label:'Name a fair price',say:'A better rate and a real push. That\'s it.'},negotiate:{label:'Ask for everything',say:'More of everything. The rate, the push, the control.',biz:true},refuse:{label:'Keep your options open',say:'I\'m going to hear everybody out.'}}},
   revision:{title:'Your record',ask:(s,d)=>`I've heard "${d.meeting.title}". ${d.meeting.control==='low'?'It doesn\'t come out like that. Bigger hook, less of the rest.':'Bigger hook, less of the rest. Think about it.'}`,
@@ -148,7 +153,7 @@ export function meeting(state){const d=state.deal;if(!d?.meeting)return null;con
   const t=Lev.tone(state,Ind.head(d.label));
   return {kind:d.meeting.kind,title:M.title,exec:l.exec,label:l,ask:M.ask(state,d),expires:d.meeting.expires,tone:{key:t.key,word:t.word,line:t.meet[d.meeting.month%t.meet.length]},
     room:M.room??'office',advice:d.meeting.advice??null,fee:adviceFee(state),
-    options:[...Object.entries(M.options).map(([id,o])=>({id,...o,chance:o.biz?meetingChance(state):null})),
+    options:[...Object.entries(M.options).map(([id,o])=>({id,...o,chance:o.biz?meetingChance(state):null,fee:o.fee==='audit'?Money.auditFee(state):o.fee==='legal'?Money.legalFee(state):undefined})),
       ...(d.meeting.advice?[]:[{id:'andrea',label:'Call Andrea',say:`${LAWYER.name} reads the contract first.`,chance:null,fee:adviceFee(state)}])]};}
 
 // ---------- what the contract allows (17D) ----------
@@ -174,6 +179,7 @@ export function advise(state){
     case 'favoritism':lines.push('Marketing is in your contract per release. The priority isn\'t. Anything they promise you here, I\'ll put in a letter.');break;
     case 'extension':case 'approach':lines.push(t==='yours'?'You hold the cards. Ask for more.':t==='theirs'?'They hold the cards. Don\'t overreach.':'Even footing. A fair ask should land.');
       lines.push(lim.albumsOwed?`You still owe them ${lim.albumsOwed} album${lim.albumsOwed===1?'':'s'}, and ${lim.monthsLeft} months.`:`No albums left to deliver. In ${lim.monthsLeft} months you're free.`);break;
+    case 'royalty':lines.push(`Your contract gives you audit rights. An audit is $${Money.auditFee(state).toLocaleString('en-US')} and gets back everything they kept, about $${(d.owed??0).toLocaleString('en-US')}. Suing is $${Money.legalFee(state).toLocaleString('en-US')} and gets damages too, but it burns the relationship.`);break;
     case 'shelve':lines.push(d.traps.includes('shelve')?'The shelving clause is in your contract. They can do it.':'There\'s no shelving clause. Push back.');break;
     default:lines.push('Nothing in your contract decides this one. It\'s about goodwill.');
   }
@@ -215,7 +221,7 @@ export function attend(state,choice,random=Math.random){
       note=`Another album and 16 months. ${adv?`A $${adv.toLocaleString('en-US')} advance, added to your balance. `:''}Royalty now ${d.royalty}%.`;break;}
     case 'shelve':{
       const song=state.songs.find(s=>s.id===mt.song);
-      if(choice==='comply'||(choice==='negotiate'&&!won)){if(song&&song.status==='recorded')song.status='shelved';sat(choice==='comply'?4:-2,'You let them shelve a record');line='Smart. Your time will come.';note=`"${mt.title}" is shelved. It won't come out under this deal.`;}
+      if(choice==='comply'||(choice==='negotiate'&&!won)){if(song&&song.status==='recorded'){song.status='shelved';song.vault=d.label;}sat(choice==='comply'?4:-2,'You let them shelve a record');line='Smart. Your time will come.';note=`"${mt.title}" is shelved. It won't come out under this deal.`;}
       else if(choice==='negotiate'){line='Fine. Next quarter. Don\'t make me regret it.';note=`"${mt.title}" stays yours to release.`;face='neutral';}
       else{sat(-15,'You defied the label on a release');changeRespect(state,1);line='Then you\'re on your own with it.';note=`"${mt.title}" stays yours to release, and ${l.exec.name} won't forget it.`;face='skeptical';}
       break;}
@@ -252,6 +258,20 @@ export function attend(state,choice,random=Math.random){
       else if(choice==='refuse'){sat(-10,'You refused the label\'s direction');line='We\'ll see how that works out.';face='skeptical';note='They\'re watching your next release closely.';}
       else{sat(-16,'You pushed back hard');changeRespect(state,2);line='Careful.';face='skeptical';note='Respect from fans who heard about it. A colder label.';}
       break;}
+    case 'royalty':{
+      const owed=d.owed??0,id=Ind.head(d.label);
+      if(choice==='audit'||choice==='legal'){
+        const fee=choice==='audit'?Money.auditFee(state):Money.legalFee(state);if(state.cash<fee)throw new Error(`That costs $${fee.toLocaleString('en-US')}.`);
+        const back=round(owed*(choice==='legal'?1.5:1));state.cash+=back-fee;state.stats.earnings+=back;d.owed=0;d.audited=m;if(d.period)d.period.skim=0;
+        sat(choice==='legal'?-15:-4,choice==='legal'?'You sued over a statement':'You audited the label');if(id)Ind.change(state,id,choice==='legal'?{trust:-8,resentment:10}:{trust:-3,respect:3},choice==='legal'?'Sued over a royalty statement.':'Audited their books.');
+        if(choice==='legal'){changeRespect(state,1);Press.event(state,'lawsuit',{label:l.short});}
+        line=choice==='legal'?'You\'ll hear from our lawyers too.':'Our accountants found the mistake. You\'ll get a cheque.';face='skeptical';
+        note=`${choice==='legal'?'The lawsuit settles':'The audit finds it'}: $${back.toLocaleString('en-US')} back, for $${fee.toLocaleString('en-US')}. They won't try that again on this deal.`;break;}
+      if(choice==='negotiate'){
+        const back=won?owed:round(owed*.3);state.cash+=back;state.stats.earnings+=back;d.owed=0;
+        sat(won?-1:-3,'You disputed a statement');line=won?'Fine. A correction is on its way.':'I can find you a little. That\'s all.';face=won?'neutral':'skeptical';note=`$${back.toLocaleString('en-US')} of the $${owed.toLocaleString('en-US')} comes back.${won?'':' The rest is gone.'}`;break;}
+      d.owed=0;sat(2,'You let a statement slide');if(id)Ind.change(state,id,{respect:-3},'Let a short statement slide.',{spread:false});
+      line='Appreciated.';face='pleased';note=`$${owed.toLocaleString('en-US')} you were owed stays with them, and they noticed you didn't check.`;break;}
     case 'approach':{
       d.approached=true;const head=Ind.head(d.label);
       if(choice==='refuse'){sat(-2,'You kept your options open');line='Smart. Just remember who called first.';note='Nothing changes. The other labels will hear you listened.';
@@ -331,7 +351,7 @@ function drop(state){
   const crown=d.label==='crown';endDeal(state,'dropped');Press.event(state,'dropped',{label:l.short});Img.onDeal(state,'dropped',d.label);
   if(crown)crossBishop(state,'dropped');
 }
-function coolLabel(state,id,cooldown,loss){const r=state.labels?.rel[id];if(r){r.cooldown=cooldown;r.interest=clamp(r.interest-loss,0,100);r.showcased=null;}}
+export function coolLabel(state,id,cooldown,loss){const r=state.labels?.rel[id];if(r){r.cooldown=cooldown;r.interest=clamp(r.interest-loss,0,100);r.showcased=null;}}
 
 // For the screens.
 export function life(state){

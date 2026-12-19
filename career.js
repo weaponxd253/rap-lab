@@ -16,6 +16,7 @@ import * as Tech from './tech.js';
 import * as Comms from './comms.js';
 import * as Print from './print.js';
 import {label as LabelsOf} from './labels.js';
+import * as Money from './money.js';
 
 // Time moves in weeks, four to a month (docs/career-mode.md 16K). Money, streams and reports stay monthly.
 export const WEEKS_PER_MONTH=4;
@@ -378,8 +379,10 @@ export function payout(state,streams){
   // A manager takes his cut of independent and distributed money.
   const manage=r=>{if(!state.manager||(deal&&deal.type!=='distribution'))return r;const cut=Math.round(r.income*MANAGER_CUT);state.manager.earned+=cut;return {...r,income:r.income-cut,cut};};
   if(!deal)return manage({income:Math.round(streams*PAYOUT_PER_STREAM),recouped:0});
-  const share=streams*GROSS_PER_STREAM*deal.royalty/100,recouped=Math.min(deal.balance,share);
+  // The statement may keep some back (money.js).
+  const share=Money.royalty(deal,streams,streams*GROSS_PER_STREAM),recouped=Math.min(deal.balance,share);
   deal.balance=Math.round(deal.balance-recouped);deal.recouped+=Math.round(recouped);deal.earned+=Math.round(share-recouped);
+  Money.paid(deal,Math.round(recouped),Math.round(share-recouped));
   return manage({income:Math.round(share-recouped),recouped:Math.round(recouped)});
 }
 // The term runs out, or everything owed is delivered. An unrecouped deal with a label-only option gets extended once.
@@ -398,8 +401,8 @@ function dealMonth(state){
 export function endDeal(state,reason){
   const d=state.deal;if(!d)return;
   (state.pastDeals??=[]).push({label:d.label,type:d.type,signed:d.signed,ended:state.month,reason,advance:d.advance,earned:d.earned,recouped:d.recouped,balance:d.balance,satisfaction:d.satisfaction??null});
-  // Records the label held for changes come back to you.
-  for(const s of state.songs)if(s.held&&s.status==='shelved'){s.status='recorded';s.held=false;}
+  // Records the label held come back to you; the vault keeps what it owns (money.js).
+  Money.onEnd(state,d);
   state.deal=null;
 }
 // How many people come to a show at the underground venue right now.
@@ -420,7 +423,8 @@ export function finishShow(state,result,random=Math.random){
   const fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
   const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show));
   const cut=state.manager?Math.round(fee*MANAGER_CUT):0;if(cut)state.manager.earned+=cut;
-  state.cash+=fee-cut;state.stats.earnings+=fee-cut;state.fans+=newFans;
+  const taken=Money.take(state,fee);   // a 360 deal's cut
+  state.cash+=fee-cut-taken;state.stats.earnings+=fee-cut-taken;state.fans+=newFans;
   state.hype=clamp(state.hype+result.hype,0,100);changeRespect(state,result.respect);
   state.loyalty=clamp(state.loyalty+(result.performance>=.62?2:-1),0,100);
   const rank=g=>GRADES.findIndex(x=>x.grade===g);

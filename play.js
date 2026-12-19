@@ -35,6 +35,7 @@ import * as Co from './comms.js';
 import * as Ind from './industry.js';
 import * as Net from './network.js';
 import * as Lev from './leverage.js';
+import * as Money from './money.js';
 import * as Web from './web.js';
 import * as Print from './print.js';
 import * as Cal from './calendar.js';
@@ -332,7 +333,7 @@ function submitCounter(){
 }
 function signDeal(){
   const o=state.labels.offers.find(x=>x.id===ngOffer),l=L.label(o.label),t=o.terms;
-  if(!confirm(`Sign with ${l.name}? ${t.advance?money(t.advance)+' advance, ':''}${t.royalty}% royalty, ${t.commit.n} ${t.commit.unit}${t.commit.n===1?'':'s'} over ${t.months} months, masters: ${K.CHOICE_LABEL[t.masters].toLowerCase()}.`))return;
+  if(!confirm(`Sign with ${l.name}? ${o.buyout&&state.deal?`They pay ${money(Money.buyoutCost(state)-Money.yourPart(state,o))} of your buyout and you pay ${money(Money.yourPart(state,o))}. `:''}${t.cut?`They take ${t.cut}% of shows and brand deals. `:''}${t.advance?money(t.advance)+' advance, ':''}${t.royalty}% royalty, ${t.commit.n} ${t.commit.unit}${t.commit.n===1?'':'s'} over ${t.months} months, masters: ${K.CHOICE_LABEL[t.masters].toLowerCase()}.`))return;
   try{ngSigned={label:o.label,...K.sign(state,o.id)};}catch(e){toast(e.message);return;}
   save();render();renderNegotiation();
 }
@@ -760,7 +761,7 @@ function renderMix(){
 let mtResult=null,mtAdvice=false;
 // Where a meeting happens (17D): the label's office, the negotiation room, or the VIP lounge for the informal ones.
 const MEET_ROOMS={negotiation:'assets/backgrounds/negotiation-room.webp',vip:'assets/backgrounds/vip-lounge.webp'};
-const MEET_TRAIT={comply:'Comply',negotiate:'Negotiate',refuse:'Refuse',push:'Push back',public:'Go public',andrea:'Advice'};
+const MEET_TRAIT={comply:'Comply',negotiate:'Negotiate',refuse:'Refuse',push:'Push back',public:'Go public',andrea:'Advice',audit:'Audit',legal:'Legal action'};
 function enterMeeting(){
   if(busy||!state.deal?.meeting)return;
   mtResult=null;mtAdvice=false;ngOffer=null;ngSigned=null;closePanel();
@@ -788,9 +789,9 @@ function showMeeting(){
   ngFaces('neutral','neutral');
   ngBox(el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(`${mt.tone.line} ${mt.ask}`)),
     mt.advice?el('p',{class:'ng-lawyer'},face(K.LAWYER.portraits,'neutral','message-face'),el('span',{},el('b',{text:`${K.LAWYER.name}: `}),document.createTextNode(mt.advice.lines.join(' ')))):null,
-    el('div',{class:'iv-options'},...mt.options.map((o,i)=>el('button',{type:'button',class:`iv-option${o.id==='andrea'?' advice':''}`,disabled:o.id==='andrea'&&state.cash<o.fee,onclick:()=>pickMeeting(o.id)},
+    el('div',{class:'iv-options'},...mt.options.map((o,i)=>el('button',{type:'button',class:`iv-option${o.id==='andrea'?' advice':''}`,disabled:o.fee!=null&&state.cash<o.fee,onclick:()=>pickMeeting(o.id)},
       el('span',{class:'iv-approach'},el('kbd',{text:String(i+1)}),el('strong',{text:o.label}),el('span',{class:'trait',text:MEET_TRAIT[o.id]})),
-      el('span',{class:'iv-say',text:o.id==='andrea'?`${o.say} ${state.cash<o.fee?`You can't afford ${money(o.fee)}.`:`Her fee: ${money(o.fee)}.`}`:`“${o.say}”`}),
+      el('span',{class:'iv-say',text:o.id==='andrea'?`${o.say} ${state.cash<o.fee?`You can't afford ${money(o.fee)}.`:`Her fee: ${money(o.fee)}.`}`:`“${o.say}”${o.fee!=null?` · ${money(o.fee)}`:''}`}),
       o.chance!==null?el('span',{class:`iv-odds ${o.chance>=.75?'good':o.chance<.3?'bad':''}`,text:`Business IQ ${C.strength(state.build,{business:1})>=70?'is on your side':'check'} · ${I.odds(o.chance)}`}):null))));
 }
 function pickMeeting(choiceId){
@@ -1339,7 +1340,7 @@ const PANELS={
           row('Length',`${t.months} months`),row('Recoupable','The advance and recording costs')),
         el('p',{class:'offer-benefits'},el('span',{text:'Included: '}),document.createTextNode(o.benefits.join(' · '))),
         o.neg?.agreed?el('p',{class:'up',text:'You agreed these terms at the table. Go back to sign.'}):o.neg?.rounds?el('p',{class:'muted',text:`You've already countered. ${l.exec.name}'s patience: ${o.neg.patience} more.`}):null,
-        el('div',{class:'iv-actions'},choice(`Meet ${l.exec.name}`,'Negotiate the terms across the desk, then sign or walk. Costs no action.',state.deal?'You\'re already signed.':null,()=>enterNegotiation(o.id),'hot small'),
+        el('div',{class:'iv-actions'},choice(`Meet ${l.exec.name}`,'Negotiate the terms across the desk, then sign or walk. Costs no action.',state.deal&&!o.buyout?'You\'re already signed.':o.buyout&&state.deal?Money.releaseBlocked(state,o):null,()=>enterNegotiation(o.id),'hot small'),
           choice('Turn it down','They won\'t come back for a while.',null,()=>{if(confirm(`Turn down ${l.short}?`)){K.decline(state,o.id);save();offerView=null;goTo('labels');}},'small')),
         el('button',{type:'button',class:'link-button',text:'Back to the labels',onclick:()=>{offerView=null;goTo('labels');}})));
   },
@@ -1414,10 +1415,39 @@ function dealCard(){
   return el('article',{class:'message deal-card'},el('header',{},logo(d),el('div',{},el('strong',{text:`${d.name} · ${d.typeLabel}`}),el('span',{text:`Signed ${monthName(d.signed)} with ${d.exec.name}`}))),
     el('dl',{class:'offer-terms'},...[['Time remaining',`${d.left} month${d.left===1?'':'s'}${d.extended?' (extended)':''}`],['Unrecouped balance',d.balance?money(d.balance):'Recouped'],
       ['Royalty',`${d.royalty}%`],[`${cap(d.commit.unit)}s owed`,d.commit.unit==='single'?`${d.delivered} of ${d.commit.n} out`:String(d.commit.n)],
-      ['Masters',K.CHOICE_LABEL[d.masters]],['Marketing per release',d.marketing?money(d.marketing):'None'],['Creative control',cap(d.control)],['Earned in royalties',money(d.earned)]]
+      ['Masters',K.CHOICE_LABEL[d.masters]],['Marketing per release',d.marketing?money(d.marketing):'None'],['Creative control',cap(d.control)],['Earned in royalties',money(d.earned)],...(d.cut?[['Their 360 cut',`${d.cut}% · ${money(d.taken??0)} so far`]]:[])]
       .map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{class:k==='Unrecouped balance'&&d.balance?'down':null,text:v})))),
     d.traps.some(x=>x.known)?el('p',{class:'warn',text:`In the fine print: ${d.traps.filter(x=>x.known).map(x=>x.label.toLowerCase()).join(', ')}.`}):null,
-    lifeBlock(d));
+    statementBlock(),lifeBlock(d));
+}
+// The last royalty statement (money.js): what they say you earned against what your own dashboard says.
+function statementBlock(){
+  const v=Money.view(state),s=v.statements[0];
+  if(!s)return el('p',{class:'muted small',text:`Your first royalty statement comes ${Money.QUARTER} months after you signed.`});
+  const row=(k,val,cls)=>el('div',{},el('dt',{text:k}),el('dd',{class:cls??null,text:val}));
+  return el('section',{class:'statement'},el('div',{class:'eyebrow',text:`ROYALTY STATEMENT · ${monthName(s.from).toUpperCase()} TO ${monthName(s.to).toUpperCase()}`}),
+    el('dl',{class:'offer-terms'},row('Their count',fmt(s.reported)),row('Your dashboard',fmt(s.streams),s.short?'down':null),row('Your royalty',money(s.share)),
+      row('Against your advance',money(s.recouped)),row('Paid to you',money(s.paid)),row('Still to recoup',s.balance?money(s.balance):'Recouped')),
+    s.short?el('p',{class:'warn',text:`The numbers don't add up: about ${money(s.short)} short.${v.owed?' Raise it when they call you in.':''}`}):null,
+    v.statements.length>1?el('p',{class:'muted small',text:`Earlier: ${v.statements.slice(1,4).map(x=>`${monthName(x.from)}–${monthName(x.to)} ${money(x.paid)}${x.short?' (short)':''}`).join(' · ')}`}):null);
+}
+// Your masters and the vault (money.js), on the laptop's Career tab.
+function mastersBlock(){
+  const v=Money.view(state),m=v.masters,held=Object.values(m.held),total=m.yours+m.shared+held.reduce((n,h)=>n+h.songs-h.shared,0);
+  if(!total&&!v.vault.length)return null;
+  const afford=(why,price)=>why&&/^They want/.test(why)?`Can't afford ${money(price)}`:why;
+  const act=(text,why,fn)=>el('button',{type:'button',class:'ghost-button small',disabled:!!why,title:why??'',text:why??text,onclick:()=>{try{fn();save();render();}catch(e){toast(e.message);}}});
+  return el('section',{class:'masters-block'},el('span',{class:'eyebrow',text:'YOUR MASTERS'}),
+    el('p',{text:`You own ${m.yours} of your ${total} released recordings${m.shared?`, and share ${m.shared}`:''}. Worth ${money(C.catalogue(state))} to your catalogue.`}),
+    ...held.map(h=>el('div',{class:'masters-row'},el('span',{text:`${L.label(h.label).short} holds ${h.songs}${h.shared?` (${h.shared} shared)`:''}`}),
+      act(`Buy back · ${money(h.price)}`,afford(Money.buybackBlocked(state,h.label),h.price),
+        ()=>{if(confirm(`Buy back ${h.songs} master${h.songs===1?'':'s'} from ${L.label(h.label).short} for ${money(h.price)}?`))Money.buyBack(state,h.label);}))),
+    v.sale.blocked?el('p',{class:'muted small',text:`Selling your catalogue: ${v.sale.blocked}`})
+      :el('div',{class:'masters-row'},el('span',{text:`${L.label(v.sale.buyer).short} would buy your catalogue`}),
+        act(`Sell half · ${money(v.sale.half)}`,null,()=>{if(confirm(`Sell half the rights to your masters to ${L.label(v.sale.buyer).short} for ${money(v.sale.half)}?`))Money.sell(state,true);}),
+        act(`Sell all · ${money(v.sale.full)}`,null,()=>{if(confirm(`Sell your masters to ${L.label(v.sale.buyer).short} for ${money(v.sale.full)}? You won't own them any more.`))Money.sell(state,false);})),
+    ...v.vault.map(s=>el('div',{class:'masters-row'},el('span',{text:`"${s.title}" is in ${L.label(s.vault).short}'s vault`}),
+      act(`Buy it out · ${money(Money.vaultPrice(state,s))}`,afford(Money.vaultBlocked(state,s),Money.vaultPrice(state,s)),()=>Money.freeSong(state,s.id)))));
 }
 function lifeBlock(d){
   const f=D.life(state);if(!f)return null;
@@ -2127,7 +2157,7 @@ const LAPTOP={
         :(s.album?state.albums[s.album-1]?.reactions:s.reactions)?choice('Reactions',`Review and ${V.term(state,'feedback').toLowerCase()}`,null,()=>showReactions(s.album?{album:s.album}:{songId:s.id}),'small'):null;
       const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],[V.term(state,'Plays'),s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
       return el('li',{class:`song ${s.status}`},
-        el('div',{class:'song-head'},s.cover?coverArt(s.cover,s.title,'thumb'):null,el('div',{class:'song-title'},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${partsText(s)}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${Camp.describe(s.campaign)}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?(s.held?'held by the label until it\'s changed':'shelved by the label'):s.status==='scheduled'?`announced${s.prep?.feature?` · featuring ${R.rival(s.prep.feature).name}`:''}`:s.status}${s.feature?` · featuring ${s.feature.name}`:''}`})),action),
+        el('div',{class:'song-head'},s.cover?coverArt(s.cover,s.title,'thumb'):null,el('div',{class:'song-title'},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${partsText(s)}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${Camp.describe(s.campaign)}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?(s.held?'held by the label until it\'s changed':s.vault&&state.deal?.label!==s.vault?`in ${L.label(s.vault).short}'s vault`:'shelved by the label'):s.status==='scheduled'?`announced${s.prep?.feature?` · featuring ${R.rival(s.prep.feature).name}`:''}`:s.status}${s.feature?` · featuring ${s.feature.name}`:''}`})),action),
         el('dl',{},...numbers.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:String(v)})))));
     })));
   },
@@ -2137,7 +2167,7 @@ const LAPTOP={
         [`Lifetime ${V.term(state,'unit')}`,fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
         ...(state.feed?.followers!=null?[['Followers',fmt(state.feed.followers)]]:[]),['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[['Paid to Julian',money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
-      eraBlock(),leverageBlock(),
+      eraBlock(),leverageBlock(),mastersBlock(),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
       el('button',{type:'button',class:'link-button',text:`Industry network (${Ind.known(state).length} known)`,onclick:()=>sub('network')}),
       el('button',{type:'button',class:'link-button',text:`Achievements and plaques (${Object.keys(state.achievements??{}).length} of ${A.ACHIEVEMENTS.length})`,onclick:()=>sub('plaques')}),

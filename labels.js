@@ -4,6 +4,8 @@ import {ATTRIBUTES,overall} from './model.js';
 import {rating,skill,GRADES} from './freestyle.js';
 import {addLog,spend,blocked} from './career.js';
 import * as Ind from './industry.js';
+import {OFFERS_360,cut360} from './money.js';
+import {seeded} from './voice.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -266,7 +268,8 @@ export function temperament(state,id){
 export const DEAL_TYPES={
   single:{label:'Single deal',blurb:'One or two singles. Small money, short commitment, and the label pushes the release.'},
   distribution:{label:'Distribution deal',blurb:'They get your music everywhere. You keep the masters and most of the money, but there\'s no advance to speak of and no marketing.'},
-  traditional:{label:'Traditional recording deal',blurb:'An advance, a royalty and albums owed. The label pays for recording and marketing, then recoups it from your share.'}
+  traditional:{label:'Traditional recording deal',blurb:'An advance, a royalty and albums owed. The label pays for recording and marketing, then recoups it from your share.'},
+  '360':{label:'360 deal',blurb:'A bigger advance and a bigger push. In return they take a cut of everything else: shows and brand deals too.'}
 };
 // How long a deal runs: months for each album or single owed.
 export function termMonths(type,unit,n){return n*(type==='distribution'?24:unit==='single'?6:16);}
@@ -278,12 +281,17 @@ export function makeOffer(state,id){
   if(id==='dynasty-cash'&&state.fans<8000)type='single';   // Big Bank signs early, on a single, before anyone else bids
   if((id==='foundation'||id==='crossline')&&skill(ratingOf(state,'business'))>=.6&&state.fans>=5000)type='distribution';
   if(id==='freehold'&&skill(ratingOf(state,'business'))>=.5)type='distribution';
+  // From 2006 the biggest machines want a piece of everything (money.js).
+  const year=(state.startYear??2024)+Math.floor(state.month/12);
+  // Big Bank always does; Victoria and Titan about half the time.
+  if(type==='traditional'&&OFFERS_360[id]&&year>=OFFERS_360[id]&&state.fans>=20000&&(id==='dynasty-cash'||seeded(`360:${state.artistId??''}:${id}:${state.month}`)()<.5))type='360';
   const mood=temperament(state,id),value=worth*mood.money;
   const [lo,hi]=st.royalty,royalty=clamp(round(lo+(hi-lo)*fit(state,id))+mood.royalty,5,60);
   const terms=type==='single'?{advance:roundTo(value*st.money*.25,1000),royalty,commit:{n:2,unit:'single'},masters:'label',marketing:roundTo(value*.15,1000),control:'medium',months:termMonths('single','single',2)}
     :type==='distribution'?{advance:roundTo(value*.08,500),royalty:id==='freehold'?85:80,commit:{n:1,unit:'album'},masters:'artist',marketing:0,control:'high',months:termMonths('distribution','album',1)}
+    :type==='360'?{advance:roundTo(value*st.money*1.3,5000),royalty,commit:{...st.commit},masters:st.masters,marketing:roundTo(value*st.marketing*1.4,5000),control:st.control,months:termMonths('traditional',st.commit.unit,st.commit.n),cut:cut360(state,id)}
     :{advance:roundTo(value*st.money,5000),royalty,commit:{...st.commit},masters:st.masters,marketing:roundTo(value*st.marketing,5000),control:st.control,months:termMonths('traditional',st.commit.unit,st.commit.n)};
-  const benefits=type==='distribution'?['Worldwide distribution','Release scheduling']:st.benefits;
+  const benefits=type==='distribution'?['Worldwide distribution','Release scheduling']:type==='360'?[`They take ${terms.cut}% of shows and brand deals`,...st.benefits]:st.benefits;
   const money=n=>n>=1e6?`$${(n/1e6).toFixed(1)}M`:`$${round(n/1000)}K`;
   return {id:`${id}-${state.month}`,label:id,type,month:state.month,expires:state.month+OFFER_MONTHS,terms,benefits,
     summary:`${DEAL_TYPES[type].label}: ${terms.advance?money(terms.advance)+' advance, ':''}${terms.royalty}% royalty.`};
