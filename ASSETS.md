@@ -107,7 +107,7 @@ Planned in docs/career-mode.md section 17. Transparent WebP unless marked opaque
 
 ### People
 
-Portrait strips in the same format as the label heads above (neutral, pleased, skeptical). The supplied strips started with the pleased face, so the first two frames were swapped to match `EXPRESSION_X` in `ui.js`.
+Portrait strips in the same format as the label heads above (neutral, pleased, skeptical). The supplied strips started with the pleased face, so the first two frames were swapped to match `EXPRESSION_X` in `ui.js`. In use since slice 1: listed in `industry.js` (`industry.test.js` checks each file), shown in phone contacts and message threads.
 
 | Folder | Character | Planned role |
 |---|---|---|

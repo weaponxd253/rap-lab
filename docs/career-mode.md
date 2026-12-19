@@ -1984,6 +1984,37 @@ So an executive can resent you and still push your record because you're their b
 
 **Existing scores join the model.** The producer relationship, label interest and deal satisfaction keep their meaning, and each feeds the matching value. The producer score becomes the producer's respect and trust. Label interest is the head's respect. Deal satisfaction becomes trust in a signed deal. Old saves carry over unchanged.
 
+**How slice 1 plays (`industry.js`).** The industry now remembers you. Nothing new costs an action or money yet; this slice is who the people are and where you stand.
+
+- **Nineteen people** have a relationship with you:
+  - the eight new faces
+  - the five label heads (Victor Sterling stays chairman, Victoria runs Sterling day to day)
+  - Theo Banks, Andrea Wells and Julian Hale
+  - the three producers
+
+  Mateo Reyes stays a plain contact for now (see the open questions).
+- **Hidden traits.** Each person's eleven traits are worked out when needed: the archetype, plus or minus up to 10 from a seed for each career. They're never saved or shown. Titan is still the most intimidating person in any career, and Mack the fairest, but the exact numbers differ every time you play.
+- **Where you stand:**
+  - **Values.** Trust, respect, loyalty and resentment start from what the game already knows. A producer's relationship gives trust and respect, a label's interest is its head's respect, and your deal's satisfaction is your label head's trust. What happens between you moves them from there. Favours are a balance, and business value is worked out from your fans, hype and respect (more if you're on their label, or have bought their beats).
+  - **Independent.** The values move separately: someone who resents you but rates your numbers reads "Doesn't like you. Likes your numbers."
+  - **Grudges fade** a little each month, slower in vindictive people.
+- **What you've seen.** Each person keeps a short list of things you've watched them do, for their card in the network screen (slice 2).
+- **Introductions.** Once your career gives them a reason, each new face reaches out once, at most one a month, in the year's channel: a voicemail in 1994, a notification in 2026. Each has three lines of their own.
+
+  | Person | Reaches out when |
+  |---|---|
+  | Naomi Cross | Sterling starts watching you |
+  | Victoria Sterling | Sterling's interest reaches the invite stage, or you sign there |
+  | Big Bank | 8,000 fans, or a breakout single |
+  | Titan | 15,000 fans, or hype of 60 |
+  | Leon Mercer | Respect of 35, or 20,000 fans |
+  | Mack Ellis | Two releases and no traditional deal |
+  | Voss | 3,000 fans and no manager |
+  | Curtis Walker | Four shows, or 5,000 fans |
+- **The phone.** Everyone you've met is in Contacts under Business, with a word for where you stand and no number: "Just met" until something happens between you, then Tight, Good terms, Cordial, Cool, Distant, Cold or Hostile, and "Owes you one" or "You owe them" when there's a favour outstanding. Their introductions are threads in Messages.
+- **Saves.** A save from before this slice loads as it is; the relationships start from its existing scores.
+- **Balance.** Nothing in the numbers changed.
+
 ### 17C. The network (`network.js`)
 
 A graph of everyone who matters: labels, their executives and artists (the rivals and your labelmates), producers, managers, radio and press people, promoters, and media companies.
@@ -2122,7 +2153,7 @@ The journeys (slice 11) check each of these:
 
 ### 17J. Build slices
 
-1. **The people.** `industry.js`: the eight characters and the existing industry people, with traits, the six relationship values, old scores mapped in, save migration, portraits, and contacts on the phone.
+1. **Built.** **The people.** `industry.js`: the eight characters and the existing industry people, with traits, the six relationship values, old scores mapped in, save migration, portraits, and contacts on the phone.
 2. **The network.** `network.js`: edges, spreading, the era's speed, NPC-to-NPC relationships, and the first version of the Industry Network screen.
 3. **New labels.** Iron Crown and Dynasty Cash in `labels.js` (taste, offers, rosters, offices, logos), Victoria and Naomi at Sterling, and Mack's label. Offers are shaped by greed and generosity.
 4. **Leverage.** The score, the word on the profile, and its use in contract odds and meeting tone.

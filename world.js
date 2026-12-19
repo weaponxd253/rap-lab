@@ -15,6 +15,7 @@ import * as L from './labels.js';
 import * as Box from './inbox.js';
 import * as Cal from './calendar.js';
 import * as Press from './media.js';
+import * as Ind from './industry.js';
 
 export const RIVALS_WEEK=1,BUSINESS_WEEK=2;   // 0-based: the end of week 2 and week 3
 export const MAX_SKIP=12;                      // weeks "the next event" looks ahead
@@ -38,7 +39,7 @@ export function endWeek(state,random=Math.random){
   const w=C.weekOf(state),before=monthStart(state);
   Cal.weekly(state);   // appointments in their last week that you never went to
   if(w===RIVALS_WEEK)R.monthly(state,random);
-  if(w===BUSINESS_WEEK){X.monthly(state,random);N.monthly(state,random);P.monthly(state,random);L.monthly(state,random);}
+  if(w===BUSINESS_WEEK){X.monthly(state,random);N.monthly(state,random);P.monthly(state,random);L.monthly(state,random);Ind.monthly(state);}
   if(C.lastWeek(state))D.monthly(state,random);
   R.weekly(state,random);
   const ended=C.endWeek(state);
