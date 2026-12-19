@@ -16,6 +16,7 @@ import * as V from './voice.js';
 import * as Money from './money.js';
 import * as B from './beats.js';
 import {message as rivalMessage} from './rivals.js';
+import * as Moves from './moves.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -35,7 +36,7 @@ const known=(state,id)=>Ind.ensure(state).known.includes(id);
 const name=id=>Ind.person(id)?.name??rival(id)?.name??id;
 const short=id=>Ind.person(id)?.short??rival(id)?.name??id;
 const year=state=>(state.startYear??2024)+Math.floor(state.month/12);
-const head=state=>Ind.head(state.deal?.label);
+const head=state=>Ind.head(state.deal?.label,state);
 const sat=(state,n,why)=>{const d=state.deal;if(!d||d.satisfaction===undefined)return;d.satisfaction=clamp(d.satisfaction+n,0,100);if(why&&Math.abs(n)>=3){(d.history??=[]).unshift({month:state.month,n:round(n),why});d.history.length=Math.min(d.history.length,12);}};
 const change=(state,id,delta,note)=>{if(id&&Ind.person(id))Ind.change(state,id,delta,note);};
 const rivalRel=(state,id,delta)=>{const r=state.rivals?.rel[id];if(r)for(const [k,v] of Object.entries(delta))r[k]=clamp((r[k]??0)+v,0,100);};
@@ -93,7 +94,7 @@ export const EVENTS={
   // 4. A competitor approaches you about signing, in secret.
   secret:{title:'Off the record',cooldown:18,
     when:(s)=>{const d=s.deal;if(!d||d.ends-s.month<=6)return null;
-      const l=LABELS.find(l=>l.id!==d.label&&(s.labels?.rel[l.id]?.interest??0)>=60&&Ind.head(l.id)&&known(s,Ind.head(l.id)));return l?{from:Ind.head(l.id),label:l.id,mine:head(s)}:null;},
+      const l=LABELS.find(l=>l.id!==d.label&&(s.labels?.rel[l.id]?.interest??0)>=60&&Ind.head(l.id,s)&&known(s,Ind.head(l.id,s)));return l?{from:Ind.head(l.id,s),label:l.id,mine:head(s)}:null;},
     text:(s,e)=>`This stays between us. When your deal with ${label(s.deal.label).short} is done, you call me first. I'll make it worth it.`,
     choices:{
       talk:{label:'Keep talking',detail:'Their interest rises. Your label may hear.',go:(s,e)=>{const r=s.labels.rel[e.label];r.interest=clamp(r.interest+10,0,100);change(s,e.from,{trust:4},'Kept the door open.');
@@ -170,7 +171,7 @@ export const EVENTS={
   passed:{title:'Second thoughts',cooldown:24,
     when:(s)=>{if(!s.labels)return null;
       const was=l=>(s.labels.showcases??[]).some(x=>x.label===l&&(x.swing??0)<0&&s.month-x.month>=6)||(s.pastDeals??[]).some(x=>x.label===l&&x.reason==='dropped');
-      const l=LABELS.find(l=>l.id!==s.deal?.label&&Ind.head(l.id)&&was(l.id)&&(s.labels.rel[l.id]?.interest??0)>=60&&!s.labels.offers.some(o=>o.label===l.id));return l?{from:Ind.head(l.id),label:l.id}:null;},
+      const l=LABELS.find(l=>l.id!==s.deal?.label&&Ind.head(l.id,s)&&was(l.id)&&(s.labels.rel[l.id]?.interest??0)>=60&&!s.labels.offers.some(o=>o.label===l.id));return l?{from:Ind.head(l.id,s),label:l.id}:null;},
     text:(s,e)=>`I'll admit it: we got it wrong about you. ${label(e.label).short} would like a second conversation.`,
     choices:{
       hear:{label:'Hear them out',detail:'An offer could follow soon.',go:(s,e)=>{const r=s.labels.rel[e.label];r.interest=clamp(r.interest+10,0,100);r.cooldown=0;change(s,e.from,{trust:4});return {line:'Thank you. You won\'t regret it.',note:`${label(e.label).short} is close to an offer.`};}},
@@ -271,7 +272,7 @@ export const EVENTS={
   champion:{title:'Naomi is leaving',cooldown:999,
     when:(s)=>known(s,'naomi-cross')&&R(s,'naomi-cross').trust>=40&&!ensure(s).flags.naomiAt&&(s.deal?.label==='sterling'||(s.labels?.rel.sterling?.interest??0)>=40)?{from:'naomi-cross',to:'crossline'}:null,
     text:(s,e)=>`Before you hear it somewhere else: I'm leaving Sterling for ${label(e.to).short}. I fought for you in that building. I'd like to keep fighting for you, from over there.`,
-    before:(s,e)=>{ensure(s).flags.naomiAt=e.to;if(s.deal?.label==='sterling')sat(s,-4,'Your champion at the label left');},
+    before:(s,e)=>{ensure(s).flags.naomiAt=e.to;Moves.move(s,'naomi-cross',e.to,`Senior A&R · ${label(e.to).name}`);if(s.deal?.label==='sterling')sat(s,-4,'Your champion at the label left');},
     choices:{
       follow:{label:'Follow her',detail:(s,e)=>`${label(e.to).short} wants you more. Sterling notices.`,go:(s,e)=>{const r=s.labels.rel;r[e.to].interest=clamp(r[e.to].interest+20,0,100);r.sterling.interest=clamp(r.sterling.interest-10,0,100);if(s.deal?.label==='sterling')sat(s,-6,'You told Naomi you\'d follow her');change(s,e.from,{loyalty:8,trust:5});
         return {line:'I hoped you\'d say that.',note:`${label(e.to).short}'s interest jumps. Sterling cools.`};}},
@@ -295,7 +296,7 @@ export const EVENTS={
   // 18. A rival label tries to poach your producer.
   poachProducer:{title:'An offer for your producer',cooldown:18,
     when:(s)=>{const id=['metro','otis','tez'].find(id=>(s.beats?.owned??[]).some(b=>b.producer===id)||(id==='tez'&&s.songs.length>=6));if(!id)return null;
-      const l=LABELS.find(l=>l.id!==s.deal?.label&&Ind.head(l.id)&&T(s,Ind.head(l.id),'greed')>=70);return l?{from:id,label:l.id,match:round(clamp(5000+s.fans*.01,5000,30000)/1000)*1000}:null;},
+      const l=LABELS.find(l=>l.id!==s.deal?.label&&Ind.head(l.id,s)&&T(s,Ind.head(l.id,s),'greed')>=70);return l?{from:id,label:l.id,match:round(clamp(5000+s.fans*.01,5000,30000)/1000)*1000}:null;},
     text:(s,e)=>`${label(e.label).short} offered me a staff deal. Good money, but it's exclusive: their artists only. I wanted to hear from you first.`,
     choices:{
       go:{label:'Tell them to take it',detail:'Their beats get harder for you to get.',go:(s,e)=>{change(s,e.from,{respect:5});const b=B.ensure(s);b.rel[e.from]=clamp((b.rel[e.from]??30)-15,0,100);
@@ -312,15 +313,15 @@ export const EVENTS={
     text:(s,e)=>`Someone sent Culture Wire your ${label(e.label).short} contract. The royalty, the masters, the fine print. It's ${out(s)} by tomorrow. How do you want to handle it?`,
     choices:{
       own:{label:'Own it',detail:'"I signed it. I learned."',go:(s,e)=>{changeRespect(s,-1);s.hype=clamp(s.hype+2,0,100);Press.event(s,'leak',{label:label(e.label).short});return {line:'Honest. People respect that more than they say.',note:'The story runs. You come out of it fine.'};}},
-      blame:{label:'Blame the label',detail:'Respect, and an angry label.',go:(s,e)=>{changeRespect(s,1);sat(s,-8,'You blamed the label for your contract');change(s,Ind.head(e.label),{trust:-5});Press.event(s,'leak',{label:label(e.label).short});
+      blame:{label:'Blame the label',detail:'Respect, and an angry label.',go:(s,e)=>{changeRespect(s,1);sat(s,-8,'You blamed the label for your contract');change(s,Ind.head(e.label,s),{trust:-5});Press.event(s,'leak',{label:label(e.label).short});
         return {line:'That\'ll play well. Not in their building.',note:'Fans side with you. The label doesn\'t.'};}},
       quiet:{label:'Say nothing',detail:'It blows over. Mostly.',go:(s,e)=>{changeRespect(s,-2);Press.event(s,'leak',{label:label(e.label).short});return {line:'Silence works. Slowly.',note:'The story runs without you.'};}}
     },fallback:'quiet'},
 
   // 20. Your old label puts out a "greatest hits" without asking.
   hits:{title:'A greatest hits',cooldown:999,
-    when:(s)=>{const past=(s.pastDeals??[]).find(x=>s.month-x.ended>=12&&Ind.head(x.label)&&s.songs.filter(y=>y.status==='released'&&Money.ownerOf(y)===x.label).length>=5);
-      return past?{from:Ind.head(past.label),label:past.label}:null;},
+    when:(s)=>{const past=(s.pastDeals??[]).find(x=>s.month-x.ended>=12&&Ind.head(x.label,s)&&s.songs.filter(y=>y.status==='released'&&Money.ownerOf(y)===x.label).length>=5);
+      return past?{from:Ind.head(past.label,s),label:past.label}:null;},
     text:(s,e)=>`We're putting out a greatest hits: your best from your time with ${label(e.label).short}. We own the masters, so it's happening. I'm telling you as a courtesy.`,
     choices:{
       promote:{label:'Promote it',detail:'Fans, and goodwill with your old label.',go:(s,e)=>{s.fans=round(s.fans*1.03);change(s,e.from,{trust:4},'Promoted the greatest hits.');return {line:'Smart. Everybody wins.',note:'New fans find your old records.'};}},
@@ -344,13 +345,16 @@ export const EVENTS={
 
   // 22. An artist on your label wants you to back their dispute.
   dispute:{title:'A labelmate\'s fight',cooldown:18,
-    when:(s)=>{const h=head(s);if(!h)return null;const id=labelmates(s).find(id=>(s.rivals.rel[id]?.mutual??0)>=25&&s.rivals.rel[id]?.status!=='rival');return id?{from:id,exec:h}:null;},
-    text:(s,e)=>`${label(s.deal.label).short} is holding my money and my record. I'm going public. Are you with me? It means more if it's two of us.`,
+    // A labelmate in a public fight with your label (moves.js): someone you get on with and aren't at war with.
+    when:(s)=>{const h=head(s);if(!h)return null;const d=labelmates(s).map(id=>Moves.disputeOf(s,id)).find(d=>d&&d.label===s.deal.label&&!d.asked&&(s.rivals.rel[d.artist]?.intensity??0)<50&&(s.rivals.rel[d.artist]?.mutual??0)>=10);
+      return d?{from:d.artist,exec:h,issue:d.issue}:null;},
+    before:(s,e)=>{const d=Moves.disputeOf(s,e.from);if(d)d.asked=true;},
+    text:(s,e)=>`You've heard by now. ${label(s.deal.label).short} and me, over ${e.issue}. Are you with me? It means more if it's two of us.`,
     choices:{
-      back:{label:'Back them',detail:'A friend for life. A furious label.',go:(s,e)=>{rivalRel(s,e.from,{mutual:15});sat(s,-8,'You backed a labelmate against the label');change(s,e.exec,{trust:-5},'Backed a labelmate\'s dispute.');changeRespect(s,1);
+      back:{label:'Back them',detail:'A friend for life, better odds for them, and a furious label.',go:(s,e)=>{rivalRel(s,e.from,{mutual:15});backed(s,e,'artist');sat(s,-8,'You backed a labelmate against the label');change(s,e.exec,{trust:-5},'Backed a labelmate\'s dispute.');changeRespect(s,1);
         return {line:'I knew I could count on you.',note:`${short(e.from)} won't forget it. Neither will ${short(e.exec)}.`};}},
       out:{label:'Stay out of it',detail:'They\'ll be hurt.',go:(s,e)=>{rivalRel(s,e.from,{mutual:-5});return {line:'Okay. I get it.',note:'You stay out of it.'};}},
-      label:{label:'Side with the label',detail:'The label likes it. They won\'t.',go:(s,e)=>{sat(s,5,'You sided with the label in a dispute');rivalRel(s,e.from,{mutual:-15,intensity:10});change(s,e.exec,{loyalty:4});
+      label:{label:'Side with the label',detail:'The label likes it. They won\'t.',go:(s,e)=>{sat(s,5,'You sided with the label in a dispute');backed(s,e,'label');rivalRel(s,e.from,{mutual:-15,intensity:10});change(s,e.exec,{loyalty:4});
         return {line:'Wow. Okay.',note:`The label appreciates it. ${short(e.from)} doesn't.`};}}
     },fallback:'out'},
 
@@ -367,6 +371,21 @@ export const EVENTS={
       let:{label:'Let it go',detail:'The record suffers.',go:(s,e)=>{const x=s.songs.find(y=>y.id===e.song);if(x)x.monthlyStreams=round((x.monthlyStreams??0)*.75);return {line:'That\'s the business.',note:`"${e.title}" stalls without radio.`};}}
     },fallback:'let'},
 
+  // A new boss: your label changed hands, or its head left (moves.js). First impressions, or a way out.
+  newboss:{title:'A new boss',cooldown:0,
+    when:(s)=>{const n=s.deal?.newHead;return n&&!n.met&&s.month-n.month<=3&&head(s)===n.id?{from:n.id,before:n.from,label:s.deal.label}:null;},
+    text:(s,e)=>`${label(e.label).short} is mine to run now. I've read your contract${e.before?`, and I know how ${short(e.before)} ran things`:''}. Come in and tell me why you're worth what we pay you.`,
+    before:(s,e)=>{s.deal.newHead.met=true;},
+    choices:{
+      impress:{label:'Make the case',detail:'A Business IQ check. A good start with the new regime.',odds:(s,e)=>odds(s,e.from),go:(s,e,won)=>{sat(s,won?10:2,won?'You won over the new boss':null);change(s,e.from,won?{trust:8,respect:5}:{respect:2},won?'Made a strong case for yourself.':null);
+        return won?{line:'Good. You\'re part of the plan.',note:'The new boss is on your side. For now.'}:{line:'We\'ll see.',note:'Not much of a first impression either way.'};}},
+      out:{label:'Ask to be let go',detail:'New owners clean house. A check against their integrity and your leverage. Your masters stay with them.',
+        odds:(s,e)=>clamp(.2+T(s,e.from,'integrity')/250+.4*Lev.edge(s,e.from),.05,.85),go:(s,e,won)=>{const l=label(e.label);
+        if(won){change(s,e.from,{respect:2});endDeal(s,'released');addLog(s,`The new regime at ${l.short} let you go. You're a free agent.`,'info');return {line:'Fine. Clean slate for both of us.',note:'Your deal is over. They keep what they own.'};}
+        sat(s,-8,'You asked the new boss to let you go');change(s,e.from,{trust:-6},'Asked out on day one.');return {line:'No. You\'re under contract. Act like it.',note:'You stay, and they know you wanted out.'};}},
+      wait:{label:'Wait and see',detail:'Keep your head down.',go:(s,e)=>({line:'Fine. My door\'s open, once.',note:'Nothing changes yet.'})}
+    },fallback:'wait'},
+
   // 24. Someone you burned offers to make peace.
   peace:{title:'An olive branch',cooldown:12,
     when:(s)=>{const id=Ind.known(s).map(p=>p.id).find(id=>R(s,id).resentment>=30&&T(s,id,'vindictiveness')<70);return id?{from:id}:null;},
@@ -381,6 +400,8 @@ export const EVENTS={
 };
 export const IDS=Object.keys(EVENTS);
 
+// ---------- slice 9 helpers ----------
+const backed=(s,e,side)=>{const d=Moves.disputeOf(s,e.from);if(d)d.backed=side;};
 // ---------- slice 8 helpers ----------
 const busy=s=>!!(ensure(s).flags.curtisShow||ensure(s).flags.curtisBounced);
 const latest=s=>s.songs.filter(x=>x.status==='released').sort((a,b)=>(b.releasedMonth??0)-(a.releasedMonth??0))[0]??null;

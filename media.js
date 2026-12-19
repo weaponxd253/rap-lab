@@ -80,6 +80,13 @@ export const STORIES={
     spotlight:[S('{you} Up for an Award','"{title}" made the list. The Spotlight has the full nominations.','up')],
     vinyl:[S('A Nomination That Means Something','"{title}" is nominated. For once the committee listened.','up')]
   },
+  exec:{
+    business:[S('{name} Leaves {label}','{next} takes over. {label}\'s artists, {you} among them, wait to see what changes.')]
+  },
+  acquired:{
+    business:[S('{buyer} Buys {label}','The deal closed this month. {label} keeps its name and its artists. {buyer} keeps the profits.')],
+    culturewire:[S('What the {label} Sale Means for {you}','Culture Wire asks what happens to an artist when their label changes hands.','down')]
+  },
   bounced:{
     flashline:[S('{you} Says {promoter} Stiffed Them','A sold-out show and a check that bounced. Flashline has the receipts.','down')],
     business:[S('Promoter Trouble','{promoter}\'s checks are bouncing again, artists say.')]
@@ -159,6 +166,8 @@ function coverage(state,kind,f){
   if(kind==='dropped'){add('dropped','business');add('dropped','flashline');}
   if(kind==='leak'){add('leak','culturewire');add('leak','business');}
   if(kind==='nominated'){add('nominated','spotlight');add('nominated','vinyl');}
+  if(kind==='exec')add('exec','business');
+  if(kind==='acquired'){add('acquired','business');add('acquired','culturewire',state.fans>=1e4);}
   if(kind==='bounced'){add('bounced','flashline');add('bounced','business',state.fans>=1e4);}
   if(kind==='poached'){add('poached','business');add('poached','flashline',state.fans>=1e4);}
   if(kind==='masters'){add('masters','business');add('masters','vinyl');}

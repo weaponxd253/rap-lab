@@ -99,6 +99,11 @@ export const LABELS=[
     pitch:'I can\'t make you rich next month. I can make sure that in twenty years every song still has your name on it, and the checks still come to you.'}
 ];
 export const label=id=>LABELS.find(l=>l.id===id);
+// Who runs a label now, for the screens: its founder, or whoever took over (moves.js keeps state.moves.heads).
+export function execOf(state,l){
+  const lab=typeof l==='string'?label(l):l,h=state?.moves?.heads?.[lab.id];if(!h)return lab.exec;
+  const p=Ind.person(h.id);return p?{name:p.name,title:h.title,portraits:p.portraits}:lab.exec;
+}
 
 // The marks interest passes on the way to an offer.
 export const STAGES={watching:25,invite:50,offer:70};
@@ -196,7 +201,7 @@ export function monthly(state,random=Math.random){
     if(d&&!bidding){if(r.stage!=='signed'&&r.stage!=='unknown'&&r.interest<STAGES.watching-8)r.stage='unknown';continue;}
     if(r.stage==='signed'){r.stage='watching';const past=state.pastDeals?.at(-1);if(past?.label===l.id&&past.satisfaction!=null)r.interest=past.satisfaction;}
     const showcaseAt=STAGES.invite-(skill(ratingOf(state,'freestyle'))>=.6?5:0);
-    if(r.stage==='watching'&&r.interest>=showcaseAt&&!r.cooldown&&r.invite===null&&!r.showcased){r.invite=state.month;message(state,l.id,l.ar?`${l.ar.name} in A&R got you on ${l.exec.name}'s calendar. ${l.short} wants a showcase. Don't sit on it, invites go cold.`:`${l.short} wants to see you in person. ${l.exec.name} is asking for a showcase. Don't sit on it, invites go cold.`);addLog(state,`${l.short} invited you to a showcase.`,'good');}
+    if(r.stage==='watching'&&r.interest>=showcaseAt&&!r.cooldown&&r.invite===null&&!r.showcased){r.invite=state.month;message(state,l.id,l.ar?`${l.ar.name} in A&R got you on ${execOf(state,l).name}'s calendar. ${l.short} wants a showcase. Don't sit on it, invites go cold.`:`${l.short} wants to see you in person. ${execOf(state,l).name} is asking for a showcase. Don't sit on it, invites go cold.`);addLog(state,`${l.short} invited you to a showcase.`,'good');}
     // Near the end of a deal, labels that know you can bid without another audition.
     const ready=r.showcased!==null||(l.id==='sterling'&&r.interest>=85)||(bidding&&r.interest>=STAGES.offer+5);
     if(r.interest>=STAGES.offer&&ready&&!offer&&!r.cooldown){const o=makeOffer(state,l.id);if(d)o.expires=Math.max(o.expires,d.ends+1);L.offers.push(o);r.stage='offered';if(d&&L.offers.length===2)message(state,l.id,`Your deal's almost up and two labels are calling. It's a bidding war. Use it.`);message(state,l.id,`It's real. ${l.short} put an offer together. ${o.summary} It's good for ${OFFER_MONTHS} months.`);addLog(state,`${l.short} made you an offer.`,'good');}
@@ -261,7 +266,7 @@ const STYLE={
 // seeded per career, 17B): a generous head pays more up front, a greedy one shaves the royalty. The labels' base terms
 // above are already written from their heads: Big Bank's greed is in Dynasty's royalty, Mack's generosity in Freehold's.
 export function temperament(state,id){
-  const head=Ind.head(id),t=head&&Ind.traits(state,head),base=head&&Ind.person(head).traits;
+  const head=Ind.head(id,state),t=head&&Ind.traits(state,head),base=head&&Ind.person(head).traits;
   if(!t)return {money:1,royalty:0,traps:1};
   return {money:1+(t.generosity-base.generosity)/100,royalty:-Math.round((t.greed-base.greed)/5),traps:1+(t.greed-base.greed)/50};
 }
@@ -318,7 +323,7 @@ export function card(state,id){
   // Who's signed there now: rivals sign and leave over a career.
   const cast=state.rivals?.cast,live=cast&&Object.values(cast).some(c=>c.label!==undefined);
   const roster=live?Object.entries(cast).filter(([k,c])=>c.label===id&&k!=='bishop').map(([k])=>k):l.roster;
-  return {...l,roster,interest:round(r.interest),stage,stageLabel:STAGE_LABEL[stage],invite:r.invite!==null,inviteLeft:r.invite!==null?r.invite+INVITE_MONTHS-state.month:0,
+  return {...l,exec:execOf(state,l),roster,interest:round(r.interest),stage,stageLabel:STAGE_LABEL[stage],invite:r.invite!==null,inviteLeft:r.invite!==null?r.invite+INVITE_MONTHS-state.month:0,
     offer,showcased:r.showcased,advice:!state.deal&&(stage==='unknown'||stage==='watching')?advice(state,id):null,fit:round(fit(state,id)*100)};
 }
 export const cards=state=>LABELS.map(l=>card(state,l.id));

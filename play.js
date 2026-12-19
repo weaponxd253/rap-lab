@@ -34,6 +34,7 @@ import * as Tech from './tech.js';
 import * as Co from './comms.js';
 import * as Ind from './industry.js';
 import * as Net from './network.js';
+import * as Moves from './moves.js';
 import * as Lev from './leverage.js';
 import * as Money from './money.js';
 import * as Pol from './politics.js';
@@ -220,7 +221,7 @@ async function startShowcase(id){
   const h=home();if(h){h.setControls(false);await h.act('perform');}
   const l=L.label(id);
   if(active){
-    const answer=await talk({key:'showcase',expression:'neutral',text:[l.invite[0]]},{via:`${l.name} · ${l.exec.title}`,who:l.exec,reply:'Run the beat'});
+    const answer=await talk({key:'showcase',expression:'neutral',text:[l.invite[0]]},{via:`${l.name} · ${L.execOf(state,l).title}`,who:L.execOf(state,l),reply:'Run the beat'});
     if(answer==='closed'){busy=false;return;}
   }
   busy=false;if(active)goToShowcase();
@@ -228,7 +229,7 @@ async function startShowcase(id){
 function goToShowcase(){
   const l=L.label(state.pendingShowcase.label),room=L.ROOMS[l.room];
   showcaseResult=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
-  switchTo('freestyle',{build:state.build,once:true,venueLine:`SHOWCASE · ${l.name.toUpperCase()} · ${l.exec.name.toUpperCase()} IS WATCHING`,
+  switchTo('freestyle',{build:state.build,once:true,venueLine:`SHOWCASE · ${l.name.toUpperCase()} · ${L.execOf(state,l).name.toUpperCase()} IS WATCHING`,
     doneLine:'TAP OR PRESS SPACE FOR THEIR VERDICT',room:{key:`room-label-${l.room}`,...room},
     onResult:res=>{if(!state?.pendingShowcase)return;showcaseResult=L.finishShowcase(state,res);save();render();},
     onDone:()=>{const out=showcaseResult;showcaseResult=null;if(out)showShowcase(out);else backHome();}});
@@ -237,10 +238,10 @@ function showShowcase(out){
   const d=$('report'),l=L.label(out.id);
   d.replaceChildren(el('form',{method:'dialog',class:'battle-result'},
     el('div',{class:'eyebrow',text:`SHOWCASE · ${l.name.toUpperCase()}`}),
-    el('div',{class:'battle-faces'},el('div',{class:'battle-face',style:{backgroundImage:`url("${l.exec.portraits}")`,backgroundPosition:`${EXPRESSION_X[out.expression]} 0`}})),
-    el('h2',{text:out.swing>=10?`${l.exec.name} is sold.`:out.swing>=0?`${l.exec.name} wants to see more.`:`${l.exec.name} wasn't feeling it.`}),
+    el('div',{class:'battle-faces'},el('div',{class:'battle-face',style:{backgroundImage:`url("${L.execOf(state,l).portraits}")`,backgroundPosition:`${EXPRESSION_X[out.expression]} 0`}})),
+    el('h2',{text:out.swing>=10?`${L.execOf(state,l).name} is sold.`:out.swing>=0?`${L.execOf(state,l).name} wants to see more.`:`${L.execOf(state,l).name} wasn't feeling it.`}),
     el('dl',{class:'stat-grid'},...[['Grade',out.grade],['Interest',`${out.before} → ${out.after}`]].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{class:out.swing<0&&k==='Interest'?'down':null,text:v})))),
-    el('p',{class:'battle-line'},el('b',{text:`${l.exec.name}: `}),document.createTextNode(`“${out.line}”`)),
+    el('p',{class:'battle-line'},el('b',{text:`${L.execOf(state,l).name}: `}),document.createTextNode(`“${out.line}”`)),
     el('p',{class:'muted',text:out.swing<0?'They won\'t invite you back for a while.':out.after>=L.STAGES.offer?'An offer could come at the end of the month.':`They make offers at ${L.STAGES.offer} interest.`}),
     el('button',{class:'cta',value:'ok',text:'Head home'})));
   d.onclose=()=>{d.onclose=null;backHome();};
@@ -263,7 +264,7 @@ function showNegotiation(){
   $('negotiate').hidden=false;$('ng-room').style.backgroundImage=`url("${MEET_ROOMS.negotiation}")`;
   $('ng-logo').replaceChildren(l.logo?el('img',{src:l.logo,alt:''}):el('b',{text:l.name.toUpperCase()}));
   $('ng-title').textContent=l.name;$('ng-meta').textContent=o?`${L.DEAL_TYPES[o.type].label} · good for ${o.expires-state.month} more month${o.expires-state.month===1?'':'s'} · ${K.STYLES[l.id].difficulty} to negotiate · ${K.tone(state,o.id).word}`:'Signed';
-  const ex=$('ng-exec');ex.querySelector('.iv-portrait').style.backgroundImage=`url("${l.exec.portraits}")`;ex.querySelector('figcaption').textContent=l.exec.name;
+  const ex=$('ng-exec');ex.querySelector('.iv-portrait').style.backgroundImage=`url("${L.execOf(state,l).portraits}")`;ex.querySelector('figcaption').textContent=L.execOf(state,l).name;
   const you=$('ng-you');you.querySelector('.iv-portrait').style.backgroundImage=`url("${lookFor(state.build).portraits}")`;you.querySelector('figcaption').textContent=artistName(state.build);
   renderNegotiation();
 }
@@ -274,7 +275,7 @@ function renderNegotiation(){
   if(ngSigned){
     const d=K.dealCard(state),l=L.label(d.label);$('ng-patience').textContent='';ngFaces('pleased','pleased');
     ngBox(el('div',{class:'eyebrow',text:'SIGNED'}),el('h3',{class:'iv-headline',text:`You're signed to ${l.name}.`}),
-      el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(K.STYLES[l.id].lines.yes)),
+      el('p',{class:'iv-line'},el('b',{text:L.execOf(state,l).name}),document.createTextNode(K.STYLES[l.id].lines.yes)),
       el('p',{class:'muted',text:`${d.advance?`${money(d.advance)} is in your account. It's an advance against your royalties: your ${d.royalty}% pays it back first. `:''}${d.studio==='pro'?'You record in the label\'s studio now, and they cover it (it goes on your balance). ':''}${d.marketing?`Every release gets a ${money(d.marketing)} marketing push${d.control==='low'?', or less if it isn\'t commercial':''}. `:''}The deal runs ${d.months} months.`}),
       ngSigned.called?el('p',{class:'warn',text:ngSigned.called}):null,
       el('button',{type:'button',class:'cta',text:'Head home',onclick:exitNegotiation}));
@@ -304,7 +305,7 @@ function renderNegotiation(){
   const traps=n.revealed.filter(k=>n.traps.includes(k)),hidden=n.traps.length-traps.length;
   const fee=K.lawyerFee(o);
   ngBox(
-    el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(ngReply?.line??(n.agreed?'We have a deal. Sign when you\'re ready.':n.rounds?'Well?':`${l.pitch} ${K.tone(state,o.id).line}`))),
+    el('p',{class:'iv-line'},el('b',{text:L.execOf(state,l).name}),document.createTextNode(ngReply?.line??(n.agreed?'We have a deal. Sign when you\'re ready.':n.rounds?'Well?':`${l.pitch} ${K.tone(state,o.id).line}`))),
     el('div',{class:'ng-terms'},...K.TERMS.map(row)),
     el('p',{class:'offer-benefits'},el('span',{text:'Included: '}),document.createTextNode(o.benefits.join(' · ')),document.createTextNode(` · Recoupable: the advance${o.type==='distribution'?'':' and recording costs'}`)),
     traps.length?el('div',{class:'ng-traps'},...traps.map(k=>el('label',{class:'ng-trap'},el('input',{type:'checkbox',checked:ngAsk.strike.includes(k),disabled:n.agreed,onchange:e=>set('strike',e.target.checked?[...ngAsk.strike,k]:ngAsk.strike.filter(x=>x!==k))}),
@@ -328,7 +329,7 @@ function submitCounter(){
   save();ngReply=r;
   const o=state.labels.offers.find(x=>x.id===ngOffer);
   if(r.result==='walked'){const l=L.label(ngLabel);ngFaces('skeptical','skeptical');
-    $('ng-box').replaceChildren(el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(r.line)),el('p',{class:'warn',text:`${l.short} pulled the offer. They won't come back for a while.`}),el('button',{type:'button',class:'cta',text:'Head home',onclick:exitNegotiation}));
+    $('ng-box').replaceChildren(el('p',{class:'iv-line'},el('b',{text:L.execOf(state,l).name}),document.createTextNode(r.line)),el('p',{class:'warn',text:`${l.short} pulled the offer. They won't come back for a while.`}),el('button',{type:'button',class:'cta',text:'Head home',onclick:exitNegotiation}));
     $('ng-patience').textContent='Offer withdrawn';render();return;}
   ngAsk=K.startingAsk(o);renderNegotiation();render();
 }
@@ -775,12 +776,12 @@ function showMeeting(){
   $('negotiate').hidden=false;$('ng-room').style.backgroundImage=`url("${MEET_ROOMS[mt?.room??mtResult?.room]??l.office}")`;
   $('ng-logo').replaceChildren(l.logo?el('img',{src:l.logo,alt:''}):el('b',{text:l.name.toUpperCase()}));
   $('ng-title').textContent=l.name;$('ng-meta').textContent=mt?`Meeting: ${mt.title.toLowerCase()} · ${mt.tone.word}`:'Meeting';$('ng-patience').textContent=state.deal?`Satisfaction ${Math.round(state.deal.satisfaction)}`:'';
-  const ex=$('ng-exec');ex.querySelector('.iv-portrait').style.backgroundImage=`url("${l.exec.portraits}")`;ex.querySelector('figcaption').textContent=l.exec.name;
+  const ex=$('ng-exec');ex.querySelector('.iv-portrait').style.backgroundImage=`url("${L.execOf(state,l).portraits}")`;ex.querySelector('figcaption').textContent=L.execOf(state,l).name;
   const you=$('ng-you');you.querySelector('.iv-portrait').style.backgroundImage=`url("${lookFor(state.build).portraits}")`;you.querySelector('figcaption').textContent=artistName(state.build);
   if(mtResult){
     ngFaces(mtResult.expression,mtResult.expression==='pleased'?'pleased':'neutral');
     ngBox(el('p',{class:'iv-line you'},el('b',{text:artistName(state.build)}),document.createTextNode(`“${mtResult.say}”`)),
-      el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(mtResult.line)),
+      el('p',{class:'iv-line'},el('b',{text:L.execOf(state,l).name}),document.createTextNode(mtResult.line)),
       el('div',{class:'iv-results'},mtResult.won!==null?el('span',{class:`chip-result ${mtResult.won?'up':'down'}`,text:mtResult.won?'Landed':'Missed'}):null,
         el('span',{class:'chip-result',text:`Satisfaction ${mtResult.satisfaction}`})),
       mtResult.note?el('p',{class:'muted',text:mtResult.note}):null,
@@ -788,7 +789,7 @@ function showMeeting(){
     return;
   }
   ngFaces('neutral','neutral');
-  ngBox(el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(`${mt.tone.line} ${mt.ask}`)),
+  ngBox(el('p',{class:'iv-line'},el('b',{text:L.execOf(state,l).name}),document.createTextNode(`${mt.tone.line} ${mt.ask}`)),
     mt.advice?el('p',{class:'ng-lawyer'},face(K.LAWYER.portraits,'neutral','message-face'),el('span',{},el('b',{text:`${K.LAWYER.name}: `}),document.createTextNode(mt.advice.lines.join(' ')))):null,
     el('div',{class:'iv-options'},...mt.options.map((o,i)=>el('button',{type:'button',class:`iv-option${o.id==='andrea'?' advice':''}`,disabled:o.fee!=null&&state.cash<o.fee,onclick:()=>pickMeeting(o.id)},
       el('span',{class:'iv-approach'},el('kbd',{text:String(i+1)}),el('strong',{text:o.label}),el('span',{class:'trait',text:MEET_TRAIT[o.id]})),
@@ -804,14 +805,14 @@ function pickMeeting(choiceId){
 // Andrea's office: she reads the contract, then you go back in.
 function showAdvice(mt,l){
   $('ng-room').style.backgroundImage=`url("${K.LAWYER.room}")`;
-  $('ng-logo').replaceChildren(el('b',{text:'WELLS'}));$('ng-title').textContent=K.LAWYER.name;$('ng-meta').textContent=`${K.LAWYER.role} · before your meeting with ${l.exec.name}`;
+  $('ng-logo').replaceChildren(el('b',{text:'WELLS'}));$('ng-title').textContent=K.LAWYER.name;$('ng-meta').textContent=`${K.LAWYER.role} · before your meeting with ${L.execOf(state,l).name}`;
   $('ng-patience').textContent=`Fee ${money(mt.advice.fee)}`;
   const ex=$('ng-exec');ex.querySelector('.iv-portrait').style.backgroundImage=`url("${K.LAWYER.portraits}")`;ex.querySelector('figcaption').textContent=K.LAWYER.name;
   ngFaces('neutral','neutral');
   ngBox(el('div',{class:'eyebrow',text:'WHAT YOUR CONTRACT SAYS'}),
     ...mt.advice.lines.map((t,i)=>el('p',{class:'iv-line'},i?null:el('b',{text:K.LAWYER.name}),document.createTextNode(t))),
     el('p',{class:'muted',text:'Her read sharpens your Business IQ check in this meeting.'}),
-    el('button',{type:'button',class:'cta',text:`Back to ${l.exec.name}`,onclick:()=>{mtAdvice=false;showMeeting();}}));
+    el('button',{type:'button',class:'cta',text:`Back to ${L.execOf(state,l).name}`,onclick:()=>{mtAdvice=false;showMeeting();}}));
   $('ng-box').querySelector('button')?.focus({preventScroll:true});
 }
 
@@ -1330,8 +1331,8 @@ const PANELS={
     const unit=t.commit.unit==='album'?'album':'single';
     return frame(`${l.short} · offer`,`${L.DEAL_TYPES[o.type].label}. Good for ${left} more month${left===1?'':'s'}.`,
       el('div',{class:'offer'},
-        el('div',{class:'offer-exec'},el('div',{class:'battle-face',role:'img','aria-label':l.exec.name,style:{backgroundImage:`url("${l.exec.portraits}")`,backgroundPosition:`${EXPRESSION_X.pleased} 0`}}),
-          el('div',{},logo(l),el('strong',{text:`${l.exec.name} · ${l.exec.title}`}),el('p',{class:'battle-line',text:`“${l.pitch}”`}))),
+        el('div',{class:'offer-exec'},el('div',{class:'battle-face',role:'img','aria-label':L.execOf(state,l).name,style:{backgroundImage:`url("${L.execOf(state,l).portraits}")`,backgroundPosition:`${EXPRESSION_X.pleased} 0`}}),
+          el('div',{},logo(l),el('strong',{text:`${L.execOf(state,l).name} · ${L.execOf(state,l).title}`}),el('p',{class:'battle-line',text:`“${l.pitch}”`}))),
         el('p',{class:'muted',text:L.DEAL_TYPES[o.type].blurb}),
         el('dl',{class:'offer-terms'},
           row('Advance',t.advance?money(t.advance):'None'),row('Royalty',`${t.royalty}%`),
@@ -1340,8 +1341,8 @@ const PANELS={
           row('Marketing budget',t.marketing?money(t.marketing):'None'),row('Creative control',t.control[0].toUpperCase()+t.control.slice(1)),
           row('Length',`${t.months} months`),row('Recoupable','The advance and recording costs')),
         el('p',{class:'offer-benefits'},el('span',{text:'Included: '}),document.createTextNode(o.benefits.join(' · '))),
-        o.neg?.agreed?el('p',{class:'up',text:'You agreed these terms at the table. Go back to sign.'}):o.neg?.rounds?el('p',{class:'muted',text:`You've already countered. ${l.exec.name}'s patience: ${o.neg.patience} more.`}):null,
-        el('div',{class:'iv-actions'},choice(`Meet ${l.exec.name}`,'Negotiate the terms across the desk, then sign or walk. Costs no action.',state.deal&&!o.buyout?'You\'re already signed.':o.buyout&&state.deal?Money.releaseBlocked(state,o):null,()=>enterNegotiation(o.id),'hot small'),
+        o.neg?.agreed?el('p',{class:'up',text:'You agreed these terms at the table. Go back to sign.'}):o.neg?.rounds?el('p',{class:'muted',text:`You've already countered. ${L.execOf(state,l).name}'s patience: ${o.neg.patience} more.`}):null,
+        el('div',{class:'iv-actions'},choice(`Meet ${L.execOf(state,l).name}`,'Negotiate the terms across the desk, then sign or walk. Costs no action.',state.deal&&!o.buyout?'You\'re already signed.':o.buyout&&state.deal?Money.releaseBlocked(state,o):null,()=>enterNegotiation(o.id),'hot small'),
           choice('Turn it down','They won\'t come back for a while.',null,()=>{if(confirm(`Turn down ${l.short}?`)){K.decline(state,o.id);save();offerView=null;goTo('labels');}},'small')),
         el('button',{type:'button',class:'link-button',text:'Back to the labels',onclick:()=>{offerView=null;goTo('labels');}})));
   },
@@ -1870,30 +1871,32 @@ function networkPerson(p){
   return el('article',{class:'net-card'},
     face(p.portraits,expr,'net-face'),
     el('div',{class:'net-body'},
-      el('header',{},el('strong',{text:p.name}),el('small',{text:p.role}),el('em',{class:'net-standing',text:st.label})),
+      el('header',{},el('strong',{text:p.name}),el('small',{text:Ind.roleOf(state,p.id)}),el('em',{class:'net-standing',text:st.label})),
       el('ul',{class:'net-values'},...Ind.describe(state,p.id).map(v=>el('li',{title:v.name},relIcon(v.icon),el('span',{text:v.word})))),
       ties.length?el('ul',{class:'net-ties','aria-label':'Known ties'},...ties.map(tieRow)):null,
       el('div',{class:'net-seen'},el('h4',{text:'What you\'ve seen'}),
         seen.length?el('ul',{},...seen.slice(0,4).map(x=>el('li',{},el('span',{text:monthName(x.month)}),document.createTextNode(x.text)))):el('p',{class:'muted',text:'Nothing yet. You learn people from what they do.'}))));
 }
 function networkLabel(o){
-  const head=Ind.person(o.head),met=Ind.ensure(state).known.includes(o.head);
+  const head=Ind.person(Ind.head(o.id,state)),met=Ind.ensure(state).known.includes(head.id),owner=state.moves?.owners?.[o.id];
   const artists=[...Net.around(state,`label:${o.id}`).filter(t=>t.kind==='signed-to').map(t=>Net.node(t.to).name),...(L.label(o.id).house??[])];
   if(state.deal?.label===o.id)artists.unshift('You');
-  const staff=Ind.PEOPLE.filter(p=>p.org===o.id&&p.id!==o.head&&Ind.ensure(state).known.includes(p.id));
+  const staff=Ind.PEOPLE.filter(p=>Ind.orgOf(state,p.id)===o.id&&p.id!==head.id&&Ind.ensure(state).known.includes(p.id));
   return el('article',{class:'net-label'},
     o.logo?el('img',{class:'net-logo',src:o.logo,alt:''}):el('span',{class:'net-logo blank',text:o.short}),
-    el('div',{},el('strong',{text:o.name}),
+    el('div',{},el('strong',{text:o.name}),owner?el('p',{class:'muted',text:`Owned by ${L.label(owner).name}`}):null,
       el('p',{},el('span',{class:'muted',text:'Runs it: '}),document.createTextNode(`${head.name}${met?` · ${Ind.standing(state,head.id).label}`:' · you haven\'t met'}`)),
-      staff.length?el('p',{},el('span',{class:'muted',text:'Staff you know: '}),document.createTextNode(staff.map(p=>`${p.short} (${p.role.split(' · ')[0]})`).join(', '))):null,
+      staff.length?el('p',{},el('span',{class:'muted',text:'Staff you know: '}),document.createTextNode(staff.map(p=>`${p.short} (${Ind.roleOf(state,p.id).split(' · ')[0]})`).join(', '))):null,
       el('p',{},el('span',{class:'muted',text:'Roster: '}),document.createTextNode(artists.length?artists.join(', '):'Nobody signed right now'))));
 }
 function networkDisputes(){
-  const list=Net.disputes(state),news=Net.recent(state).slice(0,8);
+  const list=Net.disputes(state),news=Net.recent(state).slice(0,8),fights=Moves.publicDisputes(state);
   const yours=state.rivals?Object.entries(state.rivals.rel).filter(([,r])=>r.status==='rival'&&r.intensity>=20).map(([id])=>R.rival(id)?.name).filter(Boolean):[];
   const side=id=>{const n=Net.node(id);return el('span',{class:'net-side'},n.portraits?face(n.portraits,'skeptical','net-mini'):null,el('strong',{text:n.short??n.name}));};
   return [el('h3',{class:'phone-h',text:'PUBLIC RIVALRIES'}),
     el('ul',{class:'net-disputes'},...list.map(t=>el('li',{},side(t.a),relIcon('conflict','tie-icon'),side(t.b)))),
+    ...(fights.length?[el('h3',{class:'phone-h',text:'ARTISTS AND THEIR LABELS'}),
+      el('ul',{class:'net-disputes'},...fights.map(d=>el('li',{},side(`artist:${d.artist}`),relIcon('conflict','tie-icon'),side(`label:${d.label}`),el('small',{class:'muted',text:`over ${d.issue}`}))))]:[]),
     el('h3',{class:'phone-h',text:'YOURS'}),
     yours.length?el('p',{},document.createTextNode(`You're in it with ${yours.join(', ')}. `),el('button',{type:'button',class:'link-button',text:'Open the rivalries',onclick:()=>sub('rivals')})):el('p',{class:'muted',text:'No one is at war with you right now.'}),
     el('h3',{class:'phone-h',text:'INDUSTRY NEWS'}),
@@ -2280,7 +2283,7 @@ function showReport(before,skipped=null){
   // Your label's money has its own row, so take it out of streaming income.
   const d=$('report'),income=state.stats.earnings-before.earnings-(state.imprint&&state.imprint.founded<=before.month?Math.max(0,state.imprint.lastNet??0):0),streams=state.stats.lifetimeStreams-before.streams;
   const recouped=before.recouped===null?0:(state.deal?state.deal.recouped:state.pastDeals?.at(-1)?.recouped??before.recouped)-before.recouped;
-  const rows=[[V.term(state,'Plays'),fmt(streams)],[V.term(state,'income'),money(income)],...(recouped?[['Paid back to the label',money(recouped)]]:[]),...(state.deal&&before.satisfaction!==null&&state.deal.label===before.deal?[[`${L.label(state.deal.label).exec.name}'s satisfaction`,`${Math.round(state.deal.satisfaction)} (${signed(state.deal.satisfaction-before.satisfaction)})`,state.deal.satisfaction<35?'down':'']]:[]),...(state.manager&&before.managerEarned!==null&&state.manager.earned>before.managerEarned?[['Julian\'s cut','−'+money(state.manager.earned-before.managerEarned)]]:[]),...(state.imprint?.lastNet!==undefined&&state.imprint.founded<before.month+1?[[state.imprint.name,money(state.imprint.lastNet),state.imprint.lastNet<0?'down':'']]:[]),['Rent and bills','−$'+C.LIVING_COST],
+  const rows=[[V.term(state,'Plays'),fmt(streams)],[V.term(state,'income'),money(income)],...(recouped?[['Paid back to the label',money(recouped)]]:[]),...(state.deal&&before.satisfaction!==null&&state.deal.label===before.deal?[[`${L.execOf(state,state.deal.label).name}'s satisfaction`,`${Math.round(state.deal.satisfaction)} (${signed(state.deal.satisfaction-before.satisfaction)})`,state.deal.satisfaction<35?'down':'']]:[]),...(state.manager&&before.managerEarned!==null&&state.manager.earned>before.managerEarned?[['Julian\'s cut','−'+money(state.manager.earned-before.managerEarned)]]:[]),...(state.imprint?.lastNet!==undefined&&state.imprint.founded<before.month+1?[[state.imprint.name,money(state.imprint.lastNet),state.imprint.lastNet<0?'down':'']]:[]),['Rent and bills','−$'+C.LIVING_COST],
     ['Fans',`${fmt(state.fans)} (${signed(state.fans-before.fans,fmt)})`],...(state.feed?.followers!=null?[['Followers',`${fmt(state.feed.followers)}${before.followers!=null?` (${signed(state.feed.followers-before.followers,fmt)})`:''}`]]:[]),['Cash',money(state.cash),state.cash<0?'down':''],
     ['Hype',`${Math.round(state.hype)} (${signed(state.hype-before.hype)})`],['Respect',`${Math.round(state.respect)} (${signed(state.respect-before.respect)})`]];
   const events=state.log.filter(e=>e.month===before.month&&e.tone!=='month').reverse();

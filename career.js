@@ -15,7 +15,7 @@ import * as Seasons from './seasons.js';
 import * as Tech from './tech.js';
 import * as Comms from './comms.js';
 import * as Print from './print.js';
-import {label as LabelsOf} from './labels.js';
+import {label as LabelsOf,execOf as execOfLabel} from './labels.js';
 import * as Money from './money.js';
 import * as Pol from './politics.js';
 
@@ -538,7 +538,7 @@ function techMonth(state){
   const d=state.deal;
   if(d&&d.type!=='distribution'&&Tech.phoneBehind(state)){const p=Tech.gift(state,'phone');if(p){
     addLog(state,`Your label sent over a ${p.label.toLowerCase()}. They need to be able to reach you.`,'good');
-    const l=LabelsOf(d.label);if(l)Comms.send(state,{from:`exec:${l.id}`,name:l.exec.name,role:`${l.exec.title} · ${l.short}`,portraits:l.exec.portraits,kind:'email',priority:2,text:`We sent over a ${p.label.toLowerCase()}. When we call, pick up.`});
+    const l=LabelsOf(d.label);if(l)Comms.send(state,{from:`exec:${l.id}`,name:execOfLabel(state,l).name,role:`${execOfLabel(state,l).title} · ${l.short}`,portraits:execOfLabel(state,l).portraits,kind:'email',priority:2,text:`We sent over a ${p.label.toLowerCase()}. When we call, pick up.`});
   }}
 }
 function eraNews(state){

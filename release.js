@@ -3,7 +3,7 @@
 import * as C from './career.js';
 import {rival,relation,change,news,history,level,CAST,message,DAY_ONE} from './rivals.js';
 import {labelmates} from './roster.js';
-import {LABELS,SCOUT} from './labels.js';
+import {LABELS,SCOUT,execOf} from './labels.js';
 import {seeded} from './beats.js';
 import * as V from './voice.js';
 import * as E from './era.js';
@@ -277,7 +277,7 @@ function voices(state,song,review,r){
   if(state.deal){
     const l=LABELS.find(x=>x.id===state.deal.label);
     const text=V.line(state,song.breakout?'exec_breakout':good?'exec_good':'exec_bad',{speaker:V.LABEL_EXECS[l.id],vars:{song:song.title},salt:song.id});
-    out.push({who:l.exec.name,role:`${l.exec.title}, ${l.short}`,portraits:l.exec.portraits,mood:good||song.breakout?'pleased':'skeptical',text});
+    out.push({who:execOf(state,l).name,role:`${execOf(state,l).title}, ${l.short}`,portraits:execOf(state,l).portraits,mood:good||song.breakout?'pleased':'skeptical',text});
   }else if(Object.values(state.labels?.rel??{}).some(x=>(x.interest??0)>=15)){
     const text=V.line(state,good?'scout_good':song.quality>=55?'scout_fine':'scout_bad',{speaker:'theo-banks',vars:{song:song.title},salt:song.id});
     out.push({who:SCOUT.name,role:SCOUT.role,portraits:SCOUT.portraits,mood:good?'pleased':'skeptical',text,scout:true});

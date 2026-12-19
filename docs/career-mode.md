@@ -2088,7 +2088,7 @@ So an executive can resent you and still push your record because you're their b
 - **Go public.** The revision, scheduling and budget meetings have a fourth option: tell people what the label did. Hype +6, respect +1, a big drop in satisfaction (14–16), and the head's trust falls by 6 while their resentment rises by 8. Flashline writes it up (Culture Wire too from 10,000 fans). In the budget meeting the label backs down and backs you for three months.
 - **The extension, weighed by leverage.** The advance moves with your edge (up to half again, or half less), the rate gains a point when you hold the cards and loses one when they do, and the head's ask follows the tone ("name the advance and we'll get close", "The advance is what it is").
 - **Rooms.** Contract negotiations and the extension happen in the negotiation room (`negotiation-room.webp`), the approach over a drink in the VIP lounge (`vip-lounge.webp`), and every other meeting in the label's own office.
-- **Since slice 6.** Royalty disputes, masters deals, the vault and buyouts from other labels are built (below). Acquisitions and executive departures come with slice 9.
+- **Since slice 6.** Royalty disputes, masters deals, the vault and buyouts from other labels are built (below). Acquisitions and executive departures are built in slice 9 (below).
 - **Saves and balance.** The new meetings and fields (`held`, `revised`, `promise`, `approached`) appear on old saves as they happen. The reference sims don't sign deals, so they're unchanged.
 
 **How slice 6 plays (`money.js`).** A deal now has a money side you can see, and sometimes have to fight for.
@@ -2205,12 +2205,71 @@ So an executive can resent you and still push your record because you're their b
   | 19 | Your contract leaked | Andrea | One deal in three where the label owns the masters or the royalty is low, four months in. Once | Own it, blame the label, say nothing |
   | 20 | A greatest hits | Your old label's head | A year after a deal ended, with five or more of your releases on their masters | Promote it, condemn it, buy your masters back |
   | 21 | Awards season | Leon | A release in the last year with critics at 80+, once a year | Ask Leon (sure, a favour), run a campaign (money and a check), let the music speak (a harder check) |
-  | 22 | A labelmate's fight | A labelmate who likes you | They're fighting the label | Back them, stay out of it, side with the label |
+  | 22 | A labelmate's fight | A labelmate who likes you | They're fighting the label (from slice 9, a real public fight) | Back them, stay out of it, side with the label |
   | 23 | Radio passed | Theo Banks | You crossed Leon, and you released something this month | Make peace with Leon (a favour), go around him (a check), let it go (the record stalls) |
   | 24 | An olive branch | Someone you burned | Their grudge is 30+ and they aren't vindictive | Accept, accept on terms (a check: they owe you one), refuse |
 
 - **Pace.** A five-year run of the real weekly loop now gives ten to seventeen events, two or three a year, spread over the twenty-six templates.
 - **Saves and balance.** Nothing new on old saves until an event or a booking happens (`state.politics.flags`, `state.manager.skimmed`). The reference sims are unchanged.
+
+**How slice 9 plays (`moves.js`).** The business now changes while you aren't looking. Once a month, after the network moves, the world can move too, at most once a year. Every move is seeded by the career and the month, so the game's own dice aren't touched.
+
+- **Executives leave.**
+
+  | Who | From | Why | Who takes over |
+  |---|---|---|---|
+  | Victoria Sterling | 1990 | To start her own company. Her low loyalty makes it likely in a long career | Naomi Cross, if she's still at Sterling; otherwise Victor Sterling, the chairman |
+  | Celeste Moreau | 1990 | A job in film, and only once Naomi has moved to Crossline (event 16) | Naomi Cross |
+  | Marcus Reid | 1995 | To retire | Otis "Unc" Grant, his friend of thirty years. Foundation stays what it was |
+
+- **Labels are bought.**
+
+  | Label | From | Buyer |
+  |---|---|---|
+  | Neon District | 1998 | Dynasty Cash (Sterling if Dynasty has been bought). Rafi's appetite for risk makes it the likeliest sale |
+  | Crossline | 1995 | Sterling, or Iron Crown |
+  | Foundation | 2005 | Sterling |
+
+  - **What a sale keeps.** The bought label keeps its name, its office and its roster. Its owner's head runs it.
+  - **Who's out.** The founder is out of the business ("Formerly Founder · Neon District Music"). Someone who came from elsewhere goes back to what they did: Otis goes back to producing if Foundation is sold.
+  - **Chains of ownership.** When a buyer's head leaves, the labels it owns change hands with it.
+- **Power changes hands everywhere at once.** Who runs a label is now read from the save (`Ind.head(label, state)`), so everything follows the new head:
+  - offers and their greed;
+  - meetings and their tone;
+  - statements and skimming;
+  - masters prices;
+  - the 360 cut;
+  - every event;
+  - the phone contact for the label, the meeting emails, the deal card, the offer card, the calendar and the release reactions (`L.execOf`).
+  - People's jobs show where they are now (`Ind.roleOf`, `Ind.orgOf`). The network ties and the Labels view follow, with "Owned by" under a bought label.
+- **If you're signed there.**
+  - **The deal.** Your contract carries over, but satisfaction moves halfway back to neutral, and a promise that was never in writing is gone.
+  - **A new boss** (event 25). The new head calls you in within three months:
+    - make the case (a Business IQ check: satisfaction and trust);
+    - ask to be let go (a check against their integrity and your leverage; your masters stay with them);
+    - wait and see.
+  - **Press.** The business pages cover it.
+- **NPC artists fight their labels.**
+  - **How often.** Each signed rival can start a fight. Greedy heads and heads who don't keep their word cause more of them. Over a career, expect one about every four years.
+  - **What happens.** The fight goes public after the era's delay, plays out over three to six months, and ends three ways:
+    - **Settled.** Honest heads settle more often.
+    - **Shelved.** A vindictive head shelves the artist (fans down a tenth).
+    - **Left.** The artist walks out of the deal and is free to sign elsewhere.
+  - **Where it shows.** Public fights appear in the network's Disputes view (artist against label, and what it's over), in industry news and in the rivals' news.
+  - **Your labelmates.** If it's your labelmate, someone you get on with and aren't at war with, event 22 now comes from that real fight. Backing them makes a settlement likelier, and siding with the label makes it less likely.
+- **The era rules (17F).** What people fight over and how it gets out:
+
+  | Era | What they fight over | How it gets out | Delay |
+  |---|---|---|---|
+  | 1980s | Publishing rights, a local promoter's money, the pressing plant bill | Word of mouth, local radio, the magazines months later | 2 months |
+  | 1990s | Radio play, the owner's cut, regional distribution, unpaid royalties | A radio call-in, a magazine interview, a diss record on the way | 1 month |
+  | 2000s | An album on the shelf, mixtape rights, a contract signed too young | A mixtape freestyle; the forums and blogs by the weekend | At once |
+  | 2010s | The 360 deal's cut, streaming royalties, tour money | A video statement, everywhere in two days | At once |
+  | 2020s | Masters, going independent, a viral clip, streaming leverage | A thread, and the label's own thread within hours | At once |
+
+  Industry news opens with the year's channel ("Word around town", "In the magazines", "On the blogs", "Online", "On the feed").
+- **How often.** In twelve twenty-year careers across four starting decades, there were 27 moves in all (two or three a career) and about one artist fight every four years.
+- **Saves and balance.** Nothing new on old saves until something moves (`state.moves`). The reference sims run months without the weekly world, so they're unchanged.
 
 ### 17C. The network (`network.js`)
 
@@ -2358,7 +2417,7 @@ The journeys (slice 11) check each of these:
 6. **Built.** **The money side.** Royalty statements, audits, masters buyback and sale, the vault, buyout offers from other labels, and the 360 deal.
 7. **Built.** **Events, part one.** The template engine and the first twelve events.
 8. **Built.** **Managers, promoters and the gatekeeper.** Ray Voss beside Julian Hale, Curtis Walker's shows and their risks, Leon's favours, and events 13–24.
-9. **A world that moves on its own.** Executives leave and labels are bought, NPC artists have disputes, and the era rules of 17F.
+9. **Built.** **A world that moves on its own.** Executives leave and labels are bought, NPC artists have disputes, and the era rules of 17F.
 10. **Presentation.** The full network screen, the icon and document atlases cut into pieces, event illustrations in the reports, reputation on the profile, and open business on the HUD.
 11. **Journeys.** The 17I scenarios as browser checks, a balance pass with the simulation, and fixes.
 

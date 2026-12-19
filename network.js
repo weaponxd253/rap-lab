@@ -80,9 +80,9 @@ const isPerson=id=>!!Ind.person(id);
 export function ties(state){
   const n=ensure(state),out=[];
   for(const t of TIES){const k=key(t.a,t.b),now=n.ties[k];out.push({...t,...(now??{}),key:k});}
-  for(const p of Ind.PEOPLE)if(p.org)out.push({a:p.id,b:`label:${p.org}`,kind:'works-for',strength:.8,known:true,key:key(p.id,`label:${p.org}`)});
+  for(const p of Ind.PEOPLE){const o=Ind.orgOf(state,p.id);if(o)out.push({a:p.id,b:`label:${o}`,kind:'works-for',strength:.8,known:true,key:key(p.id,`label:${o}`)});}
   for(const o of ORGS){
-    const staff=Ind.PEOPLE.filter(p=>p.org===o.id);
+    const staff=Ind.PEOPLE.filter(p=>Ind.orgOf(state,p.id)===o.id);
     for(let i=0;i<staff.length;i++)for(let j=i+1;j<staff.length;j++){
       const k=key(staff[i].id,staff[j].id);
       if(!out.some(t=>t.key===k))out.push({a:staff[i].id,b:staff[j].id,kind:'colleague',strength:.5,known:true,key:k});
