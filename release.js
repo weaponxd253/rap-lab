@@ -293,7 +293,7 @@ export function afterRelease(state,song){
   song.reactions=react(state,song);
   for(const v of song.reactions.voices){
     if(v.scout||state.deal&&!v.danny)state.labels?.messages.unshift({month:state.month,label:state.deal?.label??null,text:v.scout?v.text:`${v.who}: ${v.text}`,unread:true});
-    if(v.danny&&state.rivals)news(state,`Danny Vance on Wave 97.1: “${v.text}”`);
+    if(v.danny&&state.rivals)news(state,`Danny Vance on Wave 97.1: “${v.text.replace(/"([^"]*)"/g,'‘$1’')}”`);
   }
   if(song.breakout)breakout(state,song);
   peers(state,song);

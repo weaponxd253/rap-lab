@@ -85,3 +85,15 @@ test('an album gets a cover, a review and a feed',()=>{
   assert.ok(album.cover);assert.equal(album.reactions.feed.length,5);assert.equal(album.reactions.review.score,album.critic/10);
   assert.ok(ids.every(id=>s.songs.find(x=>x.id===id).cover));
 });
+
+test('Danny on the radio: a song title inside his quote takes single quotes, not doubled double ones',()=>{
+  for(let k=0;k<8;k++){
+    const s=career({hype:80}),song=recorded(s,'commercial',3+k);song.title=`Rooftop Gospel ${k}`;
+    Rel.afterRelease(s,song);
+    const n=s.rivals.news.find(x=>/Danny Vance on Wave/.test(x.text));if(!n)continue;
+    assert.doesNotMatch(n.text,/“"|"”|“[^”]*"/,n.text);
+    if(n.text.includes('Rooftop'))assert.match(n.text,/‘Rooftop Gospel \d’/);
+    return;
+  }
+  assert.fail('Danny never spoke');
+});

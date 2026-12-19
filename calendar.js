@@ -12,6 +12,7 @@ import * as R from './rivals.js';
 import * as Img from './image.js';
 import * as Nx from './next.js';
 import * as S from './seasons.js';
+import * as B from './beats.js';
 
 const WPM=C.WEEKS_PER_MONTH;
 export const VIEW_MONTHS=3;            // this month and the next two
@@ -19,8 +20,8 @@ export const SHOWCASE_MONTHS=2;        // a showcase invite lasts two months (la
 export const BUSINESS_WEEK=2;          // labels run their month at the end of week 3 (world.js)
 export const KEEP=24;                  // missed and cancelled appointments remembered
 // What cancelling costs, and what saying yes and not showing up costs on top of the usual lapse. Game values.
-export const CANCEL={interview:{respect:-1},showcase:{interest:-4,cooldown:2},meeting:{satisfaction:-4}};
-export const NO_SHOW={interview:{respect:-2,hype:-3},showcase:{interest:-4},meeting:{satisfaction:-4}};
+export const CANCEL={producer:{},interview:{respect:-1},showcase:{interest:-4,cooldown:2},meeting:{satisfaction:-4}};
+export const NO_SHOW={producer:{bond:-3},interview:{respect:-2,hype:-3},showcase:{interest:-4},meeting:{satisfaction:-4}};
 
 export function ensure(state){
   state.calendar??={accepted:{},missed:[],cancelled:[]};
@@ -44,6 +45,10 @@ export function appointments(state){
     out.push({id:`showcase:${id}:${r.invite}`,kind:'showcase',ref:id,title:`Showcase at ${l.short}`,what:`the showcase at ${l.short}`,who:l.exec.name,place:l.short,
       last:(r.invite+SHOWCASE_MONTHS)*WPM+BUSINESS_WEEK,action:'perform',blocked:L.showcaseBlocked(state,id)});
   }
+  const v=B.invite(state);
+  if(v){const p=B.producer(v.producer);
+    out.push({id:`producer:${v.producer}:${v.month}`,kind:'producer',ref:v.producer,title:`Studio session with ${p.short}`,what:`the studio session with ${p.name}`,who:p.name,place:p.short,
+      last:v.last,action:'beat',blocked:B.access(state,v.producer)});}
   const d=state.deal;
   if(d?.meeting){
     const l=L.label(d.label);
@@ -64,6 +69,7 @@ export function accept(state,id){
 export function cancel(state,id){
   const a=appointment(state,id);if(!a)throw new Error('That appointment is gone.');
   const c=ensure(state),k=CANCEL[a.kind];
+  if(a.kind==='producer')B.closeInvite(state,'cancelled');
   if(a.kind==='interview'){const x=Box.ensure(state).invites.find(i=>i.id===a.invite);if(x){x.used=true;x.cancelled=true;}C.changeRespect(state,k.respect);}
   if(a.kind==='showcase'){const r=state.labels.rel[a.ref];r.invite=null;r.interest=clamp(r.interest+k.interest);r.cooldown=Math.max(r.cooldown??0,k.cooldown);}
   if(a.kind==='meeting'){const d=state.deal;D.changeSat(d,k.satisfaction,`You cancelled ${a.who}'s meeting`,state.month);d.meeting=null;d.lastMeeting=state.month;}
@@ -74,7 +80,7 @@ export function cancel(state,id){
 }
 // What cancelling would cost, as words.
 export function cancelCost(kind){
-  return {interview:'−1 respect. The invite is gone.',showcase:'The label cools on you a little, and the invite is gone.',meeting:'Costs a little satisfaction, less than not showing up.'}[kind];
+  return {producer:'A little of the relationship, less than not showing up.',interview:'−1 respect. The invite is gone.',showcase:'The label cools on you a little, and the invite is gone.',meeting:'Costs a little satisfaction, less than not showing up.'}[kind];
 }
 
 // Called as each week ends, before the rest of the world moves: any appointment in its last week that you
@@ -87,10 +93,12 @@ export function weekly(state){
       const k=NO_SHOW[a.kind];
       if(k.respect)C.changeRespect(state,k.respect);if(k.hype)state.hype=clamp(state.hype+k.hype);
       if(k.interest){const r=state.labels.rel[a.ref];r.interest=clamp(r.interest+k.interest);}
+      if(k.bond){const b=B.ensure(state);b.rel[a.ref]=Math.max(0,b.rel[a.ref]+k.bond);}
       if(k.satisfaction)D.changeSat(state.deal,k.satisfaction,`You said yes to ${a.who} and didn't show`,state.month);
       C.addLog(state,`You told ${a.who} you'd be there and never showed: ${a.what}.`,'bad');
       delete c.accepted[a.id];
     }
+    if(a.kind==='producer')B.closeInvite(state,'missed');   // the producer's own lapse: a little of the relationship
     const m={id:a.id,kind:a.kind,title:a.title,what:a.what,who:a.who,accepted:a.accepted,month:state.month,week:w};
     c.missed=[m,...c.missed.filter(x=>x.id!==a.id)].slice(0,KEEP);out.push(m);
   }
@@ -103,9 +111,11 @@ export const missedIn=(state,month)=>ensure(state).missed.filter(x=>x.month===mo
 export function warning(state){
   const w=C.weekIndex(state),open=appointments(state).filter(a=>a.last<=w&&!a.blocked);
   if(!open.length)return null;
-  const a=open.find(x=>x.accepted)??open[0];
-  const more=open.length>1?` (and ${open.length-1} more)`:'';
-  return `Your ${a.kind==='interview'?'interview with':a.kind==='showcase'?'showcase for':'meeting with'} ${a.kind==='interview'?a.who:a.place} runs out this week${more}.${a.accepted?' You said yes.':''} End anyway?`;
+  // Name them all, the one you said yes to first: "Your interview with Big Mook and your studio session with Tez run out this week."
+  open.sort((x,y)=>(y.accepted?1:0)-(x.accepted?1:0));
+  const one=a=>`${a.kind==='interview'?'interview with':a.kind==='showcase'?'showcase for':a.kind==='producer'?'studio session with':'meeting with'} ${a.kind==='interview'||a.kind==='producer'?a.who:a.place}`;
+  const names=open.map(one),list=names.length<3?names.join(' and your '):`${names.slice(0,-1).join(', your ')} and your ${names.at(-1)}`;
+  return `Your ${list} ${open.length>1?'run':'runs'} out this week.${open[0].accepted?(open.length>1?' You said yes to the first.':' You said yes.'):''} End anyway?`;
 }
 
 // ---------- everything with a date ----------
@@ -113,7 +123,7 @@ export function warning(state){
 export function entries(state){
   const out=[],now=C.weekIndex(state),m=state.month,end=(m+VIEW_MONTHS)*WPM;
   const add=x=>{if(x.week>=now-(C.weekOf(state))&&x.week<end)out.push(x);};
-  for(const a of appointments(state))add({id:a.id,week:Math.max(now,a.last),kind:a.kind,title:a.title,detail:`${a.who} · the last week to go · ${a.cost}`,appointment:a,spot:a.kind==='interview'?'phone':a.kind==='showcase'?'labels':'meeting'});
+  for(const a of appointments(state))add({id:a.id,week:Math.max(now,a.last),kind:a.kind,title:a.title,detail:`${a.who} · the last week to go · ${a.cost}`,appointment:a,spot:a.kind==='interview'?'phone':a.kind==='showcase'?'labels':a.kind==='producer'?'beats':'meeting'});
   for(const x of Box.openInvites(state))if(x.kind==='gig')add({id:`gig:${x.id}`,week:x.expiresWeek??now,kind:'show',title:'Open slot at the Underground',detail:`This week only · ${Nx.cost(state,'perform')}`,spot:'exit'});
   for(const s of state.songs??[])if(s.status==='scheduled'){const rm=s.prep?.month??m;add({id:`release:${s.id}`,week:rm*WPM,kind:'release',title:`"${s.title}" comes out`,detail:'On the first day of the month.',spot:'laptop'});}
   const life=state.deal?D.life(state):null,l=state.deal?L.label(state.deal.label):null;

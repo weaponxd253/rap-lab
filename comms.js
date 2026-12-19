@@ -10,6 +10,7 @@ import * as N from './indie.js';
 import * as T from './tech.js';
 import * as G from './guide.js';
 import {weekIndex} from './career.js';
+import * as B from './beats.js';
 
 export const KEEP=30;
 export function ensure(state){state.comms??={calls:[],seen:[],sent:[]};state.comms.sent??=[];return state.comms;}
@@ -51,6 +52,11 @@ export function candidates(state){
     out.push({key:`showcase:${id}:${m}`,from:L.SCOUT.id,name:L.SCOUT.name,role:L.SCOUT.role,portraits:L.SCOUT.portraits,
       text:`Theo here. ${l.short} wants to see you in person. ${l.exec.name} is asking for you.`,act:{kind:'labels'},priority:2});
   }
+  // A producer calls you in for a studio session (beats.js).
+  const v=B.invite(state);
+  if(v){const p=B.producer(v.producer);
+    out.push({key:`producer:${v.producer}:${v.month}`,from:`producer:${v.producer}`,name:p.name,role:'Producer',portraits:p.portraits,
+      text:`${p.short} here. New beats just came off the board. Come through the studio this week or next, first pick, half price on a lease.`,act:{kind:'beats',producer:v.producer},priority:2});}
   // Your label calls you in.
   const d=state.deal;
   if(d?.meeting&&!d.meetingSeen){

@@ -1,7 +1,7 @@
 // Beats: producers, the Beat Library, leases and exclusives, compatibility and the Production part of a song.
 // Pure rules on the career state (state.beats), like the rest of career mode. See docs/career-mode.md, section 14, step 2.
 import {rating,skill} from './freestyle.js';
-import {addLog,discounted,milestone,blocked as actionBlocked,spend} from './career.js';
+import {addLog,discounted,milestone,blocked as actionBlocked,spend,weekIndex,WEEKS_PER_MONTH} from './career.js';
 import {CAST,news} from './rivals.js';
 import {STYLES,PRODUCERS,HOUSE_BEAT,LABEL_BEATS,NAME_A,NAME_B} from './beat-data.js';
 export {STYLES,PRODUCERS,HOUSE_BEAT};
@@ -63,6 +63,7 @@ export function catalogue(state,id){
     const beat=makeBeat(random,{id:`${id}-${state.month}-${i}`,producer:id,style,quality:p.quality[0]+(p.quality[1]-p.quality[0])*t+bonus+(random()-.5)*4,t,taken});
     const base=p.price[0]+(p.price[1]-p.price[0])*t;
     beat.lease=price(state,id,base);beat.exclusive=price(state,id,base*p.exclusive);beat.need=NEED[i];
+    if(invited(state,id))beat.lease=Math.max(50,round(beat.lease*INVITE.discount));   // the studio session's price
     beat.sold=b.bought.includes(beat.id);beat.locked=rel<beat.need;
     return beat;
   });
@@ -109,6 +110,7 @@ export function buy(state,beatId,terms='lease'){
   const {lease,exclusive,need,sold,locked,...kept}=beat;
   const owned={...kept,terms,cost,boughtMonth:state.month,songId:null};
   b.owned.push(owned);bond(state,beat.producer,REL[terms]);
+  const v=invite(state);if(v&&v.producer===beat.producer){v.status='went';v.wentWeek=weekIndex(state);bond(state,beat.producer,INVITE.went);}
   addLog(state,`Bought "${beat.name}" from ${producer(beat.producer).name}: ${terms==='exclusive'?'an exclusive, yours alone':'a lease'} for $${cost.toLocaleString('en-US')}.`,'info');
   return owned;
 }
@@ -150,6 +152,7 @@ export function afterRelease(state,song,random=Math.random,{clash=true}={}){
 
 // Each month: a signed artist gets a beat from the label, and producers who like you sometimes send one.
 export function monthly(state){
+  maybeInvite(state);
   const b=ensure(state),deal=state.deal,lb=deal&&deal.type!=='distribution'?LABEL_BEATS[deal.label]:null;
   const random=seeded(`gift:${state.month}:${state.artistId??''}`);
   if(lb&&b.owned.filter(x=>x.terms==='label'&&x.songId==null).length<2&&unused(state).length<STASH){
@@ -164,6 +167,32 @@ export function monthly(state){
     addLog(state,`${p.short} sent you a beat for free: "${beat.name}". "Do something with it."`,'good');
     if(!(state.milestones??[]).some(m=>m.kind==='gift'))milestone(state,'gift',{producer:p.id});
   }
+}
+
+// ---------- a producer's invite (section 16J) ----------
+// Now and then a producer you know calls you in for a studio session: first pick of the new beats and a lease at
+// half price, this week and next. Buying a beat from them in time is going. Letting it lapse costs a little of the
+// relationship; the calendar shows it as an appointment you can say yes to or cancel.
+export const INVITE={chance:.3,minRel:20,weeks:2,discount:.5,lapse:-3,cancel:-2,went:3};
+export function invite(state){const v=ensure(state).invite;return v&&v.status==='open'&&weekIndex(state)<=v.last?v:null;}
+export const invited=(state,id)=>invite(state)?.producer===id;
+// Called as each month starts (from monthly): at most one invite open, from the producer you know best.
+function maybeInvite(state){
+  const b=ensure(state);if(invite(state))return null;
+  const r=seeded(`invite:${state.month}:${state.artistId??''}`);
+  const who=PRODUCERS.filter(p=>b.rel[p.id]>=INVITE.minRel&&!access(state,p.id)).sort((a,c)=>b.rel[c.id]-b.rel[a.id])[0];
+  if(!who||r()>=INVITE.chance||state.month<1)return null;
+  const w=weekIndex(state);
+  b.invite={producer:who.id,month:state.month,week:w,last:w+INVITE.weeks-1,status:'open'};
+  addLog(state,`${who.name} invited you to a studio session: first pick of the new beats, a lease at half price. This week and next.`,'good');
+  return b.invite;
+}
+// Cancel it, or let it lapse (the calendar does both).
+export function closeInvite(state,how){
+  const v=invite(state)??ensure(state).invite;if(!v||v.status!=='open')return null;
+  v.status=how;bond(state,v.producer,how==='cancelled'?INVITE.cancel:INVITE.lapse);
+  if(how==='missed')addLog(state,`You never made it to ${producer(v.producer).name}'s session. ${producer(v.producer).short} noticed.`,'bad');
+  return v;
 }
 
 // For the balance sims: buy the beat that adds the most production for the money you can spare.
