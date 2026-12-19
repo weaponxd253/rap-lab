@@ -72,6 +72,10 @@ export const STORIES={
     business:[S('{label} Drops {you}','The numbers didn\'t add up, sources say.','down')],
     flashline:[S('{label} Cuts {you} Loose','Flashline hears it wasn\'t friendly.','down')]
   },
+  public:{
+    flashline:[S('{you} Calls Out {label}','{you} went public about how {label} treats them. Flashline hears the building is furious.')],
+    culturewire:[S('Inside the {you} and {label} Standoff','Culture Wire talked to people on both sides. Nobody comes out of it clean.')]
+  },
   bought:{
     business:[S('{you} Buys Out of {label} Deal','Freedom has a price. {you} paid it.'),],
     culturewire:[S('Why {you} Paid to Leave {label}','Culture Wire talked to people close to the deal.')]
@@ -125,6 +129,7 @@ function coverage(state,kind,f){
     add('signed',['sterling','neon'].includes(f.labelId)?'vinylMajor':['crown','foundation'].includes(f.labelId)?'vinylHome':'none');add('signed','culturewire',f.traps>0);}
   if(kind==='declined'){add('declined','vinyl');add('declined','flashline',state.fans>=5e3||f.labelId==='sterling');add('declined','business');}
   if(kind==='dropped'){add('dropped','business');add('dropped','flashline');}
+  if(kind==='public'){add('public','flashline');add('public','culturewire',state.fans>=1e4);}
   if(kind==='bought'){add('bought','business');add('bought','culturewire');}
   if(kind==='viral'){add('viral','flashline');add('viral','daily',!f.local);add('viral','spotlight',!f.local&&state.fans>=2e4);}
   if(kind==='backlash'){add('backlash','flashline');add('backlash','culturewire',state.fans>=2e4);add('backlash','business',!!state.deal||!!state.image?.brand);}

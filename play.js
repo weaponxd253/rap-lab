@@ -258,7 +258,7 @@ function enterNegotiation(offerId){
 }
 function showNegotiation(){
   const o=state.labels.offers.find(x=>x.id===ngOffer),l=L.label(o?.label??ngSigned?.label);
-  $('negotiate').hidden=false;$('ng-room').style.backgroundImage=`url("${l.office}")`;
+  $('negotiate').hidden=false;$('ng-room').style.backgroundImage=`url("${MEET_ROOMS.negotiation}")`;
   $('ng-logo').replaceChildren(l.logo?el('img',{src:l.logo,alt:''}):el('b',{text:l.name.toUpperCase()}));
   $('ng-title').textContent=l.name;$('ng-meta').textContent=o?`${L.DEAL_TYPES[o.type].label} · good for ${o.expires-state.month} more month${o.expires-state.month===1?'':'s'} · ${K.STYLES[l.id].difficulty} to negotiate · ${K.tone(state,o.id).word}`:'Signed';
   const ex=$('ng-exec');ex.querySelector('.iv-portrait').style.backgroundImage=`url("${l.exec.portraits}")`;ex.querySelector('figcaption').textContent=l.exec.name;
@@ -337,7 +337,7 @@ function signDeal(){
   save();render();renderNegotiation();
 }
 async function exitNegotiation(){
-  ngOffer=null;ngAsk=null;ngReply=null;ngSigned=null;mtResult=null;
+  ngOffer=null;ngAsk=null;ngReply=null;ngSigned=null;mtResult=null;mtAdvice=false;
   await fadeThrough(()=>{$('negotiate').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('door'));render();}},150);
 }
 $('ng-leave').onclick=()=>exitNegotiation();
@@ -757,16 +757,20 @@ function renderMix(){
   renderBands();
 }
 
-let mtResult=null;
+let mtResult=null,mtAdvice=false;
+// Where a meeting happens (17D): the label's office, the negotiation room, or the VIP lounge for the informal ones.
+const MEET_ROOMS={negotiation:'assets/backgrounds/negotiation-room.webp',vip:'assets/backgrounds/vip-lounge.webp'};
+const MEET_TRAIT={comply:'Comply',negotiate:'Negotiate',refuse:'Refuse',push:'Push back',public:'Go public',andrea:'Advice'};
 function enterMeeting(){
   if(busy||!state.deal?.meeting)return;
-  mtResult=null;ngOffer=null;ngSigned=null;closePanel();
+  mtResult=null;mtAdvice=false;ngOffer=null;ngSigned=null;closePanel();
   fadeThrough(()=>{if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
     document.body.classList.add('interview-mode');showMeeting();render();},150);
 }
 function showMeeting(){
   const mt=D.meeting(state),l=L.label(state.deal?.label??mtResult?.label);
-  $('negotiate').hidden=false;$('ng-room').style.backgroundImage=`url("${l.office}")`;
+  if(mtAdvice&&mt)return showAdvice(mt,l);
+  $('negotiate').hidden=false;$('ng-room').style.backgroundImage=`url("${MEET_ROOMS[mt?.room??mtResult?.room]??l.office}")`;
   $('ng-logo').replaceChildren(l.logo?el('img',{src:l.logo,alt:''}):el('b',{text:l.name.toUpperCase()}));
   $('ng-title').textContent=l.name;$('ng-meta').textContent=mt?`Meeting: ${mt.title.toLowerCase()} · ${mt.tone.word}`:'Meeting';$('ng-patience').textContent=state.deal?`Satisfaction ${Math.round(state.deal.satisfaction)}`:'';
   const ex=$('ng-exec');ex.querySelector('.iv-portrait').style.backgroundImage=`url("${l.exec.portraits}")`;ex.querySelector('figcaption').textContent=l.exec.name;
@@ -783,15 +787,30 @@ function showMeeting(){
   }
   ngFaces('neutral','neutral');
   ngBox(el('p',{class:'iv-line'},el('b',{text:l.exec.name}),document.createTextNode(`${mt.tone.line} ${mt.ask}`)),
-    el('div',{class:'iv-options'},...mt.options.map((o,i)=>el('button',{type:'button',class:'iv-option',onclick:()=>pickMeeting(o.id)},
-      el('span',{class:'iv-approach'},el('kbd',{text:String(i+1)}),el('strong',{text:o.label}),el('span',{class:'trait',text:{comply:'Comply',negotiate:'Negotiate',refuse:'Refuse',push:'Push back'}[o.id]})),
-      el('span',{class:'iv-say',text:`“${o.say}”`}),
+    mt.advice?el('p',{class:'ng-lawyer'},face(K.LAWYER.portraits,'neutral','message-face'),el('span',{},el('b',{text:`${K.LAWYER.name}: `}),document.createTextNode(mt.advice.lines.join(' ')))):null,
+    el('div',{class:'iv-options'},...mt.options.map((o,i)=>el('button',{type:'button',class:`iv-option${o.id==='andrea'?' advice':''}`,disabled:o.id==='andrea'&&state.cash<o.fee,onclick:()=>pickMeeting(o.id)},
+      el('span',{class:'iv-approach'},el('kbd',{text:String(i+1)}),el('strong',{text:o.label}),el('span',{class:'trait',text:MEET_TRAIT[o.id]})),
+      el('span',{class:'iv-say',text:o.id==='andrea'?`${o.say} ${state.cash<o.fee?`You can't afford ${money(o.fee)}.`:`Her fee: ${money(o.fee)}.`}`:`“${o.say}”`}),
       o.chance!==null?el('span',{class:`iv-odds ${o.chance>=.75?'good':o.chance<.3?'bad':''}`,text:`Business IQ ${C.strength(state.build,{business:1})>=70?'is on your side':'check'} · ${I.odds(o.chance)}`}):null))));
 }
 function pickMeeting(choiceId){
-  const say=D.meeting(state).options.find(o=>o.id===choiceId).say,lab=state.deal.label;
+  const mt=D.meeting(state),say=mt.options.find(o=>o.id===choiceId).say,lab=state.deal.label;
   let r;try{r=D.attend(state,choiceId);}catch(e){toast(e.message);return;}
-  mtResult={...r,say,label:lab};save();showMeeting();render();
+  if(r.advice){mtAdvice=true;save();showMeeting();render();return;}
+  mtResult={...r,say,label:lab,room:mt.room};save();showMeeting();render();
+}
+// Andrea's office: she reads the contract, then you go back in.
+function showAdvice(mt,l){
+  $('ng-room').style.backgroundImage=`url("${K.LAWYER.room}")`;
+  $('ng-logo').replaceChildren(el('b',{text:'WELLS'}));$('ng-title').textContent=K.LAWYER.name;$('ng-meta').textContent=`${K.LAWYER.role} · before your meeting with ${l.exec.name}`;
+  $('ng-patience').textContent=`Fee ${money(mt.advice.fee)}`;
+  const ex=$('ng-exec');ex.querySelector('.iv-portrait').style.backgroundImage=`url("${K.LAWYER.portraits}")`;ex.querySelector('figcaption').textContent=K.LAWYER.name;
+  ngFaces('neutral','neutral');
+  ngBox(el('div',{class:'eyebrow',text:'WHAT YOUR CONTRACT SAYS'}),
+    ...mt.advice.lines.map((t,i)=>el('p',{class:'iv-line'},i?null:el('b',{text:K.LAWYER.name}),document.createTextNode(t))),
+    el('p',{class:'muted',text:'Her read sharpens your Business IQ check in this meeting.'}),
+    el('button',{type:'button',class:'cta',text:`Back to ${l.exec.name}`,onclick:()=>{mtAdvice=false;showMeeting();}}));
+  $('ng-box').querySelector('button')?.focus({preventScroll:true});
 }
 
 $('play-menu').onclick=()=>{location.hash='';};
@@ -2108,7 +2127,7 @@ const LAPTOP={
         :(s.album?state.albums[s.album-1]?.reactions:s.reactions)?choice('Reactions',`Review and ${V.term(state,'feedback').toLowerCase()}`,null,()=>showReactions(s.album?{album:s.album}:{songId:s.id}),'small'):null;
       const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],[V.term(state,'Plays'),s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
       return el('li',{class:`song ${s.status}`},
-        el('div',{class:'song-head'},s.cover?coverArt(s.cover,s.title,'thumb'):null,el('div',{class:'song-title'},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${partsText(s)}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${Camp.describe(s.campaign)}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?'shelved by the label':s.status==='scheduled'?`announced${s.prep?.feature?` · featuring ${R.rival(s.prep.feature).name}`:''}`:s.status}${s.feature?` · featuring ${s.feature.name}`:''}`})),action),
+        el('div',{class:'song-head'},s.cover?coverArt(s.cover,s.title,'thumb'):null,el('div',{class:'song-title'},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${partsText(s)}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${Camp.describe(s.campaign)}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?(s.held?'held by the label until it\'s changed':'shelved by the label'):s.status==='scheduled'?`announced${s.prep?.feature?` · featuring ${R.rival(s.prep.feature).name}`:''}`:s.status}${s.feature?` · featuring ${s.feature.name}`:''}`})),action),
         el('dl',{},...numbers.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:String(v)})))));
     })));
   },

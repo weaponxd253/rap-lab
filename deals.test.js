@@ -78,7 +78,7 @@ test('releases are judged against expectations',()=>{
 
 test('a meeting: comply adds an obligation, refusing costs satisfaction, skipping costs more',()=>{
   const s=signed('sterling'),d=s.deal;d.meeting={kind:'sales',month:s.month,expires:s.month+2};
-  const view=D.meeting(s);assert.equal(view.options.length,4);assert.ok(view.options.find(o=>o.id==='negotiate').chance>0);
+  const view=D.meeting(s);assert.equal(view.options.length,5);assert.equal(view.options.at(-1).id,'andrea');assert.ok(view.options.find(o=>o.id==='negotiate').chance>0);
   const r=D.attend(s,'comply');assert.equal(r.expression,'pleased');
   assert.ok(d.obligations.some(o=>o.kind==='commercial'&&o.status==='open'));assert.equal(d.meeting,null);
   const t=signed('sterling'),e=t.deal;e.meeting={kind:'sales',month:t.month,expires:t.month+2};

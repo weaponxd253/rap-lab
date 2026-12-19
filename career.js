@@ -398,6 +398,8 @@ function dealMonth(state){
 export function endDeal(state,reason){
   const d=state.deal;if(!d)return;
   (state.pastDeals??=[]).push({label:d.label,type:d.type,signed:d.signed,ended:state.month,reason,advance:d.advance,earned:d.earned,recouped:d.recouped,balance:d.balance,satisfaction:d.satisfaction??null});
+  // Records the label held for changes come back to you.
+  for(const s of state.songs)if(s.held&&s.status==='shelved'){s.status='recorded';s.held=false;}
   state.deal=null;
 }
 // How many people come to a show at the underground venue right now.

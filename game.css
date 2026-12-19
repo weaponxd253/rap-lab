@@ -1456,3 +1456,7 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .leverage-block p{margin:0;font-size:13px;line-height:1.45}
 .leverage-block .small{font-size:12px}
 @media (max-width:640px){.leverage-block{grid-template-columns:1fr}.leverage-block>div{grid-row:auto}}
+/* Label politics (17D): Andrea's advice in a meeting */
+.iv-option.advice{border-style:dashed;background:transparent}
+.iv-option.advice .trait{color:var(--lime)}
+.iv-options:has(> :nth-child(5)){grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}

@@ -2066,9 +2066,30 @@ So an executive can resent you and still push your record because you're their b
   - **Negotiations.** Your edge moves how far they'll go (up to 30% more room, or 25% less), how long they'll listen (one more patience from 0.2, one less at −0.4 or worse) and the odds of every counter (±15 points at the extremes).
   - **Meetings.** The odds of a negotiate option move up to 20 points either way, and the head's opening line follows the tone ("I know you have options, so I'll be straight with you").
   - A 30,000-fan newcomer with an offer in hand is On the rise. Against Big Bank they hold the cards, while Mack is even footing. A star with two million fans, a number one, the critics, money, powerful friends and two offers is Untouchable: they hold the cards with Mack and stand at least even with Victoria.
-- **Not yet.** Executives coming to you, and your demands becoming their meetings (the top of 17G), arrive with the new meeting kinds in slice 5.
+- **Since slice 5.** Executives now come to you (the approach meeting below), and the extension is weighed by leverage.
 - **Fixed.** When Iron Crown or Dynasty Cash walked out of a negotiation, the screen looked the label up from the offer's id (`iron-crown-20` read as "iron") and broke. It now uses the offer's own label.
 - **Saves and balance.** Nothing new is saved, so old saves load as they are. The reference sims don't negotiate, so they're unchanged. A 100,000-fan artist facing Victoria now starts with one less patience; the contract tests say so.
+
+**How slice 5 plays (`deals.js`).** Life on a label now has politics. The executive still calls you in every few months, and four new meetings join the old ones.
+
+| Meeting | When | What they want |
+|---|---|---|
+| **A drink** (the approach) | Your leverage tops the head's (an edge of 0.15 or more), the deal ends within a year, and you've been signed six months. Once per deal | To keep you. Name a fair price (+2 royalty, +25% marketing) or ask for everything (a Business IQ check: +4 royalty, half again the marketing, one step more creative control, label masters become shared). Keep your options open and every label hears you listened |
+| **Your record** (revision) | A recorded song that isn't commercial, if your creative control is low or high | A bigger hook, less of the rest. Revising adds 6 to the hook and takes 5 from the lyrics |
+| **Release dates** (scheduling) | You've announced a date and have a labelmate | Your date, for the labelmate. The song moves back a month |
+| **The budget** (favouritism) | A labelmate has the label's priority | Patience. Win the argument and you're promised the next push, five months as the priority |
+
+- **The contract sets the limits.** What the head wants comes from their traits. What they can do comes from your contract.
+  - **Creative control.** With high control, refusing a revision is your right: it costs goodwill ("It's your call. It's in the contract.") and nothing else. With low control the label holds the record until it's changed or the deal ends. A held song shows "held by the label until it's changed" and comes back to you when the deal is over.
+  - **Release dates aren't in any contract.** Refuse a new date, and a head with low integrity (under 45, which today means Big Bank) moves it anyway. Victoria, Titan and Mack leave it where it was.
+  - **Promises.** The next push you win in the budget meeting is a handshake. A head with low integrity breaks it about a third of the months it runs: the priority goes back and their trust in you drops. Put it in writing through Andrea and it holds.
+  - **Albums owed and masters.** Andrea names them in every read: how many albums and months you still owe, and who owns your masters.
+- **Call Andrea.** Every meeting has a fifth option: Andrea Wells reads the contract first. Her fee is 1% of your advance ($1,000 to $10,000). You go to her office (`attorney-office.webp`), she says what your contract allows for this meeting and whether to get it in writing, and you go back in. Her read stays on the meeting screen and adds 10 points to the Business IQ check. One fee per meeting.
+- **Go public.** The revision, scheduling and budget meetings have a fourth option: tell people what the label did. Hype +6, respect +1, a big drop in satisfaction (14–16), and the head's trust falls by 6 while their resentment rises by 8. Flashline writes it up (Culture Wire too from 10,000 fans). In the budget meeting the label backs down and backs you for three months.
+- **The extension, weighed by leverage.** The advance moves with your edge (up to half again, or half less), the rate gains a point when you hold the cards and loses one when they do, and the head's ask follows the tone ("name the advance and we'll get close", "The advance is what it is").
+- **Rooms.** Contract negotiations and the extension happen in the negotiation room (`negotiation-room.webp`), the approach over a drink in the VIP lounge (`vip-lounge.webp`), and every other meeting in the label's own office.
+- **Not yet.** Royalty disputes, masters deals, the vault and buyouts come with the money side (slice 6). Acquisitions and executive departures come with slice 9.
+- **Saves and balance.** The new meetings and fields (`held`, `revised`, `promise`, `approached`) appear on old saves as they happen. The reference sims don't sign deals, so they're unchanged.
 
 ### 17C. The network (`network.js`)
 
@@ -2212,7 +2233,7 @@ The journeys (slice 11) check each of these:
 2. **Built.** **The network.** `network.js`: edges, spreading, the era's speed, NPC-to-NPC relationships, and the first version of the Industry Network screen.
 3. **Built.** **New labels.** Iron Crown and Dynasty Cash in `labels.js` (taste, offers, rosters, offices, logos), Victoria and Naomi at Sterling, and Mack's label. Offers are shaped by greed and generosity.
 4. **Built.** **Leverage.** The score, the word on the profile, and its use in contract odds and meeting tone.
-5. **Label politics.** New meeting kinds limited by contract terms, Andrea's office, the negotiation room and the VIP lounge.
+5. **Built.** **Label politics.** New meeting kinds limited by contract terms, Andrea's office, the negotiation room and the VIP lounge.
 6. **The money side.** Royalty statements, audits, masters buyback and sale, the vault, buyout offers from other labels, and the 360 deal.
 7. **Events, part one.** The template engine and the first twelve events.
 8. **Managers, promoters and the gatekeeper.** Ray Voss beside Julian Hale, Curtis Walker's shows and their risks, Leon's favours, and events 13–24.

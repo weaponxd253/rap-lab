@@ -15,7 +15,7 @@ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
 
 // The lawyer who reads the fine print.
-export const LAWYER={id:'andrea-wells',name:'Andrea Wells',role:'Entertainment lawyer',portraits:'assets/execs/andrea-wells/portraits.webp',room:'assets/backgrounds/label-meeting.webp'};
+export const LAWYER={id:'andrea-wells',name:'Andrea Wells',role:'Entertainment lawyer',portraits:'assets/execs/andrea-wells/portraits.webp',room:'assets/backgrounds/attorney-office.webp'};
 
 // The six terms you can negotiate. better: which way is good for you.
 export const TERMS=[
