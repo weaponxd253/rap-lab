@@ -32,6 +32,7 @@ import * as S from './seasons.js';
 import * as A from './apartment.js';
 import * as Tech from './tech.js';
 import * as Co from './comms.js';
+import * as Web from './web.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,PLAQUES,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
@@ -1146,8 +1147,9 @@ const PANELS={
         el('button',{class:'ghost-button',type:'button',disabled:busy,onclick:()=>openBeats({type:written[0]?.type,back:'mic'}),text:'Open the Beat Library'})));
   },
   laptop:()=>{
-    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['gear','Studio'],['stats','Career'],['press','Press'],['charts',Charts.form(state).name.replace(/^The /,'')],['log','Log']].map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
-    const d=Tech.desk(state);
+    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['gear','Studio'],['stats','Career'],['press','Press'],['charts',Charts.form(state).name.replace(/^The /,'')],Tech.computer(state)?['web',Tech.computer(state).id.startsWith('laptop')?'Browser':'Desktop']:null,['log','Log']].filter(Boolean).map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
+    const d=Tech.desk(state);if(laptopTab==='web'&&!Tech.computer(state))laptopTab='music';
+    queueMicrotask(()=>{const on=$('panel').querySelector('.tabs [aria-selected=true]');if(on)on.parentElement.scrollLeft=Math.max(0,on.offsetLeft-on.parentElement.offsetLeft-40);});
     return frame(d.label,Tech.computer(state)?'Release your music and keep an eye on the numbers.':'No computer yet: your tapes, a notebook of numbers and the log. Releasing works the same.',tabs,LAPTOP[laptopTab]());
   },
   skip:()=>{
@@ -1507,6 +1509,75 @@ function hubFeed(){
     p.full?el('div',{class:'feed-tabs'},...[['all','For you'],['following','Following']].map(([id,label])=>el('button',{type:'button',class:`hub-tab${feedTab===id?' on':''}`,'aria-pressed':String(feedTab===id),text:label,onclick:()=>{feedTab=id;renderPanel();}}))):null,
     list.length?el('ul',{class:`feed-list ${p.id}`},...list.map(i=>feedItem(i,p))):el('p',{class:'muted hub-empty',text:p.posting?'Nothing yet. Put something out.':'Nobody is talking about you yet. Put a record out.'})];
 }
+// ---------- the computer: the desktop and the browser (web.js) ----------
+// The retro PC and the PC with a modem open on a desktop; the Internet icon opens the browser. Laptops open the browser.
+// The tabs and their history live here, not in the save; bookmarks are saved (web.js).
+let web={tabs:[{hist:['home'],i:0}],cur:0,desk:true};
+const webTab=()=>web.tabs[web.cur];
+const webUrl=()=>{const t=webTab();return t.hist[t.i];};
+function webGo(url){if(!url)return;const t=webTab();t.hist=t.hist.slice(0,t.i+1);t.hist.push(url);t.i++;if(t.hist.length>30){t.hist.shift();t.i--;}web.desk=false;renderPanel();$('panel').querySelector('.b-page')?.scrollTo?.(0,0);}
+function webStep(d){const t=webTab();t.i=Math.max(0,Math.min(t.hist.length-1,t.i+d));renderPanel();}
+function webNewTab(){if(web.tabs.length>=Web.MAX_TABS)return;web.tabs.push({hist:['home'],i:0});web.cur=web.tabs.length-1;renderPanel();}
+function webCloseTab(i){if(web.tabs.length<2)return;web.tabs.splice(i,1);web.cur=Math.min(web.cur,web.tabs.length-1);renderPanel();}
+function webPanel(){
+  const comp=Tech.computer(state);
+  if(!comp)return el('p',{class:'muted',text:'No computer yet. The electronics store sells one.'});
+  const desk=!comp.id.startsWith('laptop');
+  if(desk&&web.desk)return desktop(comp);
+  return browser(desk);
+}
+// The retro desktop: a few icons, and the Internet once there's a modem.
+function desktop(comp){
+  const online=Tech.onlineComputer(state);
+  const icon=(id,label,fn,why=null)=>el('button',{type:'button',class:`desk-icon${why?' off':''}`,title:why??label,'aria-disabled':why?'true':null,onclick:()=>why?toast(why):fn()},
+    el('img',{src:`assets/ui/desktop/${id}.webp`,alt:'','aria-hidden':'true'}),el('span',{text:label}));
+  return el('div',{class:'desktop'},
+    el('div',{class:'desk-icons'},
+      icon('computer','My Computer',()=>toast(`${comp.label}. ${online?'It has a modem.':'No modem: it doesn\'t go online.'}`)),
+      icon('music','My Music',()=>{laptopTab='music';renderPanel();}),
+      icon('internet','Internet',()=>{web.desk=false;renderPanel();},online?null:'No modem. A computer with a modem goes online (electronics store, from 1996).'),
+      icon('calendar','Calendar',()=>sub('calendar')),
+      icon('contacts','Address Book',()=>{hubTab='contacts';hubThread=null;sub('phone');}),
+      icon('trash','Recycle Bin',()=>toast('Empty.'))),
+    el('div',{class:'desk-bar'},el('span',{class:'desk-start',text:'Start'}),el('span',{class:'desk-clock',text:C.dateLabel(state)})));
+}
+function browser(desk){
+  const y=E.year(state),f=Web.frame(y),url=webUrl(),pg=Web.page(state,url),t=webTab(),tabs=y>=Web.TABS_FROM;
+  const pageOf=i=>Web.page(state,web.tabs[i].hist[web.tabs[i].i]).title;
+  const nav=(cls,label,fn,off)=>el('button',{type:'button',class:`b-nav ${cls}`,'aria-label':label,title:label,disabled:off,onclick:fn});
+  const marks=Web.bookmarks(state),on=Web.bookmarked(state,url),root=url.startsWith('news/')||url.startsWith('article/')?null:url.split('/')[0];
+  const markable=pg.site&&Web.sites(state).some(s=>s.id===pg.site.id);
+  return el('div',{class:`browser b-${f}`},
+    el('div',{class:'b-chrome'},
+      el('img',{class:'b-left',src:`assets/browser/${f}-left.webp`,alt:''}),el('span',{class:'b-mid',style:{backgroundImage:`url("assets/browser/${f}-mid.webp")`}}),el('img',{class:'b-right',src:`assets/browser/${f}-right.webp`,alt:''}),
+      f==='grey'?el('span',{class:'b-title',text:`${pg.title} - Web Browser`}):null,
+      tabs?el('div',{class:'b-tabs',role:'tablist'},...web.tabs.map((x,i)=>el('button',{type:'button',role:'tab',class:`b-tab${i===web.cur?' on':''}`,'aria-selected':String(i===web.cur),onclick:()=>{web.cur=i;renderPanel();}},
+          el('span',{text:pageOf(i)}),web.tabs.length>1?el('b',{class:'b-tab-x','aria-label':'Close tab',role:'button',onclick:e=>{e.stopPropagation();webCloseTab(i);}},'×'):null)),
+        web.tabs.length<Web.MAX_TABS?el('button',{type:'button',class:'b-tab-new','aria-label':'New tab',title:'New tab',text:'+',onclick:webNewTab}):null):null,
+      nav('back','Back',()=>webStep(-1),t.i===0),nav('fwd','Forward',()=>webStep(1),t.i>=t.hist.length-1),nav('home','Home',()=>webGo('home'),false),
+      el('span',{class:'b-address',text:Web.address(state,url)})),
+    el('nav',{class:'b-marks','aria-label':'Bookmarks'},
+      desk?el('button',{type:'button',class:'b-mark',text:'⌂ Desktop',onclick:()=>{web.desk=true;renderPanel();}}):null,
+      ...marks.map(id=>{const s=Web.sites(state).find(x=>x.id===id);return s?el('button',{type:'button',class:`b-mark${url===id?' on':''}`,text:s.name,onclick:()=>webGo(id)}):null;}),
+      markable?el('button',{type:'button',class:`b-star${Web.bookmarked(state,pg.site.id)?' on':''}`,'aria-label':'Bookmark this site',title:'Bookmark this site',text:Web.bookmarked(state,pg.site.id)?'★':'☆',onclick:()=>{Web.bookmark(state,pg.site.id);save();renderPanel();}}):null),
+    el('div',{class:`b-page site-${(pg.site?.id??'none').replace('/','-')}`},...pg.blocks.map(webBlock)),
+    el('div',{class:'b-status',text:'Done'}));
+}
+function webBlock(b){
+  if(b.h)return el('h3',{class:'b-h',text:b.h});
+  if(b.p)return el('p',{class:'b-p',text:b.p});
+  if(b.img)return face(b.img,'neutral','b-face');
+  if(b.rows)return el('dl',{class:'b-rows'},...b.rows.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:typeof v==='number'?fmt(v):String(v)}))));
+  if(b.links)return el('ul',{class:'b-links'},...b.links.map(l=>el('li',{},
+    l.url?el('button',{type:'button',class:'b-link',text:l.label,onclick:()=>webGo(l.url)}):el('span',{text:l.label}),
+    l.sub||l.month!=null?el('small',{text:[l.sub,l.month!=null?monthName(l.month):null].filter(Boolean).join(' · ')}):null)));
+  if(b.story){const s=b.story;return el('article',{class:`b-story tone-${s.tone}`},el('small',{text:`${s.outletName} · ${s.form} · ${monthName(s.due)}`}),
+    s.face?el('div',{class:'b-byline'},face(s.face.portraits,'neutral','message-face'),el('span',{text:`${s.face.name}, ${s.face.role}`})):null,
+    el('h3',{text:s.headline}),el('p',{text:s.body}));}
+  if(b.feed){const p=Feed.platform(state);return el('ul',{class:`feed-list ${p.id}`},...b.feed.map(i=>feedItem(i,p)));}
+  if(b.chart){const max=Math.max(1,...b.chart.map(x=>x.value));return el('div',{class:'b-chart',role:'img','aria-label':'Fans by month'},...b.chart.map(x=>el('span',{title:`${monthName(x.month)}: ${fmt(x.value)}`},el('i',{style:{height:`${Math.max(2,x.value/max*100)}%`}}),el('small',{text:monthName(x.month).split(' ')[0]}))));}
+  return null;
+}
 function feedItem(i,p){
   const a=i.author,s=i.stats;
   const avatar=a.portraits?face(a.portraits,i.tone==='down'?'skeptical':'neutral','feed-face'):el('span',{class:`feed-face initial ${a.kind}`,text:(a.name.replace(/^@/,'')[0]??'?').toUpperCase()});
@@ -1845,6 +1916,7 @@ const LAPTOP={
         :el('p',{class:'muted',text:'No press yet. Head out the door to the radio station.'}));
   },
   charts:()=>chartsTab(),
+  web:()=>webPanel(),
   log:()=>el('ol',{class:'log'},...state.log.slice(0,40).map(e=>el('li',{class:e.tone},el('span',{text:monthName(e.month)}),document.createTextNode(e.text))))
 };
 

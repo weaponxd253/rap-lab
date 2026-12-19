@@ -142,9 +142,9 @@ Planned in docs/career-mode.md section 16 (phase 7.5). Transparent WebP sheets u
 | `ui/chart-movement.webp` | 4×4: up, down, same, new entry, re-entry, number one, sales, download, airplay, streaming, listeners, audience growth, hit, gold, platinum, diamond | Chart rows and the units of each era (16G) |
 | `ui/social-icons.webp` | 4×4: like, comment, share, repost, follow, send, verified, trending, notification, upload image, upload video, live, bookmark, search, profile, more | The Wave and the feed (`feed.js`) |
 | `ui/app-icons.webp` | 4×4 dark tiles: phone, chat, contacts, mail, calendar, web, charts, audio, community, news, camera, video, analytics, money, label, settings | Smartphone tabs (in use: cut to `ui/apps/<name>.webp`, 96px) |
-| `ui/desktop-icons.webp` | 4×4 retro: computer, folder, internet, inbox, music file, player, playlist, chat, address book, calendar, CDs, podcast, downloads, modem, trash, settings | The retro PC desktop (16E) |
+| `ui/desktop-icons.webp` | 4×4 retro: computer, folder, internet, inbox, music file, player, playlist, chat, address book, calendar, CDs, podcast, downloads, modem, trash, settings | The retro PC desktop (in use: cut to `ui/desktop/<computer, folder, internet, inbox, music, player, playlist, chat, contacts, calendar, cds, podcast, downloads, modem, trash, settings>.webp`, 72px) |
 | `ui/map-pins.webp` | 4×4: label office, studio, beat lab, battle, club, radio, podcast, label HQ, manager, lawyer, merch, record store, arena, video shoot, downtown, new | The city map from the door (in use: cut to `ui/pins/<name>.webp`, 96px) |
-| `ui/outlet-logos.webp` | 4×2 wordmarks: The Frequency, Concrete Press, Versewire, Streettape, Soundwave, Pulse, Backstage, City FM | Outlet sites and magazine mastheads (16E, 16F). How they map onto the outlets is an open question. |
+| `ui/outlet-logos.webp` | 4×2 wordmarks: The Frequency, Concrete Press, Versewire, Streettape, Soundwave, Pulse, Backstage, City FM | Outlet sites and magazine mastheads (16E, 16F). Cut to `ui/logos/<frequency, concrete-press, versewire, streettape, soundwave, pulse, backstage, city-fm>.webp` (120px tall), not shown yet: how they map onto the outlets is an open question. |
 
 ### Frames and paper
 
@@ -155,7 +155,7 @@ Planned in docs/career-mode.md section 16 (phase 7.5). Transparent WebP sheets u
 | `ui/book-spread.webp` | Open notebook, two blank pages (1672×941) | Songwriting and the magazine inside pages (16B, 16F) |
 | `ui/newspaper.webp` | Folded newspaper page: masthead, headline band, three columns | The Daily Current's music page (16F) |
 | `ui/chart-sheets.webp` | 2×2 printed chart sheets: aged, newsprint, magazine red, clean white | The printed chart by era (16F, 16G) |
-| `ui/browser-frames.webp` | 2×2 browser windows: 1990s grey, 2000s glossy blue, 2010 flat, modern dark | The browser by era (16E) |
+| `ui/browser-frames.webp` | 2×2 browser windows: 1990s grey, 2000s glossy blue, 2010 flat, modern dark | The browser by era (in use: each window's top cut into `browser/<grey, glossy, flat, dark>-<left, mid, right>.webp`, 64px tall; the middle stretches, and the buttons and address bar are laid over the drawn ones) |
 | `ui/plaques.webp` | 3×2: gold single, platinum single, multi-platinum, gold album, platinum album, diamond | The plaques wall and the plaque in the room (in use: cut to `ui/plaques/<name>.webp`, 240px tall) |
 | `ui/badges.webp` | 4×4 achievement badges in bronze, silver and gold | Achievements (in use: cut to `ui/badges/<id>.webp`, 128px) |
 | `ui/notes.webp` | 4×3 rhythm notes and rings | A performance minigame later |

@@ -1628,6 +1628,28 @@ Certifications use the units of the year: tapes and records sold, then downloads
 - **Pages.** Front page, article, artist profile (you and each rival), release page. Links go between them: a review links to the artist, the artist to their releases.
 - **All the data is real**, from the press stories, the feed, the charts and releases.
 
+**How slice 7 plays (`web.js`).** The laptop panel has a new tab once you own a computer: **Desktop** on the beige PCs, **Browser** on a laptop. Nothing goes online: every site is the game's own and every page is built from the career's data. Looking costs nothing.
+
+- **The desktop** (the home computer and the computer with a modem) is the retro PC from `desktop-icons.webp`: My Computer, My Music (the laptop's Music tab), Internet, Calendar, Address Book (the phone's contacts) and the Recycle Bin. Without a modem, Internet says so.
+- **The browser** is drawn in its year's frame from `browser-frames.webp`: grey to 2000, glossy blue 2001–2008, flat 2009–2017, dark from 2018. Back, forward and home sit on the drawn buttons, the address bar shows a made-up address (`http://www.heatcheck.com` in 2006, `heatcheck.com/artist/saint` in 2026), and the grey browser's title bar names the page. **Tabs** arrive in 2004 (up to four, each with its own history). The bookmarks bar lists every site that's up; the star adds or removes the one you're on, and bookmarks are saved.
+- **Sites by year.** You need a computer that goes online (the computer with a modem from 1996, or any laptop).
+
+| Site | Up from | What's on it |
+|---|---|---|
+| Start page | 1996 | Every site that's up this year |
+| The Cipher Boards (`cipherboards.net`) | 1998 | The forum's threads while it's the year's feed, then the city talk |
+| Business Frequency | 2000 | Its stories about you; Culture Wire from 2003, Flashline from 2005 and The Daily Current from 2010 when they go online |
+| Heat Check (`heatcheck.com`) | 2004 | Trending artists, your top singles and what's coming |
+| Your site | 2004 | Your profile, your music and your press |
+| The Wave (`thewave.com`) | 2008 | Your timeline and followers (posting stays on the phone) |
+| Soundwell (`soundwell.fm`) | 2012 | Your plays: monthly, all time, and your most popular songs |
+| Soundwell for Artists | 2020 | Fans, peak, growth, your best Heat Check rank, your top song and fans month by month |
+
+- **Pages and links.** Every outlet has a front page of its stories; a story opens as an article with links to you, the release it reviews and the rival it mentions. The artist pages (you and every rival) link to their releases; a release links back to the artist, and yours to its reviews. A page the year doesn't have yet ("thewave.com" in 2005) is not found.
+- **Rival releases** have no titles elsewhere in the game, so the web gives each one a title that stays the same ("Corner Talk").
+- **Balance.** The browser only reads, so nothing moves.
+- **Not yet.** The outlet wordmarks in `outlet-logos.webp` (The Frequency, Concrete Press, Versewire and so on) don't match the game's outlet names yet, so the outlet sites use their names in type; the logos are cut to `ui/logos/` for when the mapping is decided. The Vinyl Room, The Spotlight and The National Frequency stay offline (print, TV and radio). Print readers are slice 8, the full charts slice 9.
+
 ### 16F. Print: magazines and newspapers
 
 - **The magazine** has a cover (`cards.webp`, one frame per outlet style) with a generated headline and cover star, and a contents page. Inside, the articles are this month's press stories, plus album reviews, event coverage (shows, battles, signings) and the printed chart (`chart-sheets.webp`).
@@ -1766,7 +1788,7 @@ Weekly turns go straight after slice 1, because the calendar, the HUD and the ch
 4. **Built.** **The apartment.** Hotspots for every object, hover and attention badges, back and Esc everywhere, the quick-access menu, the plaques wall and certifications, the city map from the door.
 5. **Built.** **Technology and devices.** `tech.js`, buying and upgrading, objects that change with the year, arrival notices, migration.
 6. **Built.** **The phone.** Device frames, incoming calls and pages, the answering machine, history and contacts, `comms.js`.
-7. **The computer and browser.** Browser frames, navigation, the sites by year, profile and article pages.
+7. **Built.** **The computer and browser.** Browser frames, navigation, the sites by year, profile and article pages.
 8. **Print.** Magazine and newspaper readers, covers, reviews, event coverage, the archive.
 9. **Charts and platforms.** Rival singles, singles and album charts, regional and underground, movement, the countdown, units by era.
 10. **The calendar.** The week and month views, appointments, cancelling, warnings before End week, missed appointments, the summary.
