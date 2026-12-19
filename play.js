@@ -397,10 +397,10 @@ let bl=null,audio=null,preview=null;
 const beatPick={};
 const DIFFICULTY=d=>d<.4?'Easy':d<.65?'Medium':'Hard';
 const termsLabel={lease:'Lease',exclusive:'Exclusive',label:'From the label',free:'Free'};
-function openBeats({type=null,back=null}={}){
+function openBeats({type=null,back=null,producer=null}={}){
   if(busy)return;
   const written=state.songs.find(s=>s.status==='written');
-  bl={tab:'tez',type:type??written?.type??'commercial',selected:null,back};
+  bl={tab:producer??'tez',type:type??written?.type??'commercial',selected:null,back};
   closePanel();
   fadeThrough(()=>{if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
     document.body.classList.add('interview-mode');
@@ -434,7 +434,7 @@ function renderBeats(){
   const sel=rows.find(r=>r.beat.id===bl.selected)?.beat??null,stash=B.unused(state).length;
   $('bt-meta').textContent=`${money(state.cash)} · ${stash} of ${B.STASH} beats in your stash`;
   $('bt-progress').textContent=dateLabelShort();
-  $('bt-title').replaceChildren(el('strong',{text:p?p.name:'Your beats'}),el('span',{text:p?`Relationship ${B.relationship(state,p.id)}/100 · ${p.blurb}`:'What you can record on. The house loop is always there; Tez flips it to suit whatever you\'re writing.'}));
+  $('bt-title').replaceChildren(el('strong',{text:p?p.name:'Your beats'}),el('span',{text:p?`Relationship ${B.relationship(state,p.id)}/100 · ${B.invited(state,p.id)?'Studio session: leases at half price until the end of next week. ':''}${p.blurb}`:'What you can record on. The house loop is always there; Tez flips it to suit whatever you\'re writing.'}));
   $('bt-info').replaceChildren(el('span',{text:'Production for'}),
     ...Object.keys(B.PRODUCTION_WEIGHT).map(t=>el('button',{type:'button',class:'bt-type','aria-pressed':String(bl.type===t),text:TYPE_LABEL[t],onclick:()=>{bl.type=t;renderBeats();}})),
     el('span',{class:'bt-cash',text:money(state.cash)}));
@@ -1476,6 +1476,7 @@ const CALL_DO={
   offer:{label:'See the offer',go:c=>{offerView=c.act.id;openPanel('offer');}},
   labels:{label:'The labels',go:()=>openPanel('labels')},
   meeting:{label:'Head over',go:()=>enterMeeting()},
+  beats:{label:'Go to the session',go:c=>openBeats({producer:c.act.producer})},
   thread:{label:'Reply',go:c=>{hubTab='messages';hubThread=c.act.id;Box.read(state,c.act.id);openPanel('phone');}}
 };
 const rung=new Set();   // calls that have rung already this session
@@ -1897,7 +1898,7 @@ function buyDevice(id){
 }
 // The calendar (calendar.js, section 16H): the week with its appointments and a plan, and the month view.
 let calTab='week';
-const CAL_KIND={interview:'Interview',showcase:'Showcase',meeting:'Meeting',show:'Show',release:'Release',deadline:'Deadline',brand:'Brand',rival:'Rival drop',season:'Season',money:'Money'};
+const CAL_KIND={producer:'Session',interview:'Interview',showcase:'Showcase',meeting:'Meeting',show:'Show',release:'Release',deadline:'Deadline',brand:'Brand',rival:'Rival drop',season:'Season',money:'Money'};
 function calWhen(w){
   const now=C.weekIndex(state),d=w-now;
   return d<=0?'This week':d===1?'Next week':Cal.monthOfWeek(w)===state.month?`Week ${w%C.WEEKS_PER_MONTH+1}, in ${d} weeks`:`${monthName(Cal.monthOfWeek(w))}, week ${w%C.WEEKS_PER_MONTH+1}`;
@@ -1906,6 +1907,7 @@ function calWhen(w){
 function calGo(x){
   const a=x.appointment;
   if(a?.kind==='interview'){closePanel();bookInterview(a.ref);return;}
+  if(a?.kind==='producer'){openBeats({producer:a.ref});return;}
   if(x.spot==='labels'){panelBack.push(panel);panel='labels';renderPanel();return;}
   if(x.spot==='meeting'){closePanel();enterMeeting();return;}
   if(!x.spot)return;
@@ -1914,7 +1916,7 @@ function calGo(x){
 function calAppointment(a){
   const go=el('button',{type:'button',class:'cta small',text:a.kind==='meeting'?'Head over':'Go now',disabled:!!a.blocked,title:a.blocked??a.cost,onclick:()=>calGo({appointment:a,spot:a.kind==='showcase'?'labels':a.kind==='meeting'?'meeting':'phone'})});
   return el('li',{class:`cal-appt ca-${a.kind}${a.accepted?' yes':''}${a.last<=C.weekIndex(state)?' soon':''}`},
-    el('img',{class:'cal-icon',src:`assets/ui/activities/${a.kind==='meeting'?'deal':a.kind==='showcase'?'perform':'interview'}.webp`,alt:''}),
+    el('img',{class:'cal-icon',src:`assets/ui/activities/${a.kind==='meeting'?'deal':a.kind==='showcase'?'perform':a.kind==='producer'?'listen':'interview'}.webp`,alt:''}),
     el('span',{class:'cal-text'},el('strong',{text:a.title}),
       el('small',{text:`${a.who} · last chance: ${calWhen(a.last)} · ${a.cost}${a.blocked?` · ${a.blocked}`:''}`}),
       a.accepted?el('small',{class:'cal-yes',text:'✓ You said yes. Missing it costs more than letting it lapse.'}):null),

@@ -1789,6 +1789,37 @@ Browser checks that play the game, not just open panels:
 - A save from before phase 7.5 loads and plays.
 - Every screen can get back home (a dead-end crawl).
 
+**How slice 12 plays (`scripts/journeys.mjs`, `npm run journeys`).** Six browser checks play the game the way a person would: they make a career on the creation screens, click the objects, end weeks with the HUD button and read what's on screen. Where a journey covers years, it runs the game's own modules on the save between reloads. Each runs on a desktop window and on a 390px phone (`MOBILE=1`), and fails on any page error.
+
+1. **Starts.** Careers in 1984, 1998, 2006 and 2025:
+   - **Devices.** A landline and no computer; a pager and no computer; a flip phone and a desktop PC; a smartphone and a modern laptop.
+   - **Objects and the chart.** The room names its objects for the year (Desk or Computer or Laptop, Radio or Speaker, Pager or Flip phone). The chart is the City Countdown before Heat Check takes over.
+   - **The browser** has only that year's sites: in 2006 the forums and Heat Check, not The Wave or Soundwell.
+   - **Words.** Every panel's text is scanned for words from later years ("streaming", "followers", "app", "DMs" before they existed).
+2. **1994 to 2010.** About 770 weeks, buying each year's standard device as it arrives:
+   - the pager gives way to a flip phone; a PC arrives in 2000, then a laptop
+   - the feed moves from the magazines to the first social site, and the chart moves to Heat Check
+   - each device's arrival is announced exactly once, and no era's news repeats
+3. **A producer's invite.** In 1994 it comes as a page ("Page · 555-…") and in 2026 as an incoming call, and either way it's on the calendar:
+   - **Ignored:** End week warns in its last week, then it's a missed appointment, and Tez notices.
+   - **Answered:** "Go to the session" opens Tez's beats at half price, and buying there counts as going.
+4. **A single's release.** Record, release, end the month. The song tops the singles chart. It's on the radio countdown in 1994 and Heat Check's singles in 2026. It's in the magazine's issue and in the feed (the radio and letters pages in 1994, The Wave in 2026).
+5. **An old save.** The fields phase 7.5 added are removed: week, devices, calls, print, calendar, sites, chart lists, rival songs and invite deadlines. The save loads to the room, every object opens, and it plays through a month.
+6. **Back home from everywhere.** In 1994 and 2026, the crawl opens every object and the phone, every tab, every choice on each panel's first page and every open pin on the map. About 50 screens each. After every one it gets back to the room with Esc alone.
+
+What the journeys found, and the fixes:
+
+- **The producer invite didn't exist.** The calendar had interviews, showcases and label meetings, but producers never called.
+  - **When.** Now, as a month starts, a producer you're on good terms with (relationship 20+, and one who'll work with you) has a 30% chance of inviting you to a studio session that week or the next. Only one invite is open at a time.
+  - **How it reaches you.** It comes by page, call or text like everything else on the phone ("Tez here. New beats just came off the board…"), and it's on the calendar as "Studio session with Tez".
+  - **What it's worth.** That producer's leases are half price while it's open (never under $50). Buying from them is going: +3 relationship.
+  - **Ignore or cancel.** Ignoring it is a miss (−3). Cancelling it from the calendar costs less (−2).
+- **The End week warning named one appointment** and said "(and 1 more)", so a studio session lapsing alongside an interview went unmentioned. It now names each: "Your interview with Ray Booker and your studio session with Tez Morrow run out this week."
+- **Danny's radio line in the news** read “"Rooftop Gospel"! The city can't decide…”, double quotes inside double quotes. A title inside a quote now takes single quotes: “‘Rooftop Gospel’! …”.
+- Everything else held: devices, sites, words, notices, the release's reach, the old save and every way back. The checks' own mistakes (selectors, a picker on the wrong step) don't count as findings.
+
+**Balance.** The invite is a discount and small relationship changes, so the balance simulation reads the same as before.
+
 ### 16K. Weekly turns
 
 A follow-up to the phase 7.5 brief moves the game from monthly to weekly turns. A month is too big a step for the number of systems now running. Money and reports stay monthly.
@@ -1888,7 +1919,7 @@ Weekly turns go straight after slice 1, because the calendar, the HUD and the ch
 9. **Built.** **Charts and platforms.** Rival singles, singles and album charts, regional and underground, movement, the countdown, units by era.
 10. **Built.** **The calendar.** The week and month views, appointments, cancelling, warnings before End week, missed appointments, the summary.
 11. **Built.** **Polish.** Transitions, WebAudio sounds, reduced motion, layout and type checks, quick repeats.
-12. **Journeys.** The integration checks in 16J, and fixes for whatever they find.
+12. **Built.** **Journeys.** The integration checks in 16J, and fixes for whatever they find.
 
 ---
 

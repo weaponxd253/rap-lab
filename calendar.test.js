@@ -81,3 +81,40 @@ test('the plan fits the actions and energy left, and rests where you\'d run dry'
   assert.ok(p.steps.some(x=>x.action==='rest'));
   s.actionsLeft=0;assert.equal(Cal.plan(s).steps.length,0);
 });
+
+// Slice 12 (section 16J): a producer's studio session, found missing by the journeys.
+import * as B from './beats.js';
+const invitedCareer=()=>{const s=career();s.cash=50000;B.ensure(s).rel.tez=30;
+  for(let k=0;k<60&&!B.invite(s);k++){s.month++;s.week=0;s.artistId=`inv${k}`;B.monthly(s);}return s;};
+
+test('a producer you know invites you to a session: on the calendar, leases at half price, buying there counts as going',()=>{
+  const s=invitedCareer(),v=B.invite(s);
+  assert.ok(v,'an invite comes within a few months');assert.equal(v.producer,'tez');assert.equal(v.last,v.week+1);
+  const a=Cal.appointments(s).find(x=>x.kind==='producer');
+  assert.ok(a);assert.match(a.title,/Studio session with Tez/);assert.equal(a.last,v.last);
+  assert.ok(Cal.entries(s).some(x=>x.kind==='producer'&&x.spot==='beats'));
+  const half=B.catalogue(s,'tez').map(x=>x.lease);v.status='closed';const full=B.catalogue(s,'tez').map(x=>x.lease);v.status='open';
+  half.forEach((h,i)=>assert.equal(h,Math.max(50,Math.round(full[i]*B.INVITE.discount))));
+  const rel=s.beats.rel.tez,beat=B.catalogue(s,'tez')[0];
+  B.buy(s,beat.id,'lease');
+  assert.equal(s.beats.invite.status,'went');
+  assert.ok(s.beats.rel.tez>=rel+B.INVITE.went);
+  assert.equal(Cal.appointments(s).find(x=>x.kind==='producer'),undefined);
+});
+
+test('ignoring the session is a miss: the warning names it, then it lapses and costs a little bond',()=>{
+  const s=invitedCareer(),v=B.invite(s);s.week=1;
+  assert.match(Cal.warning(s),/studio session with Tez Morrow runs out this week/);
+  interview(s,1);
+  assert.match(Cal.warning(s),/interview with Ray Booker and your studio session with Tez Morrow run out this week/,'both are named, not "and 1 more"');
+  const rel=s.beats.rel.tez;World.endWeek(s,()=>.5);
+  assert.equal(s.beats.invite.status,'missed');assert.equal(s.beats.rel.tez,rel+B.INVITE.lapse);
+  assert.ok(Cal.missedIn(s,v.month).some(x=>x.kind==='producer'));
+  assert.ok(s.log.some(e=>/never made it to Tez Morrow's session/.test(e.text)));
+});
+
+test('cancelling the session from the calendar closes it at a smaller cost',()=>{
+  const s=invitedCareer(),rel=s.beats.rel.tez,a=Cal.appointments(s).find(x=>x.kind==='producer');
+  Cal.cancel(s,a.id);
+  assert.equal(s.beats.invite.status,'cancelled');assert.equal(s.beats.rel.tez,rel+B.INVITE.cancel);assert.equal(B.invite(s),null);
+});
