@@ -1923,6 +1923,217 @@ Weekly turns go straight after slice 1, because the calendar, the HUD and the ch
 
 ---
 
+## 17. Industry politics, power and loyalty (phase 7.6)
+
+Who backs you, who controls your chances, who you owe and who you've crossed should matter as much as the songs. Phase 7.6 adds no separate game. It gives the people already in the game memories and motives, links them to each other, and lets that shape the deals, meetings, calls and news that already exist.
+
+### What exists today
+
+- **Labels** (`labels.js`): five labels, each with a head, a taste (`fit`, `market`), interest, showcases and offers. Only label interest is tracked, nothing more personal.
+- **Contracts** (`contracts.js`): six terms (advance, royalty, albums or singles owed, masters, marketing, creative control), Andrea Wells at the table, firm terms, counters and walking away.
+- **Deals** (`deals.js`): label satisfaction, obligations, meetings (extension, shelve, labelmate, beef) and a buyout.
+- **Managers** (`indie.js`): Julian Hale manages independents for 15%. Mateo Reyes is in the contacts with his role unsettled.
+- **Others with a memory:** producers have a relationship score (`beats.js`), rivals have relations and intensity (`rivals.js`), the roster tracks Bishop and labelmates (`roster.js`), and outlets have stances (`media.js`).
+- **Channels:** calls, pages and texts (`comms.js`), the calendar's appointments, the magazine and newspaper (`print.js`), the feed by year (`feed.js`), Business Frequency and the other sites (`web.js`), and the radio.
+
+### 17A. The people
+
+Eight new characters join the existing industry people (the label heads, Theo Banks, Andrea Wells, Julian Hale, Mateo Reyes, the producers and the radio and press hosts). Not everyone powerful is a villain: each path has a real upside.
+
+| Person | Where | What they offer | What it costs |
+|---|---|---|---|
+| Marcellus "Titan" Graves | Founds **Iron Crown Records**, a new label | Big advances, a large promotion budget and protection: rivals, promoters and press think twice before crossing his artists | Loyalty and control. He reads disagreement as disloyalty, and leaving is hard |
+| Darius "Big Bank" Baptiste | Founds **Dynasty Cash Music**, a new label | He finds talent early, spends lavishly (videos, chains, features) and makes you famous fast | Deals heavily tilted his way: the label keeps the masters, recoups everything, and the money stays on paper |
+| Victoria Sterling | CEO of **Sterling Music Group**; Victor Sterling stays chairman | The biggest machine in the game: radio, retail, streaming placement | Numbers first. She values your next quarter over your art or the relationship |
+| Leon "The Architect" Mercer | No label: a veteran with a seat in every room | Doors: a showcase slot, a radio add, an award nomination or a meeting nobody else could get | Favours, quietly called in. Cross him and doors close without anyone saying why |
+| Malcolm "Mack" Ellis | An **independent label** of his own | Fair splits, masters that stay yours, creative freedom and loyalty when things go wrong | Small advances and little reach |
+| Raymond "Ray" Voss | Artist manager, a rival to Julian Hale | Charm, bookings and rooms Julian can't get you into | He's working for himself: side deals, a bigger cut than agreed, deals made behind your back |
+| Curtis "Crown" Walker | Concert promoter | The biggest shows and tours in town, and a crowd that follows him | He pays late, pays short or cancels when money is tight |
+| Naomi Cross | Senior A&R at Sterling | She finds and champions artists, and she knows how the building works | She's climbing. Her favour moves with her career, and she may leave for another label |
+
+All of them are fictional archetypes, written from their roles. None is based on the biography of a real person. "Protection" and "intimidation" play out in the business: in pressure, money, access and the press. No one is physically threatened (see the tone question).
+
+### 17B. Personality and relationships (`industry.js`)
+
+**Hidden traits.** Every industry person gets eleven traits from 0 to 100: influence, greed, intimidation, integrity, loyalty, ego, competence, risk tolerance, vindictiveness, generosity and artistic respect.
+- They start from the character's archetype and are nudged ±10 by a seed for each career, so a replay isn't solved by memory.
+- The player never sees the numbers. You learn who keeps their word from what happens, and from what others say about them (17C, 17H).
+
+**What each trait does:**
+- **Influence:** how many doors they can open or close.
+- **Greed:** the terms they open with, and how much they ask for in disputes.
+- **Intimidation:** the pressure in their meetings: the cost of saying no.
+- **Integrity:** the chance they keep a promise that isn't in writing, or bend one that is (within the contract: 17D).
+- **Loyalty:** whether they stand by you through a flop, a scandal or a beef.
+- **Ego:** how they react to criticism, a public slight or being outsold.
+- **Competence:** how well they run what they take on: plans, bookings, promotion.
+- **Risk tolerance:** whether they'll back a controversial or experimental artist.
+- **Vindictiveness:** the chance they retaliate, and for how long.
+- **Generosity:** advances, favours and gifts.
+- **Artistic respect:** creative freedom, and how hard they push for revisions.
+
+**Relationships.** Six values between you and each person, saved in `state.industry.rel[id]`. Each moves on its own:
+- **Trust:** will they believe you?
+- **Respect:** do they rate you as an artist?
+- **Loyalty:** have you stood by them?
+- **Resentment:** grudges, which fade slowly, and more slowly in vindictive people.
+- **Business value:** what you're worth to them. It's worked out from your numbers and your deal with them, not stored.
+- **Favours:** a running balance. Above zero they owe you; below zero you owe them.
+
+So an executive can resent you and still push your record because you're their best earner. The game says so: "Victoria doesn't like you. She likes your numbers."
+
+**Existing scores join the model.** The producer relationship, label interest and deal satisfaction keep their meaning, and each feeds the matching value. The producer score becomes the producer's respect and trust. Label interest is the head's respect. Deal satisfaction becomes trust in a signed deal. Old saves carry over unchanged.
+
+### 17C. The network (`network.js`)
+
+A graph of everyone who matters: labels, their executives and artists (the rivals and your labelmates), producers, managers, radio and press people, promoters, and media companies.
+- **Edges.** Each edge has a kind (works for, signed to, ally, friend, rival) and a strength from 0 to 1.
+- **Examples.** Metro District works with Dynasty. Leon Mercer has a long friendship with Danny Vance and a seat on Sterling's board. Curtis Walker owes Titan money.
+
+**How feelings spread.** A change between you and one person sends a share along each of their edges. The share is the edge's strength, cut by how much the neighbour values your music and your business on their own.
+- **Example:** beef with Big Bank and Metro District cools on you. Otis doesn't care: he respects your records and doesn't do business with Dynasty.
+- **Limits.** It travels one or two steps at most, and it weakens at each step. Nobody inherits every rivalry.
+
+**News travels at the speed of the year (17F):**
+- **Before 2004:** spreads at the month's end, through print and the radio.
+- **2004–2011:** within a week.
+- **From 2012:** within days.
+
+**Other people's relationships.** The NPCs have them too: executives fall out, artists sour on their labels, a producer leaves a camp. The same rules move them whether or not you're involved.
+
+### 17D. Label politics and contracts
+
+The new pressures arrive as **meetings**, in the `deals.js` meeting system. Each kind has its own options: comply, negotiate, refuse, plus some new ones like "Call Andrea" or "Go public". New kinds:
+
+- **Favoritism:** the promotion budget moves toward the label's favourite, or toward you.
+- **Creative disagreement:** a request to revise the album, change the single or change direction.
+- **Release scheduling:** a labelmate's record gets your date.
+- **Royalty dispute:** the statement doesn't add up. Choose an audit, a negotiation or legal action.
+- **Contract renewal:** the existing extension meeting, now weighed by leverage (17G): you make demands, or they do.
+- **Masters:** an offer to buy them back, sell them, or share them, and what that means for long-term income.
+- **The vault:** unreleased songs they won't put out, or won't let you take.
+- **Buyout:** the existing buyout, and now another label that wants you can pay part of it.
+- **Acquisition:** the label is bought, and new owners bring new people and priorities.
+- **Executive departure:** an ally leaves or is pushed out, and their support goes with them.
+
+**The contract sets the limits.** The person's traits decide what they want. The contract decides what they can actually do.
+- **Creative control:** with high control, a revision request is only a request. You can refuse, and it costs goodwill but breaks no term. With low control, the label can hold the record until it's changed.
+- **Masters:** decide who earns from the catalogue and who can sell it.
+- **Albums owed:** decide how long they can hold you.
+- **No arbitrary breaches:** an executive with low integrity can delay, stall a promise that isn't in writing, or bury a record in the schedule. They can't ignore what's written.
+
+**Getting advice.** Every big decision can go through Andrea Wells, now in her own office (`attorney-office.webp`). She reads the contract and says what each option costs. You keep paying her fee as now. Negotiations sit in `negotiation-room.webp`, and informal deals in the VIP lounge.
+
+### 17E. Industry events (`politics.js`)
+
+There are about 24 reusable templates, not scripted storylines. Each template has:
+- **a trigger:** a condition on the state, the traits and the network
+- **the people it can use**
+- **a message** in the year's channel
+- **two to four choices**
+- **effects:** through the relationship engine, contracts, money and the press
+
+At most one new event a week, and only when something real set it off.
+
+1. A promoter offers you a deal behind your manager's back.
+2. Your album is outselling the label's favourite.
+3. An executive pushes you to change your sound.
+4. A competitor approaches you about signing, in secret.
+5. A former labelmate publicly accuses your label of unfair treatment.
+6. Your producer falls out with your executive.
+7. An influential executive offers to mentor you.
+8. Your label runs into money trouble: delayed advances and cut budgets.
+9. Two executives fight in public, and both want you on their side.
+10. An executive who passed on you now wants to sign you.
+11. Your manager took a cut you didn't agree to.
+12. A promoter's check bounces after a sold-out show.
+13. Leon offers a favour, with a price to be named later.
+14. Leon calls in a favour you owe.
+15. A labelmate gets your release date.
+16. An A&R champions you inside the building, then leaves for a rival label.
+17. An executive asks you to cut a feature with their favourite artist.
+18. A rival label tries to poach your producer.
+19. A magazine or blog gets a leaked contract.
+20. Your old label puts out a "greatest hits" without asking.
+21. An award nomination depends on who's on the committee.
+22. An artist on your label wants you to back their dispute.
+23. A gatekeeper blocks a radio add after you crossed them.
+24. Someone you burned offers to make peace.
+
+### 17F. Era behaviour
+
+Each era changes what the same archetype fights over and how a dispute spreads.
+
+| Era | What people fight over | How it spreads |
+|---|---|---|
+| 1980s | Publishing rights, local promoters, independent distribution and pressing plants | Word of mouth, local radio, a magazine months later |
+| 1990s | Regional alliances, powerful label owners, radio play | Magazine interviews, radio call-ins, diss records |
+| 2000s | Commercial pressure, big contracts, label empires, mixtapes | Mixtape DJs, forums, blogs within the week |
+| 2010s | 360 deals, online disputes, the move to streaming | Social posts in days, a video statement |
+| 2020s | Masters, independent distribution, viral controversies, streaming leverage | The feed in hours, and a thread from both sides |
+
+- **Wording.** Through `voice.js` and the year's channels (`comms.js`, `print.js`, `feed.js`), the same template reads differently in each era. A 1994 dispute is a magazine interview and a diss record. In 2024 it's a feed thread by Thursday.
+- **The 360 deal** becomes a deal type from 2006: a cut of shows, merch and brand deals in return for bigger support.
+
+### 17G. Leverage
+
+A single number from 0 to 100, worked out from your situation each time it's needed:
+- sales or streams against the year's chart
+- fans, and critic scores
+- connections: trust weighted by influence
+- money in the bank: months you could live without an advance
+- contract status: time left, or free
+- the share of your music you own
+- competing offers on the table
+
+**What it changes:**
+- **In negotiations and meetings,** your leverage against the person's influence sets the odds and the tone. With low leverage you hear "This is the deal." With high leverage it's "What would it take?"
+- **At the top,** executives come to you, your demands become their meetings, and you can be the more powerful party.
+- **Where it shows:** on your profile as a word, not a number: unknown, on the rise, in demand, a power, untouchable.
+
+### 17H. Where it shows
+
+Mostly in the screens that already exist:
+- **Phone:** business messages, rumours ("heard Naomi is talking to Crossline") and meeting requests, by call, page or text for the year.
+- **Computer:** the contracts tab with the documents sheet, royalty statements, and industry news on Business Frequency and Culture Wire.
+- **Label office:** private meetings and negotiations, in each head's own office.
+- **Your profile:** your industry reputation (what people say about you) and the people you know.
+- **Radio and the feed:** public disputes and statements.
+- **Objectives and calendar:** open business (a dispute, a deadline, a favour owed).
+
+**The Industry Network screen** is the one new screen. You open it from Contacts on the phone and from the laptop's Career tab. It has three views:
+- **People:** each known person, with your six relationship values shown as icons and words (not numbers), what you've seen them do, and their known ties.
+- **Labels:** rosters, executives and recent moves.
+- **Disputes:** public rivalries and who's on which side.
+
+Hidden traits stay hidden. A person's card fills in only with things you've witnessed: "Paid late twice." "Kept his word on the release date."
+
+### 17I. What must be possible
+
+The journeys (slice 11) check each of these:
+- A long, successful career under a demanding executive.
+- Success with an ethical independent label.
+- A lucrative contract that turns into a long-term disadvantage.
+- A damaged relationship repaired.
+- Leaving a label without a feud.
+- NPC artists in their own business disputes.
+- Power changing hands without the player.
+- No dead ends: a burned bridge always leaves another way: independence, another label, Mack, a manager or your own imprint.
+
+### 17J. Build slices
+
+1. **The people.** `industry.js`: the eight characters and the existing industry people, with traits, the six relationship values, old scores mapped in, save migration, portraits, and contacts on the phone.
+2. **The network.** `network.js`: edges, spreading, the era's speed, NPC-to-NPC relationships, and the first version of the Industry Network screen.
+3. **New labels.** Iron Crown and Dynasty Cash in `labels.js` (taste, offers, rosters, offices, logos), Victoria and Naomi at Sterling, and Mack's label. Offers are shaped by greed and generosity.
+4. **Leverage.** The score, the word on the profile, and its use in contract odds and meeting tone.
+5. **Label politics.** New meeting kinds limited by contract terms, Andrea's office, the negotiation room and the VIP lounge.
+6. **The money side.** Royalty statements, audits, masters buyback and sale, the vault, buyout offers from other labels, and the 360 deal.
+7. **Events, part one.** The template engine and the first twelve events.
+8. **Managers, promoters and the gatekeeper.** Ray Voss beside Julian Hale, Curtis Walker's shows and their risks, Leon's favours, and events 13–24.
+9. **A world that moves on its own.** Executives leave and labels are bought, NPC artists have disputes, and the era rules of 17F.
+10. **Presentation.** The full network screen, the icon and document atlases cut into pieces, event illustrations in the reports, reputation on the profile, and open business on the HUD.
+11. **Journeys.** The 17I scenarios as browser checks, a balance pass with the simulation, and fixes.
+
 ## Open questions
 
 - **Turn length**: decided: weekly turns with monthly money and reports (section 16K).
@@ -1944,4 +2155,10 @@ Weekly turns go straight after slice 1, because the calendar, the HUD and the ch
 
   Which renames are wanted?
 - **Weeks in a month**: 16K uses four weeks a month (48 a year), so every month ends on a week and the monthly code is unchanged. Real calendar weeks (52 a year, some months with five) would match the dates exactly but complicate every monthly system.
+- **Victoria and Victor Sterling** (phase 7.6): two Sterlings at one label. Proposed: Victoria is CEO and runs the meetings, and Victor stays chairman, rarely seen. His retirement can be one of the power changes in 17I. Or Victoria replaces him outright.
+- **Mack Ellis and Foundation Records**: Foundation (Marcus Reid) is already the fair indie. Proposed: Mack has his own, smaller label about ownership (artist-owned, profit split, distribution), while Foundation stays about lyricism. It needs a name. Or Mack takes over Foundation and Marcus becomes his A&R.
+- **Three Crowns**: Iron Crown Records, Bishop's Concrete Crown Records and Curtis "Crown" Walker. Proposed: keep them. Short names stay distinct ("Iron Crown", "Concrete Crown"), and the text calls the promoter "Curtis Walker", keeping "Crown" for people who know him. Or rename one.
+- **Two Rays**: Ray Voss shares a first name with Ray Booker, the Off the Record host. Proposed: the game calls the manager "Voss". This also settles Mateo Reyes: Voss becomes the manager Mateo was meant to be, and Mateo stays a street-level contact.
+- **Real people**: the brief describes two characters as inspired by real executives. The game and the docs keep them as fictional archetypes, built from their role and personality with no real biography, names or events.
+- **Tone of intimidation**: Titan's pressure and "protection" stay in the business: money, access, press and contracts. No threats of violence.
 - **Heat Check**: the working name for the charts screen, because "Rap Radar" is a real outlet.
