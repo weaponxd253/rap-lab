@@ -65,7 +65,10 @@ export async function openPlay(id){
     game.scene.add('home',HomeScene,false);game.scene.add('freestyle',FreestyleScene,false);
     game.events.on('home-hotspot',id=>openPanel(id));
     window.raplabGame=game; // handy for debugging in the browser console
-  }else requestAnimationFrame(()=>game.scale.refresh());
+    keepCanvasFresh(game);
+  }
+  // Repaint once the screen has settled (and again after the menu's fade), as a window resize would.
+  requestAnimationFrame(()=>game.scale.refresh());
   if(!active)return;
   if(state.pendingShow)goToShow();
   else if(state.pendingInterview)enterInterview();
@@ -90,6 +93,23 @@ function bestPlaque(){const p=A.wall(state).plaques[0];return p?PLAQUES[Charts.p
 // Resolves with the bedroom scene once it has drawn, or null if it never does.
 async function whenHome(){for(let i=0;i<150;i++){const h=home();if(h)return h;if(!active)return null;await wait(40);}return null;}
 const place=()=>state.build.scene.includes('/')?'The city':state.build.scene;
+// Chrome sometimes shows a WebGL canvas as black until something forces a repaint (opening the
+// inspector "fixes" it by resizing the page). Refresh on any size change of the room's box, when the tab
+// comes back into view, and after a lost GPU context is restored.
+function keepCanvasFresh(g){
+  const refresh=()=>{if(g.isBooted)g.scale.refresh();};
+  // Phaser only rescales when its parent's size changes, so a canvas left at the wrong size while the box
+  // stays the same never heals by itself. Check after layout settles: the box has a size but the canvas doesn't fill it.
+  const stale=()=>{const box=$('game').getBoundingClientRect(),c=g.canvas?.getBoundingClientRect();
+    return box.width>0&&box.height>0&&(!c||c.width<1||c.height<1||Math.abs(Math.max(c.width/box.width,c.height/box.height)-1)>.02);};
+  const check=()=>requestAnimationFrame(()=>{if(stale())refresh();});
+  if(window.ResizeObserver)new ResizeObserver(check).observe($('game'));
+  setInterval(()=>{if(!document.hidden&&g.isBooted&&stale())refresh();},1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestAnimationFrame(refresh);});
+  window.addEventListener('pageshow',()=>requestAnimationFrame(refresh));
+  g.canvas?.addEventListener('webglcontextlost',e=>e.preventDefault());
+  g.canvas?.addEventListener('webglcontextrestored',()=>requestAnimationFrame(refresh));
+}
 export function closePlay(){
   active=false;Snd.home(false);
   if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);

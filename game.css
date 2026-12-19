@@ -292,7 +292,7 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint,body.inte
 
 /* ---------- first steps: objective, dialogue, intro ---------- */
 .objective{position:absolute;top:14px;left:14px;z-index:4;max-width:min(320px,calc(100% - 28px))}
-.objective button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;background:#0b0c0bd9;border:1px solid #5d7043;border-left:3px solid var(--lime);border-radius:8px;padding:10px 14px;backdrop-filter:blur(4px);animation:panel-in-left .3s ease-out}
+.objective button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;background:#0b0c0bf2;border:1px solid #5d7043;border-left:3px solid var(--lime);border-radius:8px;padding:10px 14px;animation:panel-in-left .3s ease-out}
 .objective button:hover:not(:disabled){border-color:var(--lime)}
 .objective strong{font-family:var(--display);font-size:22px;line-height:1.05}
 .objective-detail{font-size:12px;color:var(--muted);line-height:1.4}
