@@ -27,7 +27,7 @@ export const DEVICE_ART=['desk-tapes','computer-retro-pc','computer-net-pc','com
   'phone-landline','phone-pager','phone-brick','phone-flip','phone-keyboard','phone-smartphone','phone-modern'];
 export const PLAQUES=['gold-single','platinum-single','multi-platinum','gold-album','platinum-album','diamond'];
 const IDLE={x:780,y:770,face:'down'},OFFSTAGE={x:W+140,y:800};
-const ACTION_SPOT={write:'notebook',record:'mic',release:'laptop',rest:'bed',perform:'exit'};
+const ACTION_SPOT={write:'notebook',record:'mic',release:'laptop',rest:'bed',perform:'exit',rehearse:'mic'};
 const NEAR=95,SPEED=400; // pixels, pixels a second
 const FONT='"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
 // The system setting, or the game's own Reduce motion (display.js puts .reduce-motion on <html>).

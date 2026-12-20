@@ -161,7 +161,7 @@ Since slice 10 both sheets are cut into `scenes/industry/<name>.webp` (signing, 
 
 Planned in docs/career-mode.md section 18. Rooms are opaque WebP at 1672×941; everything else is transparent unless marked. Sheets get cut into single pieces when a slice uses them.
 
-In use since slice 1 (`live.js`): the Underground's four rooms on the Underground screen, the seven tier rooms on its ladder (`VENUES`), the four portrait strips (`industry.js`), and the ticket attendant from the staff atlas. The rest waits for its slice.
+In use since slice 1 (`live.js`): the Underground's four rooms on the Underground screen, the seven tier rooms on its ladder (`VENUES`), the four portrait strips (`industry.js`), and the ticket attendant from the staff atlas. Since slice 2, `live/setlist.webp` is the green room's clipboard, with the set written on its lines. The rest waits for its slice.
 
 ### Venues (`venues/`, opaque)
 

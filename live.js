@@ -1,7 +1,7 @@
 // Live performances (phase 7.7, docs/career-mode.md section 18): the venues, the ladder and the Underground.
 // Slice 1: where a show happens. The crowd and the money still come from career.js (expectedCrowd, finishShow);
 // this module says which room that crowd fills, who booked it, and what the next room takes.
-import {expectedCrowd,manager,managerShort} from './career.js';
+import {expectedCrowd,manager,managerShort,weekIndex} from './career.js';
 import * as Ind from './industry.js';
 import * as V from './voice.js';
 
@@ -110,4 +110,133 @@ export function reggieLine(state){
   if(n<5)return 'You again. Good. People are starting to ask who you are.';
   if(n<15)return 'The regulars know your name now. That\'s how it starts in here.';
   return 'Half this room comes for you now. I\'ve seen a lot of people walk through that door. Not many like this.';
+}
+
+// ---------- setlists (slice 2, section 18C) ----------
+// Every recorded song carries three live numbers, 0–100:
+//   familiarity: how well you know it live. Each show it's in adds FAM_SHOW, each rehearsal FAM_REHEARSE,
+//     and it slips FAM_FADE a month while you leave it alone.
+//   crowd: how well this crowd knows it, from its plays against your audience and how long it's been out.
+//     An unreleased song is a surprise: nobody knows it yet.
+//   energy: how hard it hits live, from the kind of song and its hook.
+export const FAM_SHOW=12,FAM_REHEARSE=15,FAM_FADE=3;
+export const PERFORMABLE=['recorded','scheduled','released'];
+const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n));
+export const performable=state=>state.songs.filter(s=>PERFORMABLE.includes(s.status));
+// The song's own record of the stage: {fam, at} (familiarity and the month it was last set).
+function rec(song){return song.live??={fam:0,at:null,shows:0};}
+export function familiarity(state,song){
+  const r=song.live;if(!r||r.at==null)return 0;
+  return Math.round(clamp(r.fam-FAM_FADE*Math.max(0,state.month-r.at)));
+}
+function addFamiliarity(state,song,n){const r=rec(song),now=familiarity(state,song);r.fam=clamp(now+n);r.at=state.month;}
+export function crowdKnows(state,song){
+  if(song.status!=='released')return 0;
+  const plays=Math.max(0,song.totalStreams??0),audience=Math.max(1000,state.fans*40);
+  const reach=Math.log10(1+plays)/Math.log10(1+audience);
+  const age=state.month-(song.releasedMonth??state.month),settle=age<1?.6:age<3?.8:age<6?.92:1;
+  return Math.round(clamp(100*Math.min(1,reach)*settle+(song.breakout?15:0)));
+}
+export const TYPE_ENERGY={commercial:78,experimental:62,storytelling:48,lyrical:45,diss:82};
+export function energy(song){
+  const hook=(song.parts?.hook??song.quality??50);
+  return Math.round(clamp(.6*(TYPE_ENERGY[song.type]??TYPE_ENERGY.diss)+.4*hook));
+}
+export function numbers(state,song){return {familiarity:familiarity(state,song),crowd:crowdKnows(state,song),energy:energy(song)};}
+// How many songs tonight's set holds: a short set in small rooms, a full one at the top.
+export function slots(state,v=tonight(state)){return v.tier<=2?4:v.tier===3?6:v.tier===4?8:10;}
+export const MAX_SLOTS=10;   // the clipboard's lines
+
+// The set: song ids in order. Songs that went away (or aren't recorded) drop out; the set never runs past the room.
+export function setlist(state){
+  const s=ensure(state),have=new Set(performable(state).map(x=>x.id));
+  s.set=(s.set??[]).filter((id,i,a)=>have.has(id)&&a.indexOf(id)===i).slice(0,MAX_SLOTS);
+  return s.set;
+}
+const songOf=(state,id)=>state.songs.find(x=>x.id===id);
+export function setSongs(state){return setlist(state).slice(0,slots(state)).map(id=>songOf(state,id));}
+export function addToSet(state,id){
+  const set=setlist(state);
+  if(!performable(state).some(x=>x.id===id))return 'Only recorded songs can go in the set.';
+  if(set.includes(id))return 'Already in the set.';
+  if(set.length>=slots(state))return `Tonight's set holds ${slots(state)} songs.`;
+  set.push(id);return null;
+}
+export function removeFromSet(state,id){const s=ensure(state);s.set=setlist(state).filter(x=>x!==id);}
+// Move a song to a new position (drag on the clipboard, or the arrows).
+export function moveInSet(state,id,to){
+  const set=setlist(state),i=set.indexOf(id);if(i<0)return;
+  set.splice(i,1);set.splice(Math.max(0,Math.min(set.length,to)),0,id);
+}
+export function clearSet(state){ensure(state).set=[];}
+// A sensible set from the catalogue: the best-known songs, a high-energy opener and the biggest song last.
+export function suggest(state){
+  const n=slots(state),pool=performable(state).map(s=>({s,...numbers(state,s)}));
+  const pick=pool.sort((a,b)=>(b.crowd*.5+b.familiarity*.3+b.energy*.2)-(a.crowd*.5+a.familiarity*.3+a.energy*.2)).slice(0,n);
+  if(!pick.length){ensure(state).set=[];return [];}
+  const closer=pick.reduce((a,b)=>b.crowd+b.energy>a.crowd+a.energy?b:a);
+  const rest=pick.filter(x=>x!==closer).sort((a,b)=>b.energy-a.energy);
+  // Open hot, then alternate so no three slow songs sit together, and close with the big one.
+  const opener=rest.shift(),middle=[];
+  while(rest.length){middle.push(rest.pop());if(rest.length)middle.push(rest.shift());}
+  ensure(state).set=[opener,...middle,closer].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).map(x=>x.s.id);
+  return ensure(state).set;
+}
+
+// The crowd's energy through the set, song by song (the line on the clipboard). Starts at 50.
+// A song lifts it by its energy and by how well they know it; three slow songs in a row lose the room.
+export const SLOW=50;
+export function energyLine(state,songs=setSongs(state)){
+  let e=50,slow=0;const out=[];
+  for(const s of songs){
+    const n=numbers(state,s);
+    slow=n.energy<SLOW?slow+1:0;
+    e=clamp(e+(n.energy-55)*.35+(n.crowd-40)*.2+(n.familiarity-40)*.1-(slow>=3?12:0));
+    out.push({id:s.id,title:s.title,energy:Math.round(e),slow:slow>=3,...n});
+  }
+  return out;
+}
+// What's good and bad about the set's shape, in words.
+export function shapeNotes(state,line=energyLine(state)){
+  const notes=[];if(!line.length)return notes;
+  if(line[0].energy<50)notes.push('The opener is slow. The room starts cold.');
+  if(line.some(x=>x.slow))notes.push('Three slow songs in a row. You\'ll lose them in the middle.');
+  const best=line.reduce((a,b)=>b.crowd>a.crowd?b:a);
+  if(line.length>2&&best!==line.at(-1)&&best.crowd>=40)notes.push(`"${best.title}" is the one they know best. Save it for last.`);
+  const unknown=line.filter(x=>x.crowd<15).length;
+  if(unknown>line.length/2)notes.push('Most of this set is new to them. A risk, and a chance.');
+  if(line.some(x=>x.familiarity<25))notes.push('You don\'t know some of these live yet. Rehearse.');
+  return notes;
+}
+// The set as one number, 0–1: what you know, what they know, and the shape (the end of the energy line).
+// Preparation (a rehearsal this week or last) adds a little.
+export function setScore(state){
+  const line=energyLine(state);if(!line.length)return null;
+  const avg=k=>line.reduce((n,x)=>n+x[k],0)/line.length;
+  const shape=line.at(-1).energy/100-(line.some(x=>x.slow)?.1:0);
+  return Math.round(clamp(.35*avg('familiarity')+.35*avg('crowd')+30*Math.max(0,shape)+(prepared(state)?6:0))*10)/1000;
+}
+// The set's effect on the night: none without a set (shows play as they always have);
+// with one, the fans a show wins move from 90% (a weak set) to 110% (a strong one).
+export function setFactor(state){const s=setScore(state);return s==null?1:.9+.2*s;}
+
+// ---------- rehearsal ----------
+// One action: every song in tonight's set gets FAM_REHEARSE closer to second nature, and the next show this week
+// or next counts as prepared.
+export const REHEARSE_WEEKS=2;
+export function rehearseBlocked(state){return setSongs(state).length?null:'Put songs in the set first.';}
+export function prepared(state){const p=ensure(state).prep;return p!=null&&weekNow(state)-p<REHEARSE_WEEKS;}
+const weekNow=state=>weekIndex(state);
+export function rehearse(state){
+  const why=rehearseBlocked(state);if(why)throw new Error(why);
+  const songs=setSongs(state);
+  for(const s of songs)addFamiliarity(state,s,FAM_REHEARSE);
+  ensure(state).prep=weekNow(state);
+  return {songs:songs.length};
+}
+// After a show: every song in the set was played live once more, and the preparation is used up.
+export function afterShow(state,songs=setSongs(state)){
+  for(const s of songs){addFamiliarity(state,s,FAM_SHOW);rec(s).shows++;}
+  ensure(state).prep=null;
+  return songs.length;
 }

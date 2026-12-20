@@ -1525,3 +1525,44 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .p-venue .venue-poster{display:flex;flex-direction:column;gap:.15rem;padding:.6rem;border-radius:4px;background:#2a1420;border:1px solid rgba(255,200,140,.25);text-align:center}
 .p-venue .venue-poster small{color:#e0a060;letter-spacing:.08em}
 .p-venue .venue-poster strong{font-size:1.05rem}
+
+/* ---------- the setlist clipboard (phase 7.7 slice 2) ---------- */
+.p-venue .green-room{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:1rem;align-items:start}
+.p-venue .set-board{position:relative;aspect-ratio:1024/1536;background:url("assets/live/setlist.webp") center/100% 100% no-repeat}
+.p-venue .set-rows{position:absolute;left:9%;right:13%;top:31.2%;margin:0;padding:0;list-style:none;display:grid;grid-auto-rows:6.05cqh}
+.p-venue .set-board{container-type:size}
+.p-venue .set-row{display:flex;align-items:center;gap:.35rem;height:6.05cqh;color:#2b1d12;font-size:clamp(.68rem,2.6cqh,.9rem);padding-left:11%;cursor:grab}
+.p-venue .set-row.empty{cursor:default}
+.p-venue .set-row.closed{opacity:.35}
+.p-venue .set-row.closed .set-n{text-decoration:line-through}
+.p-venue .set-n{width:1.2em;font-weight:700;color:#6b4a2a;flex:none}
+.p-venue .set-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:"Permanent Marker","Comic Sans MS",cursive;font-weight:600}
+.p-venue .set-title.muted{color:#9a8a76}
+.p-venue .set-tools{display:flex;gap:2px;flex:none}
+.p-venue .set-btn{border:0;background:rgba(60,40,20,.12);color:#3a2816;border-radius:3px;font-size:.62rem;line-height:1;padding:.2rem .28rem;cursor:pointer}
+.p-venue .set-btn:disabled{opacity:.3;cursor:default}
+.p-venue .set-btn:hover:not(:disabled){background:rgba(60,40,20,.28)}
+.p-venue .set-side{display:flex;flex-direction:column;gap:.45rem}
+.p-venue .set-chart{margin:0}
+.p-venue .set-chart svg{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:6px}
+.p-venue .set-chart figcaption{font-size:.75rem;opacity:.7;margin-top:.2rem}
+.p-venue .set-line{fill:none;stroke:#ffb347;stroke-width:3;stroke-linejoin:round}
+.p-venue .set-mid{stroke:rgba(255,255,255,.15);stroke-dasharray:4 4}
+.p-venue .set-chart circle{fill:#ffb347}
+.p-venue .set-chart circle.slow{fill:#ff5a5a}
+.p-venue .set-note{margin:0;padding:.35rem .55rem;border-left:3px solid #ffb347;background:rgba(255,179,71,.08);font-size:.88rem}
+.p-venue .set-catalogue{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
+.p-venue .set-catalogue li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;gap:.6rem;align-items:center;padding:.45rem .6rem;border-radius:6px;background:rgba(255,255,255,.04)}
+.p-venue .set-catalogue li>div:first-child{display:flex;flex-direction:column;min-width:0}
+.p-venue .live-meters{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}
+.p-venue .live-meter{display:flex;flex-direction:column;gap:.1rem;font-size:.7rem}
+.p-venue .live-meter i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.p-venue .live-meter b{display:block;height:100%;background:#8fd16a}
+.p-venue .live-meter.crowd b{background:#6ab0ff}
+.p-venue .live-meter.energy b{background:#ffb347}
+@media (max-width:700px){
+  .p-venue .green-room{grid-template-columns:1fr}
+  .p-venue .set-board{width:min(100%,320px);margin:0 auto}
+  .p-venue .set-catalogue li{grid-template-columns:1fr auto}
+  .p-venue .set-catalogue .live-meters{grid-column:1/-1;grid-row:2}
+}

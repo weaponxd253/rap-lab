@@ -2083,14 +2083,61 @@ function venuePanel(){
         el('p',{},el('b',{text:'Ticket office: '}),document.createTextNode(v.tier>2?`Your nights moved up to ${v.name}. They still ask about you here.`:`About ${crowd} tickets for your night. Cash at the door.`))),
       el('h3',{class:'phone-h',text:`Upcoming at the Underground · ${C.dateLabel(state)}`}),
       el('div',{class:'venue-posters'},...nights.map(n=>el('div',{class:'venue-poster'},el('small',{text:`WEEK ${n.week}`}),el('strong',{text:n.act}),el('span',{text:n.kind}))))];
-  }else{
-    body=[el('p',{text:v.tier>2?`Tonight's room is ${v.name}, but your things are still in Reggie's green room.`:'Sofas, flight cases and a mirror with half its bulbs. The setlist board is blank for now.'}),
-      el('p',{class:'muted',text:'Choosing and ordering your songs here comes next.'})];
-  }
+  }else body=greenRoom(v);
   return frame('The Underground',`${E.year(state)} · ${Live.HOUSE.map(id=>who(id).short).join(', ')}`,
     el('nav',{class:'hub-tabs','aria-label':'Rooms'},...Live.ROOMS.map(tab)),
     el('img',{class:'venue-room',src:room.art,alt:room.label}),
     tonight,...body);
+}
+// The green room: tonight's setlist on the clipboard, the crowd's energy through it, and rehearsal.
+let setDrag=null;
+const svg=(tag,props,...kids)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(props))n.setAttribute(k,v);n.append(...kids);return n;};
+function greenRoom(v){
+  const songs=Live.setSongs(state),n=Live.slots(state,v),line=Live.energyLine(state),all=Live.performable(state);
+  const redo=()=>{save();renderPanel();};
+  const meter=(label,x,cls)=>el('span',{class:`live-meter ${cls}`,title:`${label}: ${x}`},el('small',{text:label}),el('i',{},el('b',{style:{width:`${x}%`}})));
+  const rows=Array.from({length:Live.MAX_SLOTS},(_,i)=>{
+    const s=songs[i],closed=i>=n;
+    if(!s)return el('li',{class:`set-row empty${closed?' closed':''}`,ondragover:e=>{if(!closed)e.preventDefault();},ondrop:e=>{e.preventDefault();if(setDrag==null||closed)return;if(Live.setlist(state).includes(setDrag))Live.moveInSet(state,setDrag,i);else{const why=Live.addToSet(state,setDrag);if(why)toast(why);}setDrag=null;redo();}},
+      el('span',{class:'set-n',text:String(i+1)}),el('span',{class:'set-title muted',text:closed?'':'—'}));
+    return el('li',{class:'set-row',draggable:'true',ondragstart:e=>{setDrag=s.id;e.dataTransfer.effectAllowed='move';},ondragover:e=>e.preventDefault(),
+        ondrop:e=>{e.preventDefault();if(setDrag==null)return;if(Live.setlist(state).includes(setDrag))Live.moveInSet(state,setDrag,i);else{const why=Live.addToSet(state,setDrag);if(why)toast(why);else Live.moveInSet(state,setDrag,i);}setDrag=null;redo();}},
+      el('span',{class:'set-n',text:String(i+1)}),el('span',{class:'set-title',text:s.title}),
+      el('span',{class:'set-tools'},
+        el('button',{type:'button',class:'set-btn','aria-label':`Move "${s.title}" up`,disabled:!i,text:'▲',onclick:()=>{Live.moveInSet(state,s.id,i-1);redo();}}),
+        el('button',{type:'button',class:'set-btn','aria-label':`Move "${s.title}" down`,disabled:i>=songs.length-1,text:'▼',onclick:()=>{Live.moveInSet(state,s.id,i+1);redo();}}),
+        el('button',{type:'button',class:'set-btn','aria-label':`Take "${s.title}" out`,text:'✕',onclick:()=>{Live.removeFromSet(state,s.id);redo();}})));
+  });
+  // The energy line: one point per song, 0–100, drawn across the set.
+  const W=300,H=90,pts=line.map((x,i)=>[line.length>1?8+i*(W-16)/(line.length-1):W/2,H-6-(H-12)*x.energy/100]);
+  const chart=line.length?el('figure',{class:'set-chart'},
+    svg('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`Crowd energy through the set: ${line.map(x=>x.energy).join(', ')}`},
+      svg('line',{x1:0,x2:W,y1:H-6-(H-12)*.5,y2:H-6-(H-12)*.5,class:'set-mid'}),
+      svg('polyline',{points:pts.map(p=>p.join(',')).join(' '),class:'set-line'}),
+      ...pts.map((p,i)=>svg('circle',{cx:p[0],cy:p[1],r:4,class:line[i].slow?'slow':''}))),
+    el('figcaption',{text:'Crowd energy, song by song'})):null;
+  const score=Live.setScore(state),why=Live.rehearseBlocked(state)||C.blocked(state,'rehearse');
+  const inSet=new Set(Live.setlist(state));
+  return [
+    el('div',{class:'green-room'},
+      el('div',{class:'set-board'},el('ol',{class:'set-rows','aria-label':`Setlist: ${songs.length} of ${n} songs`},...rows)),
+      el('div',{class:'set-side'},
+        el('p',{class:'muted',text:`${v.tier>2?`Tonight is ${v.name}. `:''}This set holds ${n} songs${n<Live.MAX_SLOTS?`; bigger rooms take longer sets`:''}. Drag them into order, or use the arrows.`}),
+        chart,
+        ...Live.shapeNotes(state,line).map(t=>el('p',{class:'set-note',text:t})),
+        score!=null?el('p',{},el('b',{text:'The set: '}),document.createTextNode(`${score>=.7?'Strong':score>=.5?'Solid':score>=.3?'Thin':'Weak'}${Live.prepared(state)?' · rehearsed':''}. It moves the fans you win tonight.`)):el('p',{class:'muted',text:'No set: you freestyle the night, and it plays as it always has.'}),
+        el('div',{class:'choices'},
+          choice('Rehearse the set',`Every song comes easier, and your next show is prepared. ${cost('rehearse')}`,why,()=>act('rehearse',()=>C.rehearse(state),r=>`${r.songs} SONG${r.songs===1?'':'S'} REHEARSED`,()=>{venueRoom='green';sub('venue');}),'small'),
+          all.length?choice('Suggest a set','Your best-known songs, a hot opener and the biggest one last.',null,()=>{Live.suggest(state);redo();},'small'):null,
+          songs.length?choice('Clear the set','Start over.',null,()=>{Live.clearSet(state);redo();},'small'):null))),
+    el('h3',{class:'phone-h',text:'Your songs'}),
+    all.length?el('ul',{class:'set-catalogue'},...all.map(s=>{const x=Live.numbers(state,s),i=Live.setlist(state).indexOf(s.id);
+      return el('li',{draggable:'true',ondragstart:()=>{setDrag=s.id;}},
+        el('div',{},el('strong',{text:s.title}),el('small',{class:'muted',text:`${s.status==='released'?'Released':'Unreleased'} · ${C.songType(s).label}${inSet.has(s.id)?` · #${i+1} in the set`:''}`})),
+        el('div',{class:'live-meters'},meter('You know it',x.familiarity,'fam'),meter('They know it',x.crowd,'crowd'),meter('Energy',x.energy,'energy')),
+        inSet.has(s.id)?el('button',{type:'button',class:'ghost-button small',text:'Take out',onclick:()=>{Live.removeFromSet(state,s.id);redo();}})
+          :el('button',{type:'button',class:'ghost-button small',text:'Add',onclick:()=>{const w=Live.addToSet(state,s.id);if(w)toast(w);redo();}}));}))
+      :el('p',{class:'muted',text:'Record a song and it can go in the set.'})];
 }
 // The electronics store: a phone and a computer, the year's models. Each one replaces the last.
 function shopPanel(){

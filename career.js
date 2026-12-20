@@ -24,7 +24,7 @@ import * as Live from './live.js';
 export const WEEKS_PER_MONTH=4;
 export const ACTIONS_PER_WEEK=7;
 // What each activity costs in actions. Looking at messages, charts and news is free.
-export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1};
+export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1};
 export const actionCost=action=>ACTION_COST[action]??1;
 export const WEEK_RECOVERY=12;   // energy back at the end of every week
 export const RETIRE_AFTER_MONTHS=36;
@@ -47,7 +47,7 @@ export const managerShort=state=>manager(state)?.short??'Your manager';
 // A manager's share of some income: what they take, and what of it you never agreed to.
 function managerTake(state,income){const m=manager(state);if(!m)return 0;const cut=Math.round(income*m.take),extra=Math.round(income*(m.take-m.cut));state.manager.earned+=cut;if(extra)state.manager.skimmed=(state.manager.skimmed??0)+extra;return cut;}
 export const BROKE_MONTHS_LIMIT=6;
-export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-20};
+export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-20,rehearse:10};
 
 // Attribute recipes from docs/career-mode.md.
 export const SONG_TYPES={
@@ -425,12 +425,14 @@ export function strength(build,recipe){return Math.round(100*Math.max(0,Math.min
 export function startShow(state){spend(state,'perform');state.pendingShow=true;}
 export function finishShow(state,result,random=Math.random){
   if(!state.pendingShow)throw new Error('No show in progress');
+  const set=Live.setSongs(state);   // tonight's set, before the crowd changes the room
   state.pendingShow=false;state.stats.shows++;state.lastShow={month:state.month,grade:result.grade};
   Img.onShow(state,result.grade);
   const crowd=expectedCrowd(state),show=roll(state.build,SHOW_RECIPE,random);
   if(state.stats.shows===1)milestone(state,'first-show',{crowd});
   const fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
-  const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show));
+  // A chosen set moves the fans a show wins (live.js setFactor); with no set, it's exactly as before.
+  const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show)*Live.setFactor(state));
   const cut=managerTake(state,fee);
   const taken=Money.take(state,fee);   // a 360 deal's cut
   state.cash+=fee-cut-taken;state.stats.earnings+=fee-cut-taken;state.fans+=newFans;
@@ -441,10 +443,17 @@ export function finishShow(state,result,random=Math.random){
   if(!state.stats.bestGrade||rank(result.grade)<rank(state.stats.bestGrade))state.stats.bestGrade=result.grade;
   state.showsThisMonth=(state.showsThisMonth??0)+1;
   const {venue,met}=Live.onShow(state,crowd,result.grade);   // the room, and who remembers it (live.js)
+  const played=Live.afterShow(state,set);   // the set's songs played live once more
   addLog(state,`Show at ${venue.name}: ${crowd} people, grade ${result.grade}. +${newFans} fans, $${fee}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
-  return {crowd,fee:fee-cut,cut,newFans,venue:venue.id,met};
+  return {crowd,fee:fee-cut,cut,newFans,venue:venue.id,met,played};
 }
 export function cancelShow(state){if(state.pendingShow){state.pendingShow=false;addLog(state,'You left before the show. The slot is gone.','bad');}}
+// Rehearse tonight's set (live.js): one action, and the songs come easier on stage.
+export function rehearse(state){
+  const why=Live.rehearseBlocked(state);if(why)throw new Error(why);
+  spend(state,'rehearse');const r=Live.rehearse(state);
+  addLog(state,`Rehearsed the set: ${r.songs} song${r.songs===1?'':'s'}, front to back.`,'info');return r;
+}
 export function rest(state){spend(state,'rest');addLog(state,'Took time to rest and reset.','info');}
 
 // A session left open when the week ends is finished with quick takes.

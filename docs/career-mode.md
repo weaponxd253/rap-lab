@@ -2543,6 +2543,20 @@ Every song carries three live numbers:
 
 **Preparation.** A new "Rehearse" action (one action) raises song familiarity for the setlist and the show's preparation score. Rest days on tour do the same for stamina (18G).
 
+**How slice 2 plays (`live.js`).** The Underground's green room is now the setlist.
+
+- **The clipboard** has ten lines. Tonight's room sets how many are open: 4 at the Underground, 6 at the Velvet Room, 8 at the Majestic, 10 above; the rest are crossed out. Drag songs into order, or use each line's arrows, and ✕ takes one out.
+- **Your songs** (everything recorded, released or not) are listed under it with three bars and an Add or Take out button. You can also drag a song from the list onto a line.
+  - **You know it**: +15 for a rehearsal, +12 for each show it's in, and −3 a month while you leave it alone.
+  - **They know it**: its plays against your audience (on a log scale), less for the first months after release, +15 for a breakout. An unreleased song is 0: nobody knows it yet.
+  - **Energy**: from the kind of song (diss 82, commercial 78, experimental 62, storytelling 48, lyrical 45) and its hook.
+- **The energy line** follows the crowd song by song from 50: each song lifts or drops it by its energy, how well they know it and how well you know it, and the third slow song in a row (energy under 50) costs 12 and shows red.
+- **Notes** in words: a slow opener, three slow songs in a row, the best-known song not played last, a set that's mostly new to them, and songs you don't know live yet.
+- **Suggest a set** picks the best-known songs for the room, opens with the hottest, alternates so no three slow songs sit together, and closes with the biggest. **Clear the set** starts over.
+- **Rehearse the set** is a new action (1 action, 10 energy, at the mic): every song in the set gets +15, and the next show this week or next counts as prepared. Afterwards the green room opens again.
+- **What it does tonight**: the set's score (a third what you know, a third what they know, a third how the energy line ends, a little more if rehearsed) moves the fans the show wins from 90% to 110%. Without a set the show plays exactly as before, so the balance simulation is unchanged. The full grade with stamina, confidence and crowd energy comes in slice 3.
+- **After the show**: every song in the set you started with gets +12, even if the repeat crowd makes the room (and the next set) smaller.
+
 ### 18D. The show
 
 A show is a sequence, played in the Phaser stage:
@@ -2685,7 +2699,7 @@ The journeys (slice 12) check each of these:
 ### 18M. Build slices
 
 1. **Built.** **Venues and the Underground.** `live.js` with the seven tiers, the Underground's four rooms, Reggie, DJ Echo, Vega and MC Showtime in `industry.js`, the staff faces, and the caps moved onto tiers with the balance unchanged.
-2. **Setlists.** The catalogue's live numbers (song familiarity, crowd familiarity, energy), the clipboard with reordering and the energy line, and the Rehearse action.
+2. **Built.** **Setlists.** The catalogue's live numbers (song familiarity, crowd familiarity, energy), the clipboard with reordering and the energy line, and the Rehearse action.
 3. **The show.** The song sequences on the freestyle engine, the freestyle break and encore, stamina, confidence and crowd energy, the new grade, and quick play.
 4. **The stage.** The venue backgrounds in the Phaser stage, the performer and DJ animations, the audience and its reactions, the effects and the rhythm interface pieces.
 5. **The underground scene.** The seven nights with their rewards, changing attendance, competition and taste, and the event illustrations.
