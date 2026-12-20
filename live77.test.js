@@ -435,3 +435,77 @@ test('rivals: answer one from the stage and the beef heats up in the press; a pr
   const w=setCareer(),d3=Inc.make(w,'promoter-dispute'),o3=Inc.after(w,d3,{grade:'B'},{fee:800}),c3=w.cash;
   Inc.resolve(w,d3,o3,1,()=>0);assert.equal(w.cash,c3,'push and win every dollar');
 });
+
+// ---------- slice 7: booking ----------
+import * as Book from './booking.js';
+const give=(s,o)=>{const b=Book.ensure(s);b.months[s.month]=true;o={...o,expiresWeek:Math.max(o.expiresWeek,C.weekIndex(s))};b.offers.unshift({...o,status:'open'});return o;};
+const big=s=>{Rv.ensure(s);return Rv.CAST.find(r=>r.id!==Rv.DAY_ONE&&r.fans>=s.fans*1.5).id;};
+const playBooked=(s,acc=.85,r=()=>.5)=>{s.actionsLeft=7;s.energy=100;Book.start(s);const res=C.simulatedFreestyle(s.build,acc);
+  const fin=C.finishShow(s,res,V.seeded('show'),Book.terms(s,res,r));return {fin,out:Book.afterShow(s,res,fin,r)};};
+
+test('offers come every month, the same however often you look, and there is always one: a room you book yourself',()=>{
+  const s=setCareer();Rv.ensure(s);
+  const a=Book.monthOffers(s).map(o=>o.id),b=Book.monthOffers(s).map(o=>o.id);assert.deepEqual(a,b);assert.ok(a.length>=1);
+  const seen=new Set();for(let m=10;m<40;m++){s.month=m;s.week=0;for(const o of Book.monthOffers(s))seen.add(o.kind);}
+  assert.ok(['opening','headline','private'].every(k=>seen.has(k)),[...seen].join());
+  for(const id of ['reggie-knox','marcus-vega','curtis-walker'])Ind.change(s,id,{trust:-100,resentment:80});
+  for(let m=10;m<20;m++){s.month=m;const list=Book.monthOffers(s).filter(o=>o.kind!=='hometown');assert.ok(list.length>=1);assert.ok(list.every(o=>!Book.PROMOTERS[o.from]),'a burned promoter stays quiet');}
+  s.month=10;Book.refresh(s);assert.ok(Book.openOffers(s).length>=1);const n=Book.openOffers(s).length;Book.refresh(s);assert.equal(Book.openOffers(s).length,n,'looking twice adds nothing');
+});
+
+test('Reggie\'s word moves Vega\'s, and Vega\'s moves Curtis\'s; nobody you\'re at war with puts you on their bill',()=>{
+  const s=setCareer(),v=Book.standing(s,'marcus-vega'),c=Book.standing(s,'curtis-walker');
+  Ind.change(s,'reggie-knox',{trust:30});assert.ok(Book.standing(s,'marcus-vega')>v);assert.ok(Book.standing(s,'curtis-walker')>c);
+  Rv.ensure(s);for(const r of Rv.CAST){Rv.relation(s,r.id).intensity=80;}
+  for(let m=10;m<30;m++){s.month=m;assert.ok(Book.monthOffers(s).every(o=>!o.artist),'at war with everyone: no bills');}
+});
+
+test('accepting books the date, one show a week; tour support is three dates; declining a promoter costs a little',()=>{
+  const s=setCareer(),w=C.weekIndex(s)+2,id=big(s);
+  const o=give(s,Book.offer(s,'opening','reggie-knox',{artist:id,week:w}));Book.accept(s,o.id);
+  assert.equal(Book.upcoming(s).length,1);assert.equal(Book.upcoming(s)[0].week,w);
+  const t=give(s,Book.offer(s,'support','curtis-walker',{artist:id,week:w}));assert.throws(()=>Book.accept(s,t.id),/already/);
+  const t2=give(s,{...Book.offer(s,'support','curtis-walker',{artist:id,week:w+1}),id:'support:x'});Book.accept(s,t2.id);
+  assert.deepEqual(Book.upcoming(s).map(x=>x.week),[w,w+1,w+2,w+3]);
+  const r=Ind.rel(s,'marcus-vega').respect,d=give(s,Book.offer(s,'headline','marcus-vega',{week:w+5}));Book.decline(s,d.id);assert.ok(Ind.rel(s,'marcus-vega').respect<r);
+});
+
+test('opening: their crowd, a small fee and more fans than your own room; the promoter remembers a good night',()=>{
+  const s=setCareer(),id=big(s),o=give(s,Book.offer(s,'opening','reggie-knox',{artist:id,week:C.weekIndex(s)}));
+  assert.ok(o.crowd>C.expectedCrowd(s));Book.accept(s,o.id);assert.ok(Book.tonightBooking(s));
+  const tr=Ind.rel(s,'reggie-knox').trust,cash=s.cash,{fin,out}=playBooked(s,.95);
+  assert.equal(fin.crowd,o.crowd);assert.ok(s.cash>cash);assert.ok(out.lines.length>=2);assert.equal(Book.tonightBooking(s),null);
+  assert.ok(Ind.rel(s,'reggie-knox').trust>tr);assert.equal(s.pendingBooking,null);
+});
+
+test('your own concert: you keep the door and pay the hire, so an empty room loses money',()=>{
+  const s=setCareer();s.fans=20000;
+  const o=give(s,Book.offer(s,'headline','marcus-vega',{week:C.weekIndex(s)}));assert.ok(o.capacity>0&&o.hire>0);Book.accept(s,o.id);
+  const {fin}=playBooked(s,.9,()=>.5),b=Book.ensure(s).booked[0];assert.equal(fin.fee,b.attendance*o.ticket-o.hire);
+  const t=setCareer();t.fans=20000;t.hype=0;const e=give(t,{...Book.offer(t,'headline','marcus-vega',{week:C.weekIndex(t)}),expected:10});Book.accept(t,e.id);
+  const cash=t.cash,{fin:f2}=playBooked(t,.9,()=>0);assert.ok(f2.fee<0);assert.equal(t.cash,cash+f2.fee,'the loss comes out of your pocket, untouched by cuts');
+});
+
+test('private bookings pay but win no fans, and a third in a year costs respect; the hometown show is once a year',()=>{
+  const s=setCareer(),rs=[];
+  for(let i=0;i<3;i++){const o=give(s,{...Book.offer(s,'private','reggie-knox',{week:C.weekIndex(s)}),id:`p${i}`});Book.accept(s,o.id);const f=s.fans,r=s.respect;const {fin}=playBooked(s,.85);assert.equal(fin.newFans,0);assert.equal(s.fans,f);rs.push(s.respect-r);Book.ensure(s).booked=[];}
+  assert.ok(rs[2]<rs[0],'people talk');
+  const t=setCareer();t.stats.shows=5;assert.ok(Book.hometownDue(t));
+  const h=give(t,Book.offer(t,'hometown','self',{week:C.weekIndex(t)}));Book.accept(t,h.id);const loy=t.loyalty??50;playBooked(t,.85);
+  assert.ok(t.loyalty>loy);assert.equal(Book.hometownDue(t),false);t.month+=12;assert.ok(Book.hometownDue(t));
+});
+
+test('missing a booked date, or walking off it, costs trust and respect',()=>{
+  const s=setCareer(),o=give(s,Book.offer(s,'headline','marcus-vega',{week:C.weekIndex(s)}));Book.accept(s,o.id);
+  const tr=Ind.rel(s,'marcus-vega').trust,r=s.respect;s.week=1;Book.refresh(s);
+  assert.equal(Book.ensure(s).booked[0].status,'missed');assert.ok(Ind.rel(s,'marcus-vega').trust<tr);assert.ok(s.respect<r);
+  const t=setCareer(),p=give(t,Book.offer(t,'headline','marcus-vega',{week:C.weekIndex(t)}));Book.accept(t,p.id);t.actionsLeft=7;t.energy=100;Book.start(t);
+  const tt=Ind.rel(t,'marcus-vega').trust;Book.cancel(t);assert.ok(Ind.rel(t,'marcus-vega').trust<tt);assert.equal(t.pendingBooking,null);
+});
+
+test('posters follow the era: six templates from the photocopy eighties to black and gold',()=>{
+  assert.deepEqual([1985,1994,2004,2012,2018,2024].map(Book.posterFrame),[0,1,2,3,4,5]);
+  assert.ok(fs.existsSync(Book.POSTERS_ART));
+  const s=setCareer(),o=Book.offer(s,'opening','reggie-knox',{artist:big(s),week:C.weekIndex(s)+1});
+  for(const k of Object.keys(Book.KINDS))assert.ok(Book.pitch(s,{...Book.offer(s,k,'marcus-vega',{artist:o.artist,week:o.week})}).length>20,k);
+});

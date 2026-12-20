@@ -52,6 +52,7 @@ import {SetScene} from './set-scene.js';
 import * as Sh from './show.js';
 import * as Nights from './nights.js';
 import * as Inc from './incidents.js';
+import * as Book from './booking.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
 import {careers,touch} from './storage.js';
 import {openLegacy} from './game.js';
@@ -169,19 +170,85 @@ function goToShow(){
   document.body.classList.add('show-mode');document.activeElement?.blur();render();
   // With a setlist, the night is the set (set-scene.js, show.js); without one, the plain freestyle round.
   // One thing may happen tonight (incidents.js): before you walk on, between songs, or once it's over.
-  const set=Live.setSongs(state).length,show=set?Sh.createShow(state):null,ev=Inc.roll(state,{set:!!set,force:window.raplabIncident??null});
+  const set=Live.setSongs(state).length,show=set?Sh.createShow(state):null,ev=Inc.roll(state,{set:!!set,force:window.raplabIncident??null,venue:Book.current(state)?Book.stageVenue(state):null});
   if(show&&ev)show.event=ev;
   if(ev?.when==='before')return showIncident(Inc.describe(ev),'BEFORE THE SHOW',i=>{Inc.before(ev,i,show);launchShow(set,show,ev);});
   launchShow(set,show,ev);
 }
 function launchShow(set,show,ev){
-  let incident=null;
-  switchTo(set?'show':'freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`LIVE AT ${Live.tonight(state).name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
-    show,stage:set?Live.stageFor(state):null,
-    onResult:r=>{if(!state?.pendingShow)return;const fin=C.finishShow(state,r);R.afterShow(state,fin.crowd);incident=Inc.after(state,ev,r,fin);save();render();},
-    onDone:()=>{const out=incident;incident=null;if(!out)return backHome();
-      if(out.options)return showIncident(out,'AFTER THE SHOW',i=>{Inc.resolve(state,ev,out,i);save();render();showIncident(out,'AFTER THE SHOW',backHome);});
-      showIncident(out,'AFTER THE SHOW',backHome);}});
+  let incident=null,booked=null;
+  const b=Book.current(state),v=b?Book.stageVenue(state):Live.tonight(state);
+  switchTo(set?'show':'freestyle',{build:state.build,once:true,practice:Nights.practice(state),
+    venueLine:b?`${Book.KINDS[b.kind].label.toUpperCase()} · ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`:`LIVE AT ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
+    show,stage:set?Live.stageFor(state,v):null,
+    onResult:r=>{if(!state?.pendingShow)return;const fin=C.finishShow(state,r,Math.random,Book.terms(state));R.afterShow(state,fin.crowd);
+      booked=Book.afterShow(state,r,fin);incident=Inc.after(state,ev,r,fin);save();render();},
+    onDone:()=>{const out=incident,bk=booked;incident=null;booked=null;
+      const events=()=>{if(!out)return backHome();
+        if(out.options)return showIncident(out,'AFTER THE SHOW',i=>{Inc.resolve(state,ev,out,i);save();render();showIncident(out,'AFTER THE SHOW',backHome);});
+        showIncident(out,'AFTER THE SHOW',backHome);};
+      if(bk)return showBooked(bk,events);
+      events();}});
+}
+// ---------- booking (booking.js) ----------
+// The era's poster for a date: the template for the year, with the bill on it.
+function poster(o,cls=''){
+  const a=o.artist?R.rival(o.artist)?.name:null,you=artistName(state.build),v=Live.venue(o.venue);
+  const top=o.kind==='opening'||o.kind==='support'?a:you,under=o.kind==='opening'||o.kind==='support'?`with ${you}`:o.kind==='co-headline'?`& ${a}`:o.kind==='hometown'?'HOMETOWN NIGHT':o.kind==='private'?'PRIVATE EVENT':'LIVE';
+  const f=Book.posterFrame(E.year(state));
+  return el('div',{class:`gig-poster gp-f${f} ${cls}`,role:'img','aria-label':`Poster: ${top} ${under} at ${v?.name??''}`,style:{backgroundImage:`url("${Book.POSTERS_ART}")`,backgroundPosition:Book.posterPosition(f)}},
+    el('span',{class:'gp-top',text:top}),el('span',{class:'gp-under',text:under}),el('span',{class:'gp-venue',text:o.kind==='private'?'Invitation only':v?.name??''}));
+}
+function bookingTerms(o){
+  if(o.kind==='headline')return `${o.capacity.toLocaleString('en-US')} capacity · $${o.ticket} tickets · hire $${o.hire.toLocaleString('en-US')}`;
+  if(o.kind==='co-headline'||o.kind==='hometown')return `About ${o.crowd.toLocaleString('en-US')} people · ${o.share?'half the money':'the usual fee'}`;
+  return `About ${o.crowd.toLocaleString('en-US')} people · $${o.fee.toLocaleString('en-US')}${o.kind==='support'?' a date':''}${o.kind==='private'?' · no new fans':''}`;
+}
+function offerCard(o){
+  const p=Book.promoterName(state,o),now=C.weekIndex(state),left=o.expiresWeek-now;
+  return el('article',{class:'booking-card'},poster(o),
+    el('div',{class:'night-body'},
+      el('small',{class:'eyebrow',text:`${Book.KINDS[o.kind].label.toUpperCase()} · ${Book.when(state,o.week).toUpperCase()}`}),
+      el('strong',{text:cap(Book.title(state,o))}),
+      el('p',{text:`${o.from==='self'?'':`${p} · ${o.via}: `}“${Book.pitch(state,o)}”`}),
+      el('p',{class:'muted',text:`${bookingTerms(o)} · ${left<=0?'answer this week':`open ${left+1} more weeks`}`}),
+      el('div',{class:'choices'},choice('Accept',Book.KINDS[o.kind].blurb,null,()=>{try{Book.accept(state,o.id);save();toast('Booked.');renderPanel();}catch(e){toast(e.message);}},'hot small'),
+        el('button',{type:'button',class:'link-button',text:'Decline',onclick:()=>{Book.decline(state,o.id);save();renderPanel();}}))));
+}
+function bookedCard(x){
+  const now=x.week===C.weekIndex(state);
+  return el('article',{class:`booking-card booked${now?' now':''}`},poster(x),
+    el('div',{class:'night-body'},
+      el('small',{class:'eyebrow',text:`${Book.KINDS[x.kind].label.toUpperCase()}${x.dates>1?` · DATE ${x.date} OF ${x.dates}`:''} · ${Book.when(state,x.week).toUpperCase()}`}),
+      el('strong',{text:cap(Book.title(state,x))}),
+      el('p',{class:'muted',text:bookingTerms(x)}),
+      now?choice('Play the booked show',`${cost('perform')}`,Book.playBlocked(state),playBooking,'hot small'):el('p',{class:'muted',text:'Play it in its week, or whoever booked it will remember.'})));
+}
+function bookingSection(){
+  const offers=Book.openOffers(state),booked=Book.upcoming(state);Book.markSeen(state);
+  return [el('h3',{class:'phone-h',text:'Booked'}),
+    booked.length?el('div',{class:'booking-cards'},...booked.map(bookedCard)):el('p',{class:'muted',text:'Nothing on the calendar yet.'}),
+    el('h3',{class:'phone-h',text:'Offers'}),
+    offers.length?el('div',{class:'booking-cards'},...offers.map(offerCard)):el('p',{class:'muted',text:'No offers right now. New ones come in every month.'})];
+}
+async function playBooking(){
+  if(busy)return;
+  try{Book.start(state);}catch(e){toast(e.message);return;}
+  closePanel();save();busy=true;render();
+  const h=home();if(h){h.setControls(false);await h.act('perform');}
+  busy=false;if(active)goToShow();
+}
+function showBooked(out,then){
+  const d=$('report');
+  d.replaceChildren(el('form',{method:'dialog',class:'battle-result night-result booking-result'},
+    el('div',{class:'eyebrow',text:`${out.label.toUpperCase()}${out.dates>1?` · DATE ${out.date} OF ${out.dates}`:''}`}),
+    poster({kind:out.kind,venue:out.venue,artist:out.artistId},'big'),
+    el('h2',{text:cap(out.title)}),
+    el('dl',{class:'stat-grid'},el('div',{},el('dt',{text:'Grade'}),el('dd',{text:out.grade}))),
+    el('ul',{class:'night-lines'},...out.lines.map(t=>el('li',{text:t}))),
+    el('button',{class:'cta',value:'ok',text:'Continue'})));
+  d.onclose=()=>{d.onclose=null;then();};
+  d.showModal();
 }
 // The night's event as a card: its picture, what happened, and a choice (options) or what came of it (lines).
 // then(i) runs with the chosen option, the first if the card is closed another way.
@@ -199,7 +266,7 @@ function showIncident(out,eyebrow,then){
   d.returnValue='';d.showModal();
 }
 function backHome(){document.body.classList.remove('show-mode');if(!active)return;switchTo('home',homeData('door'));render();whenHome().then(h=>h&&wait(2200).then(checkGuide));}
-$('leave-show').onclick=()=>{if(state.pendingShowcase){if(!confirm('Walk out of the showcase? The label will remember it.'))return;L.skipShowcase(state);save();showcaseResult=null;backHome();return;}if(state.pendingBattle){if(!confirm('Walk off before your verse? That counts as a loss, and the crowd will remember.'))return;R.forfeitBattle(state);save();battleResult=null;backHome();return;}if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingNight){Nights.cancel(state);save();}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
+$('leave-show').onclick=()=>{if(state.pendingShowcase){if(!confirm('Walk out of the showcase? The label will remember it.'))return;L.skipShowcase(state);save();showcaseResult=null;backHome();return;}if(state.pendingBattle){if(!confirm('Walk off before your verse? That counts as a loss, and the crowd will remember.'))return;R.forfeitBattle(state);save();battleResult=null;backHome();return;}if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingNight){Nights.cancel(state);save();}if(state.pendingBooking){Book.cancel(state);save();}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
 // ---------- battles ----------
 // Head out, hear the rival's opening line, then take the beat. The verdict comes after your verse.
 let battleResult=null;
@@ -1878,8 +1945,10 @@ function inviteText(x){
     pulse:'Dana Ruiz, Pulse 104 Mornings. We\'d love to have you on the national show.'}[o.id];
 }
 function hubInvites(inv){
-  if(!inv.length)return el('p',{class:'muted hub-empty',text:'No invites right now.'});
-  return inv.map(x=>{
+  const offers=Book.openOffers(state);
+  const book=offers.length?[el('h3',{class:'phone-h',text:'Booking offers'}),...offers.map(offerCard)]:[];
+  if(!inv.length)return [...book,el('p',{class:'muted hub-empty',text:'No other invites right now.'})];
+  return [...book,...inv.map(x=>{
     const gig=x.kind==='gig',o=gig?null:I.outlet(x.from),h=gig?null:I.HOSTS[x.host];
     const why=gig?C.blocked(state,'perform'):x.blocked||C.blocked(state,'interview');
     const status=x.used?'Booked':x.expired?'Expired':x.weeksLeft<=0?'Ends this week':x.weeksLeft===1?'Ends next week':`Open for ${x.weeksLeft+1} more weeks`;
@@ -1890,7 +1959,7 @@ function hubInvites(inv){
       x.used||x.expired?null:gig?choice('Book the show',why||cost('perform'),why,perform,'hot')
         :choice('Book the interview',why||cost('interview'),why,()=>bookInterview(o.id),'hot'),
       gig?null:el('button',{type:'button',class:'link-button',text:'See every show',onclick:()=>sub('media')}));
-  });
+  })];
 }
 // Everyone in your phone, and where you stand with them.
 // Calls and pages, newest first; and what's waiting on the machine, in voicemail or on the pager.
@@ -2158,7 +2227,8 @@ function venuePanel(){
   const tonight=el('div',{class:'venue-tonight'},
     el('div',{},el('span',{class:'eyebrow',text:`TONIGHT · TIER ${v.tier}`}),el('strong',{text:v.label}),el('small',{class:'muted',text:`About ${crowd.toLocaleString('en-US')} people · booked by ${(n=>n?(n.name.includes('"')?n.short:n.name):v.books)(who(Live.booker(state,v)))}`})),
     choice(`Play the show at ${v.name}`,`${setCount?`Your ${setCount}-song set, ${Sh.MODES[Sh.mode(state)].label.toLowerCase()}. `:'No set yet: a freestyle. Build one in the green room. '}${state.showsThisMonth?`You've played ${state.showsThisMonth===1?'once':`${state.showsThisMonth} times`} this month, so fewer come. `:''}${cost('perform')}`,C.blocked(state,'perform'),perform,'hot small'),
-    setCount?showModePick():null,lastShowNote());
+    setCount?showModePick():null,lastShowNote(),
+    Book.tonightBooking(state)?choice(`Play your booked show: ${Book.title(state,Book.tonightBooking(state))}`,`${Book.KINDS[Book.tonightBooking(state).kind].label}. ${cost('perform')}`,Book.playBlocked(state),playBooking,'hot'):null);
   let body;
   if(room.id==='outside'){
     const step=Live.nextStep(state);
@@ -2177,11 +2247,12 @@ function venuePanel(){
       met('marcus-vega')?person('marcus-vega','When this room gets too small, call me. I book the Velvet Room and the Majestic, and I pay on the night.','neutral')
         :el('p',{class:'muted',text:'Promoters drink here on show nights. Outgrow this room and one of them will find you.'})];
   }else if(room.id==='office'){
-    const nights=Nights.month(state),week=state.week??0,why=Nights.nightBlocked(state);
+    const nights=v.tier<=Live.FLOOR?Nights.month(state):[],week=state.week??0,why=Nights.nightBlocked(state);
     body=[el('div',{class:'venue-staff'},el('span',{class:'staff-face',role:'img','aria-label':Live.STAFF[1],style:{backgroundImage:`url("${Live.STAFF_ART}")`,backgroundPosition:Live.staffPosition(1)}}),
         el('p',{},el('b',{text:'Ticket office: '}),document.createTextNode(v.tier>2?`Your nights moved up to ${v.name}. They still ask about you here.`:`About ${crowd} tickets for your night. Cash at the door.`))),
       el('h3',{class:'phone-h',text:`This month's nights · ${C.dateLabel(state)}`}),
-      el('div',{class:'night-cards'},...nights.map(n=>nightCard(n,n.week===week,why)))];
+      v.tier<=Live.FLOOR?el('div',{class:'night-cards'},...nights.map(n=>nightCard(n,n.week===week,why))):el('p',{class:'muted',text:'You\'ve outgrown the Underground\'s nights.'}),
+      ...bookingSection()];
   }else body=greenRoom(v);
   return frame('The Underground',`${E.year(state)} · ${Live.HOUSE.map(id=>who(id).short).join(', ')}`,
     el('nav',{class:'hub-tabs','aria-label':'Rooms'},...Live.ROOMS.map(tab)),

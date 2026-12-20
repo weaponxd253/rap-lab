@@ -1590,3 +1590,21 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .incident-result .incident-art{aspect-ratio:1;width:min(260px,62%)}
 .incident-result p{margin:.3rem 0}
 .incident-result .ghost-button{width:100%;margin-top:.5rem;padding:12px 14px;font-size:14px}
+/* Phase 7.7 slice 7: booking (booking.js) and the era posters (posters.webp, six 2:3 templates) */
+.booking-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:.7rem}
+.booking-card{display:grid;grid-template-columns:120px 1fr;gap:.2rem;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:rgba(0,0,0,.25)}
+.booking-card.now{border-color:var(--lime,#d9f87a)}
+.booking-card .night-body .choices{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.gig-poster{position:relative;aspect-ratio:2/3;background-size:300% 200%;background-repeat:no-repeat;container-type:inline-size;font-family:var(--display);text-transform:uppercase;text-align:center;overflow:hidden}
+.gig-poster span{position:absolute;left:6%;right:6%;transform:translateY(-50%);line-height:1;font-weight:800;overflow-wrap:anywhere}
+.gig-poster .gp-top{font-size:15cqw}
+.gig-poster .gp-under{font-size:8.5cqw;letter-spacing:.04em}
+.gig-poster .gp-venue{font-size:7.5cqw;top:92%;letter-spacing:.05em}
+.gp-f0 .gp-top{top:50%;color:#f4ecd8}.gp-f0 .gp-under{top:22%;color:#1b1b1b}.gp-f0 .gp-venue{color:#1b1b1b}
+.gp-f1 .gp-top{top:48%;color:#fff}.gp-f1 .gp-under{top:18%;color:#fff}.gp-f1 .gp-venue{color:#1b1b1b}
+.gp-f2 .gp-top{top:52%;color:#2a1a00}.gp-f2 .gp-under{top:20%;color:#fff}.gp-f2 .gp-venue{color:#122046}
+.gp-f3 .gp-top{top:46%;color:#1a1030}.gp-f3 .gp-under{top:22%;color:#fff}.gp-f3 .gp-venue{color:#1a1030}
+.gp-f4 .gp-top{top:41.5%;color:#f4ecd8}.gp-f4 .gp-under{top:25%;color:#222}.gp-f4 .gp-venue{color:#222}
+.gp-f5 .gp-top{top:44.5%;color:#2a1a00}.gp-f5 .gp-under{top:20%;color:#e8c66a}.gp-f5 .gp-venue{color:#e8c66a}
+.booking-result .gig-poster.big{width:min(220px,60%);margin:.4rem auto;border-radius:6px}
+@media (max-width:560px){.booking-card{grid-template-columns:96px 1fr}}

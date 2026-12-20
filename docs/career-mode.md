@@ -2717,6 +2717,28 @@ Offers arrive by phone, page, text or email, as the era allows, and sit in open 
 
 Era posters (six templates) advertise your shows: on the venue wall, in the feed and in the month report.
 
+**How slice 7 plays (`booking.js`).** Shows are no longer only the room you draw on your own. Every month, offers arrive by voicemail, page, text, email or DM, depending on the year. They wait in the ticket office and on the phone's invites tab (which counts them on the phone's badge) for two weeks or until the date, whichever comes first.
+
+- **The six kinds:**
+  - **Opening slot**: a bigger artist's crowd (up to whatever room the promoter can fill), a small fee (about $50 plus 40¢ a head), and 60% of the usual fans per head. Because the crowd is far bigger than your own, it's the fastest way to grow early.
+  - **Tour support**: three opening dates on consecutive weeks. Weeks on the road with travel and settlements are slice 8.
+  - **Co-headline**: your crowd plus most of a friend's, and half the usual fee.
+  - **Your own concert**: the next room up. You keep the door (attendance × the tier's ticket price) and pay the hire (35% of a full house). Attendance is your draw, lifted by hype, and nobody knows it until the night. An empty room loses money, and the loss isn't cut by a manager or a 360 deal.
+  - **Private booking**: good money, no new fans, and after the second in twelve months, −2 respect each time.
+  - **Hometown show**: once a year at most, in your scene's city. A bigger crowd, +6 loyalty and +6 hype.
+- **Who calls:**
+  - **Reggie**, while you draw under 400: openers for touring acts at the Underground, or a private party.
+  - **Marcus Vega**, once you've met him or draw 120: openers, concerts and private bookings at the club and the theater, up to 3,000 people.
+  - **Curtis Walker**, from a draw of 800: tour support, concerts and openers up to arena size. His money isn't always on time: by his integrity, the fee can come "next month" through his existing late-pay rule.
+  - **Your label head**, if you're signed and they trust you: a spot on a label tour.
+  - **Artists who like you**: a co-headline.
+  - **You**, if nobody else calls: you can always book yourself a night in tonight's room.
+- **How relationships shape it.** A promoter offers more the more they trust you. Reggie's trust carries into Vega's standing, and Vega's into Curtis's. A promoter you burned (trust under 30, or real resentment) stays quiet, and so does any artist at war with you (intensity 50 or more). Declining a promoter costs a little of their respect.
+- **Playing a date.** You can't book two shows in one week. A booked date costs the usual show action and energy. In its week, it's the first choice in the venue panel and on its card in the ticket office. It plays in the date's room, set or freestyle as usual, and can still roll a show event (slice 6). The report shows the date's poster, the crowd, the money and the fans, and how it went with the headliner. The promoter or label head remembers a good or flat night.
+- **Missing a date.** Miss it or walk off it, and the booker loses trust and gains resentment, the headliner cools on you, and you lose 2 respect.
+- **Posters.** Each booking has the era's poster from `posters.webp`: the photocopy eighties, nineties brick, 2000s gloss, 2010s neon, minimal, then black and gold. The bill is printed into the template's own bands: the headliner, who's with them, and the room.
+- **What's not in yet.** Tours (routing, cities, transport, settlements) are slice 8. Posters show only on the booking cards and the report, not yet in the feed or the month report. Booked dates are logged, though, so they appear in the month's log.
+
 ### 18H. Touring (`tour.js`)
 
 A new source of money and a career milestone.
@@ -2795,7 +2817,7 @@ The journeys (slice 12) check each of these:
 4. **Built.** **The stage.** The venue backgrounds in the Phaser stage, the performer and DJ animations, the audience and its reactions, the effects and the rhythm interface pieces.
 5. **Built.** **The underground scene.** The seven nights with their rewards, changing attendance, competition and taste, and the event illustrations.
 6. **Built.** **Things that happen at shows.** The good and bad events, their choices, and the links to press, relationships and beef.
-7. **Booking.** The six kinds of offer, invitations shaped by relationships, Vega and Curtis on the ladder, and era posters.
+7. **Built.** **Booking.** The six kinds of offer, invitations shaped by relationships, Vega and Curtis on the ladder, and era posters.
 8. **Touring, part one.** Tour types, cities and their demand, ticket prices, routing, transport and accommodation, and weeks on the road with settlements.
 9. **Touring, part two.** Support acts and crew, rehearsals and rest days, merchandise, and the album and anniversary tours.
 10. **Festivals.** The six festivals on the calendar, lineups, placement from the emerging stage to headliner, and the compound.

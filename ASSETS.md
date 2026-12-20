@@ -210,7 +210,7 @@ Portrait strips in the label heads' format (2000×667: neutral, pleased, skeptic
 | `live/rhythm-ui.webp` | 4×4 rhythm pieces: tap note, hit burst, hold note, combo chevron; breath, call and response, perfect sparkle, target ring; miss, a plate, a green bar, a gold segmented bar; hype mic, flow wave, crowd hand, battle mics |
 | `live/objects.webp` | 4×4: performance contract, tour calendar, setlist clipboard, backstage pass; VIP wristband, ticket, rider, invitation; payment envelope, tour contract, soundcheck checklist, merch report; sold-out ticket, mic stand, spotlight, festival pass |
 | `live/setlist.webp` | The setlist clipboard with ten checkbox lines and a pencil (1024×1536) |
-| `live/posters.webp` | 3×2 era poster templates, opaque: 1984–89 photocopy and boombox; 1990s brick and turntable; 2000s gloss and CD; 2010–15 neon; 2016–20 minimal; 2021 onward black and gold |
+| `live/posters.webp` | 3×2 era poster templates, opaque: 1984–89 photocopy and boombox; 1990s brick and turntable; 2000s gloss and CD; 2010–15 neon; 2016–20 minimal; 2021 onward black and gold. Used for booking cards and the booked-show report (slice 7): the bill is printed in CSS into each template's bands (`.gp-f0`–`.gp-f5`) |
 
 ### Event illustrations (opaque)
 

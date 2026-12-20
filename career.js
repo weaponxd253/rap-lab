@@ -424,18 +424,20 @@ export function expectedCrowd(state){const m=manager(state);return Math.round(Ma
 export function strength(build,recipe){return Math.round(100*Math.max(0,Math.min(1,Object.entries(recipe).reduce((n,[id,w])=>n+w*skill(rating(build,id)),0))));}
 // A show is two steps: start it (spends the action), then apply the freestyle result from the minigame.
 export function startShow(state){spend(state,'perform');state.pendingShow=true;}
-export function finishShow(state,result,random=Math.random){
+// terms: a booked date's (booking.js): its crowd, a fixed fee or a share of the usual one, and how many become fans.
+export function finishShow(state,result,random=Math.random,terms=null){
   if(!state.pendingShow)throw new Error('No show in progress');
   const set=Live.setSongs(state);   // tonight's set, before the crowd changes the room
   state.pendingShow=false;state.stats.shows++;state.lastShow={month:state.month,grade:result.grade};
   Img.onShow(state,result.grade);
-  const crowd=expectedCrowd(state),show=roll(state.build,SHOW_RECIPE,random);
+  const crowd=terms?.crowd??expectedCrowd(state),show=roll(state.build,SHOW_RECIPE,random);
   if(state.stats.shows===1)milestone(state,'first-show',{crowd});
-  const fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
+  let fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
+  if(terms?.fee!=null)fee=Math.round(terms.fee);else if(terms?.share)fee=Math.round(fee*terms.share);
   // A chosen set moves the fans a show wins (live.js setFactor); with no set, it's exactly as before.
-  const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show)*Live.setFactor(state)*Live.supportFactor(state));
-  const cut=managerTake(state,fee);
-  const taken=Money.take(state,fee);   // a 360 deal's cut
+  const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show)*Live.setFactor(state)*Live.supportFactor(state)*(terms?.fans??1));
+  const cut=fee>0?managerTake(state,fee):0;
+  const taken=fee>0?Money.take(state,fee):0;   // a 360 deal's cut
   state.cash+=fee-cut-taken;state.stats.earnings+=fee-cut-taken;state.fans+=newFans;
   Pol.onShow(state,crowd);   // a date Curtis booked: his crowd, and whether he pays (politics.js)
   state.hype=clamp(state.hype+result.hype,0,100);changeRespect(state,result.respect);
@@ -447,7 +449,7 @@ export function finishShow(state,result,random=Math.random){
   const played=Live.afterShow(state,set);   // the set's songs played live once more
   // A night played with a set (show.js): what the room felt, for the venue's last-show note.
   if(result.set)Live.ensure(state).last={month:state.month,venue:venue.id,grade:result.grade,crowd:result.crowd,songs:result.set.length,encore:result.encore,simulated:!!result.simulated};
-  addLog(state,`Show at ${venue.name}: ${crowd} people, grade ${result.grade}. +${newFans} fans, $${fee}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
+  addLog(state,`Show at ${venue.name}: ${crowd} people, grade ${result.grade}. +${newFans} fans, ${fee<0?"−":""}$${Math.abs(fee)}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
   return {crowd,fee:fee-cut,cut,newFans,venue:venue.id,met,played};
 }
 export function cancelShow(state){if(state.pendingShow){state.pendingShow=false;addLog(state,'You left before the show. The slot is gone.','bad');}}
