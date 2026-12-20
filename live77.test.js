@@ -653,3 +653,70 @@ test('the tour\'s end: merch report, mishaps and money add up',()=>{
   assert.equal(sum.mishaps,t.dates.filter(d=>d.mishap).length);
   assert.ok(s.cash!==cash);
 });
+
+// ---------- slice 10: festivals ----------
+import * as Fe from './festivals.js';
+import * as Cal from './calendar.js';
+const fest=(fans=60000,respect=40)=>{const s=touring(fans,'Chicago');s.respect=respect;return s;};
+const toMonth=(s,m)=>{while(s.month<m){C.endWeek(s);}};
+
+test('six festivals, one a month; the lineup and the invitation come out two months ahead',()=>{
+  assert.equal(Fe.FESTIVALS.length,6);assert.equal(new Set(Fe.FESTIVALS.map(f=>f.month)).size,6);assert.ok(fs.existsSync(Fe.LOGOS_ART)&&fs.existsSync(Fe.COMPOUND_ART));
+  const s=fest();s.month=4;Fe.refresh(s);   // May: Summer Frequency (July) is two months out
+  const e=Fe.ensure(s).editions.find(x=>x.fest==='summer-frequency');assert.ok(e,'announced');assert.equal(e.month,6);assert.equal(e.week,6*C.WEEKS_PER_MONTH+Fe.WEEKEND);
+  assert.equal(Fe.ensure(s).editions.some(x=>x.fest==='culture-fest'),false,'September is too far off');
+  assert.ok(e.lineup.length>=6&&e.lineup.some(x=>x.slot==='headliner'));
+  if(e.place)assert.ok(e.lineup.some(x=>x.you&&x.slot===e.place));
+  assert.equal(Fe.nameFor(s,Fe.festival('city-sound')),'Chicago City Sound');
+});
+
+test('placement grows with the career; Block Legends and the Culture Fest care about respect',()=>{
+  const sf=Fe.festival('summer-frequency'),bl=Fe.festival('block-legends');
+  const nobody=fest(10,0);nobody.hype=0;assert.equal(Fe.placeFor(nobody,sf),null,'nobody wants an unknown');
+  const order=id=>Fe.PLACES.findIndex(p=>p.id===id);
+  assert.ok(order(Fe.placeFor(fest(2e6,80),sf))>order(Fe.placeFor(fest(60000,40),sf)));
+  const fans=fest(400000,5),heads=fest(60000,95);
+  assert.ok(Fe.score(heads,bl)>Fe.score(fans,bl),'the underground wants respect');assert.ok(Fe.score(fans,sf)>Fe.score(heads,sf)-25);
+  assert.ok(Fe.score(fans,sf)-Fe.score(fans,bl)>Fe.score(heads,sf)-Fe.score(heads,bl));
+  const g=Fe.festival('global-rhythm'),s=fest(400000,60);assert.ok(Fe.score(s,g)-g.bar<Fe.score(s,sf)-sf.bar,'Global Rhythm is harder to get');
+  const mic=fest(5e6,99);assert.equal(Fe.placeFor(mic,Fe.festival('mic-takeover')),'featured','Mic Takeover is for the rising');
+  const liked=fest();Fe.ensure(liked).rel['summer-frequency']=100;assert.ok(Fe.score(liked,sf)>Fe.score(fest(),sf));
+});
+
+test('accepting books the weekend; a show or a tour that weekend gets in the way; declining and missing cost',()=>{
+  const s=fest(400000,60);s.month=4;Fe.refresh(s);const e=Fe.invites(s).find(x=>x.fest==='summer-frequency');assert.ok(e);
+  Fe.accept(s,e.id);assert.equal(e.status,'accepted');assert.deepEqual(Fe.heldWeeks(s),[e.week]);
+  const p=T.plan(s,'national');s.month=5;s.week=3;assert.match(T.launchBlocked(s,p)??'',/festival/);
+  const b=fest(400000,60);b.month=4;Fe.refresh(b);const e2=Fe.invites(b).find(x=>x.fest==='summer-frequency');Book.ensure(b).booked.push({id:'x',status:'booked',week:e2.week});assert.match(Fe.acceptBlocked(b,e2),/booked/);
+  const r=Fe.relation(b,'summer-frequency');Fe.decline(b,e2.id);assert.ok(Fe.relation(b,'summer-frequency')<r);
+  const m=fest(400000,60);m.month=4;Fe.refresh(m);const e3=Fe.invites(m).find(x=>x.fest==='summer-frequency');Fe.accept(m,e3.id);const r3=Fe.relation(m,'summer-frequency');
+  m.month=7;m.week=0;Fe.refresh(m);assert.equal(e3.status,'missed');assert.ok(Fe.relation(m,'summer-frequency')<=r3-15);assert.ok(m.log.some(x=>/didn't show/.test(x.text)));
+});
+
+test('the festival set: shorter, a big crowd, and the songs they know make the fans',()=>{
+  const s=fest(400000,60);s.month=4;Fe.refresh(s);const e=Fe.invites(s).find(x=>x.fest==='summer-frequency');Fe.accept(s,e.id);
+  s.month=6;s.week=Fe.WEEKEND;s.actionsLeft=7;s.energy=100;
+  Live.clearSet(s);assert.match(Fe.playBlocked(s)??'',/set/);
+  for(const x of s.songs.slice(0,3)){x.status='released';x.releasedMonth=0;x.totalStreams=5e6;}Live.ensure(s).set=s.songs.slice(0,3).map(x=>x.id);
+  assert.equal(Fe.playBlocked(s),null);Fe.start(s);assert.equal(Fe.current(s).id,e.id);
+  const songs=Live.setSongs(s).map(x=>({crowd:Live.crowdKnows(s,x)}));
+  const t=Fe.terms(s,songs);assert.equal(t.crowd,Fe.crowd(e));assert.ok(t.fee>0);
+  assert.ok(Fe.fansFactor([{crowd:90}])>Fe.fansFactor([{crowd:10}]));assert.ok(Fe.crowdShift([{crowd:90}])>0&&Fe.crowdShift([{crowd:10}])<0);
+  assert.ok(Fe.slots(e)<=Live.slots(s,Live.VENUES.at(-1)));
+  const res=C.simulatedFreestyle(s.build,.9),fin=C.finishShow(s,res,V.seeded('f'),t),out=Fe.afterShow(s,res,fin);
+  assert.equal(e.status,'played');assert.ok(out.lines.length>=2);assert.ok(Md.ensure(s).events.some(x=>x.kind==='festival'));
+  assert.ok(Fe.stageFor(e).bg.includes('festival'));assert.ok(fs.existsSync(Fe.stageFor(e).bg));
+  // the compound: an artist, an executive, the press
+  assert.ok(out.compound.some(c=>c.kind==='exec')&&out.compound.some(c=>c.kind==='press'));
+  R9.ensure(s);const a=out.compound.find(c=>c.kind==='artist');if(a){const before=R9.relation(s,a.id).mutual;Fe.hangOut(s,a);assert.ok(R9.relation(s,a.id).mutual>before);}
+  const x=out.compound.find(c=>c.kind==='exec');const tb=Ind.rel(s,x.id).trust;Fe.hangOut(s,x);assert.ok(Ind.rel(s,x.id).trust>tb);
+});
+
+test('festivals go on the calendar and the phone; the Culture Fest and Block Legends pay in respect',()=>{
+  const s=fest(400000,70);s.month=2;Fe.refresh(s);const e=Fe.invites(s).find(x=>x.fest==='block-legends');assert.ok(e);
+  assert.ok(Fe.unread(s)>0);assert.ok(Cal.entries(s).some(x=>x.id===`fest:${e.id}`&&x.kind==='deadline'));
+  Fe.accept(s,e.id);assert.ok(Cal.entries(s).some(x=>x.id===`fest:${e.id}`&&x.kind==='show'));
+  s.month=4;s.week=Fe.WEEKEND;s.actionsLeft=7;s.energy=100;for(const x of s.songs.slice(0,3))x.status='recorded';Live.ensure(s).set=s.songs.slice(0,3).map(x=>x.id);
+  Fe.start(s);const resp=s.respect,res=C.simulatedFreestyle(s.build,.95);res.performance=.9;res.grade='S';
+  const fin=C.finishShow(s,res,V.seeded('f2'),Fe.terms(s,[]));Fe.afterShow(s,res,fin);assert.ok(s.respect>resp-1,'respect from the heads');
+});

@@ -2805,6 +2805,20 @@ Six fictional annual festivals, each in its month on the calendar, with lineups 
 
 **Scenes**: the outdoor summer stage, the international headline stage at night, and the backstage artist compound, where other artists, executives and press meet (a chance for network events).
 
+**How slice 10 plays (`festivals.js`).** The six festivals run every year in their months: Mic Takeover in March, Block Legends in May, Summer Frequency in July, Global Rhythm in August, The Culture Fest in September and the City Sound Festival in October (named for your scene's city, "Chicago City Sound"). Each takes the third week of its month.
+
+**Lineups** come out two months ahead, in the ticket office under the booking offers, with the festival's logo, the month, how the organisers feel about you (0–100, starting at 50) and the top of the bill: the cast's biggest names (veterans at The Culture Fest, the most respected at Block Legends, the newest at Mic Takeover) and the venue's own acts. If they want you, your name is on it in your place, with the crowd, the fee and how many songs you get, and the phone's badge counts the invitation.
+
+**Placement** is the emerging artist stage (1,500 people, 3 songs), the early main stage (6,000, 4), a featured slot (15,000, 5), co-headliner (35,000, 6) or headliner (60,000, 8), scaled by the festival's size (Block Legends is under half of Summer Frequency; Global Rhythm is bigger still) and fees by the year's prices. The organisers score how many people you draw, your respect, your hype and how they feel about you. Summer Frequency and Global Rhythm look mostly at draw; Block Legends and The Culture Fest mostly at respect; Global Rhythm sets the highest bar; Mic Takeover never goes above a featured slot and counts battle wins; The Culture Fest gives ten-year careers a lift; City Sound is the easiest to get.
+
+**Saying yes** puts the weekend on the calendar and holds it: booking offers and tours can't take that week, and a festival can't be accepted over a booked show or a tour. Saying no, or letting it lapse, costs a little with the organisers; agreeing and not showing up costs a lot (−15).
+
+**The set**: on the weekend, tonight's block at the venue has **Play** for the festival. It needs a set, and takes only the first few songs. The stage is the summer stage at sunset on the way up and the international headline stage at night from a featured slot. The crowd doesn't all know you: the songs they know (live.js crowd numbers) move where the crowd meter starts and how many of the field become fans, from a quarter to three quarters of the usual. Events can happen as at any show. After the set: the grade, how the organisers took it (+8 for a great set, −5 for a bad one), respect at Block Legends and The Culture Fest, hype by your place on the bill, a line on whether they knew the words, the press (Flashline, Culture Wire for the heritage festivals, the Spotlight for co-headline and headline slots, and a flop story for a bad set), and the log. A festival isn't one of the rooms on the venue ladder: it doesn't count as playing Meridian Hall, and Vega doesn't take credit.
+
+**The artist compound** comes next: spend the evening with an artist from the bill (if you aren't at war with them; +6 friendship), an executive or promoter (trust and respect, and they know you now), or the press tent (hype). Or head home early.
+
+Not in yet: festival badges, the era rules for festivals and the live career on the profile (slice 11).
+
 ### 18J. Eras
 
 The same career should feel different starting in 1984 and in 2024:
@@ -2851,7 +2865,7 @@ The journeys (slice 12) check each of these:
 7. **Built.** **Booking.** The six kinds of offer, invitations shaped by relationships, Vega and Curtis on the ladder, and era posters.
 8. **Touring, part one.** **Built.** Tour types, cities and their demand, ticket prices, routing, transport and accommodation, and weeks on the road with settlements.
 9. **Touring, part two.** **Built.** Support acts and crew, rehearsals and rest days, merchandise, and the album and anniversary tours.
-10. **Festivals.** The six festivals on the calendar, lineups, placement from the emerging stage to headliner, and the compound.
+10. **Festivals.** **Built.** The six festivals on the calendar, lineups, placement from the emerging stage to headliner, and the compound.
 11. **Eras and achievements.** The era rules of 18J, the sixteen badges, and the live career on the profile.
 12. **Journeys.** The 18L scenarios as browser checks, a balance pass with the simulation, and fixes.
 

@@ -245,6 +245,7 @@ export function launchBlocked(state,p){
   if(state.cash<float)return `You need $${float.toLocaleString('en-US')} up front for the road (a quarter of travel, lodging and crew${e.upfront?', plus merch and rehearsals':''}).`;
   const start=weekIndex(state)+1,end=start+e.weeks-1;
   if((state.booking?.booked??[]).some(x=>x.status==='booked'&&x.week>=start&&x.week<=end))return 'You have a booked show while you\'d be away. Play it or let it go first.';
+  if((state.festivals?.editions??[]).some(e=>e.status==='accepted'&&e.week>=start&&e.week<=end))return 'You\'re booked for a festival while you\'d be away. Plan around it.';
   if(state.pendingShow)return 'Finish the show first.';
   return null;
 }

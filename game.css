@@ -1635,3 +1635,11 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .tour-opener select{background:#111;color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px}
 .set-btn.tour-rest.on{color:var(--lime);outline:1px solid var(--lime)}
 @media (max-width:760px){.tour-plan{grid-template-columns:1fr}.tour-city{grid-template-columns:56px 1fr auto}.tour-thumb{width:56px}}
+/* festivals (phase 7.7 slice 10) */
+.fest-logo{display:block;aspect-ratio:1;background-size:300% 200%;background-repeat:no-repeat;background-color:#0d0d0d}
+.fest-card .fest-logo{width:100%;align-self:start}
+.fest-logo.big{width:min(200px,50%);margin:.4rem auto;border-radius:8px}
+.fest-bill{margin:.2rem 0;padding-left:1.2rem;font-size:13px}
+.fest-bill li.you{color:var(--lime);font-weight:600}
+.fest-compound{width:100%;border-radius:8px;margin:.4rem 0;aspect-ratio:16/9;object-fit:cover}
+.fest-result .choices{display:flex;flex-direction:column;gap:.4rem}

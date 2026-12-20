@@ -179,9 +179,9 @@ In use since slice 1 (`live.js`): the Underground's four rooms on the Undergroun
 | `venues/stadium.webp` | Outdoor stadium at night, on the grass | 7 |
 | `venues/tour-bus.webp` | Luxury tour bus interior: sofa, bunks, a laptop and keyboard | Touring: the on-the-road view (slice 8) |
 | `venues/dressing-room.webp` | Luxury dressing room at a big venue: mirrors, wardrobe, mic case | Touring: the on-the-road view once the rooms are big (slice 8) |
-| `venues/festival-summer.webp` | Outdoor summer festival stage at sunset | Festivals |
-| `venues/festival-headline.webp` | International festival headline stage at night | Festivals |
-| `venues/festival-compound.webp` | Backstage artist compound: trailers, tents, the path to the stages | Festivals |
+| `venues/festival-summer.webp` | Outdoor summer festival stage at sunset | Festivals: the stage up to the early main stage (slice 10) |
+| `venues/festival-headline.webp` | International festival headline stage at night | Festivals: the stage from a featured slot (slice 10) |
+| `venues/festival-compound.webp` | Backstage artist compound: trailers, tents, the path to the stages | Festivals: the compound after a set (slice 10) |
 
 ### People (`live/people/`)
 
@@ -225,7 +225,7 @@ Portrait strips in the label heads' format (2000×667: neutral, pleased, skeptic
 |---|---|
 | `live/destinations.webp` | 4×2 cities, opaque: New York, Los Angeles, Atlanta, Chicago; Houston, London, Paris, Tokyo. Used for the tour planner's city rows and the tour-night dialog (slice 8); cities without a panel borrow the nearest look |
 | `live/touring-icons.webp` | 4×4: tour bus, flight, hotel, luggage; fuel cost, equipment truck, security, tour manager; sound tech, venue rental, route map, ticket revenue; cash advance, merch booth, cancelled date, passport. The tour planner uses the bus, flight, hotel and luggage icons for transport and lodging (slice 8), and the equipment truck, tour manager, security, sound tech and merch booth for the crew and merch (slice 9) |
-| `live/festival-logos.webp` | 3×2 festival logos: Summer Frequency, The Culture Fest, Block Legends; Global Rhythm, Mic Takeover, City Sound Festival |
+| `live/festival-logos.webp` | 3×2 festival logos: Summer Frequency, The Culture Fest, Block Legends; Global Rhythm, Mic Takeover, City Sound Festival. Used on the festival cards and the set report (slice 10) |
 | `live/badges.webp` | 4×4 achievement badges by row: bronze (first live performance, first freestyle victory, first sold-out show, Underground regular), silver (local favourite, first headline show, crowd favourite, perfect performance), gold (first regional tour, first national tour, international touring artist, arena headliner), platinum (festival headliner, stadium superstar, legendary concert, Underground hall of fame) |
 
 The brief's alternate audience atlas wasn't among the sheets received.

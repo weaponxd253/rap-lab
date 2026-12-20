@@ -447,10 +447,11 @@ export function finishShow(state,result,random=Math.random,terms=null){
   const rank=g=>GRADES.findIndex(x=>x.grade===g);
   if(!state.stats.bestGrade||rank(result.grade)<rank(state.stats.bestGrade))state.stats.bestGrade=result.grade;
   state.showsThisMonth=(state.showsThisMonth??0)+1;
-  const {venue,met}=Live.onShow(state,crowd,result.grade);   // the room, and who remembers it (live.js)
+  // the room, and who remembers it (live.js); a festival field (terms.where) is nobody's room
+  const {venue,met}=terms?.where?{venue:{id:terms.where.id,name:terms.where.name},met:null}:Live.onShow(state,crowd,result.grade);
   const played=Live.afterShow(state,set);   // the set's songs played live once more
   // A night played with a set (show.js): what the room felt, for the venue's last-show note.
-  if(result.set)Live.ensure(state).last={month:state.month,venue:venue.id,grade:result.grade,crowd:result.crowd,songs:result.set.length,encore:result.encore,simulated:!!result.simulated};
+  if(result.set)Live.ensure(state).last={month:state.month,venue:venue.id,where:venue.name,grade:result.grade,crowd:result.crowd,songs:result.set.length,encore:result.encore,simulated:!!result.simulated};
   addLog(state,`Show at ${venue.name}: ${crowd} people, grade ${result.grade}. +${newFans} fans, ${fee<0?"−":""}$${Math.abs(fee)}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
   return {crowd,fee:fee-cut,cut,newFans,venue:venue.id,met,played};
 }
