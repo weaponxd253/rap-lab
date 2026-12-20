@@ -188,6 +188,7 @@ function launchShow(set,show,ev){
   let incident=null,booked=null,toured=null,fested=null;
   const b=Book.current(state),td=Tour.current(state),fe=Fest.current(state),v=b?Book.stageVenue(state):td?Tour.stageVenue(state):fe?Fest.stageVenue(state,fe):Live.tonight(state);
   switchTo(set?'show':'freestyle',{build:state.build,once:true,practice:Nights.practice(state),
+    freestyleAudio:{context:'underground'},
     venueLine:fe?`${Fest.title(state,fe).toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`:td?`${state.tour.label.toUpperCase()} · ${Tour.title(state,td).toUpperCase()} · DATE ${td.n} OF ${state.tour.dates.length}`:b?`${Book.KINDS[b.kind].label.toUpperCase()} · ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`:`LIVE AT ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
     show,stage:set?(fe?Fest.stageFor(fe):Live.stageFor(state,v)):null,
     onResult:r=>{if(!state?.pendingShow)return;const fin=C.finishShow(state,r,Math.random,Book.terms(state)??Tour.terms(state)??Fest.terms(state,show?.songs??[]));R.afterShow(state,fin.crowd);
@@ -462,6 +463,8 @@ function goToBattle(){
   const b=state.pendingBattle,r=R.rival(b.rival),venue=R.BATTLE_VENUES[b.venue],o=venue.outlet&&I.outlet(venue.outlet);
   battleResult=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
   switchTo('freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`${venue.line} · ${b.kind==='live'?'GOING AT':'VS'} ${r.name.toUpperCase()}`,
+    freestyleAudio:{context:o?'radio':'battle',id:b.instrumentalId,battleKey:`${state.artistId}:${b.month}:${state.stats.battles??0}:${b.rival}:${b.venue}`},
+    onInstrumental:beat=>{if(state.pendingBattle===b){b.instrumentalId=beat.id;save();}},
     doneLine:'TAP OR PRESS SPACE FOR THE VERDICT',
     room:o?{key:`room-${o.id}`,url:o.background,...ROOM_SPOTS[o.id]}:undefined,
     onResult:res=>{if(!state?.pendingBattle)return;battleResult=R.finishBattle(state,res);save();render();},
@@ -506,6 +509,7 @@ function goToShowcase(){
   const l=L.label(state.pendingShowcase.label),room=L.ROOMS[l.room];
   showcaseResult=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
   switchTo('freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`SHOWCASE · ${l.name.toUpperCase()} · ${L.execOf(state,l).name.toUpperCase()} IS WATCHING`,
+    freestyleAudio:{context:'studio'},
     doneLine:'TAP OR PRESS SPACE FOR THEIR VERDICT',room:{key:`room-label-${l.room}`,...room},
     onResult:res=>{if(!state?.pendingShowcase)return;showcaseResult=L.finishShowcase(state,res);save();render();},
     onDone:()=>{const out=showcaseResult;showcaseResult=null;if(out)showShowcase(out);else backHome();}});
@@ -539,6 +543,7 @@ async function playNight(){
   busy=false;if(!active)return;
   nightOut=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
   switchTo('freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`${n.label.toUpperCase()} · THE UNDERGROUND · ${C.dateLabel(state).toUpperCase()}`,
+    freestyleAudio:{context:n.kind==='cypher'?'cypher':n.kind==='battle'?'battle':'underground'},
     doneLine:'TAP OR PRESS SPACE FOR THE NIGHT',hideRewards:true,
     onResult:r=>{if(!state?.pendingNight)return;nightOut=Nights.finish(state,r);save();render();},
     onDone:()=>{const out=nightOut;nightOut=null;if(out)showNight(out);else backHome();}});
@@ -911,7 +916,7 @@ function takeFrame(){
   const beat=Math.floor((t-(take.settings.beatOffsetSeconds??0))/spb);
   if(beat!==bo.lastBeat){bo.lastBeat=beat;$('bo-count').textContent=beat>=0&&beat<take.settings.countInBeats?String(take.settings.countInBeats-beat):'';}
   renderLyrics(t);
-  if(t>bo.end)endTake();
+  if(t>bo.end||bo.playback.state==='stopped')endTake();
 }
 function boFlash(text,color){const f=$('bo-feedback');f.textContent=text;f.style.color=color;clearTimeout(bo.flash);bo.flash=setTimeout(()=>{f.textContent='';},380);}
 function boPress(){
@@ -1260,6 +1265,7 @@ function startRadioFreestyle(){
   const o=I.outlet(state.pendingInterview.outlet);let result=null;ivFreestyle=true;ivStep={kind:'freestyle',outlet:o.id};
   $('interview').hidden=true;document.body.classList.add('show-mode');
   switchTo('freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`ON AIR · ${[o.station,o.name].filter(Boolean).join(' · ').toUpperCase()}`,
+    freestyleAudio:{context:'radio'},
     room:{key:`room-${o.id}`,url:o.background,...ROOM_SPOTS[o.id]},
     onResult:r=>{result=r;},
     onDone:()=>{if(!ivFreestyle)return;ivFreestyle=false;document.body.classList.remove('show-mode');game.scene.stop('freestyle');showInterview();wrapUp(result);}});

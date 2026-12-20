@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import {ATTRIBUTES,ERAS,freshBuild,validBuild,overall,archetype} from './model.js';
 import {RECIPE,freestyleSettings,rating} from './freestyle.js';
 import {FreestyleScene,W,H} from './stage-scene.js';
+import {freestyleInstrumentals} from './freestyle-instrumentals.js';
 
 const $=id=>document.getElementById(id);
 function readStorage(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
@@ -10,13 +11,13 @@ const artists=[{label:'Current draft',build:validBuild(draft)?draft:freshBuild()
 let build=artists[0].build;
 
 $('artist-select').replaceChildren(...artists.map((a,i)=>{const o=document.createElement('option');o.value=i;o.textContent=i?a.label:`${a.label} — ${a.build.name.trim()||'THE UNKNOWN'}`;return o;}));
-$('artist-select').onchange=e=>{build=artists[e.target.value].build;renderPanel();game.scene.getScene('freestyle').scene.restart(sceneData());e.target.blur();};
+$('artist-select').onchange=e=>{build=artists[e.target.value].build;practiceControls(false);$('stage-start').textContent='Start freestyle';renderPanel();game.scene.getScene('freestyle').scene.restart(sceneData());e.target.blur();};
 
 function renderPanel(){
   const era=ERAS.find(e=>e.id===build.era),s=freestyleSettings(build);
   $('stage-name').textContent=build.name.trim()||'THE UNKNOWN';$('stage-ovr').textContent=overall(build);
   $('stage-meta').textContent=`${build.scene.toUpperCase()} • ${era.label} • ${archetype(build).name.toUpperCase()}`;
-  const effects={freestyle:`${s.bpm} BPM, ±${s.goodMs} ms window (±${s.perfectMs} ms for perfect)`,wordplay:'Adds to your score',delivery:'Adds to your score'};
+  const effects={freestyle:`±${s.goodMs} ms window (±${s.perfectMs} ms for perfect)`,wordplay:'Adds to your score',delivery:'Adds to your score'};
   $('stage-ratings').replaceChildren(...Object.entries(RECIPE).map(([id,weight])=>{
     const a=ATTRIBUTES.find(a=>a.id===id),li=document.createElement('li');
     li.innerHTML=`<strong>${rating(build,id)}</strong><span><b></b><small></small></span><em>${Math.round(weight*100)}%</em>`;
@@ -26,6 +27,7 @@ function renderPanel(){
   $('stage-result').innerHTML='<p class="stage-note">Finish a round to see how it would play in career mode.</p>';
 }
 function renderResult(r){
+  practiceControls(false);$('stage-start').textContent='Run it back';
   const sign=n=>(n>=0?'+':'')+n,pct=n=>Math.round(n*100);
   $('stage-result').innerHTML=`<div class="stage-grade"><strong></strong><span>PERFORMANCE ${pct(r.performance)}</span></div>
     <dl><div><dt>Timing (70%)</dt><dd>${pct(r.accuracy)}</dd></div><div><dt>Ratings (30%)</dt><dd>${pct(r.ratings)}</dd></div>
@@ -34,12 +36,25 @@ function renderResult(r){
     <div class="stage-outcome"><span>HYPE <b>${sign(r.hype)}</b></span><span>RESPECT <b class="${r.respect<0?'down':''}">${sign(r.respect)}</b></span></div><p class="stage-note"></p>`;
   $('stage-result').querySelector('.stage-grade strong').textContent=r.grade;$('stage-result').querySelector('p').textContent=r.caption;
 }
-function sceneData(){return {build,onResult:renderResult,onStart:()=>{$('stage-result').innerHTML='<p class="stage-note">Round in progress…</p>';}};}
+function practiceControls(playing){for(const id of ['instrumental-select','flow-select','stage-start'])$(id).disabled=playing;}
+function sceneData(){return {build,freestyleAudio:{context:'practice',id:$('instrumental-select').value||undefined,flow:$('flow-select').value},onResult:renderResult,
+  onLoading:()=>{practiceControls(true);$('stage-audio-status').textContent='Loading the instrumental…';},
+  onAudioError:()=>{practiceControls(false);$('stage-start').textContent='Retry instrumental';$('stage-audio-status').textContent='Instrumentals are unavailable. Retry when ready.';},
+  onStart:({instrumental,bpm,flow})=>{practiceControls(true);$('stage-start').textContent='Freestyling…';
+    $('stage-audio-status').textContent=`${instrumental.title} · ${instrumental.bpm} BPM · ${flow} flow (${bpm} cue BPM)`;
+    $('stage-result').innerHTML='<p class="stage-note">Round in progress…</p>';}};}
 
 renderPanel();
 // Canvas text needs the web font loaded first; fall back after a short wait if it is unavailable.
 await Promise.race([document.fonts.load('700 20px "Barlow Condensed"'),new Promise(r=>setTimeout(r,1500))]).catch(()=>{});
 const game=new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,audio:{noAudio:true},backgroundColor:'#111311',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},banner:false});
 game.scene.add('freestyle',FreestyleScene,true,sceneData());
+$('stage-start').onclick=()=>game.scene.getScene('freestyle').hit(performance.now());
+for(const id of ['instrumental-select','flow-select'])$(id).onchange=()=>{practiceControls(false);$('stage-start').textContent='Start freestyle';game.scene.getScene('freestyle').scene.restart(sceneData());};
+void freestyleInstrumentals.load().then(rows=>{
+  $('instrumental-select').replaceChildren(new Option('Random · avoid repeats',''),...rows.filter(b=>b.contexts.includes('*')||b.contexts.includes('practice')).map(b=>new Option(`${b.title} · ${b.bpm} BPM`,b.id)));
+  $('stage-audio-status').textContent='Choose an instrumental or let the DJ pick. Each round includes four count-in beats.';
+}).catch(()=>{$('stage-audio-status').textContent='The library could not be loaded. Start freestyle to retry.';});
+addEventListener('keydown',e=>{if(e.key==='Escape')location.href='index.html';});
 $('stage-loading').remove();
 window.raplabGame=game; // handy for debugging in the browser console

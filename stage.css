@@ -20,6 +20,8 @@
 .stage-ratings small{display:block;font-size:11px;color:var(--muted);margin-top:3px;line-height:1.4}
 .stage-ratings em{font-style:normal;font-size:10px;color:var(--muted)}
 .stage-note{font-size:12px;line-height:1.6;color:var(--muted);margin:14px 0 0}
+.stage-start{width:100%;padding:10px 14px;margin:12px 0 16px;border:1px solid var(--lime);border-radius:5px;background:var(--lime);color:#111311;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.stage-start:disabled{opacity:.55;cursor:default}
 .stage-result{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 .stage-grade{display:flex;align-items:baseline;gap:12px}
 .stage-grade strong{font-family:'Barlow Condensed',Impact,sans-serif;font-size:52px;line-height:1;color:var(--lime)}

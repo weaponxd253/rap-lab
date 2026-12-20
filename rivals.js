@@ -645,7 +645,10 @@ export function finishBattle(state,result,random=Math.random){
   history(state,id,'them',line);
   Img.onBattle(state,out.winner==='you',r.name);
   if(r.battles&&out.winner==='you')change(relation(state,id),{mutual:8});   // battlers respect whoever beats them
-  return {kind:'battle',id,name:r.name,venue:v.label,grade:result.grade,performance:result.performance,theirGrade:them.grade,theirPerformance:them.performance,...out,line};
+  // The rival's verse is simulated; both competitors share the activity's one selected backing track.
+  const instrumentalId=b.instrumentalId??result.instrumentalId??null;
+  return {kind:'battle',id,name:r.name,venue:v.label,grade:result.grade,performance:result.performance,theirGrade:them.grade,theirPerformance:them.performance,...out,line,
+    instrumentalId,yourInstrumentalId:instrumentalId,theirInstrumentalId:instrumentalId};
 }
 // Leaving the stage early: the crowd saw you run.
 export function forfeitBattle(state){

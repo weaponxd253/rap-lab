@@ -172,6 +172,8 @@ export class SetScene extends FreestyleScene{
     ]);
   }
   hit(timeStamp){
+    if(this.state==='loading'||this.state==='shutdown')return;
+    if(this.state==='audio-error')return this.start(this.pendingRound);
     if(performance.now()<this.quietUntil)return;
     if(this.state==='playing')return this.judge(timeStamp);
     if(this.state==='choice'||this.state==='entering')return;
@@ -225,7 +227,7 @@ export class SetScene extends FreestyleScene{
     if(dl.crowd>=8){this.cheer(true);for(const p of this.crowd??[])this.crowdPose(p,3);}
   }
   playFreestyle(){this.kind='freestyle';this.current=null;this.songText.setText('FREESTYLE BREAK');this.start(S.freestyleRound(this.build,Math.random,this.practice));}
-  start(round){this.quietUntil=performance.now()+250;super.start(round);}
+  start(round){this.quietUntil=performance.now()+250;return super.start(round,{instrumental:this.kind==='freestyle'||this.kind==='switch'});}
 
   // The crowd sings the hook back in the answer bar.
   onBeat(beat){
@@ -239,6 +241,7 @@ export class SetScene extends FreestyleScene{
   }
   // A round is over: score it, move the meters, show the card.
   finish(){
+    if(this.playback)this.audioSession.stopRound(.15);else this.stopBeat?.();
     this.state='between';this.endedAt=performance.now();this.caption.setText('').setColor(css(C.text));this.feedback.setAlpha(0);this.setHudVisible(false);
     const sh=this.show;let res,delta,title;
     if(this.kind==='switch'){res=S.finishRound(this.round,this.build);this.songText.setText('');this.setHudVisible(false);return this.incidentCard(Inc.switchDone(sh.event,sh,res));}

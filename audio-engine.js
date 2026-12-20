@@ -13,7 +13,7 @@ export class AudioEngine{
     try{if(!this.storage?.getItem(KEY))saved.muted=JSON.parse(this.storage?.getItem('raplab-sound-v1')??'{}').on===false;}catch{}
     this.prefs={master:level(saved.master,.8),muted:!!saved.muted,latencyMs:clamp(Number(saved.latencyMs)||0,-500,500),
       channels:Object.fromEntries(Object.keys(CHANNELS).map(k=>[k,level(saved.channels?.[k],k==='music'?.45:1)]))};
-    this.ctx=null;this.tracks=new Set();this.buffers=new Map();this.pending=new Map();this.revisions=new Map();this.channelRevisions=new Map();this.exclusive=0;this.generation=0;this.lastError=null;
+    this.ctx=null;this.tracks=new Set();this.buffers=new Map();this.pending=new Map();this.revisions=new Map();this.channelRevisions=new Map();this.musicFocus=new Set();this.exclusive=0;this.generation=0;this.lastError=null;
   }
   settings(){return {...this.prefs,channels:{...this.prefs.channels}};}
   set(change){
@@ -23,17 +23,26 @@ export class AudioEngine{
     for(const k of Object.keys(CHANNELS))if(k in (change.channels??{}))this.prefs.channels[k]=level(change.channels[k],this.prefs.channels[k]);
     try{this.storage?.setItem(KEY,JSON.stringify(this.prefs));}catch{}
     if(this.ctx){this.master.gain.setTargetAtTime(this.prefs.muted?0:this.prefs.master,this.ctx.currentTime,.015);
-      for(const k of Object.keys(CHANNELS))this.buses[k].gain.setTargetAtTime(this.prefs.channels[k],this.ctx.currentTime,.015);}
+      for(const k of Object.keys(CHANNELS))this.buses[k].gain.setTargetAtTime(k==='music'&&this.musicFocus.size?0:this.prefs.channels[k],this.ctx.currentTime,.015);}
     return this.settings();
   }
   context(){
     if(this.ctx)return this.ctx;
     const ctx=this.contextFactory();this.ctx=ctx;this.master=ctx.createGain();this.master.gain.value=this.prefs.muted?0:this.prefs.master;this.master.connect(ctx.destination);
-    this.buses=Object.fromEntries(Object.keys(CHANNELS).map(k=>{const g=ctx.createGain();g.gain.value=this.prefs.channels[k];g.connect(this.master);return [k,g];}));
+    this.buses=Object.fromEntries(Object.keys(CHANNELS).map(k=>{const g=ctx.createGain();g.gain.value=k==='music'&&this.musicFocus.size?0:this.prefs.channels[k];g.connect(this.master);return [k,g];}));
     return ctx;
   }
   async unlock(){try{const ctx=this.context();if(ctx.state==='suspended')await ctx.resume();return ctx.state!=='closed';}catch(e){this.lastError=e;return false;}}
   bus(channel){this.context();if(!this.buses[channel])throw new Error(`Unknown audio channel: ${channel}`);return this.buses[channel];}
+  // Temporary activity focus never changes saved volume preferences. Concurrent owners keep
+  // music silent until the final owner returns to its environment.
+  focusMusic({fade=.25}={}){
+    const ctx=this.context(),token={},param=this.bus('music').gain,t=ctx.currentTime;this.musicFocus.add(token);
+    const ramp=(value,seconds)=>{param.cancelScheduledValues(ctx.currentTime);param.setValueAtTime(param.value,ctx.currentTime);param.linearRampToValueAtTime(value,ctx.currentTime+seconds);};
+    ramp(0,fade);let released=false;
+    return {readyAt:t+fade,release:()=>{if(released)return;released=true;this.musicFocus.delete(token);
+      if(!this.musicFocus.size&&this.ctx===ctx)ramp(this.prefs.channels.music,.35);}};
+  }
   // Timestamp from the output device, with a fallback for browsers without getOutputTimestamp.
   clock(timestamp=globalThis.performance?.now()??0){
     const ctx=this.context(),now=globalThis.performance?.now()??timestamp,out=ctx.getOutputTimestamp?.();
@@ -66,7 +75,7 @@ export class AudioEngine{
       const gain=ctx.createGain();gain.connect(this.bus(channel));gain.gain.value=level(volume);
       const engine=this;let source=null,started=0,elapsed=0,status='paused',ended=false;
       const track={file,channel,scope,gain,get state(){return status;},get startAt(){return started;},
-        elapsed(audible=false,timestamp){return elapsed+(status==='playing'?((audible?engine.clock(timestamp):ctx.currentTime)-started):0);},
+        elapsed(audible=false,timestamp){return elapsed+(['playing','stopping'].includes(status)?((audible?engine.clock(timestamp):ctx.currentTime)-started):0);},
         position(){const p=offset+Math.max(0,track.elapsed());return loop&&p>=end?start+(p-start)%(end-start):Math.min(buffer.duration,p);},
         pause(){if(status!=='playing')return;elapsed=Math.max(0,track.elapsed());status='paused';detach();},
         resume(){if(status!=='paused'||ended)return;begin(ctx.currentTime+.02);},
@@ -75,7 +84,7 @@ export class AudioEngine{
         stop(seconds=0){if(ended||(status==='stopping'&&seconds>0))return;if(seconds>0&&source&&status==='playing'){track.fade(0,seconds);status='stopping';source.stop(ctx.currentTime+seconds);}else finish();}
       };
       function detach(){if(!source)return;source.onended=null;try{source.stop();source.disconnect();}catch{}source=null;}
-      function finish(){if(ended)return;ended=true;status='stopped';detach();gain.disconnect();engine.tracks.delete(track);onended?.();}
+      function finish(){if(ended)return;elapsed=Math.max(0,track.elapsed());ended=true;status='stopped';detach();gain.disconnect();engine.tracks.delete(track);onended?.();}
       function begin(at){
         let p=offset+elapsed;if(loop&&p>=end)p=start+(p-start)%(end-start);
         if((!loop&&p>=buffer.duration)||(duration!=null&&elapsed>=duration)){finish();return;}
@@ -102,7 +111,7 @@ export class AudioEngine{
   stopChannel(channel,fade=0){this.channelRevisions.set(channel,(this.channelRevisions.get(channel)??0)+1);for(const t of [...this.tracks])if(t.channel===channel)t.stop(fade);}
   stopScene(scope,fade=0){this.revisions.set(scope,(this.revisions.get(scope)??0)+1);for(const t of [...this.tracks])if(t.scope===scope)t.stop(fade);}
   cancelInstrumentals(){this.exclusive++;this.stopChannel('instrumentals');}
-  dispose(){this.generation++;this.exclusive++;for(const scope of this.revisions.keys())this.stopScene(scope);for(const t of [...this.tracks])t.stop();this.buffers.clear();const ctx=this.ctx;this.ctx=null;return ctx?.close();}
+  dispose(){this.generation++;this.exclusive++;for(const scope of this.revisions.keys())this.stopScene(scope);for(const t of [...this.tracks])t.stop();this.musicFocus.clear();this.buffers.clear();const ctx=this.ctx;this.ctx=null;return ctx?.close();}
 }
 export const audioEngine=new AudioEngine();
 if(typeof addEventListener==='function')for(const ev of ['pointerdown','keydown'])addEventListener(ev,()=>{void audioEngine.unlock();},{once:true,capture:true});

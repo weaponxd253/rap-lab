@@ -4,6 +4,7 @@ import * as Phaser from 'phaser';
 import {createRound,press,expire,finishRound,roundLength,secondsPerBeat,rating} from './freestyle.js';
 import {scheduleBeat} from './beat.js';
 import {audioEngine} from './audio-engine.js';
+import {FreestyleAudio} from './freestyle-audio.js';
 import {lookFor,expressionForGrade} from './looks.js';
 import {preloadLook,prepareLook,spriteKey,portraitKey,frameIndex,walkKey,feetOrigin} from './look-art.js';
 
@@ -16,11 +17,13 @@ export const FONT='"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
 export const css=n=>'#'+n.toString(16).padStart(6,'0');
 // The system setting, or the game's own Reduce motion (display.js puts .reduce-motion on <html>).
 export const reducedMotion=()=>document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
-let audioCtx;
 
 export class FreestyleScene extends Phaser.Scene{
   constructor(key='freestyle'){super(key);}
   init(data){
+    this.audioSession=new FreestyleAudio();this.startSerial=0;this.playback=null;this.currentInstrumental=null;this.pendingRound=null;
+    this.freestyleAudio=data.freestyleAudio??{context:'underground'};this.onInstrumental=data.onInstrumental??(()=>{});
+    this.onAudioError=data.onAudioError??(()=>{});this.onLoading=data.onLoading??(()=>{});
     this.build=data.build;this.look=lookFor(this.build);this.onResult=data.onResult||(()=>{});this.onStart=data.onStart||(()=>{});
     this.once=!!data.once;this.practice=data.practice??0;this.onDone=data.onDone||(()=>{});this.venueLine=data.venueLine||'LIVE AT THE UNDERGROUND';this.doneLine=data.doneLine||null;this.hideRewards=!!data.hideRewards;
     // room: freestyle somewhere other than the venue, e.g. on air at a radio station. {key, url, feetY, micX}
@@ -49,7 +52,7 @@ export class FreestyleScene extends Phaser.Scene{
     };
     window.addEventListener('keydown',this.keyHandler);
     this.input.on('pointerdown',pointer=>this.hit(pointer.event?.timeStamp??performance.now()));
-    this.events.once('shutdown',()=>{this.stopBeat?.();window.removeEventListener('keydown',this.keyHandler);});
+    this.events.once('shutdown',()=>{this.startSerial++;this.state='shutdown';this.stopBeat?.();this.audioSession.dispose();window.removeEventListener('keydown',this.keyHandler);});
   }
 
   // ---------- art ----------
@@ -125,41 +128,56 @@ export class FreestyleScene extends Phaser.Scene{
     this.setOverlay('neutral',[
       [270,'STEP IN THE CYPHER','84px',C.lime],
       [390,'Hit each word as it crosses the ring, right on the beat.\nOrange words are rhymes and count extra.','32px',C.text,{lineSpacing:8}],
-      [490,`${s.bpm} BPM  ·  ±${s.goodMs} MS TIMING WINDOW  ·  FROM FREESTYLE ${r}`,'26px',C.muted,{letterSpacing:2}],
+      [490,`LIVE INSTRUMENTAL  ·  ±${s.goodMs} MS TIMING WINDOW  ·  FROM FREESTYLE ${r}`,'26px',C.muted,{letterSpacing:2}],
       [640,'TAP, CLICK OR PRESS SPACE TO START','34px',C.text,{letterSpacing:3}]
     ]);
   }
 
   // ---------- round flow ----------
   hit(timeStamp){
+    if(this.state==='loading'||this.state==='shutdown')return;
     if(this.state==='playing')return this.judge(timeStamp);
+    if(this.state==='audio-error')return this.start(this.pendingRound);
     if(this.state==='done'&&performance.now()-this.endedAt<700)return;
     if(this.state==='done'&&this.once)return this.onDone(this.result);
     this.start();
   }
   // round: the freestyle round by default; a set's song (set-scene.js) passes its own.
-  start(round=createRound(this.build,Math.random,this.practice)){
-    try{audioCtx=audioEngine.context();void audioEngine.unlock();}catch{
-      this.setOverlay('neutral',[[390,'AUDIO IS UNAVAILABLE','52px',C.text],[640,'USE A BROWSER WITH WEB AUDIO','28px',C.muted]]);return;
-    }
-    this.stopBeat?.();this.noteObjects.forEach(o=>o.destroy());
+  async start(round=createRound(this.build,Math.random,this.practice),{instrumental=true}={}){
+    if(this.state==='loading')return;
+    const request=++this.startSerial;this.pendingRound=round;
+    this.stopBeat?.();this.noteObjects.forEach(o=>o.destroy());this.noteObjects=[];
     if(this.state==='entering'){this.tweens.killTweensOf(this.artist);this.artist.stop();this.artist.setPosition(this.micX,this.feetY).setAlpha(1);}
     this.tweens.killTweensOf(this.artist);this.artist.setFrame(this.frame('down')).setScale(this.artistScale).setY(this.feetY);
-    this.round=round;this.spb=secondsPerBeat(this.round.settings);this.endAt=roundLength(this.round);
-    this.startAt=audioCtx.currentTime+.3;
-    const playback=audioEngine.synth('performance',(ctx,out)=>({stop:scheduleBeat(ctx,this.round.settings,this.startAt,out),length:this.endAt+.4}),{scope:'performance'});
-    this.stopBeat=playback.stop;
+    this.state='loading';this.onLoading();this.setHudVisible(false);
+    this.setOverlay('neutral',[[390,'LOADING THE INSTRUMENTAL…','48px',C.text],[640,'GET READY','28px',C.muted]]);
+    if(instrumental){
+      const result=await this.audioSession.start(round,{...this.freestyleAudio,onSelect:this.onInstrumental});
+      if(request!==this.startSerial)return;
+      if(!result){this.state='audio-error';this.onAudioError(this.audioSession.error);this.setOverlay('neutral',[[330,'INSTRUMENTAL UNAVAILABLE','46px',C.orange],
+        [450,'Your activity is still open. No notes have been scored.','28px',C.text],[640,'TAP OR PRESS SPACE TO RETRY · ESC TO LEAVE','28px',C.muted]]);return;}
+      this.round=result.round;this.playback=result.playback;this.currentInstrumental=result.instrumental;this.stopBeat=()=>this.audioSession.stopRound();
+    }else{
+      if(!await audioEngine.unlock()){if(request!==this.startSerial)return;this.state='audio-error';this.onAudioError(audioEngine.lastError);this.setOverlay('neutral',[[390,'AUDIO IS UNAVAILABLE','46px',C.orange],[640,'TAP TO RETRY · ESC TO LEAVE','28px',C.muted]]);return;}
+      if(request!==this.startSerial)return;
+      this.round=round;this.currentInstrumental=null;this.playback=null;this.startAt=audioEngine.context().currentTime+.3;
+      const playback=audioEngine.synth('performance',(ctx,out)=>({stop:scheduleBeat(ctx,this.round.settings,this.startAt,out),length:roundLength(round)+.4}),{scope:'performance'});
+      this.stopBeat=playback.stop;
+    }
+    this.spb=secondsPerBeat(this.round.settings);this.endAt=roundLength(this.round);
+    if(this.playback)this.startAt=this.playback.startAt;
     this.noteObjects=this.round.notes.map(n=>{
       const big=n.rhyme||n.kind==='crowd',word=this.add.text(0,n.kind==='crowd'?-62:-52,n.word.toUpperCase(),{fontFamily:FONT,fontSize:big?'32px':'26px',fontStyle:'700',color:css(n.kind==='crowd'?C.lime:n.rhyme?C.orange:C.text),stroke:css(C.dark),strokeThickness:6}).setOrigin(.5);
       return this.add.container(W+100,LANE_Y,[this.noteImage(n),word]).setDepth(10).setVisible(false);
     });
     this.lastBeat=-1;this.energy=.3;this.words=[];this.wordsBar=null;this.caption.setText('');this.overlay.setVisible(false);this.setHudVisible(true);
-    this.state='playing';this.onStart();
+    this.state='playing';this.onStart({instrumental:this.currentInstrumental,bpm:this.round.settings.bpm,flow:this.round.settings.flow??'normal'});
   }
   noteImage(n){return this.add.image(0,0,n.kind==='crowd'?'note-crowd':n.rhyme?'note-rhyme':'note');}
   // Song time as heard through the speakers, for a performance.now()-based timestamp.
   songTime(timeStamp=performance.now()){
-    return audioEngine.clock(timeStamp)-this.startAt-audioEngine.settings().latencyMs/1000;
+    const elapsed=this.playback?this.playback.elapsed(true,timeStamp):audioEngine.clock(timeStamp)-this.startAt;
+    return elapsed-audioEngine.settings().latencyMs/1000;
   }
   judge(timeStamp){
     const result=press(this.round,this.songTime(timeStamp));
@@ -179,14 +197,16 @@ export class FreestyleScene extends Phaser.Scene{
       const x=HIT_X+(n.time-t)*SPEED;obj.setPosition(x,LANE_Y).setVisible(x<W+60&&x>-60);
     });
     for(const n of expire(this.round,t)){this.noteObjects[this.round.notes.indexOf(n)].setAlpha(.25);this.flash('MISS',C.muted);this.bumpEnergy(-.15);this.addWord(n);}
-    const beat=Math.floor(t/this.spb);
+    const beat=Math.floor((t-(s.beatOffsetSeconds??0))/this.spb);
     if(beat!==this.lastBeat&&beat>=0){this.lastBeat=beat;this.onBeat(beat);}
     const bar=Math.min(s.bars,Math.max(0,Math.floor(beat/4)-s.countInBeats/4+1));
     this.barText.setText(bar?`BAR ${bar} / ${s.bars}`:'COUNT IN');
     const judged=this.round.notes.filter(n=>n.result);
     this.comboText.setText(this.round.combo>1?`COMBO ${this.round.combo}`:'');
     this.accText.setText(judged.length?`HIT ${Math.round(100*judged.filter(n=>n.result!=='miss').length/judged.length)}%`:'');
-    if(t>this.endAt)this.finish();
+    // A device's output latency plus calibration may exceed the audio's short outro.
+    // A completed source must still finish the round, even if the compensated clock trails it.
+    if(t>this.endAt||this.playback?.state==='stopped')this.finish();
   }
   onBeat(beat){
     const {countInBeats}=this.round.settings;
@@ -220,8 +240,9 @@ export class FreestyleScene extends Phaser.Scene{
     else this.tweens.add({targets:this.artist,scaleY:{from:this.artistScale*.95,to:this.artistScale},duration:220,onComplete:done});
   }
   finish(){
+    if(this.playback)this.audioSession.stopRound(.15);else this.stopBeat?.();
     this.state='done';this.endedAt=performance.now();this.caption.setText('');this.feedback.setAlpha(0);this.setHudVisible(false);
-    const r=this.result=finishRound(this.round,this.build),sign=n=>(n>=0?'+':'')+n,expression=expressionForGrade(r.grade);
+    const r=this.result={...finishRound(this.round,this.build),instrumentalId:this.currentInstrumental?.id??null},sign=n=>(n>=0?'+':'')+n,expression=expressionForGrade(r.grade);
     const tendency=Math.abs(r.meanOffsetMs)<12?'right in the pocket':`${Math.abs(r.meanOffsetMs)} ms ${r.meanOffsetMs<0?'early':'late'} on average`;
     this.onResult(r);
     this.react(expression,()=>{

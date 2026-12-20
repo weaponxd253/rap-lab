@@ -96,3 +96,16 @@ test('output clock uses the device timestamp or latency-corrected context time',
   const {engine:e,ctx}=setup();e.context();ctx.getOutputTimestamp=()=>({performanceTime:1000,contextTime:8});assert.equal(e.clock(1500),8.5);
   ctx.getOutputTimestamp=()=>({performanceTime:0,contextTime:0});const now=performance.now();assert.ok(Math.abs(e.clock(now)-9.96)<.01);
 });
+test('music focus fades before playback, respects volume edits and nesting, and restores only after the final owner leaves',()=>{
+  const {engine:e}=setup();e.context();const param=e.bus('music').gain,a=e.focusMusic();assert.equal(a.readyAt,10.25);
+  assert.deepEqual(param.events.at(-1),['ramp',0,10.25]);const b=e.focusMusic();e.set({channels:{music:.23,instrumentals:.6},master:.4});
+  assert.equal(e.settings().channels.music,.23);assert.equal(param.value,0);assert.equal(e.bus('instrumentals').gain.value,.6);
+  a.release();assert.equal(e.musicFocus.size,1);assert.notEqual(param.events.at(-1)[1],.23);
+  b.release();assert.equal(e.musicFocus.size,0);assert.deepEqual(param.events.at(-1),['ramp',.23,10.35]);b.release();assert.equal(e.musicFocus.size,0);
+});
+test('a completed or fading transport retains elapsed time instead of resetting its clock',async()=>{
+  const {engine:e,ctx}=setup();const t=await e.play('instrumental',{channel:'instrumentals',duration:20});
+  ctx.currentTime=t.startAt+20;ctx.sources[0].end();assert.equal(t.state,'stopped');assert.equal(t.elapsed(),20);assert.equal(t.position(),20);
+  const fading=await e.play('music');ctx.currentTime=fading.startAt+5;fading.stop(.5);ctx.currentTime+=.5;assert.equal(fading.elapsed(),5.5);
+  ctx.sources[1].end();assert.equal(fading.elapsed(),5.5);
+});

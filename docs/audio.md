@@ -7,8 +7,9 @@ The former sound switch migrates to master mute; the apartment tone preference s
 in `raplab-sound-v1`.
 
 The menu uses `assets/audio/soundtrack/menu-music.mp3`. The existing room tone,
-interface sounds, live performance rhythm and mix-console reference sounds route
+interface sounds, setlist-song rhythm and mix-console reference sounds route
 through their respective buses. The recording booth and Beat Lab use actual files.
+Freestyle activities use the actual productions in the Phase 9.1 library described below.
 Old generated beats in saved careers retain their procedural sound. Voice is a
 reserved bus; no dialogue assets have been added. The mix console still uses its
 existing synthesized stem references; the supplied MP3s are stereo productions,
@@ -92,3 +93,68 @@ settings migration and storage failures, pause/resume/restart with loop points,
 load races, scene cleanup, missing files, fades/crossfades, device clocks, manifest
 files, era boundaries, filters, persistent duplicate protection and flow/offset
 cue grids. Run `npm run stamp` after JS/CSS changes, then `npm test`.
+
+## Phase 9.1: freestyle instrumentals
+
+`assets/audio/metadata/freestyle-instrumentals.json` is the expandable freestyle
+library. It references the already imported, unchanged supplied MP3s:
+
+| Source | Library ID | Estimated BPM | Preferred activity |
+| --- | --- | --- | --- |
+| Freestyle_beat.mp3 | freestyle-booth | 92 | Any freestyle |
+| radio_free_style.mp3 | freestyle-radio | 90 | Radio |
+
+Both start with a provisional 0.012-second pulse offset. BPM and first-downbeat
+estimates remain editable and need musical review. The two files are reused from
+the Beat Lab asset directories; no second copy or independent player is created.
+
+Add another entry to this JSON to make it selectable without editing gameplay code.
+Required fields are `id`, `title`, `file` (relative to assets), `bpm`,
+`beatOffsetSeconds`, `loopStartSeconds`, `loopEndSeconds` (null uses file duration),
+`contexts` and `preferredContexts`. Set `contexts: ["*"]` for all activities, or a
+list of activity tags. Optional `flow` is `normal`, `half` or `double`. A production
+can prefer `radio`, `underground`, `battle`, `cypher`, `studio`, `practice`,
+`apartment`, `media` or any future activity tag. Give it an original source filename
+and explicit license/timing review status as well.
+
+`freestyle-instrumentals.js` loads/validates the metadata, chooses at random from
+eligible beats, avoids the last successfully played ID and persists that history.
+Radio preference is applied after excluding the previous beat; with two productions,
+successive radio sessions alternate. Explicit practice choices and locked battle
+IDs can intentionally repeat. Unavailable files are skipped for another eligible
+production. With none available, the activity displays a retry/leave screen and
+never starts judging notes.
+
+`freestyle-audio.js` is the shared activity transport on `audioEngine`. Its
+`FreestyleAudio.start(round, options)` accepts `context`, optional `id`, `flow`,
+`battleKey` and `onSelect`. It fades the Music bus to zero before scheduling the
+instrumental, uses the Instrumentals bus, and returns the actual playback handle
+and a retimed chart. Temporary music focus leaves saved volumes unchanged; edits
+to volume while focused are respected when focus is released. The instrumental
+fades at round end. Music remains ducked on results screens, then returns at scene
+shutdown; apartment ambience follows the existing scene lifecycle. Music already
+playing continues silently under focus and returns at its current position.
+
+Every existing `FreestyleScene` path uses this transport: shows without setlists,
+Underground nights and cyphers, rival battles and live diss responses, label-office
+showcases, radio/podcast freestyle invitations, and the standalone practice booth.
+`SetScene` uses it for freestyle breaks and beat-switch challenges. Ordinary setlist
+songs keep their existing procedural backing. Apartment practice and separate media
+challenge screens are not currently implemented; their context tags are supported
+by the same scene and library for future callers.
+
+Battles save the selected instrumental ID on `pendingBattle` and reuse it for the
+whole matchup, including reloads. The opposing verse remains simulated using the
+original scoring model. Both competitors' result metadata names that same beat;
+no separate rival selection or audio player is used.
+
+The existing note chart is retimed onto BPM/flow/offset seconds without changing
+its words, rhyme weights, number of notes, timing windows, ratings, grades or
+career rewards. Playback elapsed time comes from the device audio clock, including
+the existing latency calibration. Practice offers random or explicit instrumental
+selection and normal, half-time and double-time flows.
+
+`node --test freestyle-audio.test.js audio-engine.test.js` checks selection,
+radio preference, metadata expansion, battle identity and unchanged career effects,
+score equivalence, missing-file recovery, cancellation during loading/decode,
+music fades/restoration and nested focus ownership.

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "freestyle-booth",
+    "title": "No Written Bars",
+    "file": "audio/instrumentals/boom-bap/no-written-bars.mp3",
+    "sourceFilename": "Freestyle_beat.mp3",
+    "bpm": 92,
+    "beatOffsetSeconds": 0.012,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "contexts": ["*"],
+    "preferredContexts": [],
+    "flow": "normal",
+    "timingStatus": "estimated-needs-review",
+    "license": {"source": "user-supplied", "status": "pending-review"}
+  },
+  {
+    "id": "freestyle-radio",
+    "title": "On Air",
+    "file": "audio/instrumentals/commercial/on-air.mp3",
+    "sourceFilename": "radio_free_style.mp3",
+    "bpm": 90,
+    "beatOffsetSeconds": 0.012,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "contexts": ["*"],
+    "preferredContexts": ["radio"],
+    "flow": "normal",
+    "timingStatus": "estimated-needs-review",
+    "license": {"source": "user-supplied", "status": "pending-review"}
+  }
+]
