@@ -39,7 +39,7 @@ function sceneData(){return {build,onResult:renderResult,onStart:()=>{$('stage-r
 renderPanel();
 // Canvas text needs the web font loaded first; fall back after a short wait if it is unavailable.
 await Promise.race([document.fonts.load('700 20px "Barlow Condensed"'),new Promise(r=>setTimeout(r,1500))]).catch(()=>{});
-const game=new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#111311',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},banner:false});
+const game=new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,audio:{noAudio:true},backgroundColor:'#111311',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},banner:false});
 game.scene.add('freestyle',FreestyleScene,true,sceneData());
 $('stage-loading').remove();
 window.raplabGame=game; // handy for debugging in the browser console

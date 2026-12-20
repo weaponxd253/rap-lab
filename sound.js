@@ -1,22 +1,23 @@
-// Sounds made with WebAudio, so the game ships no audio files (docs/career-mode.md section 16I):
+// Procedural interface sounds, routed through the shared engine (section 16I).
 // the phone's ring, a pager's beep, a dial-up handshake, a page turn and a quiet room tone.
 // Nothing plays until the first click or key (browsers require it). The settings live in localStorage.
+import {audioEngine} from './audio-engine.js';
 const KEY='raplab-sound-v1';
 let ctx=null,master=null,room=null;
-const read=()=>{try{return {on:true,room:false,...JSON.parse(localStorage.getItem(KEY)??'{}')};}catch{return {on:true,room:false};}};
+// The previous global on/off preference has moved to the engine's master mute.
+const read=()=>{try{return {room:false,...JSON.parse(localStorage.getItem(KEY)??'{}'),on:true};}catch{return {on:true,room:false};}};
 let prefs=read();
 export const settings=()=>({...prefs});
 export function set(change){
   prefs={...prefs,...change};try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}
-  if(master)master.gain.value=prefs.on?1:0;
+  if('on' in change)audioEngine.set({channels:{sfx:prefs.on?1:0}});
   roomTone(prefs.on&&prefs.room&&roomWanted);
   return settings();
 }
 // Made on the first gesture; null when the browser has no WebAudio (or before any gesture).
 function audio(){
   if(ctx)return ctx;
-  try{ctx=new (window.AudioContext||window.webkitAudioContext)();}catch{return null;}
-  master=ctx.createGain();master.gain.value=prefs.on?1:0;master.connect(ctx.destination);
+  try{ctx=audioEngine.context();master=audioEngine.bus('sfx');}catch{return null;}
   return ctx;
 }
 let unlocked=false;
@@ -63,19 +64,23 @@ export const SOUNDS={
   // A soft click for buttons that commit something (not used for every click).
   tick(){tone(1800,0,.03,{type:'triangle',gain:.03});}
 };
-export function play(name,...args){if(!ready()||!SOUNDS[name])return false;try{SOUNDS[name](...args);return true;}catch{return false;}}
+export function play(name,...args){if(!ready()||!SOUNDS[name])return false;try{
+  audioEngine.synth('sfx',(a,out)=>{const oldCtx=ctx,oldMaster=master;ctx=a;master=out;
+    try{SOUNDS[name](...args);}finally{ctx=oldCtx;master=oldMaster;}return {length:3};});return true;
+}catch{return false;}}
 
 // The room tone: very quiet brown noise through a low filter, looped while you're at home.
 let roomWanted=false;
 export function home(on){roomWanted=!!on;roomTone(prefs.on&&prefs.room&&roomWanted);}
 function roomTone(on){
-  if(!on){if(room){try{room.g.gain.setTargetAtTime(0,ctx.currentTime,.3);const r=room;setTimeout(()=>{try{r.src.stop();}catch{}},1200);}catch{}room=null;}return;}
+  if(!on){room?.stop();room=null;return;}
   if(room||!unlocked||!audio())return;
+  room=audioEngine.synth('ambient',(ctx,out)=>{
   const n=ctx.sampleRate*4,buf=ctx.createBuffer(1,n,ctx.sampleRate),d=buf.getChannelData(0);let last=0;
   for(let i=0;i<n;i++){last=(last+.02*(Math.random()*2-1))/1.02;d[i]=last*3.5;}
   const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
   src.buffer=buf;src.loop=true;f.type='lowpass';f.frequency.value=420;g.gain.value=0;
-  src.connect(f);f.connect(g);g.connect(master);src.start();g.gain.setTargetAtTime(.05,ctx.currentTime,1);
-  room={src,g};
+  src.connect(f);f.connect(g);g.connect(out);src.start();g.gain.setTargetAtTime(.05,ctx.currentTime,1);
+  return {length:Infinity};},{scope:'apartment'});
 }
 export const roomPlaying=()=>!!room;

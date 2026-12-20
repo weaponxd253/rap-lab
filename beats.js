@@ -4,6 +4,8 @@ import {rating,skill} from './freestyle.js';
 import {addLog,discounted,milestone,blocked as actionBlocked,spend,weekIndex,WEEKS_PER_MONTH} from './career.js';
 import {CAST,news} from './rivals.js';
 import {STYLES,PRODUCERS,HOUSE_BEAT,LABEL_BEATS,NAME_A,NAME_B} from './beat-data.js';
+import {STYLE_FROM,queryInstrumentals,instrumentals,loadCatalogue} from './audio-catalogue.js';
+export {loadCatalogue};
 export {STYLES,PRODUCERS,HOUSE_BEAT};
 
 // How much of a song's quality comes from its production, by song type (the rest is the pen and the take).
@@ -19,6 +21,16 @@ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
 export const producer=id=>PRODUCERS.find(p=>p.id===id);
 export const producerName=b=>b.producerName??producer(b.producer)?.name??'Unknown';
+const year=state=>(state.startYear??2026)+Math.floor((state.month??0)/12);
+export const eraStyle=(state,style)=>year(state)>=(STYLE_FROM[style]??1984)?style:'old-school';
+// Real-file offers have permanent ids, so a second click or a later month cannot buy them twice.
+export function library(state,id,filters={}){
+  const b=ensure(state);
+  return queryInstrumentals(year(state),{...filters,producer:id}).map(row=>({...row,name:row.title,producer:row.producerId,
+    quality:row.productionQuality,difficulty:row.rhythmicComplexity/100,pace:STYLES[row.style].pace,
+    lease:price(state,id,row.price),exclusive:price(state,id,row.price*producer(id).exclusive),need:0,
+    sold:b.bought.includes(row.id)||b.owned.some(x=>x.id===row.id),locked:false}));
+}
 
 // A random number generator seeded from a string, so a month's catalogue is the same every time you open it.
 export function seeded(text){
@@ -59,7 +71,7 @@ export function catalogue(state,id){
   const p=producer(id);if(!p)return [];
   const b=ensure(state),random=seeded(`${id}:${state.month}:${state.artistId??''}`),rel=b.rel[id]??0,bonus=rel>=REL.bonus?3:0,taken=new Set();
   return Array.from({length:PER_PRODUCER},(_,i)=>{
-    const t=clamp(i/(PER_PRODUCER-1)+(random()-.5)*.16,0,1),style=p.styles[Math.floor(random()*p.styles.length)];
+    const t=clamp(i/(PER_PRODUCER-1)+(random()-.5)*.16,0,1),styles=p.styles.filter(s=>year(state)>=(STYLE_FROM[s]??1984)),style=styles.length?styles[Math.floor(random()*styles.length)]:'old-school';
     const beat=makeBeat(random,{id:`${id}-${state.month}-${i}`,producer:id,style,quality:p.quality[0]+(p.quality[1]-p.quality[0])*t+bonus+(random()-.5)*4,t,taken});
     const base=p.price[0]+(p.price[1]-p.price[0])*t;
     beat.lease=price(state,id,base);beat.exclusive=price(state,id,base*p.exclusive);beat.need=NEED[i];
@@ -91,9 +103,10 @@ export function blend(type,performance,prod){const w=PRODUCTION_WEIGHT[type]??.1
 // Why you can't buy this beat on these terms, or null.
 export function buyBlocked(state,beat,terms){
   if(!beat)return 'That beat is gone.';
+  if((beat.eraFrom??STYLE_FROM[beat.style]??1984)>year(state))return 'This production is not available in your year.';
   const p=producer(beat.producer),b=ensure(state);
   const why=access(state,beat.producer);if(why)return why;
-  if(beat.sold||b.bought.includes(beat.id))return 'Already sold.';
+  if(beat.sold||b.bought.includes(beat.id)||b.owned.some(x=>x.id===beat.id))return 'Already sold.';
   if(beat.locked||relationship(state,beat.producer)<beat.need)return `${p.short} saves this one for people they know (relationship ${beat.need}).`;
   if(terms==='exclusive'&&relationship(state,beat.producer)<p.exclusiveRel)return `${p.short} only sells exclusives to artists they trust (relationship ${p.exclusiveRel}).`;
   if(unused(state).length>=STASH)return `You're sitting on ${STASH} beats. Use one first.`;
@@ -102,7 +115,7 @@ export function buyBlocked(state,beat,terms){
 }
 export function buy(state,beatId,terms='lease'){
   if(terms!=='lease'&&terms!=='exclusive')throw new Error('Lease or exclusive?');
-  const beat=PRODUCERS.flatMap(p=>catalogue(state,p.id)).find(x=>x.id===beatId);
+  const beat=PRODUCERS.flatMap(p=>[...library(state,p.id),...catalogue(state,p.id)]).find(x=>x.id===beatId);
   const why=buyBlocked(state,beat,terms);if(why)throw new Error(why);
   const b=ensure(state),cost=beat[terms];
   spend(state,'beat');state.cash-=cost;(state.stats.beats??=0);state.stats.beats+=cost;
@@ -117,11 +130,17 @@ export function buy(state,beatId,terms='lease'){
 
 // Beats you can record on now: the house loop, then what you've bought or been given and not used yet.
 export function unused(state){return ensure(state).owned.filter(x=>x.songId==null);}
-export function available(state,type){return [house(type),...unused(state)];}
+export function available(state,type){return [house(type,state),...unused(state)];}
 // Tez flips the house loop for whatever you're writing, so it always suits the song.
 export const HOUSE_STYLE={lyrical:'boombap',storytelling:'soul',commercial:'melodic',experimental:'experimental',diss:'boombap'};
-export function house(type){const style=HOUSE_STYLE[type]??'boombap';return style===HOUSE_BEAT.style?HOUSE_BEAT:{...HOUSE_BEAT,style,bpm:Math.round((STYLES[style].bpm[0]+STYLES[style].bpm[1])/2),pace:STYLES[style].pace};}
-export function find(state,id,type){return id==null||id==='house'?house(type):unused(state).find(x=>x.id===id)??null;}
+export function house(type,state){
+  const style=state?eraStyle(state,HOUSE_STYLE[type]??'boombap'):HOUSE_STYLE[type]??'boombap';
+  const base=style===HOUSE_BEAT.style?HOUSE_BEAT:{...HOUSE_BEAT,style,bpm:Math.round((STYLES[style].bpm[0]+STYLES[style].bpm[1])/2),pace:STYLES[style].pace};
+  const recording=state&&instrumentals().find(b=>b.style===style&&b.eraFrom<=year(state));
+  return recording?{...base,file:recording.file,audioId:recording.id,bpm:recording.bpm,beatOffsetSeconds:recording.beatOffsetSeconds,
+    loopStartSeconds:recording.loopStartSeconds,loopEndSeconds:recording.loopEndSeconds,timingStatus:recording.timingStatus,previewDurationSeconds:20}:base;
+}
+export function find(state,id,type){return id==null||id==='house'?house(type,state):unused(state).find(x=>x.id===id)??null;}
 // The best beat you have for this song: the highest production.
 export function bestFor(state,song){return available(state,song.type).reduce((best,x)=>production(state.build,x,song.type)>production(state.build,best,song.type)?x:best);}
 // Put a song on a beat at recording time. Returns the snapshot kept on the song.
@@ -129,7 +148,7 @@ export function use(state,song,beatId){
   const beat=find(state,beatId,song.type);if(!beat)throw new Error('You don\'t have that beat.');
   if(beat.id!=='house')beat.songId=song.id;
   const prod=production(state.build,beat,song.type);
-  song.beat={id:beat.id,name:beat.name,producer:beat.producer,producerName:beat.producerName,style:beat.style,bpm:beat.bpm,quality:beat.quality,terms:beat.terms,compat:compatibility(state.build,beat)};
+  song.beat={...beat,compat:compatibility(state.build,beat)};
   song.parts={...(song.parts??{}),production:prod};
   return prod;
 }
@@ -156,7 +175,7 @@ export function monthly(state){
   const b=ensure(state),deal=state.deal,lb=deal&&deal.type!=='distribution'?LABEL_BEATS[deal.label]:null;
   const random=seeded(`gift:${state.month}:${state.artistId??''}`);
   if(lb&&b.owned.filter(x=>x.terms==='label'&&x.songId==null).length<2&&unused(state).length<STASH){
-    const beat=makeBeat(random,{id:`label-${state.month}`,producer:'label',style:lb.style,quality:lb.quality+(random()-.5)*6,t:.6});
+    const beat=makeBeat(random,{id:`label-${state.month}`,producer:'label',style:eraStyle(state,lb.style),quality:lb.quality+(random()-.5)*6,t:.6});
     b.owned.push({...beat,producerName:lb.producer,terms:'label',cost:0,boughtMonth:state.month,songId:null});
     addLog(state,`A beat from ${lb.producer}: "${beat.name}" (${STYLES[lb.style].label.toLowerCase()}). It's in your stash.`,'info');
   }

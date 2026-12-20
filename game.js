@@ -10,10 +10,12 @@ import {careers,byRecent,latestActive,deleteCareer} from './storage.js';
 import {openCreate} from './create.js';
 import {openPlay,closePlay} from './play.js';
 import * as Display from './display.js';
+import {setAudioScene} from './audio-scenes.js';
 Display.apply();
 
 const SCREENS=['menu','create','play','legacy'];
 export function show(screen){
+  setAudioScene(screen==='menu'||screen==='create'?'menu':screen);
   for(const s of SCREENS)$(s).hidden=s!==screen;
   if(screen!=='play')closePlay();
   document.body.dataset.screen=screen;
@@ -30,7 +32,7 @@ function openMenu(){
     latest&&item('Continue',`${artistName(latest.build)} · ${C.dateLabel(latest)}`,()=>fadeThrough(()=>go(`#career/${latest.artistId}`)),'primary'),
     item('New career','Create your artist',()=>go('#new'),latest?'':'primary'),
     all.length?item('Load career',`${all.length} saved`,openCareers):null,
-    item('Settings','Sound, room tone, text size, motion',()=>Display.open()),
+    item('Settings','Audio channels, latency, text size, motion',()=>Display.open()),
     link('Freestyle booth','Practice on stage','stage.html'),
     link('Artist sandbox','The full builder, no career','builder.html')].filter(Boolean));
   const panel=$('menu-continue');panel.hidden=!latest;

@@ -6,6 +6,7 @@ import * as C from './career.js';
 import * as B from './beats.js';
 import {syllables} from './songwriting.js';
 import {LINES,HOOKS} from './lyrics-data.js';
+import {rhythmTiming} from './rhythm.js';
 
 export const SWING=.3;               // delivery = recording strength + (play − par) × swing: a perfect take adds about 15, a careless one costs about 10
 export const FREE_TAKES=2;           // takes of each section included; more cost energy, and a fee at a paid studio
@@ -39,16 +40,17 @@ export function sections(song){
 // Timing windows grow with Flow and Delivery and shrink on a hard beat. Fast beats are charted in half time.
 export function settings(build,beat){
   const s=(skill(rating(build,'flow'))+skill(rating(build,'delivery')))/2,d=beat?.difficulty??.3,squeeze=1.15-.35*d;
-  const bpm=(beat?.bpm??90)>115?beat.bpm/2:beat?.bpm??90;
-  return {bpm,half:(beat?.bpm??90)>115,goodMs:Math.round((80+100*s)*squeeze),perfectMs:Math.round((32+38*s)*squeeze),countInBeats:4,difficulty:d};
+  const flow=beat?.flow??((beat?.bpm??90)>115?'half':'normal'),timing=rhythmTiming({...beat,flow});
+  return {bpm:timing.bpm,sourceBpm:timing.sourceBpm,flow,half:flow==='half',beatOffsetSeconds:timing.beatOffsetSeconds,
+    goodMs:Math.round((80+100*s)*squeeze),perfectMs:Math.round((32+38*s)*squeeze),countInBeats:4,difficulty:d};
 }
 const words=text=>text.replace(/[^A-Za-z' -]/g,' ').split(/[\s-]+/).filter(Boolean);
 // Notes are in seconds from the first count-in beat. Each line is a bar: its words are spread by syllable over the bar
 // and snapped to 16ths; the last word lands on the rhyme. Light words ride along on an easy beat.
 export function chart(section,st){
-  const spb=60/st.bpm,step=spb/4,notes=[],breaths=[],hook=section.kind==='hook';
+  const spb=60/st.bpm,step=spb/4,offset=st.beatOffsetSeconds??0,notes=[],breaths=[],hook=section.kind==='hook';
   section.lines.forEach((line,bar)=>{
-    const start=(st.countInBeats+bar*4)*spb,span=hook?2.5:3.25,ws=words(line.text),syl=ws.map(w=>syllables(w));
+    const start=offset+(st.countInBeats+bar*4)*spb,span=hook?2.5:3.25,ws=words(line.text),syl=ws.map(w=>syllables(w));
     const total=syl.reduce((a,b)=>a+b,0)||1;let before=0,last=-Infinity;const placed=[];
     ws.forEach((w,i)=>{
       const end=i===ws.length-1,light=!end&&st.difficulty<.6&&LIGHT.has(w.toLowerCase());

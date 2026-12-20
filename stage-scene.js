@@ -3,6 +3,7 @@
 import * as Phaser from 'phaser';
 import {createRound,press,expire,finishRound,roundLength,secondsPerBeat,rating} from './freestyle.js';
 import {scheduleBeat} from './beat.js';
+import {audioEngine} from './audio-engine.js';
 import {lookFor,expressionForGrade} from './looks.js';
 import {preloadLook,prepareLook,spriteKey,portraitKey,frameIndex,walkKey,feetOrigin} from './look-art.js';
 
@@ -138,12 +139,16 @@ export class FreestyleScene extends Phaser.Scene{
   }
   // round: the freestyle round by default; a set's song (set-scene.js) passes its own.
   start(round=createRound(this.build,Math.random,this.practice)){
-    audioCtx??=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();
+    try{audioCtx=audioEngine.context();void audioEngine.unlock();}catch{
+      this.setOverlay('neutral',[[390,'AUDIO IS UNAVAILABLE','52px',C.text],[640,'USE A BROWSER WITH WEB AUDIO','28px',C.muted]]);return;
+    }
     this.stopBeat?.();this.noteObjects.forEach(o=>o.destroy());
     if(this.state==='entering'){this.tweens.killTweensOf(this.artist);this.artist.stop();this.artist.setPosition(this.micX,this.feetY).setAlpha(1);}
     this.tweens.killTweensOf(this.artist);this.artist.setFrame(this.frame('down')).setScale(this.artistScale).setY(this.feetY);
     this.round=round;this.spb=secondsPerBeat(this.round.settings);this.endAt=roundLength(this.round);
-    this.startAt=audioCtx.currentTime+.3;this.stopBeat=scheduleBeat(audioCtx,this.round.settings,this.startAt);
+    this.startAt=audioCtx.currentTime+.3;
+    const playback=audioEngine.synth('performance',(ctx,out)=>({stop:scheduleBeat(ctx,this.round.settings,this.startAt,out),length:this.endAt+.4}),{scope:'performance'});
+    this.stopBeat=playback.stop;
     this.noteObjects=this.round.notes.map(n=>{
       const big=n.rhyme||n.kind==='crowd',word=this.add.text(0,n.kind==='crowd'?-62:-52,n.word.toUpperCase(),{fontFamily:FONT,fontSize:big?'32px':'26px',fontStyle:'700',color:css(n.kind==='crowd'?C.lime:n.rhyme?C.orange:C.text),stroke:css(C.dark),strokeThickness:6}).setOrigin(.5);
       return this.add.container(W+100,LANE_Y,[this.noteImage(n),word]).setDepth(10).setVisible(false);
@@ -154,11 +159,7 @@ export class FreestyleScene extends Phaser.Scene{
   noteImage(n){return this.add.image(0,0,n.kind==='crowd'?'note-crowd':n.rhyme?'note-rhyme':'note');}
   // Song time as heard through the speakers, for a performance.now()-based timestamp.
   songTime(timeStamp=performance.now()){
-    const out=audioCtx.getOutputTimestamp?.();
-    const heard=out&&out.performanceTime>0&&out.contextTime>0
-      ?out.contextTime+(timeStamp-out.performanceTime)/1000
-      :audioCtx.currentTime-(audioCtx.outputLatency||audioCtx.baseLatency||0)-(performance.now()-timeStamp)/1000;
-    return heard-this.startAt;
+    return audioEngine.clock(timeStamp)-this.startAt-audioEngine.settings().latencyMs/1000;
   }
   judge(timeStamp){
     const result=press(this.round,this.songTime(timeStamp));

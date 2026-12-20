@@ -3,6 +3,12 @@
 // recipe: the ratings a style leans on (its compatibility). pace: how much Flow it asks for, 0–1.
 // suits: the song types it fits. A beat that suits the song keeps its full production.
 export const STYLES={
+  'old-school':{label:'Old school',bpm:[90,112],pace:.3,recipe:{freestyle:.4,flow:.3,stage:.3},suits:['lyrical','commercial','diss','storytelling','experimental'],blurb:'Drum machines and space for the MC.'},
+  electro:{label:'Electro',bpm:[105,120],pace:.4,recipe:{creativity:.4,flow:.3,versatility:.3},suits:['experimental','commercial'],blurb:'Synth lines and machine funk.'},
+  funk:{label:'Funk',bpm:[90,110],pace:.3,recipe:{flow:.4,delivery:.3,hitmaking:.3},suits:['commercial','storytelling','lyrical'],blurb:'A warm bassline and a loose pocket.'},
+  breakbeats:{label:'Breakbeats',bpm:[90,112],pace:.4,recipe:{freestyle:.4,technical:.3,flow:.3},suits:['lyrical','diss','experimental'],blurb:'Breaks for an open-floor cypher.'},
+  southern:{label:'Southern',bpm:[80,105],pace:.35,recipe:{delivery:.4,storytelling:.3,flow:.3},suits:['commercial','storytelling','diss'],blurb:'Low bass and a laid-back pocket.'},
+  crunk:{label:'Crunk',bpm:[90,110],pace:.55,recipe:{stage:.4,delivery:.3,hitmaking:.3},suits:['commercial','diss'],blurb:'Big chants and club drums.'},
   boombap:{label:'Boom bap',bpm:[84,96],pace:.35,recipe:{lyricism:.4,technical:.3,wordplay:.3},suits:['lyrical','diss','storytelling'],blurb:'Dusty drums, room for bars.'},
   soul:{label:'Soul sample',bpm:[76,92],pace:.25,recipe:{storytelling:.4,lyricism:.3,delivery:.3},suits:['storytelling','lyrical'],blurb:'Chopped chords and warm bass.'},
   trap:{label:'Trap',bpm:[132,150],pace:.6,recipe:{flow:.4,hitmaking:.4,delivery:.2},suits:['commercial','diss'],blurb:'Rolling hats and heavy 808s.'},

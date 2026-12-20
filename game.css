@@ -1653,3 +1653,25 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .report-badges li div{display:grid}.report-badges small{color:var(--muted)}
 .live-career{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
 .live-career header{margin-bottom:8px}
+.audio-setting{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.audio-setting>span{display:flex;justify-content:space-between;gap:16px}
+.audio-setting input{width:100%;accent-color:var(--lime)}
+.settings{max-height:90vh;overflow:auto}
+.bt-filters{display:flex;flex-wrap:wrap;gap:10px;padding:12px 0}
+.bt-filters label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.bt-filters select{padding:8px;background:var(--dark,#151715);color:var(--text);border:1px solid var(--line);border-radius:4px}
+.bt-empty{padding:20px;color:var(--muted)}
+.bt-panel{width:min(1180px,calc(100% - 24px));height:min(760px,calc(100dvh - 110px));aspect-ratio:auto;display:flex;flex-direction:column;gap:12px;padding:20px;background:#121619f5;border:1px solid #414b44;border-radius:12px;font-size:13px;overflow:auto}
+.bt-title,.bt-info,.bt-tabs,.bt-list,.bt-actions{position:static;width:auto;height:auto;flex:none;padding:0}
+.bt-title{flex-direction:column;align-items:flex-start;gap:4px}
+.bt-title span{white-space:normal}
+.bt-info{flex-wrap:wrap}
+.bt-tabs{flex-direction:row;gap:8px;overflow-x:auto}
+.bt-tab{flex:1;margin:0;padding:8px;border:1px solid #414b44;min-height:50px}
+.bt-filters{padding:0}
+.bt-list{flex:1;min-height:100px;overflow:auto}
+.bt-row{flex:0 0 auto;min-height:72px;padding:10px 12px;border-bottom:1px solid #ffffff14}
+.bt-actions{flex-wrap:wrap;gap:8px}
+.bt-actions button{flex:1 1 auto;padding:10px;border:1px solid #414b44;background:#ffffff06}
+.bt-actions p{flex:1 0 100%;margin:0;padding:4px;min-height:40px;overflow:visible}
+@media(max-width:760px){.bt-panel{padding:12px;margin:0 8px 8px;width:auto;min-height:0;height:auto}.bt-title span{font-size:12px}.bt-tab{flex:0 0 auto}.bt-filters label{flex:1 1 40%}.bt-filters select{max-width:100%}.bt-row{min-height:110px}.bt-list{min-height:160px;overflow:auto}}

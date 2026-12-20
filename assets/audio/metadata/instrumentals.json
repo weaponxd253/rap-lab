@@ -1,0 +1,1010 @@
+[
+  {
+    "id": "beat_block_party",
+    "title": "Block Party",
+    "file": "audio/instrumentals/old-school/block-party.mp3",
+    "sourceFilename": "80s_1.mp3",
+    "producerId": "tez",
+    "genre": "old-school",
+    "bpm": 98.1,
+    "key": null,
+    "mood": [
+      "upbeat"
+    ],
+    "energy": 45,
+    "productionQuality": 65,
+    "rhythmicComplexity": 30,
+    "eraFrom": 1984,
+    "eraTo": null,
+    "price": 150,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 2.471,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 60.861,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 60.86,
+      "detectedPulses": 67,
+      "gridStrength": 1.686
+    }
+  },
+  {
+    "id": "beat_electric_avenue",
+    "title": "Electric Avenue",
+    "file": "audio/instrumentals/old-school/electric-avenue.mp3",
+    "sourceFilename": "80s_2.mp3",
+    "producerId": "tez",
+    "genre": "electro",
+    "bpm": 90.0,
+    "key": null,
+    "mood": [
+      "energetic"
+    ],
+    "energy": 55,
+    "productionQuality": 69,
+    "rhythmicComplexity": 40,
+    "eraFrom": 1984,
+    "eraTo": null,
+    "price": 200,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.012,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 52.721,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 52.72,
+      "detectedPulses": 79,
+      "gridStrength": 1.98
+    }
+  },
+  {
+    "id": "beat_tape_deck",
+    "title": "Tape Deck",
+    "file": "audio/instrumentals/old-school/tape-deck.mp3",
+    "sourceFilename": "80s.mp3",
+    "producerId": "otis",
+    "genre": "funk",
+    "bpm": 90.0,
+    "key": null,
+    "mood": [
+      "warm"
+    ],
+    "energy": 65,
+    "productionQuality": 73,
+    "rhythmicComplexity": 50,
+    "eraFrom": 1984,
+    "eraTo": null,
+    "price": 550,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 4.01,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 63.361,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 63.36,
+      "detectedPulses": 70,
+      "gridStrength": 1.847
+    }
+  },
+  {
+    "id": "beat_concrete_dreams",
+    "title": "Concrete Dreams",
+    "file": "audio/instrumentals/boom-bap/concrete-dreams.mp3",
+    "sourceFilename": "90s_1.mp3",
+    "producerId": "tez",
+    "genre": "boom-bap",
+    "bpm": 90.0,
+    "key": null,
+    "mood": [
+      "gritty"
+    ],
+    "energy": 75,
+    "productionQuality": 77,
+    "rhythmicComplexity": 60,
+    "eraFrom": 1990,
+    "eraTo": null,
+    "price": 300,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.012,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 117.981,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 90.0,
+      "detectedPulses": 134,
+      "gridStrength": 1.577
+    }
+  },
+  {
+    "id": "beat_midnight_cypher",
+    "title": "Midnight Cypher",
+    "file": "audio/instrumentals/boom-bap/midnight-cypher.mp3",
+    "sourceFilename": "90s_2.mp3",
+    "producerId": "otis",
+    "genre": "west-coast",
+    "bpm": 74.0,
+    "key": null,
+    "mood": [
+      "laid-back"
+    ],
+    "energy": 85,
+    "productionQuality": 81,
+    "rhythmicComplexity": 70,
+    "eraFrom": 1990,
+    "eraTo": null,
+    "price": 450,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.0,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 60.381,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 60.38,
+      "detectedPulses": 62,
+      "gridStrength": 2.024
+    }
+  },
+  {
+    "id": "beat_jazz_on_the_corner",
+    "title": "Jazz on the Corner",
+    "file": "audio/instrumentals/boom-bap/jazz-on-the-corner.mp3",
+    "sourceFilename": "90s_3.mp3",
+    "producerId": "otis",
+    "genre": "jazz-rap",
+    "bpm": 95.0,
+    "key": null,
+    "mood": [
+      "reflective"
+    ],
+    "energy": 45,
+    "productionQuality": 85,
+    "rhythmicComplexity": 30,
+    "eraFrom": 1990,
+    "eraTo": null,
+    "price": 500,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.627,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 61.46,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 61.46,
+      "detectedPulses": 97,
+      "gridStrength": 2.134
+    }
+  },
+  {
+    "id": "beat_southern_breeze",
+    "title": "Southern Breeze",
+    "file": "audio/instrumentals/southern/southern-breeze.mp3",
+    "sourceFilename": "2000_chilll.mp3",
+    "producerId": "tez",
+    "genre": "southern",
+    "bpm": 81.0,
+    "key": null,
+    "mood": [
+      "laid-back"
+    ],
+    "energy": 55,
+    "productionQuality": 65,
+    "rhythmicComplexity": 40,
+    "eraFrom": 2000,
+    "eraTo": null,
+    "price": 250,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.0,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 105.461,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 90.0,
+      "detectedPulses": 110,
+      "gridStrength": 2.261
+    }
+  },
+  {
+    "id": "beat_cash_money",
+    "title": "Cash Money",
+    "file": "audio/instrumentals/southern/cash-money.mp3",
+    "sourceFilename": "cash_money.mp3",
+    "producerId": "metro",
+    "genre": "crunk",
+    "bpm": 65.3,
+    "key": null,
+    "mood": [
+      "energetic"
+    ],
+    "energy": 65,
+    "productionQuality": 69,
+    "rhythmicComplexity": 50,
+    "eraFrom": 2000,
+    "eraTo": null,
+    "price": 2650,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.917,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 87.921,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 87.92,
+      "detectedPulses": 95,
+      "gridStrength": 1.891
+    }
+  },
+  {
+    "id": "beat_radio_days",
+    "title": "Radio Days",
+    "file": "audio/instrumentals/commercial/radio-days.mp3",
+    "sourceFilename": "rab_beat.mp3",
+    "producerId": "metro",
+    "genre": "commercial",
+    "bpm": 72.0,
+    "key": null,
+    "mood": [
+      "upbeat"
+    ],
+    "energy": 75,
+    "productionQuality": 73,
+    "rhythmicComplexity": 60,
+    "eraFrom": 2000,
+    "eraTo": null,
+    "price": 2500,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.824,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 91.84,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 90.0,
+      "detectedPulses": 96,
+      "gridStrength": 1.984
+    }
+  },
+  {
+    "id": "beat_after_hours",
+    "title": "After Hours",
+    "file": "audio/instrumentals/melodic/after-hours.mp3",
+    "sourceFilename": "2010_chill.mp3",
+    "producerId": "tez",
+    "genre": "melodic",
+    "bpm": 100.0,
+    "key": null,
+    "mood": [
+      "reflective"
+    ],
+    "energy": 85,
+    "productionQuality": 77,
+    "rhythmicComplexity": 70,
+    "eraFrom": 2010,
+    "eraTo": null,
+    "price": 200,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.0,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 74.24,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 74.24,
+      "detectedPulses": 114,
+      "gridStrength": 1.533
+    }
+  },
+  {
+    "id": "beat_new_decade",
+    "title": "New Decade",
+    "file": "audio/instrumentals/trap/new-decade.mp3",
+    "sourceFilename": "2020s.mp3",
+    "producerId": "metro",
+    "genre": "trap",
+    "bpm": 140.0,
+    "key": null,
+    "mood": [
+      "energetic"
+    ],
+    "energy": 45,
+    "productionQuality": 81,
+    "rhythmicComplexity": 30,
+    "eraFrom": 2020,
+    "eraTo": null,
+    "price": 2600,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.418,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 80.3,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 80.3,
+      "detectedPulses": 185,
+      "gridStrength": 1.352
+    }
+  },
+  {
+    "id": "beat_future_district",
+    "title": "Future District",
+    "file": "audio/instrumentals/trap/future-district.mp3",
+    "sourceFilename": "2026_2.mp3",
+    "producerId": "metro",
+    "genre": "modern-trap",
+    "bpm": 150.0,
+    "key": null,
+    "mood": [
+      "dark"
+    ],
+    "energy": 55,
+    "productionQuality": 85,
+    "rhythmicComplexity": 40,
+    "eraFrom": 2026,
+    "eraTo": null,
+    "price": 2650,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 15.987,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 75.36,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 75.36,
+      "detectedPulses": 131,
+      "gridStrength": 1.828
+    }
+  },
+  {
+    "id": "beat_quiet_city",
+    "title": "Quiet City",
+    "file": "audio/instrumentals/melodic/quiet-city.mp3",
+    "sourceFilename": "modern_chill.mp3",
+    "producerId": "tez",
+    "genre": "melodic",
+    "bpm": 96.0,
+    "key": null,
+    "mood": [
+      "laid-back"
+    ],
+    "energy": 65,
+    "productionQuality": 65,
+    "rhythmicComplexity": 50,
+    "eraFrom": 2021,
+    "eraTo": null,
+    "price": 150,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.313,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 69.801,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 69.8,
+      "detectedPulses": 111,
+      "gridStrength": 1.697
+    }
+  },
+  {
+    "id": "beat_cross_traffic",
+    "title": "Cross Traffic",
+    "file": "audio/instrumentals/trap/cross-traffic.mp3",
+    "sourceFilename": "modern_3.mp3",
+    "producerId": "metro",
+    "genre": "experimental",
+    "bpm": 105.0,
+    "key": null,
+    "mood": [
+      "energetic"
+    ],
+    "energy": 75,
+    "productionQuality": 69,
+    "rhythmicComplexity": 60,
+    "eraFrom": 2021,
+    "eraTo": null,
+    "price": 2550,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 9.131,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 81.74,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 81.74,
+      "detectedPulses": 122,
+      "gridStrength": 1.39
+    }
+  },
+  {
+    "id": "beat_neon_circuit",
+    "title": "Neon Circuit",
+    "file": "audio/instrumentals/old-school/neon-circuit.mp3",
+    "sourceFilename": "rap_synth.mp3",
+    "producerId": "tez",
+    "genre": "electro",
+    "bpm": 133.0,
+    "key": null,
+    "mood": [
+      "dark"
+    ],
+    "energy": 85,
+    "productionQuality": 73,
+    "rhythmicComplexity": 70,
+    "eraFrom": 1984,
+    "eraTo": null,
+    "price": 250,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.012,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 86.101,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 86.1,
+      "detectedPulses": 177,
+      "gridStrength": 1.157
+    }
+  },
+  {
+    "id": "beat_cold_pavement",
+    "title": "Cold Pavement",
+    "file": "audio/instrumentals/drill/cold-pavement.mp3",
+    "sourceFilename": "drillin_1.mp3",
+    "producerId": "otis",
+    "genre": "drill",
+    "bpm": 72.0,
+    "key": null,
+    "mood": [
+      "gritty"
+    ],
+    "energy": 45,
+    "productionQuality": 77,
+    "rhythmicComplexity": 30,
+    "eraFrom": 2016,
+    "eraTo": null,
+    "price": 600,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.0,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 70.24,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 70.24,
+      "detectedPulses": 84,
+      "gridStrength": 1.47
+    }
+  },
+  {
+    "id": "beat_night_shift",
+    "title": "Night Shift",
+    "file": "audio/instrumentals/drill/night-shift.mp3",
+    "sourceFilename": "drilling.mp3",
+    "producerId": "metro",
+    "genre": "drill",
+    "bpm": 71.0,
+    "key": null,
+    "mood": [
+      "dark"
+    ],
+    "energy": 55,
+    "productionQuality": 81,
+    "rhythmicComplexity": 40,
+    "eraFrom": 2016,
+    "eraTo": null,
+    "price": 2500,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.012,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 133.505,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 90.0,
+      "detectedPulses": 104,
+      "gridStrength": 2.118
+    }
+  },
+  {
+    "id": "beat_window_seat",
+    "title": "Window Seat",
+    "file": "audio/instrumentals/melodic/window-seat.mp3",
+    "sourceFilename": "chill_beats (1).mp3",
+    "producerId": "tez",
+    "genre": "melodic",
+    "bpm": 116.0,
+    "key": null,
+    "mood": [
+      "reflective"
+    ],
+    "energy": 65,
+    "productionQuality": 85,
+    "rhythmicComplexity": 50,
+    "eraFrom": 2010,
+    "eraTo": null,
+    "price": 200,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.511,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 78.84,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 78.84,
+      "detectedPulses": 146,
+      "gridStrength": 1.721
+    }
+  },
+  {
+    "id": "beat_slow_sunday",
+    "title": "Slow Sunday",
+    "file": "audio/instrumentals/boom-bap/slow-sunday.mp3",
+    "sourceFilename": "chill_beats.mp3",
+    "producerId": "otis",
+    "genre": "jazz-rap",
+    "bpm": 110.0,
+    "key": null,
+    "mood": [
+      "warm"
+    ],
+    "energy": 75,
+    "productionQuality": 65,
+    "rhythmicComplexity": 60,
+    "eraFrom": 1990,
+    "eraTo": null,
+    "price": 550,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 1.625,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 75.261,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 75.26,
+      "detectedPulses": 127,
+      "gridStrength": 2.213
+    }
+  },
+  {
+    "id": "beat_below_street_level",
+    "title": "Below Street Level",
+    "file": "audio/instrumentals/boom-bap/below-street-level.mp3",
+    "sourceFilename": "underground_beat.mp3",
+    "producerId": "otis",
+    "genre": "boom-bap",
+    "bpm": 94.0,
+    "key": null,
+    "mood": [
+      "gritty"
+    ],
+    "energy": 85,
+    "productionQuality": 69,
+    "rhythmicComplexity": 70,
+    "eraFrom": 1990,
+    "eraTo": null,
+    "price": 600,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.627,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 112.381,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 90.0,
+      "detectedPulses": 136,
+      "gridStrength": 2.163
+    }
+  },
+  {
+    "id": "beat_late_session",
+    "title": "Late Session",
+    "file": "audio/instrumentals/trap/late-session.mp3",
+    "sourceFilename": "Untitled_Dec_19_2026_2256.mp3",
+    "producerId": "metro",
+    "genre": "early-trap",
+    "bpm": 96.0,
+    "key": null,
+    "mood": [
+      "dark"
+    ],
+    "energy": 45,
+    "productionQuality": 73,
+    "rhythmicComplexity": 30,
+    "eraFrom": 2003,
+    "eraTo": null,
+    "price": 2500,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.0,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 69.024,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 69.02,
+      "detectedPulses": 98,
+      "gridStrength": 1.874
+    }
+  },
+  {
+    "id": "beat_open_floor",
+    "title": "Open Floor",
+    "file": "audio/instrumentals/old-school/open-floor.mp3",
+    "sourceFilename": "Freestyle.mp3",
+    "producerId": "tez",
+    "genre": "breakbeats",
+    "bpm": 100.0,
+    "key": null,
+    "mood": [
+      "energetic"
+    ],
+    "energy": 55,
+    "productionQuality": 77,
+    "rhythmicComplexity": 40,
+    "eraFrom": 1984,
+    "eraTo": null,
+    "price": 200,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.395,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 102.953,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 90.0,
+      "detectedPulses": 146,
+      "gridStrength": 1.691
+    }
+  },
+  {
+    "id": "beat_on_air",
+    "title": "On Air",
+    "file": "audio/instrumentals/commercial/on-air.mp3",
+    "sourceFilename": "radio_free_style.mp3",
+    "producerId": "metro",
+    "genre": "commercial",
+    "bpm": 90.0,
+    "key": null,
+    "mood": [
+      "upbeat"
+    ],
+    "energy": 65,
+    "productionQuality": 81,
+    "rhythmicComplexity": 50,
+    "eraFrom": 2000,
+    "eraTo": null,
+    "price": 2600,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.012,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 82.593,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 82.59,
+      "detectedPulses": 117,
+      "gridStrength": 1.697
+    }
+  },
+  {
+    "id": "beat_no_written_bars",
+    "title": "No Written Bars",
+    "file": "audio/instrumentals/boom-bap/no-written-bars.mp3",
+    "sourceFilename": "Freestyle_beat.mp3",
+    "producerId": "tez",
+    "genre": "boom-bap",
+    "bpm": 93.0,
+    "key": null,
+    "mood": [
+      "gritty"
+    ],
+    "energy": 75,
+    "productionQuality": 85,
+    "rhythmicComplexity": 60,
+    "eraFrom": 1990,
+    "eraTo": null,
+    "price": 300,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.012,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 103.256,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 90.0,
+      "detectedPulses": 130,
+      "gridStrength": 2.052
+    }
+  },
+  {
+    "id": "beat_unmarked_tape",
+    "title": "Unmarked Tape",
+    "file": "audio/instrumentals/southern/unmarked-tape.mp3",
+    "sourceFilename": "Untitled.mp3",
+    "producerId": "tez",
+    "genre": "southern",
+    "bpm": 100.0,
+    "key": null,
+    "mood": [
+      "warm"
+    ],
+    "energy": 85,
+    "productionQuality": 65,
+    "rhythmicComplexity": 70,
+    "eraFrom": 1990,
+    "eraTo": null,
+    "price": 150,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.29,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 48.493,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 48.49,
+      "detectedPulses": 76,
+      "gridStrength": 1.916
+    }
+  },
+  {
+    "id": "beat_revenge_of_synth",
+    "title": "Revenge of Synth",
+    "file": "audio/instrumentals/old-school/revenge-of-synth.mp3",
+    "sourceFilename": "revenge_of_syth.mp3",
+    "producerId": "otis",
+    "genre": "electro",
+    "bpm": 125.0,
+    "key": null,
+    "mood": [
+      "dark"
+    ],
+    "energy": 45,
+    "productionQuality": 69,
+    "rhythmicComplexity": 30,
+    "eraFrom": 1984,
+    "eraTo": null,
+    "price": 500,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.476,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 89.201,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 89.2,
+      "detectedPulses": 178,
+      "gridStrength": 1.572
+    }
+  },
+  {
+    "id": "beat_night_drive",
+    "title": "Night Drive",
+    "file": "audio/instrumentals/old-school/night-drive.mp3",
+    "sourceFilename": "synthwave_1.mp3",
+    "producerId": "otis",
+    "genre": "electro",
+    "bpm": 125.0,
+    "key": null,
+    "mood": [
+      "reflective"
+    ],
+    "energy": 55,
+    "productionQuality": 73,
+    "rhythmicComplexity": 40,
+    "eraFrom": 1984,
+    "eraTo": null,
+    "price": 550,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.476,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 84.689,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 84.69,
+      "detectedPulses": 176,
+      "gridStrength": 1.91
+    }
+  },
+  {
+    "id": "beat_rain_on_glass",
+    "title": "Rain on Glass",
+    "file": "audio/instrumentals/melodic/rain-on-glass.mp3",
+    "sourceFilename": "sadd_beat.mp3",
+    "producerId": "tez",
+    "genre": "melodic",
+    "bpm": 150.0,
+    "key": null,
+    "mood": [
+      "reflective"
+    ],
+    "energy": 65,
+    "productionQuality": 77,
+    "rhythmicComplexity": 50,
+    "eraFrom": 2010,
+    "eraTo": null,
+    "price": 300,
+    "previewStartSeconds": 0,
+    "previewDurationSeconds": 20,
+    "beatOffsetSeconds": 0.395,
+    "loopStartSeconds": 0,
+    "loopEndSeconds": null,
+    "timingStatus": "estimated-needs-review",
+    "license": {
+      "source": "user-supplied",
+      "status": "pending-review"
+    },
+    "durationSeconds": 77.061,
+    "timingAnalysis": {
+      "method": "spectral-flux-pulse-grid",
+      "analyzedSeconds": 77.06,
+      "detectedPulses": 192,
+      "gridStrength": 1.742
+    }
+  }
+]

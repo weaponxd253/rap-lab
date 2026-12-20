@@ -1,7 +1,7 @@
 // Placeholder boom-bap beat made with Web Audio, so the prototype needs no audio files.
 // Song time 0 is the first count-in click at `startAt` (AudioContext seconds).
-export function scheduleBeat(ctx,{bpm,countInBeats,bars},startAt){
-  const out=ctx.createGain(),spb=60/bpm,noise=noiseBuffer(ctx);out.connect(ctx.destination);
+export function scheduleBeat(ctx,{bpm,countInBeats,bars},startAt,output=ctx.destination){
+  const out=ctx.createGain(),spb=60/bpm,noise=noiseBuffer(ctx);out.connect(output);
   for(let i=0;i<countInBeats;i++)click(ctx,out,startAt+i*spb,i===0?1500:1000);
   const loopStart=startAt+countInBeats*spb,bass=[55,55,65.41,49];
   for(let bar=0;bar<=bars;bar++){
@@ -48,8 +48,8 @@ export function patternFor(beat){
     glitch:style==='experimental'?Array.from({length:4},()=>Math.floor(r()*steps)):[],bright:style==='pop'?1:style==='melodic'?.6:.3};
 }
 // buses: optional {drums, bass, keys} nodes to route each part through (the mixing console); otherwise all go to one output.
-export function previewBeat(ctx,beat,startAt=ctx.currentTime+.05,{bars,volume=.7,buses=null}={}){
-  const p=patternFor(beat),master=ctx.createGain(),noise=noiseBuffer(ctx);master.connect(buses?.master??ctx.destination);
+export function previewBeat(ctx,beat,startAt=ctx.currentTime+.05,{bars,volume=.7,buses=null,output=ctx.destination}={}){
+  const p=patternFor(beat),master=ctx.createGain(),noise=noiseBuffer(ctx);master.connect(buses?.master??output);
   const out=master,D=buses?.drums??out,BS=buses?.bass??out,K=buses?.keys??out;
   // Fast styles count a bar as four beats of 16th steps at their BPM, the half-time feel.
   const spb=60/p.bpm,step=spb*4/16,barLength=step*p.steps;bars??=p.bpm>115?8:4;
