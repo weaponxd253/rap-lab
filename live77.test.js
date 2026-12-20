@@ -243,3 +243,18 @@ test('the mode is saved; finishShow takes a set result and remembers the night; 
   const last=Live.ensure(s).last;assert.equal(last.grade,result.grade);assert.equal(last.songs,4);assert.equal(last.simulated,true);
   const t=career();show(t);assert.equal(Live.ensure(t).last,undefined,'a freestyle night leaves no set note');
 });
+
+// ---------- slice 4: the stage ----------
+test('every room has a stage: its art on disk, the mic on the floor, smaller in bigger rooms, more lights and people',()=>{
+  for(const v of Live.VENUES){
+    const st=Live.STAGES[v.id];assert.ok(st,v.id);
+    if(st.bg)assert.ok(fs.existsSync(st.bg),st.bg);
+    assert.ok(st.micX>600&&st.micX<1100&&st.feetY>450&&st.feetY<700,v.id);
+    assert.ok(st.scale>0&&st.scale<=1&&st.dj.scale>0&&st.lights.length>=3&&st.crowd>=10,v.id);
+  }
+  assert.equal(Live.STAGES.underground.bg,null,'the Underground keeps its own stage');
+  const tiers=Live.VENUES.map(v=>Live.STAGES[v.id]);
+  assert.ok(tiers.at(-1).lights.length>tiers[1].lights.length&&tiers.at(-1).rows>tiers[1].rows);
+  for(const f of ['audience','reactions','dj-echo-set','fx-add','rhythm-ui'])assert.ok(fs.existsSync(`assets/live/${f}.webp`),f);
+  const s=career();assert.equal(Live.stageFor(s).id,Live.tonight(s).id);
+});

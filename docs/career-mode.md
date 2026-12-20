@@ -2616,6 +2616,24 @@ A show is a sequence, played in the Phaser stage:
 - **Simulate it**: the whole night, freestyle and encore included, resolves from your Stage and Flow. It can't earn an S.
 - **The result** feeds the existing show math unchanged (crowd, fee, fans, hype, respect, image). The venue screen remembers the last night played with a set: grade, room, crowd energy, songs and encore.
 
+**How slice 4 plays (`set-scene.js`, `live.js` STAGES).** A show with a set now looks like the room it's in.
+
+- **The room.** Each tier's stage art is the background: the community center, the Underground's own stage, the Velvet Room's club, the Majestic's proscenium, Meridian Hall, the Summit Arena and Victory Field. `STAGES` records where the mic stands in each, the stage floor under it, and how far away the stage is. You stand at the mic at full size at the Underground and the community center, a little over half size at the club and theater, and about a third in the hall and arena.
+- **The lights.** Spotlights from the effects atlas sway toward the mic: three at the community center, seven at the arena and stadium. From the club up, smoke drifts across the stage. A gold floor glow sits under you and pulses with the beat.
+- **DJ Echo** plays her 16-frame set at her own decks beside you. She throws a fist pump when you land the crowd prompt and when the encore starts.
+- **The crowd** is the audience atlas from behind, in place of the silhouettes: one row at the Underground, two from the club, three in the arena and stadium. The back rows are smaller and darker. They sway when the room is quiet, put one fist up as it warms, and both when it's hot. They all go up for the hook's answer bar and on a landed prompt.
+- **The lane** uses the rhythm pieces:
+  - the gold target ring as the hit point;
+  - the green tap note;
+  - the call-and-response bubbles for the hook;
+  - the crowd hand for the prompt.
+
+  A hit burst, a perfect sparkle or the red miss mark pops over the ring with each judgement. In the freestyle break, rhyme notes are orange tap notes.
+- **Moments.** A landed prompt fires a starburst at the mic. Every tenth note in a combo fires a lens flare. Confetti falls when the encore starts and on an S or A night.
+- **Between songs**, the card shows the crowd's face (from the twelve reactions) in place of yours. They celebrate or shout when the crowd jumped, sing along or clap when it rose, and vibe or laugh when it held. When it dropped they look unimpressed or confused, and bored when you lost them.
+- **Reduced motion** keeps the room still: no sway, smoke drift, bursts or confetti.
+- **What's not in yet.** The three performer animations wait for opening acts and cyphers (slice 5); you're still your own look on stage. A plain freestyle show, with no set, still plays on the Underground's stage. And `fx-add.webp` is the effects atlas keyed onto black, so it adds light rather than covering what's under it.
+
 ### 18E. The underground scene
 
 The early career stops being one show on repeat. The Underground offers different nights through the month, each with its own reward:
@@ -2731,7 +2749,7 @@ The journeys (slice 12) check each of these:
 1. **Built.** **Venues and the Underground.** `live.js` with the seven tiers, the Underground's four rooms, Reggie, DJ Echo, Vega and MC Showtime in `industry.js`, the staff faces, and the caps moved onto tiers with the balance unchanged.
 2. **Built.** **Setlists.** The catalogue's live numbers (song familiarity, crowd familiarity, energy), the clipboard with reordering and the energy line, and the Rehearse action.
 3. **Built.** **The show.** The song sequences on the freestyle engine, the freestyle break and encore, stamina, confidence and crowd energy, the new grade, and quick play.
-4. **The stage.** The venue backgrounds in the Phaser stage, the performer and DJ animations, the audience and its reactions, the effects and the rhythm interface pieces.
+4. **Built.** **The stage.** The venue backgrounds in the Phaser stage, the performer and DJ animations, the audience and its reactions, the effects and the rhythm interface pieces.
 5. **The underground scene.** The seven nights with their rewards, changing attendance, competition and taste, and the event illustrations.
 6. **Things that happen at shows.** The good and bad events, their choices, and the links to press, relationships and beef.
 7. **Booking.** The six kinds of offer, invitations shaped by relationships, Vega and Curtis on the ladder, and era posters.

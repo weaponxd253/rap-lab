@@ -161,7 +161,7 @@ Since slice 10 both sheets are cut into `scenes/industry/<name>.webp` (signing, 
 
 Planned in docs/career-mode.md section 18. Rooms are opaque WebP at 1672×941; everything else is transparent unless marked. Sheets get cut into single pieces when a slice uses them.
 
-In use since slice 1 (`live.js`): the Underground's four rooms on the Underground screen, the seven tier rooms on its ladder (`VENUES`), the four portrait strips (`industry.js`), and the ticket attendant from the staff atlas. Since slice 2, `live/setlist.webp` is the green room's clipboard, with the set written on its lines. Slice 3 (the show) adds no art yet: the set plays on the existing venue stage until slice 4 brings the stage visuals. The rest waits for its slice.
+In use since slice 1 (`live.js`): the Underground's four rooms on the Underground screen, the seven tier rooms on its ladder (`VENUES`), the four portrait strips (`industry.js`), and the ticket attendant from the staff atlas. Since slice 2, `live/setlist.webp` is the green room's clipboard, with the set written on its lines. Slice 3 (the show) added no art. Since slice 4 the show uses the seven tier stages (`live.js` STAGES), `live/audience.webp` for the crowd, `live/reactions.webp` on the cards between songs, `live/dj-echo-set.webp` at the decks, `live/rhythm-ui.webp` on the lane, and `live/fx-add.webp`. That last file is `fx.webp` keyed onto black (the pale haze subtracted per cell) so it can be drawn additively; it was made from `fx.webp` and is kept alongside it. The rest waits for its slice.
 
 ### Venues (`venues/`, opaque)
 

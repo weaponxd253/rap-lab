@@ -168,7 +168,7 @@ function goToShow(){
   // With a setlist, the night is the set (set-scene.js, show.js); without one, the plain freestyle round.
   const set=Live.setSongs(state).length;
   switchTo(set?'show':'freestyle',{build:state.build,once:true,venueLine:`LIVE AT ${Live.tonight(state).name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
-    show:set?Sh.createShow(state):null,
+    show:set?Sh.createShow(state):null,stage:set?Live.stageFor(state):null,
     onResult:r=>{if(!state?.pendingShow)return;const {crowd}=C.finishShow(state,r);R.afterShow(state,crowd);save();render();},
     onDone:backHome});
 }
