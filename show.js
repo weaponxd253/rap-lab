@@ -163,6 +163,8 @@ const LIVE_CAPTIONS={
   C:'Some songs landed, some didn\'t. The bar was louder than the crowd.',
   D:'The room thinned out by the third song. People will talk, not kindly.'
 };
+// A bombed set costs hype: the freestyle booth's D is a meme, a paid crowd walking out is not (18L).
+export const LIVE_D_HYPE=-8;
 export function result(show){
   const songs=show.results,played=[...songs.map(x=>x.accuracy),...(show.freestyle?.accuracy!=null?[show.freestyle.accuracy]:[])];
   const play=played.length?played.reduce((a,b)=>a+b,0)/played.length:0;
@@ -173,7 +175,7 @@ export function result(show){
   const simulated=show.mode==='sim';
   if(simulated)performance=Math.min(performance,GRADES[0].min-.001);
   const g=GRADES.find(x=>performance>=x.min);
-  return {grade:g.grade,performance,hype:g.hype,respect:g.respect,caption:LIVE_CAPTIONS[g.grade],accuracy:play,
+  return {grade:g.grade,performance,hype:g.grade==='D'?LIVE_D_HYPE:g.hype,respect:g.respect,caption:LIVE_CAPTIONS[g.grade],accuracy:play,
     crowd:show.meters.crowd,meters:{...show.meters},set:songs.map(x=>({title:x.title,accuracy:x.accuracy,simulated:x.simulated})),
     freestyle:show.freestyle?.accuracy??null,encore:show.encore?.title??null,simulated,event:show.event??null};
 }

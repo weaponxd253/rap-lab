@@ -37,6 +37,7 @@ export const PROMOTERS={
   'marcus-vega':{cap:3000,from:120},
   'curtis-walker':{cap:25000,from:800}
 };
+export const REGGIE_HEADLINE=180;   // the draw at which Reggie gives you a night of your own
 export const OFFER_WEEKS=2;          // how long an offer stays open
 export const PRIVATE_LIMIT=2;        // private bookings in twelve months before people talk
 export const SUPPORT_DATES=3;
@@ -104,8 +105,11 @@ export function monthOffers(state){
   const out=[],add=(kind,from,extra={})=>out.push(offer(state,kind,from,{week:date(),...extra},r));
   const mine=rawDraw(state),chance=id=>.25+standing(state,id)/160;
   const big=headliners(state),pals=partners(state);
-  // Reggie: touring acts at the Underground and the odd private party, while you still play there.
-  if(mine<400&&!burned(state,'reggie-knox')&&r()<chance('reggie-knox')){
+  // Reggie: touring acts at the Underground and the odd private party, while you still play there;
+  // and once you can fill the room, your own headline night in it (18L).
+  const ownNight=mine>=REGGIE_HEADLINE&&Live.tonight(state).id==='underground';
+  if(ownNight&&!burned(state,'reggie-knox')&&r()<.4+standing(state,'reggie-knox')/250)add('headline','reggie-knox');
+  else if(mine<400&&!burned(state,'reggie-knox')&&r()<chance('reggie-knox')){
     if(big.length)add('opening','reggie-knox',{artist:pick(big,r)});else add('private','reggie-knox');
   }
   // Vega: the club and the theater, once he knows your name or you draw enough.

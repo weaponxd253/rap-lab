@@ -128,6 +128,13 @@ export const STORIES={
   festivalFlop:{
     flashline:[S('{you} Loses the Field at {festival}','The {slot} at {festival} emptied out halfway through. Flashline asks what went wrong.','down')]
   },
+  showFlop:{
+    flashline:[S('{you} Bombs at {venue}','{crowd} people paid to see {you}, and plenty of them left early. Flashline was at the bar.','down')],
+    spotlight:[S('What Happened to {you}?','A big room, a flat night. The Spotlight hears the set fell apart by the third song.','down')]
+  },
+  comeback:{
+    flashline:[S('{you} Bounces Back','After the night everyone talked about, {you} gave {venue} a show worth talking about for the right reasons.','up')]
+  },
   tourLoss:{
     business:[S('The {tour} Lost Money','{sold} tickets across {dates} dates weren\'t enough to cover the road. Touring is a business, and {you} just paid tuition.','down')]
   },
@@ -197,6 +204,7 @@ function coverage(state,kind,f){
   if(kind==='apology'){add('apology','flashline');add('apology','spotlight',state.fans>=2e4);}
   if(kind==='imprint'){add('imprint','business');add('imprint','vinyl');}
   if(kind==='festival'){if(f.bad)add('festivalFlop','flashline');else{add('festival','flashline');add('festival','culturewire',f.heritage);add('festival','spotlight',f.big);}}
+  if(kind==='show'){if(f.flop){add('showFlop','flashline');add('showFlop','spotlight',state.fans>=1e5);}else add('comeback','flashline');}
   if(kind==='tour'){if(f.loss)add('tourLoss','business');else{add('tour','spotlight',f.big);add('tour','flashline');add('tour','business',f.big);}}
   return out.map(([set,o])=>[set,o.startsWith('vinyl')?'vinyl':o]).map(([set,o],i)=>[set,o,out[i][1]]);
 }

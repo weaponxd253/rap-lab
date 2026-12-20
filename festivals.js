@@ -64,7 +64,7 @@ export const draw=state=>Math.round(30+state.fans*.03+state.hype*2);
 // How the organisers see you, 0–100 and a little over.
 export function score(state,f){
   const d=clamp(100*Math.log10(Math.max(1,draw(state)))/Math.log10(40000));
-  let s=f.w.draw*d+f.w.respect*state.respect+f.w.buzz*state.hype+(relation(state,f.id)-50)*.4;
+  let s=f.w.draw*d+f.w.respect*state.respect+f.w.buzz*state.hype+(relation(state,f.id)-50)*.2;
   if(f.id==='culture-fest'&&state.month>=120)s+=8;        // ten years in: the heritage crowd knows you
   if(f.id==='mic-takeover')s+=Math.min(10,2*battleWins(state));
   return Math.round(s);
@@ -112,7 +112,9 @@ export function refresh(state){
       addLog(state,`You didn't show at ${nameFor(state,festival(e.fest))}. The organisers won't forget it.`,'bad');
     }
   }
-  s.editions=s.editions.filter(e=>state.month-e.month<24);
+  // Old editions go, except the ones you played: the live career counts those (livecareer.js). Their lineups don't need to stay.
+  s.editions=s.editions.filter(e=>e.status==='played'||state.month-e.month<24);
+  for(const e of s.editions)if(e.status==='played'&&state.month-e.month>=24)delete e.lineup;
   return s;
 }
 const monthLabel=(state,m)=>new Date(Date.UTC(state.startYear,m,1)).toLocaleString('en-US',{month:'long',timeZone:'UTC'});
