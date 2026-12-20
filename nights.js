@@ -136,7 +136,7 @@ export function finish(state,result,random=Math.random){
     Ind.change(state,host,{trust:r<=2?1:0,respect:r<=1?2:r>=3?-1:0});
   }else if(p.kind==='battle'){
     const opp=opponent(n,random),won=performance>=opp,who=n.acts[0];
-    out.won=won;out.opponent=who;
+    out.won=won;out.opponent=who;if(won){const ls=Live.ensure(state);ls.freestyleWins=(ls.freestyleWins??0)+1;}
     lines.push(won?`You beat ${who}`:`${who} took it`);
     respect(won?3+n.competition:-1);hype(won?3:0);
   }else if(p.kind==='local-showcase'||p.kind==='industry'){

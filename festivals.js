@@ -13,6 +13,7 @@ import * as Ind from './industry.js';
 import * as E from './era.js';
 import * as Media from './media.js';
 import * as V from './voice.js';
+import * as LC from './livecareer.js';
 
 const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n));
 const round50=n=>Math.round(n/50)*50;
@@ -99,9 +100,9 @@ export function refresh(state){
   const s=ensure(state),now=weekIndex(state);
   for(const f of FESTIVALS){
     const m=nextMonth(state,f),id=`${f.id}:${m}`;
-    if(m-state.month>ANNOUNCE||s.editions.some(e=>e.id===id))continue;
+    if(m-state.month>ANNOUNCE||s.editions.some(e=>e.id===id)||!LC.festivalRunning(state,f.id))continue;
     const p=placeFor(state,f);
-    s.editions.push({id,fest:f.id,month:m,week:m*WEEKS_PER_MONTH+WEEKEND,place:p,lineup:lineup(state,f,p),status:p?'open':'none',seen:false});
+    s.editions.push({id,fest:f.id,month:m,week:m*WEEKS_PER_MONTH+WEEKEND,place:p,lineup:lineup(state,f,p),status:p?'open':'none',seen:false,scale:LC.rules(state).festivals});
     if(p)addLog(state,`${nameFor(state,f)} wants you: the ${place(p).short}, ${monthLabel(state,m)}.`,'good');
   }
   for(const e of s.editions){
@@ -123,7 +124,7 @@ export function markSeen(state){for(const e of ensure(state).editions)e.seen=tru
 export const edition=(state,id)=>ensure(state).editions.find(e=>e.id===id)??null;
 export const thisWeekend=state=>upcoming(state).find(e=>e.week===weekIndex(state))??null;
 export const fee=(state,e)=>round50(place(e.place).fee*inflation(state)*Math.sqrt(festival(e.fest).size));
-export const crowd=e=>Math.round(place(e.place).crowd*festival(e.fest).size);
+export const crowd=e=>Math.round(place(e.place).crowd*festival(e.fest).size*(e.scale??1));
 // What would stop you saying yes: a show or the road that weekend.
 export function acceptBlocked(state,e){
   if(!e||e.status!=='open')return 'That invitation is gone.';
@@ -179,7 +180,7 @@ export function afterShow(state,result,fin){
   const e=current(state);if(!e)return null;
   state.pendingFestival=null;
   const f=festival(e.fest),p=place(e.place),perf=result.performance,g=result.grade,name=nameFor(state,f),lines=[];
-  e.status='played';e.grade=g;e.performance=perf;e.fans=fin.newFans;e.fee=fin.fee;
+  e.status='played';e.grade=g;e.performance=perf;e.fans=fin.newFans;e.fee=fin.fee;e.crowd=fin.crowd;
   moveRel(state,f.id,perf>=.7?8:perf>=.55?3:-5);
   const heritage=['block-legends','culture-fest'].includes(f.id);
   if(heritage&&perf>=.6){changeRespect(state,perf>=.8?3:1.5);lines.push(f.id==='culture-fest'?'The heritage crowd nodded along. That respect travels.':'The underground heads approved. That counts for more than numbers.');}

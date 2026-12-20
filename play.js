@@ -55,6 +55,7 @@ import * as Inc from './incidents.js';
 import * as Book from './booking.js';
 import * as Tour from './tour.js';
 import * as Fest from './festivals.js';
+import * as LC from './livecareer.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
 import {careers,touch} from './storage.js';
 import {openLegacy} from './game.js';
@@ -1345,7 +1346,10 @@ function shared(state){
 function render(){
   if(!state||!active)return;
   if(state.tour?.status==='road'&&!state.pendingTour){const was=JSON.stringify(state.tour.dates.map(d=>d.status));Tour.refresh(state);if(state.tour.status!=='road'||JSON.stringify(state.tour.dates.map(d=>d.status))!==was)save();}   // weeks on the road that went by
-  const got=A.check(state);if(got.length){toast(got.length===1?`Achievement: ${got[0].label}. ${got[0].detail}`:`${got.length} achievements: ${got.map(a=>a.label).join(', ')}.`);save();}
+  {const got=A.check(state),lb=LC.check(state),say=[];
+    if(got.length)say.push(got.length===1?`Achievement: ${got[0].label}. ${got[0].detail}`:`${got.length} achievements: ${got.map(a=>a.label).join(', ')}.`);
+    if(lb.length)say.push(lb.length===1?`Live badge: ${lb[0].label}. ${lb[0].detail}`:`${lb.length} live badges: ${lb.map(b=>b.label).join(', ')}.`);
+    if(say.length){toast(say.join(' '));save();}}
   const b=state.build,era=ERAS.find(e=>e.id===b.era),showing=document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode');
   Snd.home(!showing);   // the room tone, when it's switched on: only in the apartment
   $('hud-name').textContent=artistName(b);
@@ -2583,7 +2587,31 @@ function plaquesPanel(){
       el('figcaption',{},el('strong',{text:`"${p.title}"`}),el('span',{text:`${p.label} ${p.kind}`}),el('small',{text:`${fmt(p.units)} ${p.word} · ${monthName(p.month)}`}))))):null,
     el('h3',{class:'phone-h',text:`ACHIEVEMENTS · ${w.achievements.filter(a=>a.earned!=null).length} OF ${w.achievements.length}`}),
     el('ul',{class:'badge-grid'},...w.achievements.map(a=>el('li',{class:`${a.earned!=null?'earned':'locked'}${a.fresh?' fresh':''} ${a.tier}`,title:a.detail},
-      el('img',{src:`assets/ui/badges/${a.id}.webp`,alt:''}),el('strong',{text:a.label}),el('small',{text:a.earned!=null?monthName(a.earned):a.detail})))));
+      el('img',{src:`assets/ui/badges/${a.id}.webp`,alt:''}),el('strong',{text:a.label}),el('small',{text:a.earned!=null?monthName(a.earned):a.detail})))),
+    liveShelf());
+}
+// The live badges (18K): sixteen, from a first show to the Underground hall of fame, a tier a row.
+function liveBadge(b,big=false){return el('span',{class:`live-badge${big?' big':''}`,role:'img','aria-label':b.label,style:{backgroundImage:`url(${LC.BADGES_ART})`,backgroundPosition:LC.badgePosition(b.frame)}});}
+function liveShelf(){
+  const s=LC.shelf(state);
+  if(LC.unseen(state))queueMicrotask(()=>{LC.markSeen(state);save();});
+  return el('div',{},el('h3',{class:'phone-h',text:`LIVE BADGES · ${s.filter(b=>b.earned!=null).length} OF ${s.length}`}),
+    el('ul',{class:'badge-grid live-badges'},...s.map(b=>el('li',{class:`${b.earned!=null?'earned':'locked'}${b.fresh?' fresh':''} ${b.tier}`,title:b.detail},
+      liveBadge(b),el('strong',{text:b.label}),el('small',{text:b.earned!=null?monthName(b.earned):b.detail})))));
+}
+// The live career on the profile (18K): the rooms, the road, the festivals, and what the era does to them (18J).
+function liveCareerBlock(){
+  const c=LC.career(state),era=c.era;
+  const rows=[['Shows',String(c.shows)],['Best grade',c.best??'—'],['Biggest crowd',c.biggest?fmt(c.biggest):'—'],['Sold out',String(c.soldOut)],
+    ['Underground nights',String(c.regulars)],['Tours',String(c.tours)],['Tour tickets',fmt(c.tickets)],['Tour net',money(c.tourNet)],
+    ['Festivals',String(c.festivals)],['Live badges',`${c.badges} of ${LC.BADGES.length}`]];
+  return el('section',{class:'live-career'},
+    el('header',{},el('span',{class:'eyebrow',text:`LIVE CAREER · ${era.label}`})),
+    el('dl',{class:'stat-grid four'},...rows.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
+    c.rooms.length?el('p',{class:'muted',text:`Rooms played: ${c.rooms.map(r=>`${r.label} (${r.shows})`).join(', ')}.`}):null,
+    c.bestTour?el('p',{class:'muted',text:`Best tour: the ${c.bestTour.label.toLowerCase()}, ${fmt(c.bestTour.sold)} tickets over ${c.bestTour.dates} dates.`}):null,
+    c.bestFest?el('p',{class:'muted',text:`Highest on a festival bill: ${c.bestFest.label} at ${Fest.nameFor(state,Fest.festival(c.bestFest.fest))}${c.bestFest.grade?` (${c.bestFest.grade})`:''}.`}):null,
+    el('p',{class:'muted',text:`On stage in these years: ${era.culture}`}));
 }
 // A song's parts so far, and the beat it's on.
 function partsText(s){
@@ -2640,10 +2668,10 @@ const LAPTOP={
         [`Lifetime ${V.term(state,'unit')}`,fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
         ...(state.feed?.followers!=null?[['Followers',fmt(state.feed.followers)]]:[]),['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[[`Paid to ${C.managerShort(state)}`,money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
-      eraBlock(),leverageBlock(),reputationBlock(),mastersBlock(),
+      eraBlock(),liveCareerBlock(),leverageBlock(),reputationBlock(),mastersBlock(),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
       el('button',{type:'button',class:'link-button',text:`Industry network (${Ind.known(state).length} known)`,onclick:()=>sub('network')}),
-      el('button',{type:'button',class:'link-button',text:`Achievements and plaques (${Object.keys(state.achievements??{}).length} of ${A.ACHIEVEMENTS.length})`,onclick:()=>sub('plaques')}),
+      el('button',{type:'button',class:'link-button',text:`Achievements and plaques (${Object.keys(state.achievements??{}).length} of ${A.ACHIEVEMENTS.length})${LC.unseen(state)?` · ${LC.unseen(state)} new live badge${LC.unseen(state)===1?'':'s'}`:''}`,onclick:()=>sub('plaques')}),
       C.canRetire(state)?choice('Retire','Score your legacy and end this career.',null,retire):null);
   },
   press:()=>{
@@ -2770,6 +2798,8 @@ function showReport(before,skipped=null){
   {const iss=Print.issue(state,before.month);if(iss)notes.push(`The new ${Print.MAGAZINE} is out (issue ${iss.no}), with The Daily Current's music page. Both are on the magazine stack.`);}
   {const ms=Cal.missedIn(state,before.month);if(ms.length)notes.push(`Missed appointments: ${ms.map(x=>`${x.what??x.title}${x.accepted?' (you said yes)':''}`).join(', ')}.`);}
   {const cs=Co.monthSummary(state,before.month);if(cs.missed)notes.push(`Missed calls: ${cs.missed}. ${Co.missedTo(state)==='machine'?'They\'re on the machine.':Tech.phone(state).id==='pager'?'The numbers are on your pager.':'Check your voicemail.'}`);}
+  LC.check(state);
+  const liveNew=[...new Set([before.month,state.month])].flatMap(m=>LC.earnedIn(state,m));
   const press=Press.fresh(state);
   if(state.chart?.note?.month===state.month)notes.push(`You're number ${state.chart.note.rank} on ${state.chart.note.name}'s trending list.`);
   {const im=state.image?.last;if(im&&im.month===state.month){if(im.backlash)notes.push('Backlash: the public turned on you. Sentiment and labels took the hit.');
@@ -2790,6 +2820,8 @@ function showReport(before,skipped=null){
     city.length?el('ul',{class:'news-list'},...city.map(n=>el('li',{text:n.text}))):null,
     press.length?el('h3',{class:'phone-h',text:'IN THE PRESS'}):null,
     press.length?el('div',{class:'press-list'},...press.slice(0,3).map(pressStory)):null,
+    liveNew.length?el('h3',{class:'phone-h',text:'LIVE BADGES'}):null,
+    liveNew.length?el('ul',{class:'report-badges'},...liveNew.map(b=>el('li',{},liveBadge(b),el('div',{},el('strong',{text:b.label}),el('small',{text:b.detail}))))):null,
     ...notes.map(n=>el('p',{class:'warn',text:n})),
     upcomingBlock(),
     yearCard(state),

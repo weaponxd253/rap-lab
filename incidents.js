@@ -13,6 +13,7 @@ import * as Ind from './industry.js';
 import * as Media from './media.js';
 import * as R from './rivals.js';
 import * as L from './labels.js';
+import * as LC from './livecareer.js';
 
 const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n));
 const rank=g=>GRADES.findIndex(x=>x.grade===g);
@@ -219,7 +220,7 @@ export function after(state,ev,result,fin,random=Math.random){
         Media.event(state,'viral',{what:`${you(state)} calling out ${ev.name} from the stage`,local:state.fans<2e4});lines.push(`The beef with ${ev.name} heats up.`);}
       else{R.change(rel,{mutual:3});lines.push(`${ev.name} left before the encore.`);}
       break;}
-    case 'viral-freestyle':hype(6);fans(Math.max(50,state.fans*.02));Media.event(state,'viral',{what:`A freestyle from ${you(state)}'s show`,local:state.fans<2e4});break;
+    case 'viral-freestyle':hype(6);fans(Math.max(50,state.fans*.02*LC.rules(state).viral));Media.event(state,'viral',{what:`A freestyle from ${you(state)}'s show`,local:state.fans<2e4});break;
     case 'exec-in-crowd':{
       const rel=L.ensure(state).rel[ev.label],gain=g<=1?8:g===2?4:-3;
       if(rel){rel.interest=clamp(rel.interest+gain);lines.push(`${ev.short}: interest ${gain>0?'+':''}${gain}`);}

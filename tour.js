@@ -20,6 +20,7 @@ import * as Live from './live.js';
 import * as E from './era.js';
 import * as Media from './media.js';
 import {GRADES} from './freestyle.js';
+import * as LC from './livecareer.js';
 
 const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n));
 const round50=n=>Math.round(n/50)*50;
@@ -77,9 +78,10 @@ export function albumFor(state,type){
   if(type==='anniversary')return list.filter(a=>state.month-a.month>=ANNIVERSARY_MONTHS&&(a.critic??0)>=CLASSIC).sort((a,b)=>b.critic-a.critic)[0]??null;
   return null;
 }
-export const unlocked=(state,type)=>draw(state)>=TYPES[type].draw&&(!TYPES[type].needs||!!albumFor(state,type));
+export const unlocked=(state,type)=>LC.tourAllowed(state,type)&&draw(state)>=TYPES[type].draw&&(!TYPES[type].needs||!!albumFor(state,type));
 export function lockedWhy(state,type){
   const t=TYPES[type];
+  if(!LC.tourAllowed(state,type))return LC.tourEraWhy(state,type);
   if(t.needs==='album'&&!albumFor(state,type))return 'Release an album first: the tour runs for a year after it.';
   if(t.needs==='anniversary'&&!albumFor(state,type))return 'Needs a classic (critics 75 or more) ten years old.';
   return draw(state)<t.draw?`Draw about ${t.draw.toLocaleString('en-US')} people to unlock`:null;
@@ -111,13 +113,16 @@ export function tasteFit(state,c){
 export function demand(state,c,p=null){
   const streams=state.songs.reduce((n,s)=>n+(s.status==='released'?s.monthlyStreams??0:0),0);
   const share=cityFans(state,c)/Math.max(1,state.fans);
-  return Math.round((20+cityFans(state,c)*.05+state.hype*3+streams*share*.002)*(.85+.3*tasteFit(state,c))*boost(state,p));
+  return Math.round((20+cityFans(state,c)*.05+state.hype*3+streams*share*.002*LC.rules(state).streams)*(.85+.3*tasteFit(state,c))*boost(state,p));
 }
 export const boost=(state,p)=>p?(TYPES[p.type]?.boost??1)*(1+openerLift(state,p.crew?.opener)):1;
 // The room for a city: the smallest that holds what it wants, from a club up.
 // A room a little smaller than the demand sells out; much smaller turns too many away.
 export const OVERSELL=1.4;
-export function roomFor(state,c,p=null){const d=demand(state,c,p);return Live.VENUES.find(v=>v.tier>=2&&d<=v.max*OVERSELL)??Live.VENUES.at(-1);}
+export function roomFor(state,c,p=null){
+  const d=demand(state,c,p),top=LC.rules(state).maxTier,rooms=Live.VENUES.filter(v=>v.tier>=2&&v.tier<=top);
+  return rooms.find(v=>d<=v.max*OVERSELL)??rooms.at(-1);
+}
 export const ROOM_KIND={2:'club',3:'nightclub',4:'theater',5:'concert hall',6:'arena',7:'stadium'};
 export function fairPrice(state,v){return Math.round(TICKET[v.tier]*inflation(state));}
 export function ticketsSold(state,c,v,price,p=null){
@@ -141,7 +146,7 @@ export const SHIELD={manager:['promoter-dispute'],security:['rival-shows-up'],so
 export const crewOn=(p,k)=>!!p?.crew?.[k];
 export function crewCost(state,p){
   const per=Object.keys(CREW).filter(k=>crewOn(p,k)).reduce((n,k)=>n+CREW[k].cost,0);
-  return Math.round(per*inflation(state))+openerFee(state,p?.crew?.opener);
+  return Math.round(per*inflation(state)*LC.rules(state).production)+openerFee(state,p?.crew?.opener);
 }
 // The opener: an artist from the cast, smaller than you, who isn't at war with you. Their fans come to the shows.
 const fansOf=(state,id)=>state.rivals?.cast?.[id]?.fans??R.rival(id)?.fans??0;
@@ -160,7 +165,7 @@ export const REST_DAY=10;
 // Merch: order stock as a share of the tickets you expect, pay for it up front, sell it at the table every night.
 export const MERCH={none:{label:'None',f:0},small:{label:'A few boxes',f:.08},medium:{label:'A van load',f:.16},large:{label:'Everything',f:.3}};
 export const MERCH_UNIT=6,MERCH_PRICE=20,MERCH_VENUE=.2;
-export const merchPrice=state=>Math.round(MERCH_PRICE*inflation(state));
+export const merchPrice=state=>Math.round(MERCH_PRICE*inflation(state)*LC.rules(state).merch);
 export const merchBuyers=(d,perf,album=false)=>Math.round(d.sold*(.08+.12*perf)*(album?1.2:1));
 
 // What can go wrong on a date. stop: the crew member who stops it. The tour manager makes all of it rarer.

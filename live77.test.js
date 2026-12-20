@@ -720,3 +720,58 @@ test('festivals go on the calendar and the phone; the Culture Fest and Block Leg
   Fe.start(s);const resp=s.respect,res=C.simulatedFreestyle(s.build,.95);res.performance=.9;res.grade='S';
   const fin=C.finishShow(s,res,V.seeded('f2'),Fe.terms(s,[]));Fe.afterShow(s,res,fin);assert.ok(s.respect>resp-1,'respect from the heads');
 });
+
+// ---------- slice 11: eras and achievements ----------
+import * as LC from './livecareer.js';
+const inYear=(y,fans=60000)=>{const s=fest(fans,60);s.startYear=y;s.month=0;return s;};
+
+test('the era sets the live rules: tours, the biggest rooms, merch, viral moments, festivals',()=>{
+  assert.equal(LC.eraFor(1986).from,1984);assert.equal(LC.eraFor(2012).from,2010);assert.equal(LC.eraFor(2030).from,2021);
+  const old=inYear(1986,2e6),now=inYear(2018,2e6);
+  assert.equal(T.unlocked(old,'national'),false);assert.match(T.lockedWhy(old,'national'),/1990/);assert.ok(T.unlocked(now,'national'));
+  assert.equal(T.unlocked(inYear(1994,2e6),'world'),false);
+  const c=T.CITIES.find(x=>x.id===T.home(old).id);assert.ok(T.roomFor(old,c).tier<=4,'no arenas in the eighties');assert.ok(T.roomFor(now,c).tier>4);
+  assert.ok(T.merchPrice(inYear(2004))/T.inflation(inYear(2004))>T.merchPrice(inYear(1986))/T.inflation(inYear(1986)),'the 2000s sell merch');
+  assert.ok(LC.rules(inYear(2022)).viral>LC.rules(inYear(1986)).viral);
+  const p=T.plan(inYear(2022),'local');p.crew.dj=true;const q=T.plan(inYear(2012),'local');q.crew.dj=true;
+  assert.ok(T.crewCost(inYear(2022),p)/T.inflation(inYear(2022))>T.crewCost(inYear(2012),q)/T.inflation(inYear(2012)),'production costs rise');
+});
+
+test('festivals start in their years, and the crowd grows with the era',()=>{
+  const s=inYear(1990);s.month=4;Fe.refresh(s);
+  assert.equal(Fe.ensure(s).editions.some(e=>e.fest==='summer-frequency'),false,'Summer Frequency starts in 1998');
+  assert.ok(LC.festivalRunning(s,'block-legends'));assert.equal(LC.festivalRunning(s,'global-rhythm'),false);
+  const a=inYear(1999);a.month=4;Fe.refresh(a);const b=inYear(2022);b.month=4;Fe.refresh(b);
+  const ea=Fe.ensure(a).editions.find(e=>e.fest==='summer-frequency'),eb=Fe.ensure(b).editions.find(e=>e.fest==='summer-frequency');
+  assert.ok(ea&&eb);assert.ok(Fe.crowd({...eb,place:'featured'})>Fe.crowd({...ea,place:'featured'}));
+});
+
+test('sixteen live badges, a tier a row; each comes once, with its month',()=>{
+  assert.equal(LC.BADGES.length,16);assert.ok(fs.existsSync(LC.BADGES_ART));
+  assert.deepEqual(LC.BADGES.map(b=>b.tier).filter((t,i,a)=>a.indexOf(t)===i),LC.TIERS);
+  assert.equal(LC.badgePosition(5),'33.333333333333336% 33.333333333333336%');
+  const s=fest();assert.deepEqual(LC.check(s),[]);
+  s.stats.shows=1;s.month=3;assert.deepEqual(LC.check(s).map(b=>b.id),['first-live']);assert.deepEqual(LC.check(s),[]);
+  assert.equal(s.liveBadges['first-live'].month,3);assert.equal(LC.unseen(s),1);assert.deepEqual(LC.earnedIn(s,3).map(b=>b.id),['first-live']);
+  LC.markSeen(s);assert.equal(LC.unseen(s),0);assert.equal(LC.shelf(s).filter(b=>b.earned!=null).length,1);
+});
+
+test('the badges read the live career: battles, rooms, the Underground, tours, festivals',()=>{
+  const s=fest();Live.ensure(s).freestyleWins=1;Live.ensure(s).regulars=10;
+  Live.ensure(s).played.velvet={shows:1,best:800,first:0};
+  Live.ensure(s).last={month:0,venue:'velvet',grade:'A',encore:true};
+  T.ensure(s).history.push({type:'national',label:'National tour',sold:9000,dates:8,net:20000,soldOut:2});
+  Fe.ensure(s).editions.push({id:'x',fest:'city-sound',place:'headliner',status:'played',grade:'S',crowd:42000,month:0});
+  const got=LC.check(s).map(b=>b.id);
+  for(const id of ['freestyle-win','sold-out','underground-regular','local-favourite','first-headline','crowd-favourite','regional-tour','national-tour','festival-headliner','legendary'])assert.ok(got.includes(id),id);
+  for(const id of ['international','arena','stadium','hall-of-fame','perfect'])assert.equal(got.includes(id),false,id);
+  const c=LC.career(s);
+  assert.equal(c.tours,1);assert.equal(c.tickets,9000);assert.equal(c.soldOut,3);assert.equal(c.festivals,1);assert.equal(c.biggest,42000);
+  assert.equal(c.bestFest.place,'headliner');assert.equal(c.rooms[0].id,'velvet');assert.equal(c.badges,got.length);assert.ok(c.era.culture);
+});
+
+test('a battle won on a battle night counts as a freestyle win',()=>{
+  const s=career();nightOf(s,'battle');const won=playNight(s,.99,()=>.01);assert.equal(won.won,true);
+  assert.equal(Live.ensure(s).freestyleWins,1);assert.ok(LC.check(s).some(b=>b.id==='freestyle-win'));
+  const t=career();nightOf(t,'battle');playNight(t,.1,()=>.99);assert.equal(Live.ensure(t).freestyleWins??0,0);
+});

@@ -2842,6 +2842,26 @@ Sixteen badges in four tiers, shown on the profile and with a moment in the mont
 - **Gold**: first regional tour, first national tour, international touring artist, arena headliner.
 - **Platinum**: festival headliner, stadium superstar, legendary concert, Underground hall of fame.
 
+**How slice 11 plays (`livecareer.js`).** The years now shape the live career, and the live career has its own shelf and its own page on the profile.
+
+- **Era rules.** Six live eras, each with the stage culture of its years:
+  - **1984–1989**: local, regional, album and anniversary tours only; no room bigger than a theater; merch sells at half; a viral moment is worth little.
+  - **1990s**: national and international tours open; arenas, no stadiums.
+  - **2000s**: every tour and every room; merch is at its best (×1.3).
+  - **2010–2015**: the baseline.
+  - **2016–2020**: streams count twice in ticket demand, and a viral clip half as much again; production costs a little more.
+  - **2021 on**: viral moments count most (×1.8), and production costs a quarter more.
+
+  A tour type the era doesn't allow is locked, with the year it starts. A viral freestyle wins fans by the era. Festivals start in their years (Block Legends 1984, City Sound 1986, Mic Takeover 1992, Summer Frequency 1998, The Culture Fest 2004, Global Rhythm 2010), and their crowds grow with the era, from half today's size in the eighties to a fifth more now.
+- **Live badges.** Sixteen, from `live/badges.webp`, a tier a row:
+  - **Bronze**: first show; first freestyle win (a battle night or a rival battle); first sold-out show (a room at capacity, or a tour date); ten Underground nights.
+  - **Silver**: a hometown show or your City Sound set; your own concert or tour; an encore; an S.
+  - **Gold**: a regional, national and international tour finished; an arena played.
+  - **Platinum**: a festival headline set; a stadium; an S in an arena, a stadium or at the top of a festival bill; and fifty Underground nights with respect 60.
+
+  Each comes once, with its month, and is announced with a toast. It also has a moment in the month report, with the badge. The shelf is on the plaques wall, under the achievements, and is greyed out until earned. The Career tab's link counts new badges.
+- **Live career.** A block on the Career tab: shows, best grade, biggest crowd, sold-out rooms, Underground nights, tours, tickets and net, festivals and badges. Below it: the rooms you've played, your best tour, the highest you've been on a festival bill, and what the stage is like in these years.
+
 ### 18L. What must be possible
 
 The journeys (slice 12) check each of these:
@@ -2866,7 +2886,7 @@ The journeys (slice 12) check each of these:
 8. **Touring, part one.** **Built.** Tour types, cities and their demand, ticket prices, routing, transport and accommodation, and weeks on the road with settlements.
 9. **Touring, part two.** **Built.** Support acts and crew, rehearsals and rest days, merchandise, and the album and anniversary tours.
 10. **Festivals.** **Built.** The six festivals on the calendar, lineups, placement from the emerging stage to headliner, and the compound.
-11. **Eras and achievements.** The era rules of 18J, the sixteen badges, and the live career on the profile.
+11. **Eras and achievements.** **Built.** The era rules of 18J, the sixteen badges, and the live career on the profile.
 12. **Journeys.** The 18L scenarios as browser checks, a balance pass with the simulation, and fixes.
 
 ## Open questions

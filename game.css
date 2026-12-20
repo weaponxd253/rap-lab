@@ -1643,3 +1643,13 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .fest-bill li.you{color:var(--lime);font-weight:600}
 .fest-compound{width:100%;border-radius:8px;margin:.4rem 0;aspect-ratio:16/9;object-fit:cover}
 .fest-result .choices{display:flex;flex-direction:column;gap:.4rem}
+
+/* Live badges (18K): sprites from live/badges.webp, 4×4 */
+.live-badge{display:inline-block;width:64px;height:64px;background-size:400% 400%;background-repeat:no-repeat}
+.live-badge.big{width:88px;height:88px}
+.badge-grid li.locked .live-badge{filter:grayscale(1) brightness(.45)}
+.report-badges{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
+.report-badges li{display:flex;gap:10px;align-items:center}
+.report-badges li div{display:grid}.report-badges small{color:var(--muted)}
+.live-career{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.live-career header{margin-bottom:8px}
