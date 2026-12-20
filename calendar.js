@@ -13,6 +13,7 @@ import * as Img from './image.js';
 import * as Nx from './next.js';
 import * as S from './seasons.js';
 import * as B from './beats.js';
+import * as Fest from './festivals.js';
 
 const WPM=C.WEEKS_PER_MONTH;
 export const VIEW_MONTHS=3;            // this month and the next two
@@ -135,6 +136,9 @@ export function entries(state){
   for(let k=1;k<=VIEW_MONTHS;k++){const mm=m+k;
     if(mm%3===0)add({id:`season:${mm}`,week:mm*WPM,kind:'season',title:'A new season: the trend changes',detail:state.deal&&state.deal.type!=='distribution'?'Your label reviews you.':'What the city wants shifts.'});
     if(mm%12===0)add({id:`awards:${mm}`,week:mm*WPM,kind:'season',title:`${S.AWARDS.name} and the year in review`,detail:'The year is scored.'});}
+  for(const e of Fest.ensure(state).editions){const name=Fest.nameFor(state,Fest.festival(e.fest)),p=Fest.place(e.place);
+    if(e.status==='accepted')add({id:`fest:${e.id}`,week:e.week,kind:'show',title:`${name}: the ${p.short}`,detail:`${Fest.crowd(e).toLocaleString('en-US')} people · $${Fest.fee(state,e).toLocaleString('en-US')} · play it from the venue`,spot:'exit'});
+    else if(e.status==='open')add({id:`fest:${e.id}`,week:Math.max(now,e.week-1),kind:'deadline',title:`${name} invitation: the ${p.short}`,detail:'Answer it in the ticket office before the weekend.',spot:'exit'});}
   for(let k=0;k<VIEW_MONTHS;k++)add({id:`month:${m+k}`,week:(m+k)*WPM+WPM-1,kind:'money',title:`Rent and bills, $${C.LIVING_COST}; ${k===0?'this':'that'} month's plays pay out`,detail:'The month report comes with it.'});
   return out.sort((a,b)=>a.week-b.week||(b.appointment?1:0)-(a.appointment?1:0));
 }

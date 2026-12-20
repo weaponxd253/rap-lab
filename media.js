@@ -115,6 +115,22 @@ export const STORIES={
     business:[S('{you} Buys Out of {label} Deal','Freedom has a price. {you} paid it.'),],
     culturewire:[S('Why {you} Paid to Leave {label}','Culture Wire talked to people close to the deal.')]
   },
+  tour:{
+    spotlight:[S('{you} Takes Over Arenas','{sold} tickets across {dates} dates on the {tour}. {city} was the night everybody is still talking about.','up')],
+    flashline:[S('On the Road With {you}','{dates} cities, {sold} tickets, and one unforgettable night in {city}. Flashline has the backstage stories.','up'),S('{you} Wraps the {tour}','The last bus pulled in. {sold} people came out, and {city} got the show of the tour.','up')],
+    business:[S('The Numbers Behind the {tour}','{sold} tickets sold over {dates} dates. Business Frequency looks at what touring pays now.','up')]
+  },
+  festival:{
+    flashline:[S('{you} at {festival}','The {slot} at {festival}: Flashline was in the field. Here\'s what the crowd said.','up')],
+    culturewire:[S('{you} Brings It to {festival}','Culture Wire on a {slot} that the heads will be talking about for a while.','up')],
+    spotlight:[S('{you} Owns {festival}','A {slot} in front of the biggest crowd of the summer. The Spotlight was there.','up')]
+  },
+  festivalFlop:{
+    flashline:[S('{you} Loses the Field at {festival}','The {slot} at {festival} emptied out halfway through. Flashline asks what went wrong.','down')]
+  },
+  tourLoss:{
+    business:[S('The {tour} Lost Money','{sold} tickets across {dates} dates weren\'t enough to cover the road. Touring is a business, and {you} just paid tuition.','down')]
+  },
   viral:{
     flashline:[S('Everyone Is Talking About {you}','{what} is all anyone in {city} wants to discuss. Flashline has every reaction.'),S('{you} Breaks the Internet','{what} is everywhere, and the comments are a war zone.')],
     daily:[S('Rapper Sparks Debate','{what} has people arguing far beyond the music crowd.')],
@@ -180,6 +196,8 @@ function coverage(state,kind,f){
   if(kind==='brandLost'){add('brandLost','business');add('brandLost','flashline');}
   if(kind==='apology'){add('apology','flashline');add('apology','spotlight',state.fans>=2e4);}
   if(kind==='imprint'){add('imprint','business');add('imprint','vinyl');}
+  if(kind==='festival'){if(f.bad)add('festivalFlop','flashline');else{add('festival','flashline');add('festival','culturewire',f.heritage);add('festival','spotlight',f.big);}}
+  if(kind==='tour'){if(f.loss)add('tourLoss','business');else{add('tour','spotlight',f.big);add('tour','flashline');add('tour','business',f.big);}}
   return out.map(([set,o])=>[set,o.startsWith('vinyl')?'vinyl':o]).map(([set,o],i)=>[set,o,out[i][1]]);
 }
 // Something public happened. Each outlet that cares files a story, out after the year's delay.

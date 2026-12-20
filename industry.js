@@ -37,6 +37,16 @@ export const PEOPLE=[
     traits:T(60,70,50,30,45,65,50,90,50,60,40),intro:s=>(s.stats?.shows??0)>=4||s.fans>=5000},
   {id:'naomi-cross',name:'Naomi Cross',short:'Naomi',role:'Senior A&R · Sterling Music Group',org:'sterling',portraits:'assets/execs/naomi-cross/portraits.webp',
     traits:T(60,45,35,65,40,60,85,55,45,50,70),intro:s=>interest(s,'sterling')>=15||s.deal?.label==='sterling'},
+  // ---------- new in phase 7.7: the Underground and the live circuit (live.js) ----------
+  // No phone introduction: you meet them at the venue (live.js onShow).
+  {id:'reggie-knox',name:'Reggie Knox',short:'Reggie',role:'Owner · The Underground',org:null,venue:'underground',portraits:'assets/live/people/reggie-knox/portraits.webp',
+    traits:T(45,40,50,80,80,40,75,40,55,60,75)},
+  {id:'dj-echo',name:'DJ Echo',short:'Echo',role:'Resident DJ · The Underground',org:null,venue:'underground',portraits:'assets/live/people/dj-echo/portraits.webp',
+    traits:T(30,25,15,75,70,45,85,65,30,65,95)},
+  {id:'mc-showtime',name:'MC Showtime',short:'Showtime',role:'Host · The Underground',org:null,venue:'underground',portraits:'assets/live/people/mc-showtime/portraits.webp',
+    traits:T(35,40,20,65,55,80,70,70,40,60,70)},
+  {id:'marcus-vega',name:'Marcus Vega',short:'Vega',role:'Club and theater promoter',org:null,portraits:'assets/live/people/marcus-vega/portraits.webp',
+    traits:T(55,55,30,75,55,45,80,45,35,50,55)},
   // ---------- already in the game ----------
   {id:'victor-sterling',name:'Victor Sterling',short:'Victor',role:'Chairman · Sterling Music Group',org:'sterling',portraits:'assets/execs/victor-sterling/portraits.webp',
     traits:T(95,75,70,55,30,75,85,20,60,35,25)},

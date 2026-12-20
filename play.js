@@ -36,6 +36,7 @@ import * as Ind from './industry.js';
 import * as Net from './network.js';
 import * as Moves from './moves.js';
 import * as Biz from './business.js';
+import * as Live from './live.js';
 import * as Lev from './leverage.js';
 import * as Money from './money.js';
 import * as Pol from './politics.js';
@@ -47,6 +48,14 @@ import * as Display from './display.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,PLAQUES,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
+import {SetScene} from './set-scene.js';
+import * as Sh from './show.js';
+import * as Nights from './nights.js';
+import * as Inc from './incidents.js';
+import * as Book from './booking.js';
+import * as Tour from './tour.js';
+import * as Fest from './festivals.js';
+import * as LC from './livecareer.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
 import {careers,touch} from './storage.js';
 import {openLegacy} from './game.js';
@@ -69,7 +78,7 @@ export async function openPlay(id){
     // Canvas text needs the web font loaded first; fall back after a short wait if it is unavailable.
     await Promise.race([document.fonts.load('700 20px "Barlow Condensed"'),new Promise(r=>setTimeout(r,1500))]).catch(()=>{});
     game=new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#0b0c0b',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},banner:false});
-    game.scene.add('home',HomeScene,false);game.scene.add('freestyle',FreestyleScene,false);
+    game.scene.add('home',HomeScene,false);game.scene.add('freestyle',FreestyleScene,false);game.scene.add('show',SetScene,false);
     game.events.on('home-hotspot',id=>openPanel(id));
     window.raplabGame=game; // handy for debugging in the browser console
     keepCanvasFresh(game);
@@ -125,7 +134,7 @@ export function closePlay(){
   $('intro').hidden=true;endTalk('closed');$('interview').hidden=true;$('negotiate').hidden=true;$('writing').hidden=true;wr=null;$('beats').hidden=true;bl=null;stopPreview();$('booth').hidden=true;stopTake();$('mix').hidden=true;stopMixAudio();mx=null;ngOffer=null;ngSigned=null;ivFreestyle=false;
 }
 function switchTo(key,data){
-  for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
+  for(const k of ['home','freestyle','show'])if(game.scene.isActive(k))game.scene.stop(k);
   game.scene.start(key,data);
 }
 const home=()=>{const s=game?.scene.getScene('home');return s?.sys.isActive()&&s.artist?s:null;};
@@ -162,12 +171,274 @@ async function perform(){
 }
 function goToShow(){
   document.body.classList.add('show-mode');document.activeElement?.blur();render();
-  switchTo('freestyle',{build:state.build,once:true,venueLine:`LIVE AT THE UNDERGROUND · ${C.dateLabel(state).toUpperCase()}`,
-    onResult:r=>{if(!state?.pendingShow)return;const {crowd}=C.finishShow(state,r);R.afterShow(state,crowd);save();render();},
-    onDone:backHome});
+  // With a setlist, the night is the set (set-scene.js, show.js); without one, the plain freestyle round.
+  // One thing may happen tonight (incidents.js): before you walk on, between songs, or once it's over.
+  const set=Live.setSongs(state).length,show=set?Sh.createShow(state):null,ev=Inc.roll(state,{set:!!set,force:window.raplabIncident??null,tour:!!Tour.current(state),exclude:Tour.shield(state),venue:Book.current(state)?Book.stageVenue(state):Tour.current(state)?Tour.stageVenue(state):Fest.current(state)?Fest.stageVenue(state,Fest.current(state)):null});
+  const fe=Fest.current(state);
+  if(show&&fe){show.songs=show.songs.slice(0,Fest.slots(fe));show.meters.crowd=Math.max(0,Math.min(100,show.meters.crowd+Fest.crowdShift(show.songs)));}   // a festival: a shorter set, a crowd that may not know you
+  if(show&&ev)show.event=ev;
+  if(ev?.when==='before')return showIncident(Inc.describe(ev),'BEFORE THE SHOW',i=>{Inc.before(ev,i,show);launchShow(set,show,ev);});
+  launchShow(set,show,ev);
+}
+function launchShow(set,show,ev){
+  let incident=null,booked=null,toured=null,fested=null;
+  const b=Book.current(state),td=Tour.current(state),fe=Fest.current(state),v=b?Book.stageVenue(state):td?Tour.stageVenue(state):fe?Fest.stageVenue(state,fe):Live.tonight(state);
+  switchTo(set?'show':'freestyle',{build:state.build,once:true,practice:Nights.practice(state),
+    venueLine:fe?`${Fest.title(state,fe).toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`:td?`${state.tour.label.toUpperCase()} · ${Tour.title(state,td).toUpperCase()} · DATE ${td.n} OF ${state.tour.dates.length}`:b?`${Book.KINDS[b.kind].label.toUpperCase()} · ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`:`LIVE AT ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
+    show,stage:set?(fe?Fest.stageFor(fe):Live.stageFor(state,v)):null,
+    onResult:r=>{if(!state?.pendingShow)return;const fin=C.finishShow(state,r,Math.random,Book.terms(state)??Tour.terms(state)??Fest.terms(state,show?.songs??[]));R.afterShow(state,fin.crowd);
+      booked=Book.afterShow(state,r,fin);toured=Tour.afterShow(state,r,fin);fested=Fest.afterShow(state,r,fin);incident=Inc.after(state,ev,r,fin);save();render();},
+    onDone:()=>{const out=incident,bk=booked,tr=toured,fs=fested;incident=null;booked=null;toured=null;fested=null;
+      const events=()=>{if(!out)return backHome();
+        if(out.options)return showIncident(out,'AFTER THE SHOW',i=>{Inc.resolve(state,ev,out,i);save();render();showIncident(out,'AFTER THE SHOW',backHome);});
+        showIncident(out,'AFTER THE SHOW',backHome);};
+      if(bk)return showBooked(bk,events);
+      if(tr)return showTourNight(tr,events);
+      if(fs)return showFestival(fs,events);
+      events();}});
+}
+// ---------- touring (tour.js) ----------
+let tourDraft=null;
+const iconAt=i=>({backgroundImage:'url("assets/live/touring-icons.webp")',backgroundPosition:`${(i%4)*100/3}% ${Math.floor(i/4)*100/3}%`});
+const usd=n=>`${n<0?'−':''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
+function tourEntry(){
+  Tour.refresh(state);const t=state.tour;
+  if(t?.status==='road')return choice(Tour.onRoad(state)?`On tour: ${t.label}`:`${t.label} starts next week`,Tour.featured(state)?`Tonight: ${Tour.title(state,Tour.featured(state))}.`:'See the dates and the settlements.',null,()=>sub('tour'),'small');
+  const open=Object.keys(Tour.TYPES).filter(k=>Tour.unlocked(state,k));
+  return open.length?choice('Plan a tour',`${open.map(k=>Tour.TYPES[k].label).at(-1)} and smaller. Cities, prices, the route and the road.`,null,()=>{tourDraft=null;sub('tour');},'small'):null;
+}
+function tourPanel(){
+  Tour.refresh(state);const t=state.tour;
+  if(t?.status==='road')return tourRoad();
+  const sum=Tour.ensure(state).history.at(-1);if(Tour.summary(state))Tour.seen(state);
+  const types=Object.keys(Tour.TYPES),open=types.filter(k=>Tour.unlocked(state,k));
+  if(!open.length)return frame('Touring',null,el('p',{class:'muted',text:`Tours start once you draw about ${Tour.TYPES.local.draw} people on your own. You draw about ${Tour.draw(state)}.`}));
+  if(!tourDraft||!Tour.unlocked(state,tourDraft.type))tourDraft=Tour.plan(state,open.at(-1));
+  const p=tourDraft,e=Tour.estimate(state,p),why=Tour.launchBlocked(state,p),redo=()=>renderPanel();
+  const typeTabs=el('nav',{class:'hub-tabs','aria-label':'Tour type'},...types.map(k=>el('button',{type:'button',class:`hub-tab${p.type===k?' on':''}`,disabled:!Tour.unlocked(state,k),title:Tour.unlocked(state,k)?Tour.TYPES[k].blurb:Tour.lockedWhy(state,k),
+    onclick:()=>{tourDraft=Tour.plan(state,k);redo();}},document.createTextNode(Tour.TYPES[k].label))));
+  const pick=(label,opts,cur,set)=>el('div',{class:'tour-pick'},el('span',{class:'eyebrow',text:label}),el('div',{class:'tour-opts'},...Object.entries(opts).map(([id,o])=>el('button',{type:'button',class:`tour-opt${cur===id?' on':''}`,'aria-pressed':String(cur===id),title:o.blurb??'',onclick:()=>{set(id);redo();}},
+    o.icon!=null?el('i',{class:'tour-icon',style:iconAt(o.icon),'aria-hidden':'true'}):null,el('span',{text:o.label})))));
+  const rows=e.dates.map((d,i)=>{const c=Tour.city(d.city),full=d.sold/d.capacity;
+    return el('li',{class:'tour-city'},
+      el('span',{class:'tour-thumb',role:'img','aria-label':c.name,style:{backgroundImage:`url("${Tour.DESTINATIONS_ART}")`,backgroundPosition:Tour.cityPosition(c.art)}}),
+      el('div',{class:'tour-city-main'},el('strong',{text:`${i+1}. ${c.name}`}),el('small',{class:'muted',text:`${c.region} · ${Tour.ROOM_KIND[Live.venue(d.venue).tier]} of ${d.capacity.toLocaleString('en-US')} · $${d.price} · wants ${d.demand.toLocaleString('en-US')}`}),
+        el('span',{class:'tour-meter',title:`${Math.round(full*100)}% sold`},el('b',{style:{width:`${Math.round(full*100)}%`},class:full>=.98?'full':full<.6?'thin':''})),
+        el('small',{text:`${d.sold.toLocaleString('en-US')} sold · net ${usd(d.net)}${i?` · ${d.leg.toLocaleString('en-US')} km by ${Tour.TRANSPORT[d.mode].label.toLowerCase()}`:''}${d.rest?' · rest day after':''}`})),
+      el('span',{class:'set-tools'},
+        el('button',{type:'button',class:`set-btn tour-rest${d.rest?' on':''}`,'aria-label':`Rest day after ${c.name}`,'aria-pressed':String(!!d.rest),title:'A rest day after this date: stamina back, the voice saved, one more night\'s lodging',disabled:i===e.dates.length-1,text:'☾',onclick:()=>{Tour.toggleRest(p,c.id);redo();}}),
+        el('button',{type:'button',class:'set-btn','aria-label':`Move ${c.name} earlier`,disabled:!i,text:'▲',onclick:()=>{Tour.move(p,c.id,-1);redo();}}),
+        el('button',{type:'button',class:'set-btn','aria-label':`Move ${c.name} later`,disabled:i===e.dates.length-1,text:'▼',onclick:()=>{Tour.move(p,c.id,1);redo();}}),
+        el('button',{type:'button',class:'set-btn','aria-label':`Drop ${c.name}`,disabled:p.cities.length<=Tour.TYPES[p.type].min,text:'✕',onclick:()=>{Tour.removeCity(p,c.id);redo();}})));});
+  const more=Tour.CITIES.filter(c=>!p.cities.includes(c.id)&&Tour.TYPES[p.type].reach(state,c));
+  const add=more.length&&p.cities.length<Tour.TYPES[p.type].max?el('select',{class:'tour-add','aria-label':'Add a city',onchange:ev=>{Tour.addCity(state,p,ev.target.value);redo();}},
+    el('option',{value:'',text:'Add a city…'}),...more.map(c=>el('option',{value:c.id,text:`${c.name} · wants ${Tour.demand(state,c).toLocaleString('en-US')}`}))):null;
+  const stat=(k,v,cls)=>el('div',{},el('dt',{text:k}),el('dd',{class:cls??null,text:v}));
+  const album=Tour.albumFor(state,p.type),inf=Tour.inflation(state);p.crew??={};
+  const crew=el('div',{class:'tour-pick'},el('span',{class:'eyebrow',text:'Crew'}),el('div',{class:'tour-opts'},...Object.entries(Tour.CREW).map(([k,o])=>el('button',{type:'button',class:`tour-opt${Tour.crewOn(p,k)?' on':''}`,'aria-pressed':String(Tour.crewOn(p,k)),title:o.blurb,onclick:()=>{Tour.toggleCrew(p,k);redo();}},
+    el('i',{class:'tour-icon',style:iconAt(o.icon),'aria-hidden':'true'}),el('span',{text:`${o.label} · $${Math.round(o.cost*inf).toLocaleString('en-US')}`})))));
+  const ops=Tour.openers(state);if(p.crew.opener&&!ops.includes(p.crew.opener))p.crew.opener=null;
+  const opener=el('label',{class:'tour-opener'},el('span',{class:'eyebrow',text:'Opener'}),el('select',{'aria-label':'Opener',onchange:ev=>{p.crew.opener=ev.target.value||null;redo();}},
+    el('option',{value:'',text:ops.length?'No opener':'Nobody your size is free',selected:!p.crew.opener}),
+    ...ops.map(id=>el('option',{value:id,selected:p.crew.opener===id,text:`${R.rival(id).name} · +${Math.round(Tour.openerLift(state,id)*100)}% demand · $${Tour.openerFee(state,id).toLocaleString('en-US')} a date`}))));
+  const rehearse=Object.fromEntries([0,1,2,3].map(n=>[n,{label:n?`${n} day${n>1?'s':''}`:'None',blurb:n?`$${Math.round(n*Tour.REHEARSAL*inf).toLocaleString('en-US')} for the room. The set comes easier and the first week is prepared.`:'Straight onto the bus.'}]));
+  return frame('Plan a tour',`You draw about ${Tour.draw(state).toLocaleString('en-US')} · starting from ${Tour.home(state).name}`,
+    sum?el('p',{class:'tour-last',text:`Last tour: ${sum.label}, ${sum.dates} dates, ${sum.sold.toLocaleString('en-US')} tickets, ${usd(sum.net)} after costs.`}):null,
+    typeTabs,el('p',{class:'muted',text:`${Tour.TYPES[p.type].blurb}${album?` The album: "${album.title}" (${p.type==='anniversary'?`${Math.floor((state.month-album.month)/12)} years old, `:''}critics ${album.critic}).`:''}`}),
+    el('div',{class:'tour-plan'},
+      el('div',{},el('ol',{class:'tour-cities'},...rows),
+        el('div',{class:'tour-row-tools'},add,el('button',{type:'button',class:'link-button',text:'Shortest route',onclick:()=>{p.cities=Tour.bestRoute(state,p.cities);redo();}}))),
+      el('div',{class:'tour-side'},
+        pick('Ticket prices',Tour.PRICES,p.price,id=>p.price=id),
+        pick('Transport',Tour.TRANSPORT,p.transport,id=>p.transport=id),
+        pick('Lodging',Tour.LODGING,p.lodging,id=>p.lodging=id),
+        crew,opener,
+        pick('Rehearsals',rehearse,String(p.rehearse??0),id=>p.rehearse=Number(id)),
+        pick('Merch',Object.fromEntries(Object.entries(Tour.MERCH).map(([k,o])=>[k,{...o,icon:k==='none'?null:13,blurb:k==='none'?'No table.':`$${Tour.merchPrice(state)} a shirt; the venue keeps 20%. Pay for the stock before you go.`}])),p.merch??'none',id=>p.merch=id),
+        el('dl',{class:'stat-grid tour-sum'},stat('Dates',`${e.dates.length} over ${e.weeks} week${e.weeks>1?'s':''}`),stat('Tickets',`${e.sold.toLocaleString('en-US')} of ${e.capacity.toLocaleString('en-US')}`),
+          stat('Gross',usd(e.gross)),stat('Promoters',usd(-e.share)),stat('Travel',usd(-e.travel)),stat('Lodging',usd(-e.lodging)),
+          stat('Crew',usd(-e.crew)),stat('Merch',e.stock?`${e.stock.toLocaleString('en-US')} for ${usd(e.merchCost)} · sells ${usd(e.merch)}`:'None'),
+          stat('Rehearsals',e.rehearse?usd(-e.rehearse):'None'),stat('Net',usd(e.net),e.net<0?'down':null),stat('Lowest stamina',String(e.lowStamina),e.lowStamina<30?'down':null),stat('Things going wrong',Tour.crewOn(p,'manager')?'Rarely':'Now and then')),
+        el('p',{class:'muted',text:'Three dates a week. You play the biggest each week; the others go the way you\'ve been playing, how tired you are and who you brought. You can write on the road, but not record or release.'}),
+        el('div',{class:'choices'},choice('Hit the road',`Starts next week · ${e.km.toLocaleString('en-US')} km`,why,()=>{try{Tour.launch(state,p);save();toast('The tour is booked.');renderPanel();render();}catch(err){toast(err.message);}},'hot')))));
+}
+function tourRoad(){
+  const t=state.tour,now=C.weekIndex(state),f=Tour.featured(state),week=t.dates.filter(d=>d.week===now),played=t.dates.filter(d=>d.status==='played'),next=t.dates.filter(d=>d.status==='pending'&&d.week>now);
+  const big=f&&Live.venue(f.venue).tier>=5;
+  const row=d=>el('tr',{class:d.featured?'feat':''},el('td',{text:`${d.n}. ${Tour.city(d.city).name}`}),el('td',{text:d.grade??'—'}),el('td',{text:`${d.sold.toLocaleString('en-US')}/${d.capacity.toLocaleString('en-US')}`}),
+    el('td',{text:usd(d.gross)}),el('td',{text:usd(-(d.share+d.travel+d.lodging+(d.crew??0)+(d.mishap?.cost??0)))}),el('td',{text:d.merch?usd(d.merch.revenue):'—'}),el('td',{class:(d.total??d.net)<0?'down':null,text:usd(d.total??d.net)}));
+  const table=list=>el('div',{class:'tour-table-wrap'},el('table',{class:'tour-table'},el('thead',{},el('tr',{},...['Date','Grade','Tickets','Gross','Costs','Merch','Net'].map(h=>el('th',{text:h})))),el('tbody',{},...list.map(row))));
+  const sum=k=>played.reduce((n,d)=>n+(d[k]??0),0),crewList=Object.keys(Tour.CREW).filter(k=>t.crew?.[k]).map(k=>Tour.CREW[k].label.toLowerCase());
+  return frame(t.label,`${Tour.onRoad(state)?`Week ${now-t.start+1} of ${t.weeks}`:'Starts next week'} · ${played.length} of ${t.dates.length} dates played`,
+    el('img',{class:'venue-room',src:big?'assets/venues/dressing-room.webp':'assets/venues/tour-bus.webp',alt:big?'The dressing room':'The tour bus'}),
+    el('div',{class:'venue-tonight'},
+      el('div',{},el('span',{class:'eyebrow',text:'ON THE ROAD'}),el('strong',{text:f?`Tonight: ${Tour.title(state,f)}`:Tour.onRoad(state)?'This week\'s featured date is done':'The bus leaves next week'}),
+        el('span',{class:'live-meter',title:`Stamina ${t.stamina}`},el('small',{text:`Stamina ${t.stamina}`}),el('i',{},el('b',{style:{width:`${t.stamina}%`}})))),
+      f?choice(`Play ${Tour.city(f.city).name}`,`${f.sold.toLocaleString('en-US')} tickets sold · ${cost('tour')}`,Tour.playBlocked(state),playTourDate,'hot'):null),
+    ...(week.length?[el('h3',{class:'phone-h',text:'This week'}),table(week)]:[]),
+    el('p',{class:'muted tour-crew',text:`${t.crew?.opener?`Opening: ${R.rival(t.crew.opener).name}. `:''}${crewList.length?`Crew: ${crewList.join(', ')}.`:'No crew: just you and the driver.'}${t.merch?.stock?` Merch: ${t.merch.left.toLocaleString('en-US')} of ${t.merch.stock.toLocaleString('en-US')} left.`:''}`}),
+    ...(played.length?[el('h3',{class:'phone-h',text:'Settlements'}),table(played),el('p',{class:'muted',text:`So far: ${sum('sold').toLocaleString('en-US')} tickets, ${usd(sum('total'))} net, +${sum('fans').toLocaleString('en-US')} fans.`}),
+      ...played.filter(d=>d.mishap).map(d=>el('p',{class:'muted',text:`${Tour.city(d.city).name}: ${d.mishap.text}${d.mishap.cost?` (${usd(-d.mishap.cost)})`:''}`}))]:[]),
+    ...(next.length?[el('h3',{class:'phone-h',text:'Still to come'}),el('ol',{class:'tour-next'},...next.map(d=>el('li',{text:`Week ${d.week-t.start+1}: ${Tour.title(state,d)}${d.featured?' (you play this one)':''}${d.rest?' · rest day after':''}`})))]:[]),
+    el('p',{class:'muted',text:'You can write on the bus. The studio and releases wait until you\'re home.'}));
+}
+async function playTourDate(){
+  if(busy)return;
+  try{Tour.start(state);}catch(e){toast(e.message);return;}
+  closePanel();save();busy=true;render();
+  const h=home();if(h){h.setControls(false);await h.act('perform');}
+  busy=false;if(active)goToShow();
+}
+// After the featured date: its settlement, the rest of the week, and the tour's totals if that was the last.
+function showTourNight(out,then){
+  const d=$('report'),x=out.date,c=Tour.city(x.city),settle=(n,label)=>el('li',{text:`${label}: ${n.sold.toLocaleString('en-US')} tickets · gross ${usd(n.gross)} · promoter ${usd(-n.share)} · travel ${usd(-n.travel)} · lodging ${usd(-n.lodging)}${n.crew?` · crew ${usd(-n.crew)}`:''}${n.merch?.sold?` · merch ${n.merch.sold.toLocaleString('en-US')} sold, ${usd(n.merch.revenue)}`:''}${n.mishap?.cost?` · ${usd(-n.mishap.cost)}`:''} · net ${usd(n.total??n.net)}${n.mishap?`. ${n.mishap.text}`:''}`});
+  const end=out.end;
+  d.replaceChildren(el('form',{method:'dialog',class:'battle-result night-result tour-result'},
+    el('div',{class:'eyebrow',text:`${state.tour.label.toUpperCase()} · DATE ${x.n} OF ${state.tour.dates.length}`}),
+    el('div',{class:'night-art tour-art',role:'img','aria-label':c.name,style:{backgroundImage:`url("${Tour.DESTINATIONS_ART}")`,backgroundPosition:Tour.cityPosition(c.art)}}),
+    el('h2',{text:`${c.name}: grade ${x.grade}`}),
+    el('ul',{class:'night-lines'},settle(x,'Settlement'),...out.rest.map(n=>settle(n,`${Tour.city(n.city).name} (${n.grade})`))),
+    el('p',{class:'muted',text:`Stamina ${state.tour.stamina}.`}),
+    end?el('div',{class:'tour-end'},el('h3',{text:`${end.label} done`}),el('p',{text:`${end.dates} dates · ${end.sold.toLocaleString('en-US')} tickets (${end.soldOut} sold out) · ${usd(end.net)} after costs · +${end.fans.toLocaleString('en-US')} fans. Best night: ${Tour.city(end.best).name}.`}),
+      end.merch?.sold||end.merch?.left?el('p',{class:'muted',text:`Merch report: ${end.merch.sold.toLocaleString('en-US')} sold for ${usd(end.merch.revenue)}${end.merch.left?`, ${end.merch.left.toLocaleString('en-US')} left in boxes`:', sold out'}.`}):null,
+      end.opener?el('p',{class:'muted',text:`${R.rival(end.opener).name} ${end.openerWent==='bad'?'thought the tour was a mess.':'had a good run opening for you.'}`}):null):null,
+    el('button',{class:'cta',value:'ok',text:'Continue'})));
+  if(end)Tour.seen(state);
+  d.onclose=()=>{d.onclose=null;save();then();};
+  d.showModal();
+}
+
+// ---------- festivals (festivals.js) ----------
+const festLogo=(f,cls='')=>el('span',{class:`fest-logo ${cls}`,role:'img','aria-label':f.name,style:{backgroundImage:`url("${Fest.LOGOS_ART}")`,backgroundPosition:Fest.logoPosition(f.logo)}});
+function festivalEntry(){
+  const e=Fest.thisWeekend(state);if(!e)return null;
+  return choice(`Play ${Fest.nameFor(state,Fest.festival(e.fest))}`,`The ${Fest.place(e.place).short} · ${Fest.crowd(e).toLocaleString('en-US')} people · ${Fest.slots(e)} songs · ${cost('perform')}`,Fest.playBlocked(state),playFestival,'hot');
+}
+function festivalCard(e){
+  const f=Fest.festival(e.fest),p=Fest.place(e.place),name=Fest.nameFor(state,f),when=new Date(Date.UTC(state.startYear,e.month,1)).toLocaleString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
+  const now=e.week===C.weekIndex(state);
+  const status=e.status==='open'?`They want you: the ${p.short}. ${Fest.crowd(e).toLocaleString('en-US')} people, $${Fest.fee(state,e).toLocaleString('en-US')}, ${p.slots} songs.`
+    :e.status==='accepted'?`You're on: the ${p.short}${now?', this week. Play it from tonight\'s block.':'.'}`:e.status==='declined'?'You said no this year.':'You\'re not on the bill this year.';
+  const bill=e.lineup.slice(0,6).map(x=>el('li',{class:x.you?'you':'',text:`${x.you?artistName(state.build):x.name} · ${Fest.place(x.slot).label.toLowerCase()}`}));
+  return el('article',{class:`booking-card fest-card${now?' now':''}`},festLogo(f),
+    el('div',{class:'night-body'},
+      el('small',{class:'eyebrow',text:`${when.toUpperCase()} · RELATIONSHIP ${Fest.relation(state,f.id)}`}),
+      el('strong',{text:name}),el('p',{class:'muted',text:f.identity}),
+      el('ol',{class:'fest-bill'},...bill),
+      el('p',{text:status}),
+      e.status==='open'?el('div',{class:'choices'},choice('Accept',`The weekend of ${when.split(' ')[0]}`,Fest.acceptBlocked(state,e),()=>{try{Fest.accept(state,e.id);save();toast('You\'re on the bill.');renderPanel();render();}catch(err){toast(err.message);}},'hot small'),
+        el('button',{type:'button',class:'link-button',text:'Decline',onclick:()=>{Fest.decline(state,e.id);save();renderPanel();}})):null));
+}
+function festivalSection(){
+  const list=Fest.announced(state);Fest.markSeen(state);
+  return [el('h3',{class:'phone-h',text:'Festivals'}),
+    list.length?el('div',{class:'booking-cards'},...list.map(festivalCard)):el('p',{class:'muted',text:'No lineups out yet. Each festival announces two months ahead.'})];
+}
+async function playFestival(){
+  if(busy)return;
+  try{Fest.start(state);}catch(e){toast(e.message);return;}
+  closePanel();save();busy=true;render();
+  const h=home();if(h){h.setControls(false);await h.act('perform');}
+  busy=false;if(active)goToShow();
+}
+// After the set: how it went, then the compound and who you spend the evening with.
+function showFestival(out,then){
+  const d=$('report'),f=Fest.festival(out.fest);
+  const compound=()=>d.replaceChildren(el('form',{method:'dialog',class:'battle-result night-result fest-result'},
+    el('div',{class:'eyebrow',text:`${out.name.toUpperCase()} · THE ARTIST COMPOUND`}),
+    el('img',{class:'fest-compound',src:Fest.COMPOUND_ART,alt:'The artist compound: trailers, tents and the path to the stages'}),
+    el('h2',{text:'Who do you spend the evening with?'}),
+    el('div',{class:'choices'},...out.compound.map(c=>choice(c.name,c.text,null,()=>{const line=Fest.hangOut(state,c);save();
+      d.replaceChildren(el('form',{method:'dialog',class:'battle-result night-result fest-result'},el('div',{class:'eyebrow',text:`${out.name.toUpperCase()} · THE ARTIST COMPOUND`}),
+        el('img',{class:'fest-compound',src:Fest.COMPOUND_ART,alt:''}),el('p',{text:line}),el('button',{class:'cta',value:'ok',text:'Continue'})));},'small'))),
+    el('button',{class:'link-button',value:'ok',text:'Head home early'})));
+  d.replaceChildren(el('form',{method:'dialog',class:'battle-result night-result fest-result',onsubmit:ev=>{ev.preventDefault();compound();}},
+    el('div',{class:'eyebrow',text:`${out.name.toUpperCase()} · ${out.label.toUpperCase()}`}),
+    festLogo(f,'big'),
+    el('h2',{text:`Grade ${out.grade}`}),
+    el('ul',{class:'night-lines'},...out.lines.map(t=>el('li',{text:t}))),
+    el('button',{class:'cta',text:'To the compound'})));
+  d.onclose=()=>{d.onclose=null;save();then();};
+  d.showModal();
+}
+
+// ---------- booking (booking.js) ----------
+// The era's poster for a date: the template for the year, with the bill on it.
+function poster(o,cls=''){
+  const a=o.artist?R.rival(o.artist)?.name:null,you=artistName(state.build),v=Live.venue(o.venue);
+  const top=o.kind==='opening'||o.kind==='support'?a:you,under=o.kind==='opening'||o.kind==='support'?`with ${you}`:o.kind==='co-headline'?`& ${a}`:o.kind==='hometown'?'HOMETOWN NIGHT':o.kind==='private'?'PRIVATE EVENT':'LIVE';
+  const f=Book.posterFrame(E.year(state));
+  return el('div',{class:`gig-poster gp-f${f} ${cls}`,role:'img','aria-label':`Poster: ${top} ${under} at ${v?.name??''}`,style:{backgroundImage:`url("${Book.POSTERS_ART}")`,backgroundPosition:Book.posterPosition(f)}},
+    el('span',{class:'gp-top',text:top}),el('span',{class:'gp-under',text:under}),el('span',{class:'gp-venue',text:o.kind==='private'?'Invitation only':v?.name??''}));
+}
+function bookingTerms(o){
+  if(o.kind==='headline')return `${o.capacity.toLocaleString('en-US')} capacity · $${o.ticket} tickets · hire $${o.hire.toLocaleString('en-US')}`;
+  if(o.kind==='co-headline'||o.kind==='hometown')return `About ${o.crowd.toLocaleString('en-US')} people · ${o.share?'half the money':'the usual fee'}`;
+  return `About ${o.crowd.toLocaleString('en-US')} people · $${o.fee.toLocaleString('en-US')}${o.kind==='support'?' a date':''}${o.kind==='private'?' · no new fans':''}`;
+}
+function offerCard(o){
+  const p=Book.promoterName(state,o),now=C.weekIndex(state),left=o.expiresWeek-now;
+  return el('article',{class:'booking-card'},poster(o),
+    el('div',{class:'night-body'},
+      el('small',{class:'eyebrow',text:`${Book.KINDS[o.kind].label.toUpperCase()} · ${Book.when(state,o.week).toUpperCase()}`}),
+      el('strong',{text:cap(Book.title(state,o))}),
+      el('p',{text:`${o.from==='self'?'':`${p} · ${o.via}: `}“${Book.pitch(state,o)}”`}),
+      el('p',{class:'muted',text:`${bookingTerms(o)} · ${left<=0?'answer this week':`open ${left+1} more weeks`}`}),
+      el('div',{class:'choices'},choice('Accept',Book.KINDS[o.kind].blurb,null,()=>{try{Book.accept(state,o.id);save();toast('Booked.');renderPanel();}catch(e){toast(e.message);}},'hot small'),
+        el('button',{type:'button',class:'link-button',text:'Decline',onclick:()=>{Book.decline(state,o.id);save();renderPanel();}}))));
+}
+function bookedCard(x){
+  const now=x.week===C.weekIndex(state);
+  return el('article',{class:`booking-card booked${now?' now':''}`},poster(x),
+    el('div',{class:'night-body'},
+      el('small',{class:'eyebrow',text:`${Book.KINDS[x.kind].label.toUpperCase()}${x.dates>1?` · DATE ${x.date} OF ${x.dates}`:''} · ${Book.when(state,x.week).toUpperCase()}`}),
+      el('strong',{text:cap(Book.title(state,x))}),
+      el('p',{class:'muted',text:bookingTerms(x)}),
+      now?choice('Play the booked show',`${cost('perform')}`,Book.playBlocked(state),playBooking,'hot small'):el('p',{class:'muted',text:'Play it in its week, or whoever booked it will remember.'})));
+}
+function bookingSection(){
+  const offers=Book.openOffers(state),booked=Book.upcoming(state);Book.markSeen(state);
+  return [el('h3',{class:'phone-h',text:'Booked'}),
+    booked.length?el('div',{class:'booking-cards'},...booked.map(bookedCard)):el('p',{class:'muted',text:'Nothing on the calendar yet.'}),
+    el('h3',{class:'phone-h',text:'Offers'}),
+    offers.length?el('div',{class:'booking-cards'},...offers.map(offerCard)):el('p',{class:'muted',text:'No offers right now. New ones come in every month.'})];
+}
+async function playBooking(){
+  if(busy)return;
+  try{Book.start(state);}catch(e){toast(e.message);return;}
+  closePanel();save();busy=true;render();
+  const h=home();if(h){h.setControls(false);await h.act('perform');}
+  busy=false;if(active)goToShow();
+}
+function showBooked(out,then){
+  const d=$('report');
+  d.replaceChildren(el('form',{method:'dialog',class:'battle-result night-result booking-result'},
+    el('div',{class:'eyebrow',text:`${out.label.toUpperCase()}${out.dates>1?` · DATE ${out.date} OF ${out.dates}`:''}`}),
+    poster({kind:out.kind,venue:out.venue,artist:out.artistId},'big'),
+    el('h2',{text:cap(out.title)}),
+    el('dl',{class:'stat-grid'},el('div',{},el('dt',{text:'Grade'}),el('dd',{text:out.grade}))),
+    el('ul',{class:'night-lines'},...out.lines.map(t=>el('li',{text:t}))),
+    el('button',{class:'cta',value:'ok',text:'Continue'})));
+  d.onclose=()=>{d.onclose=null;then();};
+  d.showModal();
+}
+// The night's event as a card: its picture, what happened, and a choice (options) or what came of it (lines).
+// then(i) runs with the chosen option, the first if the card is closed another way.
+function showIncident(out,eyebrow,then){
+  const d=$('report'),opts=out.options??[],art=out.art,reactions=art.sheet==='reactions';
+  d.replaceChildren(el('form',{method:'dialog',class:'battle-result night-result incident-result'},
+    el('div',{class:'eyebrow',text:eyebrow}),
+    el('div',{class:'night-art incident-art',role:'img','aria-label':out.title,style:{backgroundImage:`url("${Inc.artUrl(art)}")`,backgroundSize:reactions?'400% 300%':'400% 200%',backgroundPosition:Inc.artPosition(art)}}),
+    el('h2',{text:out.title}),
+    el('p',{text:out.text}),
+    out.line?el('p',{class:'muted',text:out.line}):null,
+    !opts.length&&out.lines?.length?el('ul',{class:'night-lines'},...out.lines.map(t=>el('li',{text:t}))):null,
+    ...(opts.length?opts.map((label,i)=>el('button',{class:i?'ghost-button':'cta',value:String(i),text:cap(label.toLowerCase())})):[el('button',{class:'cta',value:'ok',text:eyebrow==='BEFORE THE SHOW'?'Take the stage':'Head home'})])));
+  d.onclose=()=>{d.onclose=null;const i=Number(d.returnValue);then(Number.isInteger(i)&&i>=0&&i<opts.length?i:0);};
+  d.returnValue='';d.showModal();
 }
 function backHome(){document.body.classList.remove('show-mode');if(!active)return;switchTo('home',homeData('door'));render();whenHome().then(h=>h&&wait(2200).then(checkGuide));}
-$('leave-show').onclick=()=>{if(state.pendingShowcase){if(!confirm('Walk out of the showcase? The label will remember it.'))return;L.skipShowcase(state);save();showcaseResult=null;backHome();return;}if(state.pendingBattle){if(!confirm('Walk off before your verse? That counts as a loss, and the crowd will remember.'))return;R.forfeitBattle(state);save();battleResult=null;backHome();return;}if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
+$('leave-show').onclick=()=>{if(state.pendingShowcase){if(!confirm('Walk out of the showcase? The label will remember it.'))return;L.skipShowcase(state);save();showcaseResult=null;backHome();return;}if(state.pendingBattle){if(!confirm('Walk off before your verse? That counts as a loss, and the crowd will remember.'))return;R.forfeitBattle(state);save();battleResult=null;backHome();return;}if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingNight){Nights.cancel(state);save();}if(state.pendingBooking){Book.cancel(state);save();}if(state.pendingTour){Tour.cancel(state);save();}if(state.pendingFestival){Fest.cancel(state);save();}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
 // ---------- battles ----------
 // Head out, hear the rival's opening line, then take the beat. The verdict comes after your verse.
 let battleResult=null;
@@ -186,7 +457,7 @@ async function startBattle(id,venue,kind='battle'){
 function goToBattle(){
   const b=state.pendingBattle,r=R.rival(b.rival),venue=R.BATTLE_VENUES[b.venue],o=venue.outlet&&I.outlet(venue.outlet);
   battleResult=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
-  switchTo('freestyle',{build:state.build,once:true,venueLine:`${venue.line} · ${b.kind==='live'?'GOING AT':'VS'} ${r.name.toUpperCase()}`,
+  switchTo('freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`${venue.line} · ${b.kind==='live'?'GOING AT':'VS'} ${r.name.toUpperCase()}`,
     doneLine:'TAP OR PRESS SPACE FOR THE VERDICT',
     room:o?{key:`room-${o.id}`,url:o.background,...ROOM_SPOTS[o.id]}:undefined,
     onResult:res=>{if(!state?.pendingBattle)return;battleResult=R.finishBattle(state,res);save();render();},
@@ -230,7 +501,7 @@ async function startShowcase(id){
 function goToShowcase(){
   const l=L.label(state.pendingShowcase.label),room=L.ROOMS[l.room];
   showcaseResult=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
-  switchTo('freestyle',{build:state.build,once:true,venueLine:`SHOWCASE · ${l.name.toUpperCase()} · ${L.execOf(state,l).name.toUpperCase()} IS WATCHING`,
+  switchTo('freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`SHOWCASE · ${l.name.toUpperCase()} · ${L.execOf(state,l).name.toUpperCase()} IS WATCHING`,
     doneLine:'TAP OR PRESS SPACE FOR THEIR VERDICT',room:{key:`room-label-${l.room}`,...room},
     onResult:res=>{if(!state?.pendingShowcase)return;showcaseResult=L.finishShowcase(state,res);save();render();},
     onDone:()=>{const out=showcaseResult;showcaseResult=null;if(out)showShowcase(out);else backHome();}});
@@ -244,6 +515,38 @@ function showShowcase(out){
     el('dl',{class:'stat-grid'},...[['Grade',out.grade],['Interest',`${out.before} → ${out.after}`]].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{class:out.swing<0&&k==='Interest'?'down':null,text:v})))),
     el('p',{class:'battle-line'},el('b',{text:`${L.execOf(state,l).name}: `}),document.createTextNode(`“${out.line}”`)),
     el('p',{class:'muted',text:out.swing<0?'They won\'t invite you back for a while.':out.after>=L.STAGES.offer?'An offer could come at the end of the month.':`They make offers at ${L.STAGES.offer} interest.`}),
+    el('button',{class:'cta',value:'ok',text:'Head home'})));
+  d.onclose=()=>{d.onclose=null;backHome();};
+  d.showModal();
+}
+
+// ---------- the Underground's nights (nights.js) ----------
+// This week's night: a freestyle round in the Underground, then what the night gave you.
+// A battle night with a rival battle on the table is that battle; an industry night with an invite is that showcase.
+let nightOut=null;
+async function playNight(){
+  const n=Nights.tonightNight(state);
+  if(n.kind==='battle'&&Nights.battleRival(state))return startBattle(Nights.battleRival(state),'underground');
+  if(n.kind==='industry'&&Nights.showcaseLabel(state))return startShowcase(Nights.showcaseLabel(state));
+  if(busy)return;
+  try{Nights.start(state);}catch(e){toast(e.message);return;}
+  closePanel();save();busy=true;render();
+  const h=home();if(h){h.setControls(false);await h.act('perform');}
+  busy=false;if(!active)return;
+  nightOut=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
+  switchTo('freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`${n.label.toUpperCase()} · THE UNDERGROUND · ${C.dateLabel(state).toUpperCase()}`,
+    doneLine:'TAP OR PRESS SPACE FOR THE NIGHT',hideRewards:true,
+    onResult:r=>{if(!state?.pendingNight)return;nightOut=Nights.finish(state,r);save();render();},
+    onDone:()=>{const out=nightOut;nightOut=null;if(out)showNight(out);else backHome();}});
+}
+function showNight(out){
+  const d=$('report'),taste=Nights.TASTES[out.taste];
+  d.replaceChildren(el('form',{method:'dialog',class:'battle-result night-result'},
+    el('div',{class:'eyebrow',text:`${out.label.toUpperCase()} · THE UNDERGROUND`}),
+    el('div',{class:'night-art',role:'img','aria-label':out.label,style:{backgroundImage:`url("${Nights.EVENTS_ART}")`,backgroundPosition:Nights.eventPosition(out.art)}}),
+    el('h2',{text:out.won===true?'You won the night.':out.won===false&&out.kind==='battle'?'Not your night.':['S','A'].includes(out.grade)?'The room was yours.':out.grade==='B'?'A good night.':'A rough night.'}),
+    el('dl',{class:'stat-grid'},...[['Grade',out.grade],['Crowd wanted',taste.label]].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
+    el('ul',{class:'night-lines'},...out.lines.map(t=>el('li',{text:t}))),
     el('button',{class:'cta',value:'ok',text:'Head home'})));
   d.onclose=()=>{d.onclose=null;backHome();};
   d.showModal();
@@ -928,7 +1231,7 @@ function offerFreestyle(){
 function startRadioFreestyle(){
   const o=I.outlet(state.pendingInterview.outlet);let result=null;ivFreestyle=true;ivStep={kind:'freestyle',outlet:o.id};
   $('interview').hidden=true;document.body.classList.add('show-mode');
-  switchTo('freestyle',{build:state.build,once:true,venueLine:`ON AIR · ${[o.station,o.name].filter(Boolean).join(' · ').toUpperCase()}`,
+  switchTo('freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`ON AIR · ${[o.station,o.name].filter(Boolean).join(' · ').toUpperCase()}`,
     room:{key:`room-${o.id}`,url:o.background,...ROOM_SPOTS[o.id]},
     onResult:r=>{result=r;},
     onDone:()=>{if(!ivFreestyle)return;ivFreestyle=false;document.body.classList.remove('show-mode');game.scene.stop('freestyle');showInterview();wrapUp(result);}});
@@ -1042,7 +1345,11 @@ function shared(state){
 // ---------- HUD and the object bar ----------
 function render(){
   if(!state||!active)return;
-  const got=A.check(state);if(got.length){toast(got.length===1?`Achievement: ${got[0].label}. ${got[0].detail}`:`${got.length} achievements: ${got.map(a=>a.label).join(', ')}.`);save();}
+  if(state.tour?.status==='road'&&!state.pendingTour){const was=JSON.stringify(state.tour.dates.map(d=>d.status));Tour.refresh(state);if(state.tour.status!=='road'||JSON.stringify(state.tour.dates.map(d=>d.status))!==was)save();}   // weeks on the road that went by
+  {const got=A.check(state),lb=LC.check(state),say=[];
+    if(got.length)say.push(got.length===1?`Achievement: ${got[0].label}. ${got[0].detail}`:`${got.length} achievements: ${got.map(a=>a.label).join(', ')}.`);
+    if(lb.length)say.push(lb.length===1?`Live badge: ${lb[0].label}. ${lb[0].detail}`:`${lb.length} live badges: ${lb.map(b=>b.label).join(', ')}.`);
+    if(say.length){toast(say.join(' '));save();}}
   const b=state.build,era=ERAS.find(e=>e.id===b.era),showing=document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode');
   Snd.home(!showing);   // the room tone, when it's switched on: only in the apartment
   $('hud-name').textContent=artistName(b);
@@ -1179,12 +1486,14 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
-const PANEL_NAMES={business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network'};
+const PANEL_NAMES={business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
 const PANELS={
+  venue:()=>venuePanel(),
+  tour:()=>tourPanel(),
   business:()=>{
     const list=Biz.open(state);
     const goTo=x=>()=>{if(x.go.thread){hubTab='messages';hubThread=x.go.thread;Box.read(state,x.go.thread);save();sub('phone');}else if(x.go.panel==='meeting')enterMeeting();else sub(x.go.panel);};
@@ -1272,7 +1581,7 @@ const PANELS={
     el('div',{class:'city'},...A.PLACES.map(pl=>{const x=PLACE_DO[pl.id],lock=pl.locked?.(state)??null,open=!!x&&!lock,why=open?x.blocked?.()??null:null,text=open?why||x.detail():lock??pl.later;
       return el('button',{type:'button',class:`pin ${open?'open':''}`,style:{left:`${pl.x}%`,top:`${pl.y}%`},disabled:!open||busy||!!why,title:`${pl.label}: ${text}`,'aria-label':`${pl.label}: ${text}`,onclick:x?.go},
         el('img',{src:`assets/ui/pins/${pl.pin}.webp`,alt:'','aria-hidden':'true'}),el('strong',{text:pl.label}),el('span',{text}));})),
-    choice('Play a show at the Underground',`Freestyle for about ${C.expectedCrowd(state)} people${state.showsThisMonth?` (you've played ${state.showsThisMonth===1?'once':`${state.showsThisMonth} times`} this month, so fewer come)`:''}. ${cost('perform')}`,C.blocked(state,'perform'),perform,'hot')),
+    choice(`Play a show at ${Live.tonight(state).name}`,`${(n=>n?`Your ${n}-song set`:'Freestyle')(Live.setSongs(state).length)} for about ${C.expectedCrowd(state)} people${state.showsThisMonth?` (you've played ${state.showsThisMonth===1?'once':`${state.showsThisMonth} times`} this month, so fewer come)`:''}. ${cost('perform')}`,C.blocked(state,'perform'),perform,'hot')),
   radio:()=>{
     const o=A.objects(state).find(x=>x.id==='radio'),news=state.rivals?.news?.slice(0,6)??[];
     if(state.chart?.note&&!state.chart.note.seen){state.chart.note.seen=true;queueMicrotask(()=>{save();render();});}
@@ -1813,8 +2122,10 @@ function inviteText(x){
     pulse:'Dana Ruiz, Pulse 104 Mornings. We\'d love to have you on the national show.'}[o.id];
 }
 function hubInvites(inv){
-  if(!inv.length)return el('p',{class:'muted hub-empty',text:'No invites right now.'});
-  return inv.map(x=>{
+  const offers=Book.openOffers(state);
+  const book=offers.length?[el('h3',{class:'phone-h',text:'Booking offers'}),...offers.map(offerCard)]:[];
+  if(!inv.length)return [...book,el('p',{class:'muted hub-empty',text:'No other invites right now.'})];
+  return [...book,...inv.map(x=>{
     const gig=x.kind==='gig',o=gig?null:I.outlet(x.from),h=gig?null:I.HOSTS[x.host];
     const why=gig?C.blocked(state,'perform'):x.blocked||C.blocked(state,'interview');
     const status=x.used?'Booked':x.expired?'Expired':x.weeksLeft<=0?'Ends this week':x.weeksLeft===1?'Ends next week':`Open for ${x.weeksLeft+1} more weeks`;
@@ -1825,7 +2136,7 @@ function hubInvites(inv){
       x.used||x.expired?null:gig?choice('Book the show',why||cost('perform'),why,perform,'hot')
         :choice('Book the interview',why||cost('interview'),why,()=>bookInterview(o.id),'hot'),
       gig?null:el('button',{type:'button',class:'link-button',text:'See every show',onclick:()=>sub('media')}));
-  });
+  })];
 }
 // Everyone in your phone, and where you stand with them.
 // Calls and pages, newest first; and what's waiting on the machine, in voicemail or on the pager.
@@ -2040,13 +2351,142 @@ function showReactions(view){rv=view;sub('reactions');}
 // Places on the city map, by position on the art. Only the Underground is open in this version.
 // What each place on the map does (apartment.js says where it is).
 const PLACE_DO={
-  underground:{detail:()=>`Shows · about ${C.expectedCrowd(state)} people`,blocked:()=>C.blocked(state,'perform'),go:()=>perform()},
+  underground:{detail:()=>`${Live.tonight(state).label} · about ${C.expectedCrowd(state)} people`,go:()=>{venueRoom='outside';Live.visit(state);save();sub('venue');}},
   media:{detail:()=>{const n=I.OUTLETS.filter(o=>!I.outletBlocked(state,o.id)).length;return n?`Interviews · ${n} open`:'Interviews · none open';},go:()=>sub('media')},
   studio:{detail:()=>C.labelStudio(state)?'Your label books it':`Sessions · ${money(C.proSessionCost(state))} a song`,go:()=>sub('mic')},
   beats:{detail:()=>`Beats · ${B.unused(state).length} in your stash`,go:()=>openBeats({back:'exit'})},
   electronics:{detail:()=>{const n=Tech.unseen(state).length;return n?`Phones and computers · ${n} new`:'Phones and computers';},go:()=>sub('shop')},
   labels:{detail:()=>{const c=L.cards(state),n=c.filter(x=>x.stage!=='unknown').length,o=c.filter(x=>x.offer).length;return o?`Labels · ${o} offer${o>1?'s':''} waiting`:n?`Labels · ${n} watching`:'Labels · nobody watching yet';},go:()=>sub('labels')}
 };
+// How you take the stage with a set (show.js): play it all, play the opener, or simulate.
+function showModePick(){
+  const cur=Sh.mode(state);
+  return el('div',{class:'show-mode-pick'},el('span',{class:'eyebrow',text:'HOW YOU PLAY IT'}),
+    el('div',{class:'show-mode-row',role:'group','aria-label':'How you play the show'},...Object.entries(Sh.MODES).map(([id,m])=>el('button',{type:'button',class:`hub-tab${cur===id?' on':''}`,'aria-pressed':String(cur===id),title:m.blurb,
+      onclick:()=>{Sh.setMode(state,id);save();renderPanel();}},document.createTextNode(m.label)))),
+    el('small',{class:'muted',text:Sh.MODES[cur].blurb}));
+}
+// The last night played with a set, from finishShow.
+function lastShowNote(){
+  const l=Live.ensure(state).last;if(!l)return null;
+  const ago=state.month-l.month,when=ago<=0?'This month':ago===1?'Last month':`${ago} months ago`;
+  return el('small',{class:'muted show-last',text:`${when}: grade ${l.grade} at ${Live.venue(l.venue)?.name??l.where??'a show'}, crowd energy ${l.crowd}, ${l.songs} songs${l.encore?`, encore "${l.encore}"`:''}${l.simulated?' (simulated)':''}.`});
+}
+// One of the month's nights on the ticket office's board: the event art, who's in, what they want, the reward,
+// and on this week's, the way in.
+function nightCard(n,now,why){
+  const done=Nights.played(state,n.week),past=n.week<(state.week??0);
+  const special=now&&n.kind==='battle'&&Nights.battleRival(state)?`Your battle with ${R.rival(Nights.battleRival(state)).name} is on the bill.`
+    :now&&n.kind==='industry'&&Nights.showcaseLabel(state)?`${L.label(Nights.showcaseLabel(state)).short} is holding your showcase tonight.`:null;
+  const c=Nights.cost();
+  return el('article',{class:`night-card${now?' now':''}${past||done?' past':''}`},
+    el('div',{class:'night-art',role:'img','aria-label':n.label,style:{backgroundImage:`url("${Nights.EVENTS_ART}")`,backgroundPosition:Nights.eventPosition(n.art,true)}}),
+    el('div',{class:'night-body'},
+      el('small',{class:'eyebrow',text:`WEEK ${n.week+1}${now?' · THIS WEEK':''}`}),
+      el('strong',{text:n.label}),
+      el('p',{class:'muted',text:n.blurb}),
+      el('p',{},el('b',{text:'Reward: '}),document.createTextNode(n.reward+(n.prize?` (${Nights.PRIZES[n.prize].label})`:''))),
+      el('p',{class:'muted',text:`${Nights.COMPETITION[n.competition]} · the crowd wants ${Nights.TASTES[n.taste].label.toLowerCase()} · in the room: ${n.crowd.join(', ')}`}),
+      special?el('p',{text:special}):null,
+      done?el('p',{class:'night-done',text:`Played: grade ${done}`}):past?el('p',{class:'muted',text:'Missed.'})
+        :now?choice(special?'Go':`Play the ${n.label.toLowerCase()}`,`${Nights.TASTES[n.taste].line} ${special?'':`${c.actions} action · −${c.energy} energy`}`,special?null:why,playNight,'hot small'):null));
+}
+// The Underground (live.js): four rooms, its people, the month's nights and the ladder of rooms above it.
+let venueRoom='outside';
+function venuePanel(){
+  const v=Live.tonight(state),crowd=C.expectedCrowd(state),room=Live.ROOMS.find(r=>r.id===venueRoom)??Live.ROOMS[0];
+  const who=id=>Ind.person(id),met=id=>Ind.known(state).some(p=>p.id===id);
+  const tab=r=>el('button',{type:'button',class:`hub-tab${r.id===room.id?' on':''}`,'aria-pressed':String(r.id===room.id),onclick:()=>{venueRoom=r.id;renderPanel();}},document.createTextNode(r.label));
+  const person=(id,line,mood='neutral')=>{const p=who(id);return el('article',{class:'message from-npc venue-person'},
+    el('header',{},face(p.portraits,mood,'message-face'),el('strong',{text:`${p.name} · ${p.role}`})),
+    el('p',{text:line}),met(id)?el('small',{class:'muted',text:Ind.standing(state,id).label}):null);};
+  const setCount=Live.setSongs(state).length;
+  const tonight=el('div',{class:'venue-tonight'},
+    el('div',{},el('span',{class:'eyebrow',text:`TONIGHT · TIER ${v.tier}`}),el('strong',{text:v.label}),el('small',{class:'muted',text:`About ${crowd.toLocaleString('en-US')} people · booked by ${(n=>n?(n.name.includes('"')?n.short:n.name):v.books)(who(Live.booker(state,v)))}`})),
+    choice(`Play the show at ${v.name}`,`${setCount?`Your ${setCount}-song set, ${Sh.MODES[Sh.mode(state)].label.toLowerCase()}. `:'No set yet: a freestyle. Build one in the green room. '}${state.showsThisMonth?`You've played ${state.showsThisMonth===1?'once':`${state.showsThisMonth} times`} this month, so fewer come. `:''}${cost('perform')}`,C.blocked(state,'perform'),perform,'hot small'),
+    setCount?showModePick():null,lastShowNote(),
+    tourEntry(),festivalEntry(),
+    Book.tonightBooking(state)?choice(`Play your booked show: ${Book.title(state,Book.tonightBooking(state))}`,`${Book.KINDS[Book.tonightBooking(state).kind].label}. ${cost('perform')}`,Book.playBlocked(state),playBooking,'hot'):null);
+  let body;
+  if(room.id==='outside'){
+    const step=Live.nextStep(state);
+    body=[person('reggie-knox',Live.reggieLine(state),Live.ensure(state).regulars>=5?'pleased':'neutral'),
+      el('h3',{class:'phone-h',text:'The rooms'}),
+      el('ol',{class:'venue-ladder'},...Live.ladder(state).map(x=>el('li',{class:`${x.current?'on':''} ${x.played?'played':''}`},
+        el('img',{src:x.art,alt:'',loading:'lazy'}),
+        el('div',{},el('strong',{text:`${x.tier}. ${x.label}`}),el('small',{text:`${x.min.toLocaleString('en-US')}–${x.max.toLocaleString('en-US')} · ${x.books}`}),
+          el('small',{class:'muted',text:x.current?'Tonight\'s room.':x.played?`Played · best crowd ${x.best.toLocaleString('en-US')}`:x.blurb}))))),
+      step?el('p',{class:'muted',text:`Next: ${step.text}`}):null,
+      v.tier<=Live.FLOOR?el('p',{class:'muted',text:`This week's night: ${Nights.tonightNight(state).label}${Nights.played(state)?' (played)':''}. The board is in the ticket office.`}):null];
+  }else if(room.id==='lounge'){
+    const echo=Live.ensure(state).regulars?'You\'re on the list tonight. Send me what you want to come out to and I\'ll have it cued.':'New face. Bring me an instrumental you trust. I don\'t play anything I haven\'t heard.';
+    const host=Live.ensure(state).regulars>=10?'Give it up! You know who it is. Every week, people!':Live.ensure(state).regulars?'Back again! Crowd remembers you. Don\'t make me lie about you on the mic.':'I\'ll bring you up. Say your name like you mean it, because I\'m only saying it once.';
+    body=[person('dj-echo',echo,'pleased'),person('mc-showtime',host,'pleased'),
+      met('marcus-vega')?person('marcus-vega','When this room gets too small, call me. I book the Velvet Room and the Majestic, and I pay on the night.','neutral')
+        :el('p',{class:'muted',text:'Promoters drink here on show nights. Outgrow this room and one of them will find you.'})];
+  }else if(room.id==='office'){
+    const nights=v.tier<=Live.FLOOR?Nights.month(state):[],week=state.week??0,why=Nights.nightBlocked(state);
+    body=[el('div',{class:'venue-staff'},el('span',{class:'staff-face',role:'img','aria-label':Live.STAFF[1],style:{backgroundImage:`url("${Live.STAFF_ART}")`,backgroundPosition:Live.staffPosition(1)}}),
+        el('p',{},el('b',{text:'Ticket office: '}),document.createTextNode(v.tier>2?`Your nights moved up to ${v.name}. They still ask about you here.`:`About ${crowd} tickets for your night. Cash at the door.`))),
+      el('h3',{class:'phone-h',text:`This month's nights · ${C.dateLabel(state)}`}),
+      v.tier<=Live.FLOOR?el('div',{class:'night-cards'},...nights.map(n=>nightCard(n,n.week===week,why))):el('p',{class:'muted',text:'You\'ve outgrown the Underground\'s nights.'}),
+      ...bookingSection(),...festivalSection()];
+  }else body=greenRoom(v);
+  return frame('The Underground',`${E.year(state)} · ${Live.HOUSE.map(id=>who(id).short).join(', ')}`,
+    el('nav',{class:'hub-tabs','aria-label':'Rooms'},...Live.ROOMS.map(tab)),
+    el('img',{class:'venue-room',src:room.art,alt:room.label}),
+    tonight,...body);
+}
+// The green room: tonight's setlist on the clipboard, the crowd's energy through it, and rehearsal.
+let setDrag=null;
+const svg=(tag,props,...kids)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(props))n.setAttribute(k,v);n.append(...kids);return n;};
+function greenRoom(v){
+  const songs=Live.setSongs(state),n=Live.slots(state,v),line=Live.energyLine(state),all=Live.performable(state);
+  const redo=()=>{save();renderPanel();};
+  const meter=(label,x,cls)=>el('span',{class:`live-meter ${cls}`,title:`${label}: ${x}`},el('small',{text:label}),el('i',{},el('b',{style:{width:`${x}%`}})));
+  const rows=Array.from({length:Live.MAX_SLOTS},(_,i)=>{
+    const s=songs[i],closed=i>=n;
+    if(!s)return el('li',{class:`set-row empty${closed?' closed':''}`,ondragover:e=>{if(!closed)e.preventDefault();},ondrop:e=>{e.preventDefault();if(setDrag==null||closed)return;if(Live.setlist(state).includes(setDrag))Live.moveInSet(state,setDrag,i);else{const why=Live.addToSet(state,setDrag);if(why)toast(why);}setDrag=null;redo();}},
+      el('span',{class:'set-n',text:String(i+1)}),el('span',{class:'set-title muted',text:closed?'':'—'}));
+    return el('li',{class:'set-row',draggable:'true',ondragstart:e=>{setDrag=s.id;e.dataTransfer.effectAllowed='move';},ondragover:e=>e.preventDefault(),
+        ondrop:e=>{e.preventDefault();if(setDrag==null)return;if(Live.setlist(state).includes(setDrag))Live.moveInSet(state,setDrag,i);else{const why=Live.addToSet(state,setDrag);if(why)toast(why);else Live.moveInSet(state,setDrag,i);}setDrag=null;redo();}},
+      el('span',{class:'set-n',text:String(i+1)}),el('span',{class:'set-title',text:s.title}),
+      el('span',{class:'set-tools'},
+        el('button',{type:'button',class:'set-btn','aria-label':`Move "${s.title}" up`,disabled:!i,text:'▲',onclick:()=>{Live.moveInSet(state,s.id,i-1);redo();}}),
+        el('button',{type:'button',class:'set-btn','aria-label':`Move "${s.title}" down`,disabled:i>=songs.length-1,text:'▼',onclick:()=>{Live.moveInSet(state,s.id,i+1);redo();}}),
+        el('button',{type:'button',class:'set-btn','aria-label':`Take "${s.title}" out`,text:'✕',onclick:()=>{Live.removeFromSet(state,s.id);redo();}})));
+  });
+  // The energy line: one point per song, 0–100, drawn across the set.
+  const W=300,H=90,pts=line.map((x,i)=>[line.length>1?8+i*(W-16)/(line.length-1):W/2,H-6-(H-12)*x.energy/100]);
+  const chart=line.length?el('figure',{class:'set-chart'},
+    svg('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`Crowd energy through the set: ${line.map(x=>x.energy).join(', ')}`},
+      svg('line',{x1:0,x2:W,y1:H-6-(H-12)*.5,y2:H-6-(H-12)*.5,class:'set-mid'}),
+      svg('polyline',{points:pts.map(p=>p.join(',')).join(' '),class:'set-line'}),
+      ...pts.map((p,i)=>svg('circle',{cx:p[0],cy:p[1],r:4,class:line[i].slow?'slow':''}))),
+    el('figcaption',{text:'Crowd energy, song by song'})):null;
+  const score=Live.setScore(state),why=Live.rehearseBlocked(state)||C.blocked(state,'rehearse');
+  const inSet=new Set(Live.setlist(state));
+  return [
+    el('div',{class:'green-room'},
+      el('div',{class:'set-board'},el('ol',{class:'set-rows','aria-label':`Setlist: ${songs.length} of ${n} songs`},...rows)),
+      el('div',{class:'set-side'},
+        el('p',{class:'muted',text:`${v.tier>2?`Tonight is ${v.name}. `:''}This set holds ${n} songs${n<Live.MAX_SLOTS?`; bigger rooms take longer sets`:''}. Drag them into order, or use the arrows.`}),
+        chart,
+        ...Live.shapeNotes(state,line).map(t=>el('p',{class:'set-note',text:t})),
+        score!=null?el('p',{},el('b',{text:'The set: '}),document.createTextNode(`${score>=.7?'Strong':score>=.5?'Solid':score>=.3?'Thin':'Weak'}${Live.prepared(state)?' · rehearsed':''}. It moves the fans you win tonight.`)):el('p',{class:'muted',text:'No set: you freestyle the night, and it plays as it always has.'}),
+        el('div',{class:'choices'},
+          choice('Rehearse the set',`Every song comes easier, and your next show is prepared. ${cost('rehearse')}`,why,()=>act('rehearse',()=>C.rehearse(state),r=>`${r.songs} SONG${r.songs===1?'':'S'} REHEARSED`,()=>{venueRoom='green';sub('venue');}),'small'),
+          all.length?choice('Suggest a set','Your best-known songs, a hot opener and the biggest one last.',null,()=>{Live.suggest(state);redo();},'small'):null,
+          songs.length?choice('Clear the set','Start over.',null,()=>{Live.clearSet(state);redo();},'small'):null))),
+    el('h3',{class:'phone-h',text:'Your songs'}),
+    all.length?el('ul',{class:'set-catalogue'},...all.map(s=>{const x=Live.numbers(state,s),i=Live.setlist(state).indexOf(s.id);
+      return el('li',{draggable:'true',ondragstart:()=>{setDrag=s.id;}},
+        el('div',{},el('strong',{text:s.title}),el('small',{class:'muted',text:`${s.status==='released'?'Released':'Unreleased'} · ${C.songType(s).label}${inSet.has(s.id)?` · #${i+1} in the set`:''}`})),
+        el('div',{class:'live-meters'},meter('You know it',x.familiarity,'fam'),meter('They know it',x.crowd,'crowd'),meter('Energy',x.energy,'energy')),
+        inSet.has(s.id)?el('button',{type:'button',class:'ghost-button small',text:'Take out',onclick:()=>{Live.removeFromSet(state,s.id);redo();}})
+          :el('button',{type:'button',class:'ghost-button small',text:'Add',onclick:()=>{const w=Live.addToSet(state,s.id);if(w)toast(w);redo();}}));}))
+      :el('p',{class:'muted',text:'Record a song and it can go in the set.'})];
+}
 // The electronics store: a phone and a computer, the year's models. Each one replaces the last.
 function shopPanel(){
   if(Tech.unseen(state).length)queueMicrotask(()=>{Tech.markSeen(state);save();render();});
@@ -2147,7 +2587,31 @@ function plaquesPanel(){
       el('figcaption',{},el('strong',{text:`"${p.title}"`}),el('span',{text:`${p.label} ${p.kind}`}),el('small',{text:`${fmt(p.units)} ${p.word} · ${monthName(p.month)}`}))))):null,
     el('h3',{class:'phone-h',text:`ACHIEVEMENTS · ${w.achievements.filter(a=>a.earned!=null).length} OF ${w.achievements.length}`}),
     el('ul',{class:'badge-grid'},...w.achievements.map(a=>el('li',{class:`${a.earned!=null?'earned':'locked'}${a.fresh?' fresh':''} ${a.tier}`,title:a.detail},
-      el('img',{src:`assets/ui/badges/${a.id}.webp`,alt:''}),el('strong',{text:a.label}),el('small',{text:a.earned!=null?monthName(a.earned):a.detail})))));
+      el('img',{src:`assets/ui/badges/${a.id}.webp`,alt:''}),el('strong',{text:a.label}),el('small',{text:a.earned!=null?monthName(a.earned):a.detail})))),
+    liveShelf());
+}
+// The live badges (18K): sixteen, from a first show to the Underground hall of fame, a tier a row.
+function liveBadge(b,big=false){return el('span',{class:`live-badge${big?' big':''}`,role:'img','aria-label':b.label,style:{backgroundImage:`url(${LC.BADGES_ART})`,backgroundPosition:LC.badgePosition(b.frame)}});}
+function liveShelf(){
+  const s=LC.shelf(state);
+  if(LC.unseen(state))queueMicrotask(()=>{LC.markSeen(state);save();});
+  return el('div',{},el('h3',{class:'phone-h',text:`LIVE BADGES · ${s.filter(b=>b.earned!=null).length} OF ${s.length}`}),
+    el('ul',{class:'badge-grid live-badges'},...s.map(b=>el('li',{class:`${b.earned!=null?'earned':'locked'}${b.fresh?' fresh':''} ${b.tier}`,title:b.detail},
+      liveBadge(b),el('strong',{text:b.label}),el('small',{text:b.earned!=null?monthName(b.earned):b.detail})))));
+}
+// The live career on the profile (18K): the rooms, the road, the festivals, and what the era does to them (18J).
+function liveCareerBlock(){
+  const c=LC.career(state),era=c.era;
+  const rows=[['Shows',String(c.shows)],['Best grade',c.best??'—'],['Biggest crowd',c.biggest?fmt(c.biggest):'—'],['Sold out',String(c.soldOut)],
+    ['Underground nights',String(c.regulars)],['Tours',String(c.tours)],['Tour tickets',fmt(c.tickets)],['Tour net',money(c.tourNet)],
+    ['Festivals',String(c.festivals)],['Live badges',`${c.badges} of ${LC.BADGES.length}`]];
+  return el('section',{class:'live-career'},
+    el('header',{},el('span',{class:'eyebrow',text:`LIVE CAREER · ${era.label}`})),
+    el('dl',{class:'stat-grid four'},...rows.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
+    c.rooms.length?el('p',{class:'muted',text:`Rooms played: ${c.rooms.map(r=>`${r.label} (${r.shows})`).join(', ')}.`}):null,
+    c.bestTour?el('p',{class:'muted',text:`Best tour: the ${c.bestTour.label.toLowerCase()}, ${fmt(c.bestTour.sold)} tickets over ${c.bestTour.dates} dates.`}):null,
+    c.bestFest?el('p',{class:'muted',text:`Highest on a festival bill: ${c.bestFest.label} at ${Fest.nameFor(state,Fest.festival(c.bestFest.fest))}${c.bestFest.grade?` (${c.bestFest.grade})`:''}.`}):null,
+    el('p',{class:'muted',text:`On stage in these years: ${era.culture}`}));
 }
 // A song's parts so far, and the beat it's on.
 function partsText(s){
@@ -2204,10 +2668,10 @@ const LAPTOP={
         [`Lifetime ${V.term(state,'unit')}`,fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
         ...(state.feed?.followers!=null?[['Followers',fmt(state.feed.followers)]]:[]),['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[[`Paid to ${C.managerShort(state)}`,money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
-      eraBlock(),leverageBlock(),reputationBlock(),mastersBlock(),
+      eraBlock(),liveCareerBlock(),leverageBlock(),reputationBlock(),mastersBlock(),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
       el('button',{type:'button',class:'link-button',text:`Industry network (${Ind.known(state).length} known)`,onclick:()=>sub('network')}),
-      el('button',{type:'button',class:'link-button',text:`Achievements and plaques (${Object.keys(state.achievements??{}).length} of ${A.ACHIEVEMENTS.length})`,onclick:()=>sub('plaques')}),
+      el('button',{type:'button',class:'link-button',text:`Achievements and plaques (${Object.keys(state.achievements??{}).length} of ${A.ACHIEVEMENTS.length})${LC.unseen(state)?` · ${LC.unseen(state)} new live badge${LC.unseen(state)===1?'':'s'}`:''}`,onclick:()=>sub('plaques')}),
       C.canRetire(state)?choice('Retire','Score your legacy and end this career.',null,retire):null);
   },
   press:()=>{
@@ -2334,6 +2798,8 @@ function showReport(before,skipped=null){
   {const iss=Print.issue(state,before.month);if(iss)notes.push(`The new ${Print.MAGAZINE} is out (issue ${iss.no}), with The Daily Current's music page. Both are on the magazine stack.`);}
   {const ms=Cal.missedIn(state,before.month);if(ms.length)notes.push(`Missed appointments: ${ms.map(x=>`${x.what??x.title}${x.accepted?' (you said yes)':''}`).join(', ')}.`);}
   {const cs=Co.monthSummary(state,before.month);if(cs.missed)notes.push(`Missed calls: ${cs.missed}. ${Co.missedTo(state)==='machine'?'They\'re on the machine.':Tech.phone(state).id==='pager'?'The numbers are on your pager.':'Check your voicemail.'}`);}
+  LC.check(state);
+  const liveNew=[...new Set([before.month,state.month])].flatMap(m=>LC.earnedIn(state,m));
   const press=Press.fresh(state);
   if(state.chart?.note?.month===state.month)notes.push(`You're number ${state.chart.note.rank} on ${state.chart.note.name}'s trending list.`);
   {const im=state.image?.last;if(im&&im.month===state.month){if(im.backlash)notes.push('Backlash: the public turned on you. Sentiment and labels took the hit.');
@@ -2354,6 +2820,8 @@ function showReport(before,skipped=null){
     city.length?el('ul',{class:'news-list'},...city.map(n=>el('li',{text:n.text}))):null,
     press.length?el('h3',{class:'phone-h',text:'IN THE PRESS'}):null,
     press.length?el('div',{class:'press-list'},...press.slice(0,3).map(pressStory)):null,
+    liveNew.length?el('h3',{class:'phone-h',text:'LIVE BADGES'}):null,
+    liveNew.length?el('ul',{class:'report-badges'},...liveNew.map(b=>el('li',{},liveBadge(b),el('div',{},el('strong',{text:b.label}),el('small',{text:b.detail}))))):null,
     ...notes.map(n=>el('p',{class:'warn',text:n})),
     upcomingBlock(),
     yearCard(state),

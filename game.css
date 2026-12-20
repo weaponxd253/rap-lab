@@ -1506,3 +1506,150 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .statement>.doc-icon,.masters-block>.doc-icon,.offer>.doc-icon{position:absolute;top:8px;right:10px;width:44px;height:44px}
 .deal-card header .doc-icon{width:36px;height:36px;margin-left:auto;order:2}
 .biz-scene-wrap .biz-scene{aspect-ratio:21/9}
+
+/* ---------- the Underground and the venue ladder (phase 7.7 slice 1) ---------- */
+.p-venue .venue-room{display:block;width:100%;aspect-ratio:21/9;max-height:30vh;object-fit:cover;border-radius:8px;margin:.5rem 0}
+.p-venue .venue-tonight{display:flex;gap:.75rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.6rem .75rem;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:rgba(0,0,0,.25);margin-bottom:.6rem}
+.p-venue .venue-tonight>div{display:flex;flex-direction:column;gap:.1rem}
+.p-venue .venue-tonight .choice{flex:0 1 auto}
+.p-venue .venue-person{margin:.4rem 0}
+.p-venue .venue-ladder{list-style:none;margin:.3rem 0;padding:0;display:grid;gap:.35rem}
+.p-venue .venue-ladder li{display:flex;gap:.6rem;align-items:center;padding:.3rem;border-radius:6px;opacity:.7}
+.p-venue .venue-ladder li.played{opacity:.9}
+.p-venue .venue-ladder li.on{opacity:1;background:rgba(255,190,80,.12);outline:1px solid rgba(255,190,80,.5)}
+.p-venue .venue-ladder img{width:84px;aspect-ratio:16/9;object-fit:cover;border-radius:4px;flex:none}
+.p-venue .venue-ladder div{display:flex;flex-direction:column;gap:.05rem;min-width:0}
+.p-venue .venue-staff{display:flex;gap:.6rem;align-items:center}
+.p-venue .staff-face{width:64px;height:64px;flex:none;border-radius:50%;background-size:400% 200%;background-color:rgba(255,255,255,.06)}
+.p-venue .venue-posters{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.5rem}
+.p-venue .venue-poster{display:flex;flex-direction:column;gap:.15rem;padding:.6rem;border-radius:4px;background:#2a1420;border:1px solid rgba(255,200,140,.25);text-align:center}
+.p-venue .venue-poster small{color:#e0a060;letter-spacing:.08em}
+.p-venue .venue-poster strong{font-size:1.05rem}
+
+/* ---------- the setlist clipboard (phase 7.7 slice 2) ---------- */
+.p-venue .green-room{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:1rem;align-items:start}
+.p-venue .set-board{position:relative;aspect-ratio:1024/1536;background:url("assets/live/setlist.webp") center/100% 100% no-repeat}
+.p-venue .set-rows{position:absolute;left:9%;right:13%;top:31.2%;margin:0;padding:0;list-style:none;display:grid;grid-auto-rows:6.05cqh}
+.p-venue .set-board{container-type:size}
+.p-venue .set-row{display:flex;align-items:center;gap:.35rem;height:6.05cqh;color:#2b1d12;font-size:clamp(.68rem,2.6cqh,.9rem);padding-left:11%;cursor:grab}
+.p-venue .set-row.empty{cursor:default}
+.p-venue .set-row.closed{opacity:.35}
+.p-venue .set-row.closed .set-n{text-decoration:line-through}
+.p-venue .set-n{width:1.2em;font-weight:700;color:#6b4a2a;flex:none}
+.p-venue .set-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:"Permanent Marker","Comic Sans MS",cursive;font-weight:600}
+.p-venue .set-title.muted{color:#9a8a76}
+.p-venue .set-tools{display:flex;gap:2px;flex:none}
+.p-venue .set-btn{border:0;background:rgba(60,40,20,.12);color:#3a2816;border-radius:3px;font-size:.62rem;line-height:1;padding:.2rem .28rem;cursor:pointer}
+.p-venue .set-btn:disabled{opacity:.3;cursor:default}
+.p-venue .set-btn:hover:not(:disabled){background:rgba(60,40,20,.28)}
+.p-venue .set-side{display:flex;flex-direction:column;gap:.45rem}
+.p-venue .set-chart{margin:0}
+.p-venue .set-chart svg{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:6px}
+.p-venue .set-chart figcaption{font-size:.75rem;opacity:.7;margin-top:.2rem}
+.p-venue .set-line{fill:none;stroke:#ffb347;stroke-width:3;stroke-linejoin:round}
+.p-venue .set-mid{stroke:rgba(255,255,255,.15);stroke-dasharray:4 4}
+.p-venue .set-chart circle{fill:#ffb347}
+.p-venue .set-chart circle.slow{fill:#ff5a5a}
+.p-venue .set-note{margin:0;padding:.35rem .55rem;border-left:3px solid #ffb347;background:rgba(255,179,71,.08);font-size:.88rem}
+.p-venue .set-catalogue{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
+.p-venue .set-catalogue li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;gap:.6rem;align-items:center;padding:.45rem .6rem;border-radius:6px;background:rgba(255,255,255,.04)}
+.p-venue .set-catalogue li>div:first-child{display:flex;flex-direction:column;min-width:0}
+.p-venue .live-meters{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}
+.p-venue .live-meter{display:flex;flex-direction:column;gap:.1rem;font-size:.7rem}
+.p-venue .live-meter i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.p-venue .live-meter b{display:block;height:100%;background:#8fd16a}
+.p-venue .live-meter.crowd b{background:#6ab0ff}
+.p-venue .live-meter.energy b{background:#ffb347}
+@media (max-width:700px){
+  .p-venue .green-room{grid-template-columns:1fr}
+  .p-venue .set-board{width:min(100%,320px);margin:0 auto}
+  .p-venue .set-catalogue li{grid-template-columns:1fr auto}
+  .p-venue .set-catalogue .live-meters{grid-column:1/-1;grid-row:2}
+}
+
+/* ---------- the show with a set: how you play it (phase 7.7 slice 3) ---------- */
+.p-venue .venue-tonight .show-mode-pick{flex:1 1 100%;display:flex;flex-direction:column;gap:.3rem}
+.p-venue .venue-tonight .show-mode-row{display:flex;flex-wrap:wrap;gap:.35rem}
+.p-venue .venue-tonight .show-mode-row .hub-tab{flex:1 1 9rem}
+.p-venue .venue-tonight .show-last{flex:1 1 100%}
+
+/* ---------- the Underground's nights (phase 7.7 slice 5) ---------- */
+.p-venue .night-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.6rem}
+.night-card{display:flex;flex-direction:column;border:1px solid rgba(255,200,140,.22);border-radius:8px;overflow:hidden;background:#1c1117}
+.night-card.now{border-color:var(--lime,#d8f780);box-shadow:0 0 0 1px var(--lime,#d8f780)}
+.night-card.past{opacity:.55}
+.night-art{aspect-ratio:3/2;background-size:300% 200%;background-repeat:no-repeat}
+.night-card .night-art{aspect-ratio:16/7;background-size:300% auto;background-position-y:center}
+.night-body{display:flex;flex-direction:column;gap:.3rem;padding:.6rem .7rem}
+.night-body p{margin:0;font-size:.9rem}
+.night-body .choice{margin-top:.3rem}
+.night-done{color:var(--lime,#d8f780);font-weight:600}
+.night-result .night-art{width:min(360px,80%);margin:.4rem auto;border-radius:8px}
+.night-lines{margin:.4rem 0;padding-left:1.1rem;text-align:left}
+/* Phase 7.7 slice 6: things that happen at shows (incidents.js) */
+.incident-result .incident-art{aspect-ratio:1;width:min(260px,62%)}
+.incident-result p{margin:.3rem 0}
+.incident-result .ghost-button{width:100%;margin-top:.5rem;padding:12px 14px;font-size:14px}
+/* Phase 7.7 slice 7: booking (booking.js) and the era posters (posters.webp, six 2:3 templates) */
+.booking-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:.7rem}
+.booking-card{display:grid;grid-template-columns:120px 1fr;gap:.2rem;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:rgba(0,0,0,.25)}
+.booking-card.now{border-color:var(--lime,#d9f87a)}
+.booking-card .night-body .choices{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.gig-poster{position:relative;aspect-ratio:2/3;background-size:300% 200%;background-repeat:no-repeat;container-type:inline-size;font-family:var(--display);text-transform:uppercase;text-align:center;overflow:hidden}
+.gig-poster span{position:absolute;left:6%;right:6%;transform:translateY(-50%);line-height:1;font-weight:800;overflow-wrap:anywhere}
+.gig-poster .gp-top{font-size:15cqw}
+.gig-poster .gp-under{font-size:8.5cqw;letter-spacing:.04em}
+.gig-poster .gp-venue{font-size:7.5cqw;top:92%;letter-spacing:.05em}
+.gp-f0 .gp-top{top:50%;color:#f4ecd8}.gp-f0 .gp-under{top:22%;color:#1b1b1b}.gp-f0 .gp-venue{color:#1b1b1b}
+.gp-f1 .gp-top{top:48%;color:#fff}.gp-f1 .gp-under{top:18%;color:#fff}.gp-f1 .gp-venue{color:#1b1b1b}
+.gp-f2 .gp-top{top:52%;color:#2a1a00}.gp-f2 .gp-under{top:20%;color:#fff}.gp-f2 .gp-venue{color:#122046}
+.gp-f3 .gp-top{top:46%;color:#1a1030}.gp-f3 .gp-under{top:22%;color:#fff}.gp-f3 .gp-venue{color:#1a1030}
+.gp-f4 .gp-top{top:41.5%;color:#f4ecd8}.gp-f4 .gp-under{top:25%;color:#222}.gp-f4 .gp-venue{color:#222}
+.gp-f5 .gp-top{top:44.5%;color:#2a1a00}.gp-f5 .gp-under{top:20%;color:#e8c66a}.gp-f5 .gp-venue{color:#e8c66a}
+.booking-result .gig-poster.big{width:min(220px,60%);margin:.4rem auto;border-radius:6px}
+@media (max-width:560px){.booking-card{grid-template-columns:96px 1fr}}
+/* Phase 7.7 slice 8: touring (tour.js): the planner, the road, the settlements */
+.tour-plan{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:1rem;align-items:start}
+.tour-cities{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.45rem}
+.tour-city{display:grid;grid-template-columns:72px 1fr auto;gap:.6rem;align-items:center;border:1px solid var(--line);border-radius:8px;padding:.35rem;background:rgba(0,0,0,.25)}
+.tour-thumb{width:72px;aspect-ratio:1;border-radius:6px;background-size:400% 200%;background-repeat:no-repeat}
+.tour-city-main{display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.tour-meter{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.tour-meter b{display:block;height:100%;background:var(--lime)}.tour-meter b.thin{background:var(--orange,#f08a4b)}.tour-meter b.full{background:#ffd56a}
+.tour-row-tools{display:flex;gap:.8rem;align-items:center;margin-top:.5rem;flex-wrap:wrap}
+.tour-add{background:#111;color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.tour-side{display:flex;flex-direction:column;gap:.7rem}
+.tour-pick .tour-opts{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.3rem}
+.tour-opt{display:flex;align-items:center;gap:.35rem;background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:inherit;font-size:13px}
+.tour-opt.on{border-color:var(--lime);color:var(--lime)}
+.tour-icon{width:26px;height:26px;background-size:400% 400%;background-repeat:no-repeat;border-radius:4px;display:inline-block}
+.tour-sum{grid-template-columns:repeat(2,1fr)}
+.tour-table{width:100%;border-collapse:collapse;font-size:13px}
+.tour-table th,.tour-table td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+.tour-table tr.feat td:first-child{color:var(--lime)}.tour-table .down{color:var(--orange,#f08a4b)}
+.tour-result .tour-art{aspect-ratio:1;width:min(220px,55%);background-size:400% 200%}
+.tour-end{border-top:1px solid var(--line);margin-top:.5rem;padding-top:.4rem}
+.tour-last{color:var(--lime)}
+.tour-table-wrap{overflow-x:auto}.tour-table td,.tour-table th{white-space:nowrap}
+.tour-opener{display:flex;flex-direction:column;gap:.3rem}
+.tour-opener select{background:#111;color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px}
+.set-btn.tour-rest.on{color:var(--lime);outline:1px solid var(--lime)}
+@media (max-width:760px){.tour-plan{grid-template-columns:1fr}.tour-city{grid-template-columns:56px 1fr auto}.tour-thumb{width:56px}}
+/* festivals (phase 7.7 slice 10) */
+.fest-logo{display:block;aspect-ratio:1;background-size:300% 200%;background-repeat:no-repeat;background-color:#0d0d0d}
+.fest-card .fest-logo{width:100%;align-self:start}
+.fest-logo.big{width:min(200px,50%);margin:.4rem auto;border-radius:8px}
+.fest-bill{margin:.2rem 0;padding-left:1.2rem;font-size:13px}
+.fest-bill li.you{color:var(--lime);font-weight:600}
+.fest-compound{width:100%;border-radius:8px;margin:.4rem 0;aspect-ratio:16/9;object-fit:cover}
+.fest-result .choices{display:flex;flex-direction:column;gap:.4rem}
+
+/* Live badges (18K): sprites from live/badges.webp, 4×4 */
+.live-badge{display:inline-block;width:64px;height:64px;background-size:400% 400%;background-repeat:no-repeat}
+.live-badge.big{width:88px;height:88px}
+.badge-grid li.locked .live-badge{filter:grayscale(1) brightness(.45)}
+.report-badges{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
+.report-badges li{display:flex;gap:10px;align-items:center}
+.report-badges li div{display:grid}.report-badges small{color:var(--muted)}
+.live-career{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.live-career header{margin-bottom:8px}

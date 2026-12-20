@@ -8,26 +8,27 @@ import {preloadLook,prepareLook,spriteKey,portraitKey,frameIndex,walkKey,feetOri
 
 // Logical size matches the background art, so rooms and characters draw at 1:1.
 export const W=1672,H=941;
-const FEET_Y=538,MIC_X=840,WALK_FROM=430,HIT_X=210,LANE_Y=892,SPEED=560;
-const C={line:0x2c302b,muted:0x8d948b,text:0xf1f1e8,lime:0xd8f780,orange:0xec8853,dark:0x0b0c0b};
-const FONT='"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
-const css=n=>'#'+n.toString(16).padStart(6,'0');
+const FEET_Y=538,MIC_X=840,WALK_FROM=430,SPEED=560;
+export const HIT_X=210,LANE_Y=892;
+export const C={line:0x2c302b,muted:0x8d948b,text:0xf1f1e8,lime:0xd8f780,orange:0xec8853,dark:0x0b0c0b};
+export const FONT='"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
+export const css=n=>'#'+n.toString(16).padStart(6,'0');
 // The system setting, or the game's own Reduce motion (display.js puts .reduce-motion on <html>).
-const reducedMotion=()=>document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const reducedMotion=()=>document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
 let audioCtx;
 
 export class FreestyleScene extends Phaser.Scene{
-  constructor(){super('freestyle');}
+  constructor(key='freestyle'){super(key);}
   init(data){
     this.build=data.build;this.look=lookFor(this.build);this.onResult=data.onResult||(()=>{});this.onStart=data.onStart||(()=>{});
-    this.once=!!data.once;this.onDone=data.onDone||(()=>{});this.venueLine=data.venueLine||'LIVE AT THE UNDERGROUND';this.doneLine=data.doneLine||null;
+    this.once=!!data.once;this.practice=data.practice??0;this.onDone=data.onDone||(()=>{});this.venueLine=data.venueLine||'LIVE AT THE UNDERGROUND';this.doneLine=data.doneLine||null;this.hideRewards=!!data.hideRewards;
     // room: freestyle somewhere other than the venue, e.g. on air at a radio station. {key, url, feetY, micX}
     this.room=data.room??null;this.bgKey=this.room?.key??'bg-venue';
-    this.feetY=this.room?.feetY??FEET_Y;this.micX=this.room?.micX??MIC_X;this.walkFrom=this.room?.walkFrom??WALK_FROM;
+    this.artistScale=this.room?.scale??1;this.feetY=this.room?.feetY??FEET_Y;this.micX=this.room?.micX??MIC_X;this.walkFrom=this.room?.walkFrom??WALK_FROM;
     this.state='entering';this.noteObjects=[];this.energy=.3;
   }
   preload(){
-    const where=this.room?'THE STUDIO':'THE VENUE';
+    const where=this.room?.loading??(this.room?'THE STUDIO':'THE VENUE');
     const loading=this.add.text(W/2,H/2,`LOADING ${where}…`,{fontFamily:FONT,fontSize:'32px',fontStyle:'700',color:css(C.muted)}).setOrigin(.5).setLetterSpacing(3);
     this.load.on('progress',p=>loading.setText(`LOADING ${where}… ${Math.round(p*100)}%`));
     this.load.on('complete',()=>loading.destroy());
@@ -52,15 +53,16 @@ export class FreestyleScene extends Phaser.Scene{
 
   // ---------- art ----------
   makeTextures(){
-    if(this.textures.exists('note'))return;
-    const draw=(key,w,h,paint)=>{const g=this.add.graphics();paint(g);g.generateTexture(key,w,h);g.destroy();};
+    const draw=(key,w,h,paint)=>{if(this.textures.exists(key))return;const g=this.add.graphics();paint(g);g.generateTexture(key,w,h);g.destroy();};
     const person=(g,top)=>{g.fillStyle(C.dark);g.fillCircle(70,top+46,34);g.fillRoundedRect(10,top+86,120,74,{tl:52,tr:52,bl:0,br:0});g.lineStyle(3,0x3a2f45);g.strokeCircle(70,top+46,34);};
     draw('crowd',140,160,g=>person(g,0));
     draw('crowd-hands',140,220,g=>{g.lineStyle(20,C.dark);g.lineBetween(32,150,16,40);g.lineBetween(108,150,124,40);g.fillStyle(C.dark);g.fillCircle(16,36,13);g.fillCircle(124,36,13);person(g,60);});
     draw('note',76,76,g=>{g.fillStyle(0x111311);g.fillCircle(38,38,32);g.lineStyle(5,C.lime);g.strokeCircle(38,38,32);});
     draw('note-rhyme',76,76,g=>{g.fillStyle(C.orange);g.fillCircle(38,38,32);g.lineStyle(5,0xffd2b5);g.strokeCircle(38,38,32);});
+    draw('note-crowd',96,96,g=>{g.fillStyle(C.lime);g.fillCircle(48,48,42);g.lineStyle(6,C.text);g.strokeCircle(48,48,42);});
     draw('ring',110,110,g=>{g.lineStyle(6,C.lime);g.strokeCircle(55,55,45);g.lineStyle(2,C.lime,.4);g.strokeCircle(55,55,51);});
     draw('spark',12,12,g=>{g.fillStyle(C.lime);g.fillCircle(6,6,6);});
+    if(this.textures.exists('glow'))return;
     const glow=this.textures.createCanvas('glow',256,256),ctx=glow.getContext(),grad=ctx.createRadialGradient(128,128,0,128,128,128);
     grad.addColorStop(0,'rgba(255,220,160,1)');grad.addColorStop(1,'rgba(255,220,160,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,256,256);glow.refresh();
   }
@@ -68,7 +70,7 @@ export class FreestyleScene extends Phaser.Scene{
   drawVenue(){
     this.add.image(0,0,this.bgKey).setOrigin(0);
     this.pool=this.add.image(this.micX,this.feetY+8,'glow').setDisplaySize(560,110).setBlendMode(Phaser.BlendModes.ADD).setAlpha(.25);
-    this.artist=this.add.sprite(this.walkFrom,this.feetY,this.spriteKey(),this.frame('right')).setOrigin(.5,feetOrigin(this.look));
+    this.artist=this.add.sprite(this.walkFrom,this.feetY,this.spriteKey(),this.frame('right')).setOrigin(.5,feetOrigin(this.look)).setScale(this.artistScale);
     if(!this.room)this.add.image(800,300,'venue-mic').setOrigin(0); // mic stand cut from the background, drawn in front of the artist
     this.crowd=[];
     for(let i=0;i<(this.room?0:14);i++){
@@ -87,7 +89,7 @@ export class FreestyleScene extends Phaser.Scene{
     this.tweens.add({targets:this.artist,x:this.micX,duration:(this.micX-this.walkFrom)/260*1000,onComplete:()=>{this.artist.stop();this.artist.setFrame(this.frame('down'));this.arrived();}});
   }
   arrived(){if(this.state==='entering'){this.state='ready';this.showIntro();}this.breathe();}
-  breathe(){if(!reducedMotion())this.tweens.add({targets:this.artist,scaleY:{from:1,to:1.012},duration:1400,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});}
+  breathe(){if(!reducedMotion())this.tweens.add({targets:this.artist,scaleY:{from:this.artistScale,to:this.artistScale*1.012},duration:1400,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});}
 
   drawHud(){
     const style=(size,color=C.text)=>({fontFamily:FONT,fontSize:size,fontStyle:'700',color:css(color)});
@@ -108,16 +110,17 @@ export class FreestyleScene extends Phaser.Scene{
   setHudVisible(visible){for(const o of [...this.hudPlates,this.barText,this.comboText,this.accText])o.setVisible(visible);}
 
   // An overlay with the artist's portrait on the left and lines of text on the right.
-  setOverlay(expression,lines){
+  // face: another picture in place of the artist's portrait, {key, frame, w, h} (a crowd reaction, say).
+  setOverlay(expression,lines,face=null){
     this.overlay.list.forEach(o=>this.tweens.killTweensOf(o));this.overlay.removeAll(true);
     this.overlay.add(this.add.rectangle(0,0,W,H,0x000000,.74).setOrigin(0));
-    this.overlay.add(this.add.image(470,470,this.portraitKey(),expression).setDisplaySize(440,440));
+    this.overlay.add(face?this.add.image(470,470,face.key,face.frame).setDisplaySize(face.w??440,face.h??440):this.add.image(470,470,this.portraitKey(),expression).setDisplaySize(440,440));
     for(const [y,text,size,color,extra] of lines)this.overlay.add(this.add.text(1120,y,text,{fontFamily:FONT,fontSize:size,fontStyle:'700',color:css(color),align:'center',wordWrap:{width:860},...extra}).setOrigin(.5));
     const prompt=this.overlay.list.at(-1);this.tweens.add({targets:prompt,alpha:.35,duration:700,yoyo:true,repeat:-1});
     this.overlay.setAlpha(0).setVisible(true);this.tweens.add({targets:this.overlay,alpha:1,duration:250});
   }
   showIntro(){
-    const s=createRound(this.build).settings,r=rating(this.build,'freestyle');
+    const s=createRound(this.build,Math.random,this.practice).settings,r=rating(this.build,'freestyle');
     this.setOverlay('neutral',[
       [270,'STEP IN THE CYPHER','84px',C.lime],
       [390,'Hit each word as it crosses the ring, right on the beat.\nOrange words are rhymes and count extra.','32px',C.text,{lineSpacing:8}],
@@ -133,20 +136,22 @@ export class FreestyleScene extends Phaser.Scene{
     if(this.state==='done'&&this.once)return this.onDone(this.result);
     this.start();
   }
-  start(){
+  // round: the freestyle round by default; a set's song (set-scene.js) passes its own.
+  start(round=createRound(this.build,Math.random,this.practice)){
     audioCtx??=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();
     this.stopBeat?.();this.noteObjects.forEach(o=>o.destroy());
     if(this.state==='entering'){this.tweens.killTweensOf(this.artist);this.artist.stop();this.artist.setPosition(this.micX,this.feetY).setAlpha(1);}
-    this.tweens.killTweensOf(this.artist);this.artist.setFrame(this.frame('down')).setScale(1).setY(this.feetY);
-    this.round=createRound(this.build);this.spb=secondsPerBeat(this.round.settings);this.endAt=roundLength(this.round);
+    this.tweens.killTweensOf(this.artist);this.artist.setFrame(this.frame('down')).setScale(this.artistScale).setY(this.feetY);
+    this.round=round;this.spb=secondsPerBeat(this.round.settings);this.endAt=roundLength(this.round);
     this.startAt=audioCtx.currentTime+.3;this.stopBeat=scheduleBeat(audioCtx,this.round.settings,this.startAt);
     this.noteObjects=this.round.notes.map(n=>{
-      const word=this.add.text(0,-52,n.word.toUpperCase(),{fontFamily:FONT,fontSize:n.rhyme?'32px':'26px',fontStyle:'700',color:css(n.rhyme?C.orange:C.text),stroke:css(C.dark),strokeThickness:6}).setOrigin(.5);
-      return this.add.container(W+100,LANE_Y,[this.add.image(0,0,n.rhyme?'note-rhyme':'note'),word]).setDepth(10).setVisible(false);
+      const big=n.rhyme||n.kind==='crowd',word=this.add.text(0,n.kind==='crowd'?-62:-52,n.word.toUpperCase(),{fontFamily:FONT,fontSize:big?'32px':'26px',fontStyle:'700',color:css(n.kind==='crowd'?C.lime:n.rhyme?C.orange:C.text),stroke:css(C.dark),strokeThickness:6}).setOrigin(.5);
+      return this.add.container(W+100,LANE_Y,[this.noteImage(n),word]).setDepth(10).setVisible(false);
     });
     this.lastBeat=-1;this.energy=.3;this.words=[];this.wordsBar=null;this.caption.setText('');this.overlay.setVisible(false);this.setHudVisible(true);
     this.state='playing';this.onStart();
   }
+  noteImage(n){return this.add.image(0,0,n.kind==='crowd'?'note-crowd':n.rhyme?'note-rhyme':'note');}
   // Song time as heard through the speakers, for a performance.now()-based timestamp.
   songTime(timeStamp=performance.now()){
     const out=audioCtx.getOutputTimestamp?.();
@@ -185,14 +190,16 @@ export class FreestyleScene extends Phaser.Scene{
   onBeat(beat){
     const {countInBeats}=this.round.settings;
     if(beat<countInBeats){this.countText.setText(String(countInBeats-beat)).setAlpha(1).setScale(1.2);this.tweens.add({targets:this.countText,alpha:0,scale:1,duration:this.spb*900});}
-    this.tweens.add({targets:this.artist,scaleY:{from:reducedMotion()?.99:.97,to:1},duration:150,ease:'Quad.easeOut'});
+    this.tweens.add({targets:this.artist,scaleY:{from:this.artistScale*(reducedMotion()?.99:.97),to:this.artistScale},duration:150,ease:'Quad.easeOut'});
     this.tweens.add({targets:this.pool,alpha:{from:.25+this.energy*.35,to:.15},duration:this.spb*900});
     const lift=(reducedMotion()?3:6)+this.energy*(reducedMotion()?4:26);
     for(const person of this.crowd){
-      person.setTexture(this.energy>.7&&Math.random()<this.energy-.45?'crowd-hands':'crowd');
+      this.crowdPose(person);
       this.tweens.add({targets:person,y:person.getData('baseY')-lift*Phaser.Math.FloatBetween(.6,1),duration:120,yoyo:true,ease:'Quad.easeOut'});
     }
   }
+  // How one person in the crowd moves on a beat: hands up when the room is hot.
+  crowdPose(person){person.setTexture(this.energy>.7&&Math.random()<this.energy-.45?'crowd-hands':'crowd');}
   addWord(note){
     if(this.wordsBar!==note.bar){this.wordsBar=note.bar;this.words=[];}
     this.words.push(note.result==='miss'?'…':note.word);this.caption.setText(this.words.join(' '));
@@ -207,9 +214,9 @@ export class FreestyleScene extends Phaser.Scene{
   // The artist reacts on stage, then the results overlay shows the matching portrait.
   react(expression,done){
     if(reducedMotion())return done();
-    if(expression==='pleased')this.tweens.add({targets:this.artist,y:this.feetY-26,duration:160,yoyo:true,repeat:1,ease:'Quad.easeOut',onComplete:done});
+    if(expression==='pleased')this.tweens.add({targets:this.artist,y:this.feetY-26*this.artistScale,duration:160,yoyo:true,repeat:1,ease:'Quad.easeOut',onComplete:done});
     else if(expression==='skeptical'){this.artist.setFrame(this.frame('left'));this.time.delayedCall(700,()=>{this.artist.setFrame(this.frame('down'));done();});}
-    else this.tweens.add({targets:this.artist,scaleY:{from:.95,to:1},duration:220,onComplete:done});
+    else this.tweens.add({targets:this.artist,scaleY:{from:this.artistScale*.95,to:this.artistScale},duration:220,onComplete:done});
   }
   finish(){
     this.state='done';this.endedAt=performance.now();this.caption.setText('');this.feedback.setAlpha(0);this.setHudVisible(false);
@@ -223,10 +230,10 @@ export class FreestyleScene extends Phaser.Scene{
         [230,r.grade,'200px',r.grade==='D'?C.orange:C.lime],
         [380,`PERFORMANCE ${Math.round(r.performance*100)}`,'34px',C.text,{letterSpacing:3}],
         [452,`${r.perfect} perfect  ·  ${r.good} good  ·  ${r.miss} missed  ·  ${r.strays} off beat\nMax combo ${r.maxCombo}  ·  Timing: ${tendency}`,'27px',C.muted,{lineSpacing:8}],
-        [548,`HYPE ${sign(r.hype)}      RESPECT ${sign(r.respect)}`,'40px',r.respect<0?C.orange:C.lime,{letterSpacing:3}],
+        this.hideRewards?null:[548,`HYPE ${sign(r.hype)}      RESPECT ${sign(r.respect)}`,'40px',r.respect<0?C.orange:C.lime,{letterSpacing:3}],
         [620,r.caption,'30px',C.text],
         [740,this.doneLine??(this.once?'TAP OR PRESS SPACE TO HEAD HOME':'TAP OR PRESS SPACE TO RUN IT BACK'),'32px',C.text,{letterSpacing:3}]
-      ]);
+      ].filter(Boolean));
     });
   }
 }

@@ -18,12 +18,13 @@ import * as Print from './print.js';
 import {label as LabelsOf,execOf as execOfLabel} from './labels.js';
 import * as Money from './money.js';
 import * as Pol from './politics.js';
+import * as Live from './live.js';
 
 // Time moves in weeks, four to a month (docs/career-mode.md 16K). Money, streams and reports stay monthly.
 export const WEEKS_PER_MONTH=4;
 export const ACTIONS_PER_WEEK=7;
 // What each activity costs in actions. Looking at messages, charts and news is free.
-export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1};
+export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1,night:1,tour:2};
 export const actionCost=action=>ACTION_COST[action]??1;
 export const WEEK_RECOVERY=12;   // energy back at the end of every week
 export const RETIRE_AFTER_MONTHS=36;
@@ -33,7 +34,7 @@ export const HOME_RECORDING_COST=75;
 export const PAYOUT_PER_STREAM=.0035;  // independent, after the distributor's cut
 export const GROSS_PER_STREAM=.004;    // what a stream earns before anyone's cut; a deal's royalty is a share of this
 export const MASTERS_VALUE_PER_STREAM=.003;  // catalogue value of a stream on a master you own, for the legacy
-export const VENUE_CAPACITY=400;
+export const VENUE_CAPACITY=400;      // the most you draw on your own (live.js OWN_CEILING: Vega's early nights)
 export const BOOKED_CAPACITY=1200;    // the rooms a manager can book
 export const PRO_SESSION_COST=1000;    // a day in the pro studio, before Business IQ
 export const ELITE_SESSION_COST=3000;  // a day in the elite studio
@@ -46,7 +47,7 @@ export const managerShort=state=>manager(state)?.short??'Your manager';
 // A manager's share of some income: what they take, and what of it you never agreed to.
 function managerTake(state,income){const m=manager(state);if(!m)return 0;const cut=Math.round(income*m.take),extra=Math.round(income*(m.take-m.cut));state.manager.earned+=cut;if(extra)state.manager.skimmed=(state.manager.skimmed??0)+extra;return cut;}
 export const BROKE_MONTHS_LIMIT=6;
-export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-20};
+export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-20,rehearse:10,night:15,tour:20};
 
 // Attribute recipes from docs/career-mode.md.
 export const SONG_TYPES={
@@ -178,7 +179,10 @@ export function blocked(state,action,songId){
   if(state.pendingInterview)return 'Finish the interview first.';
   if(state.pendingBattle)return 'Finish the battle first.';
   if(state.pendingShowcase)return 'Finish the showcase first.';
+  if(state.pendingNight)return 'Finish the night first.';
   if(state.pendingTake)return 'Finish the recording session first.';
+  // On tour (tour.js): you can write on the bus, but the studio, releases and shows at home wait.
+  if(state.tour?.status==='road'&&weekIndex(state)>=state.tour.start&&['record','release','perform','night','rehearse','mix'].includes(action))return 'You\'re on tour. No studio, releases or shows at home until you\'re back.';
   if(state.actionsLeft<=0)return 'No actions left this week. End the week to start fresh.';
   if(state.actionsLeft<actionCost(action))return `Not enough actions: needs ${actionCost(action)}, you have ${state.actionsLeft}. End the week to start fresh.`;
   if(action!=='rest'&&state.energy<ENERGY[action])return `Not enough energy: needs ${ENERGY[action]}, you have ${Math.round(state.energy)}. Rest at the bed first.`;
@@ -312,7 +316,7 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   let discovery=(2000*(1+state.hype/25)*era.reach+state.fans*.25*(1+state.hype/50))*catchy*discShare;
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
   const deal=state.deal,push=deal?marketingPush(deal,song):0;
-  discovery*=Img.reception(state)*Feed.teaser(song)*Seasons.trendBoost(state,song);   // the quarter's trend   // the public's mood: ±12.5% at the extremes
+  discovery*=Img.reception(state)*Feed.teaser(song)*Live.favourite(song)*Seasons.trendBoost(state,song);   // the quarter's trend   // the public's mood: ±12.5% at the extremes
   if(deal){discovery*=1+push+(deal.reviewBoost??0);deal.reviewBoost=0;song.masters=deal.masters;song.label=deal.label;}
   // Independent (or distributed): a campaign you paid for, and a manager pitching playlists.
   if(!deal||deal.type==='distribution'){const cp=Camp.push(state,song);discovery*=1+cp+(state.manager?.05:0);if(cp)song.campaignPush=cp;}
@@ -413,25 +417,29 @@ export function endDeal(state,reason){
   Money.onEnd(state,d);
   state.deal=null;
 }
-// How many people come to a show at the underground venue right now.
-// A manager books bigger rooms, and fills them.
+// How many people come to a show right now. Whoever books for you sets how big a room you get (live.js ceiling):
+// a manager books bigger rooms, and fills them.
 // The same town only turns out so often: each show already played this month draws 35% fewer.
 export const REPEAT_CROWD=.65;
-export function expectedCrowd(state){const m=manager(state);return Math.round(Math.min(m?m.capacity:VENUE_CAPACITY,(30+state.fans*.03+state.hype*2)*(m?m.fill:1))*REPEAT_CROWD**(state.showsThisMonth??0));}
+export function expectedCrowd(state){const m=manager(state);return Math.round(Math.min(Live.ceiling(state),(30+state.fans*.03+state.hype*2)*(m?m.fill:1))*REPEAT_CROWD**(state.showsThisMonth??0));}
 // How strong the artist is at a recipe, 0–100, before the dice. The average of what a roll gives.
 export function strength(build,recipe){return Math.round(100*Math.max(0,Math.min(1,Object.entries(recipe).reduce((n,[id,w])=>n+w*skill(rating(build,id)),0))));}
 // A show is two steps: start it (spends the action), then apply the freestyle result from the minigame.
 export function startShow(state){spend(state,'perform');state.pendingShow=true;}
-export function finishShow(state,result,random=Math.random){
+// terms: a booked date's (booking.js): its crowd, a fixed fee or a share of the usual one, and how many become fans.
+export function finishShow(state,result,random=Math.random,terms=null){
   if(!state.pendingShow)throw new Error('No show in progress');
+  const set=Live.setSongs(state);   // tonight's set, before the crowd changes the room
   state.pendingShow=false;state.stats.shows++;state.lastShow={month:state.month,grade:result.grade};
   Img.onShow(state,result.grade);
-  const crowd=expectedCrowd(state),show=roll(state.build,SHOW_RECIPE,random);
+  const crowd=terms?.crowd??expectedCrowd(state),show=roll(state.build,SHOW_RECIPE,random);
   if(state.stats.shows===1)milestone(state,'first-show',{crowd});
-  const fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
-  const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show));
-  const cut=managerTake(state,fee);
-  const taken=Money.take(state,fee);   // a 360 deal's cut
+  let fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
+  if(terms?.fee!=null)fee=Math.round(terms.fee);else if(terms?.share)fee=Math.round(fee*terms.share);
+  // A chosen set moves the fans a show wins (live.js setFactor); with no set, it's exactly as before.
+  const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show)*Live.setFactor(state)*Live.supportFactor(state)*(terms?.fans??1));
+  const cut=fee>0?managerTake(state,fee):0;
+  const taken=fee>0?Money.take(state,fee):0;   // a 360 deal's cut
   state.cash+=fee-cut-taken;state.stats.earnings+=fee-cut-taken;state.fans+=newFans;
   Pol.onShow(state,crowd);   // a date Curtis booked: his crowd, and whether he pays (politics.js)
   state.hype=clamp(state.hype+result.hype,0,100);changeRespect(state,result.respect);
@@ -439,15 +447,26 @@ export function finishShow(state,result,random=Math.random){
   const rank=g=>GRADES.findIndex(x=>x.grade===g);
   if(!state.stats.bestGrade||rank(result.grade)<rank(state.stats.bestGrade))state.stats.bestGrade=result.grade;
   state.showsThisMonth=(state.showsThisMonth??0)+1;
-  addLog(state,`Show at the underground: ${crowd} people, grade ${result.grade}. +${newFans} fans, $${fee}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
-  return {crowd,fee:fee-cut,cut,newFans};
+  // the room, and who remembers it (live.js); a festival field (terms.where) is nobody's room
+  const {venue,met}=terms?.where?{venue:{id:terms.where.id,name:terms.where.name},met:null}:Live.onShow(state,crowd,result.grade);
+  const played=Live.afterShow(state,set);   // the set's songs played live once more
+  // A night played with a set (show.js): what the room felt, for the venue's last-show note.
+  if(result.set)Live.ensure(state).last={month:state.month,venue:venue.id,where:venue.name,grade:result.grade,crowd:result.crowd,songs:result.set.length,encore:result.encore,simulated:!!result.simulated};
+  addLog(state,`Show at ${venue.name}: ${crowd} people, grade ${result.grade}. +${newFans} fans, ${fee<0?"−":""}$${Math.abs(fee)}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
+  return {crowd,fee:fee-cut,cut,newFans,venue:venue.id,met,played};
 }
 export function cancelShow(state){if(state.pendingShow){state.pendingShow=false;addLog(state,'You left before the show. The slot is gone.','bad');}}
+// Rehearse tonight's set (live.js): one action, and the songs come easier on stage.
+export function rehearse(state){
+  const why=Live.rehearseBlocked(state);if(why)throw new Error(why);
+  spend(state,'rehearse');const r=Live.rehearse(state);
+  addLog(state,`Rehearsed the set: ${r.songs} song${r.songs===1?'':'s'}, front to back.`,'info');return r;
+}
 export function rest(state){spend(state,'rest');addLog(state,'Took time to rest and reset.','info');}
 
 // A session left open when the week ends is finished with quick takes.
 function closeWeek(state){
-  cancelShow(state);
+  cancelShow(state);state.pendingNight=null;
   if(state.pendingTake){const t=state.pendingTake,song=state.songs.find(x=>x.id===t.songId);state.pendingTake=null;if(song&&song.status==='written')finishRecord(state,song,{take:t.take??roll(state.build,RECORD_RECIPE,Math.random),room:t.room,beat:t.beat});}
 }
 // What share of a song's monthly rate it earns in a week, so that four weeks of weekly decay add up

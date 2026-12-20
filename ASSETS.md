@@ -157,6 +157,79 @@ Since slice 10 both sheets are cut into `scenes/industry/<name>.webp` (signing, 
 
 `labels/iron-crown.webp` (Iron Crown Records) and `labels/dynasty-cash.webp` (Dynasty Cash Music), cropped to the artwork and fitted to the 800×533 box like the others.
 
+## Live performances, touring and festivals (phase 7.7)
+
+Planned in docs/career-mode.md section 18. Rooms are opaque WebP at 1672×941; everything else is transparent unless marked. Sheets get cut into single pieces when a slice uses them.
+
+In use since slice 1 (`live.js`): the Underground's four rooms on the Underground screen, the seven tier rooms on its ladder (`VENUES`), the four portrait strips (`industry.js`), and the ticket attendant from the staff atlas. Since slice 2, `live/setlist.webp` is the green room's clipboard, with the set written on its lines. Slice 3 (the show) added no art. Since slice 4 the show uses the seven tier stages (`live.js` STAGES), `live/audience.webp` for the crowd, `live/reactions.webp` on the cards between songs, `live/dj-echo-set.webp` at the decks, `live/rhythm-ui.webp` on the lane, and `live/fx-add.webp`. That last file is `fx.webp` keyed onto black (the pale haze subtracted per cell) so it can be drawn additively; it was made from `fx.webp` and is kept alongside it. The rest waits for its slice.
+
+### Venues (`venues/`, opaque)
+
+| File | Room | Tier |
+|---|---|---|
+| `venues/underground-exterior.webp` | The Underground from the street at night, marquee, posters and the elevated train | 2 |
+| `venues/underground-lounge.webp` | The lounge: bar, booths, record shelves, the door to the stage | 2 |
+| `venues/underground-green-room.webp` | The green room: sofas, flight cases, the mirror and the setlist board | 2 |
+| `venues/underground-entrance.webp` | Ticket office, upcoming-concert posters (Kode Dialect, The Bronze Poets, Lady Cypher, Static Crown) and coat check | 2 |
+| `venues/community-center.webp` | Community center hall: folding chairs, streamers, two turntables | 1 |
+| `venues/nightclub.webp` | Urban nightclub: brick, truss lights, balconies | 3 |
+| `venues/theater.webp` | Historic theater: gilded proscenium, red curtains, boxes | 4 |
+| `venues/concert-hall.webp` | Concert hall: LED walls, barricade, tiered seating | 5 |
+| `venues/arena.webp` | Indoor arena with a runway and a B-stage | 6 |
+| `venues/stadium.webp` | Outdoor stadium at night, on the grass | 7 |
+| `venues/tour-bus.webp` | Luxury tour bus interior: sofa, bunks, a laptop and keyboard | Touring: the on-the-road view (slice 8) |
+| `venues/dressing-room.webp` | Luxury dressing room at a big venue: mirrors, wardrobe, mic case | Touring: the on-the-road view once the rooms are big (slice 8) |
+| `venues/festival-summer.webp` | Outdoor summer festival stage at sunset | Festivals: the stage up to the early main stage (slice 10) |
+| `venues/festival-headline.webp` | International festival headline stage at night | Festivals: the stage from a featured slot (slice 10) |
+| `venues/festival-compound.webp` | Backstage artist compound: trailers, tents, the path to the stages | Festivals: the compound after a set (slice 10) |
+
+### People (`live/people/`)
+
+Portrait strips in the label heads' format (2000×667: neutral, pleased, skeptical), already in that order.
+
+| Folder | Character | Role |
+|---|---|---|
+| `live/people/reggie-knox` | Reggie Knox | Owner of the Underground |
+| `live/people/dj-echo` | DJ Echo | The Underground's resident DJ |
+| `live/people/marcus-vega` | Marcus Vega | Club and theater promoter (see the open questions) |
+| `live/people/mc-showtime` | MC Showtime | Host of the Underground's nights |
+
+`live/staff.webp` (1774×887) is a 4×2 atlas of staff faces: security, ticket attendant, sound engineer, journalist; stage manager, photographer, merch seller, lighting technician.
+
+### Performance
+
+| File | What's on it |
+|---|---|
+| `live/audience.webp` | 6 audience members from behind × 4 rows: idle, idle, one fist, both fists (1536×1024) |
+| `live/reactions.webp` | 4×3 crowd reactions: fist up, laughing, shocked, celebrating; clapping, singing and pointing, unimpressed, confused; bored, vibing, clapping hard, shouting (1536×1024) |
+| `live/dj-echo-set.webp` | DJ Echo at the decks, 4×4 = 16 frames, ending in a fist pump (1536×1024) |
+| `live/artist-hoodie.webp` | Performer in a burgundy hoodie with dreads, 4×4 = 16 frames (1254×1254) |
+| `live/artist-beanie.webp` | Performer in a beanie and olive bomber, 16 frames (1254×1254) |
+| `live/artist-plaid.webp` | Performer in a plaid overshirt, 16 frames (1254×1254) |
+| `live/fx.webp` | 4×4 effects on a pale background: amber, red, blue, purple, green and white spotlights; smoke wisp, smoke cloud; white sparkle, lens flare, red glow, blue glow; confetti, gold floor glow, starburst, angled beam. The background needs keying when cut |
+| `live/rhythm-ui.webp` | 4×4 rhythm pieces: tap note, hit burst, hold note, combo chevron; breath, call and response, perfect sparkle, target ring; miss, a plate, a green bar, a gold segmented bar; hype mic, flow wave, crowd hand, battle mics |
+| `live/objects.webp` | 4×4: performance contract, tour calendar, setlist clipboard, backstage pass; VIP wristband, ticket, rider, invitation; payment envelope, tour contract, soundcheck checklist, merch report; sold-out ticket, mic stand, spotlight, festival pass |
+| `live/setlist.webp` | The setlist clipboard with ten checkbox lines and a pencil (1024×1536) |
+| `live/posters.webp` | 3×2 era poster templates, opaque: 1984–89 photocopy and boombox; 1990s brick and turntable; 2000s gloss and CD; 2010–15 neon; 2016–20 minimal; 2021 onward black and gold. Used for booking cards and the booked-show report (slice 7): the bill is printed in CSS into each template's bands (`.gp-f0`–`.gp-f5`) |
+
+### Event illustrations (opaque)
+
+| File | Panels |
+|---|---|
+| `live/events.webp` | 3×2: open mic night, underground cypher, freestyle battle; industry showcase, album listening party, sold-out headline show. Used on the nights board and the night's result card (slice 5) |
+| `live/situations.webp` | 4×2: surprise celebrity guest, microphone malfunction, rival in the crowd, encore demand; label executive watching, unexpected instrumental switch, last-minute headline slot, audience singing along. Used for show events (slice 6) on the stage cards (443×443 frames) and in the before/after dialogs; the promoter panel also covers low sales, a cancelled opener and a payment dispute |
+
+### Touring, festivals and achievements
+
+| File | What's on it |
+|---|---|
+| `live/destinations.webp` | 4×2 cities, opaque: New York, Los Angeles, Atlanta, Chicago; Houston, London, Paris, Tokyo. Used for the tour planner's city rows and the tour-night dialog (slice 8); cities without a panel borrow the nearest look |
+| `live/touring-icons.webp` | 4×4: tour bus, flight, hotel, luggage; fuel cost, equipment truck, security, tour manager; sound tech, venue rental, route map, ticket revenue; cash advance, merch booth, cancelled date, passport. The tour planner uses the bus, flight, hotel and luggage icons for transport and lodging (slice 8), and the equipment truck, tour manager, security, sound tech and merch booth for the crew and merch (slice 9) |
+| `live/festival-logos.webp` | 3×2 festival logos: Summer Frequency, The Culture Fest, Block Legends; Global Rhythm, Mic Takeover, City Sound Festival. Used on the festival cards and the set report (slice 10) |
+| `live/badges.webp` | 4×4 achievement badges by row: bronze (first live performance, first freestyle victory, first sold-out show, Underground regular), silver (local favourite, first headline show, crowd favourite, perfect performance), gold (first regional tour, first national tour, international touring artist, arena headliner), platinum (festival headliner, stadium superstar, legendary concert, Underground hall of fame). In use: the live badge shelf, the month report and toasts (`livecareer.js`, CSS sprites at 400%) |
+
+The brief's alternate audience atlas wasn't among the sheets received.
+
 ## Press and social
 
 Planned in docs/career-mode.md section 15. Portrait strips (neutral, pleased, skeptical) in `assets/press/<id>/portraits.webp`. Names and roles are working names.

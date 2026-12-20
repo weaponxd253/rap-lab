@@ -2469,6 +2469,426 @@ The journeys (slice 11) check each of these:
 10. **Built.** **Presentation.** The full network screen, the icon and document atlases cut into pieces, event illustrations in the reports, reputation on the profile, and open business on the HUD.
 11. **Journeys.** The 17I scenarios as browser checks, a balance pass with the simulation, and fixes.
 
+## 18. Live performances, touring and festivals (phase 7.7)
+
+Turn the catalogue, the fans, the relationships and the stage skills into a live career: setlists, shows you actually play, a scene with more to do than one open mic, bookings that depend on who likes you, tours, festivals and the venues that mark how far you've come. A legendary rapper can still have a terrible night.
+
+### What exists today
+
+- **Shows** (`career.js`): Perform costs two actions and plays the freestyle minigame "live at the Underground". The crowd comes from fans and hype (`expectedCrowd`), capped by the room: 400 at the Underground, 1,200 with Julian and 2,500 with Voss. Each repeat show in a month draws 35% fewer. The fee, new fans, hype and respect follow the grade and `SHOW_RECIPE` (stage 50, delivery 30, freestyle 20).
+- **The minigame** (`freestyle.js`, `stage-scene.js`): a Phaser rhythm round. Notes on the beat, timing windows set by the Freestyle rating, a grade from S to D made of 70% play and 30% ratings.
+- **Battles** (`rivals.js`): at the Underground or on air, against a rival, with a crowd verdict.
+- **Showcases** (`labels.js`): a label head watches you perform in their office.
+- **Curtis Walker** (`politics.js`): books a date with a bigger crowd, and may pay late, short or not at all.
+- **Managers**: Julian and Voss book bigger rooms and take a cut of show money.
+- **Elsewhere**: the radio freestyle, the calendar's appointments, the press (`media.js`), rivals and beef, the network and relationships (`industry.js`, `network.js`), the eras (`era.js`), and the weekly turn (7 actions a week, money monthly).
+
+### 18A. The people
+
+Four new characters and eight staff. All fictional.
+
+| Person | Where | What they do |
+|---|---|---|
+| Reggie Knox | Owns the Underground | The scene's gatekeeper at street level. He decides who gets the good night and who gets the 6 pm slot, remembers who drew a crowd and who brought trouble, and his word reaches the promoters |
+| DJ Echo | The Underground's resident DJ | Runs the open mics and cyphers, plays your record or doesn't, and can be hired as your tour DJ once she trusts you. Her taste is ahead of the crowd's |
+| Marcus Vega | Club and theater promoter | Books the middle of the ladder: clubs and theaters (tiers 3 and 4), support slots and regional runs. Fair, pays on time, wants a cut of the door. Curtis Walker keeps the arenas, the tours and the risk |
+| MC Showtime | Host of the Underground's nights | Hosts the open mics, battles and competitions, hypes you or roasts you, and decides who goes on when |
+
+**Staff** (portrait atlas): security, ticket attendant, sound engineer, journalist, stage manager, photographer, merch seller and lighting technician. They are faces rather than full contacts: they appear in show events (the sound engineer when the mic fails, the photographer for a viral photo, the merch seller with the night's numbers), and the touring crew is hired from them (18G).
+
+The four join `industry.js` with traits and relationships like everyone in 17B, so the network spreads what they think of you.
+
+### 18B. Venues and the ladder (`live.js`)
+
+Seven tiers. The room you can book depends on your draw (fans, hype and recent ticket sales), your manager and the promoter. A room you can't fill is a risk, not a block: book it and play to empty seats.
+
+| Tier | Venue | Capacity | Who books it |
+|---|---|---|---|
+| 1 | Neighbourhood community center | 50–150 | You, or a friend |
+| 2 | The Underground | 150–300 | Reggie Knox |
+| 3 | Urban nightclub | 300–800 | Marcus Vega, or a manager |
+| 4 | Historic theater | 800–3,000 | Vega, Julian or Voss |
+| 5 | Concert hall | 3,000–8,000 | Curtis, Voss, or a label tour |
+| 6 | Indoor arena | 15,000–25,000 | Curtis or a major label |
+| 7 | Outdoor stadium | 50,000–90,000 | Headliners only |
+
+- **The Underground** gets its four rooms: the street outside (arriving, run-ins), the lounge (Reggie, Vega, other artists, deals), the green room (before the show, the setlist) and the entrance and ticket office (ticket sales and the posters for upcoming nights, which name the NPC artists playing).
+- **The rooms replace the caps.** `VENUE_CAPACITY` and the managers' capacities become the tiers above. The first slice keeps the old numbers' effect so the balance simulation doesn't move, then the balance pass (slice 12) tunes them.
+- **The repeat rule** stays: a town only turns out so often. On tour, each city has its own count.
+
+**How slice 1 plays (`live.js`).** Shows now happen in a room on a ladder, and the Underground is a place you can walk into.
+
+- **The map's Underground pin** opens the Underground instead of starting a show. The pin says tonight's room and the crowd ("The Velvet Room · about 380 people"). The city screen's show button still plays at once.
+- **Four rooms**, one tab each, with the room's picture:
+  - **Outside**: Reggie Knox's word on the way in (first night, a regular, the room's draw, or "you've outgrown my room"), and the ladder of seven rooms: each one's size, who books it, tonight's room marked, and where you've played with your best crowd. Under it, what the next room takes.
+  - **The lounge**: DJ Echo and MC Showtime, with lines that change as you become a regular, and Marcus Vega once you've met him.
+  - **Ticket office**: the ticket attendant from the staff atlas, and the month's four posters (Kode Dialect, The Bronze Poets, Lady Cypher, Static Crown) with the week and the kind of night.
+  - **Green room**: a placeholder until the setlist arrives in slice 2.
+  - Every tab shows **tonight**: the room, its tier, the crowd, who booked it, and the button to play.
+- **Which room**: the crowd you'd draw picks the smallest room from the Underground up that holds it. On your own you draw at most 400, as before, so past 300 Vega's early nights at the Velvet Room take you. Julian (1,200) and Voss (2,500) get you the Majestic Theater. The numbers behind the crowd haven't changed, and the balance simulation gives the same results.
+- **The people**: walking in or playing your first show means meeting Reggie, Echo and Showtime; playing past the Underground means meeting Vega. They join the network with ties to each other, and Reggie (or Vega above him) remembers an S or A night (more trust and respect) and a D (less respect).
+- **The log and the stage** name the room: "Show at the Velvet Room: 380 people, grade A." and "LIVE AT THE VELVET ROOM".
+- **Fixed on the way**: the network's news said "On the blogs" in 2000–2002, before the game allows the word. It now says "In the magazines" until 1997, "On the forums" until 2002, then "On the blogs".
+
+### 18C. Setlists
+
+Before a show you pick songs from your recorded catalogue on the setlist clipboard: up to 10 slots, fewer for short sets (an opening slot gets 3 to 4 songs, a headline set 8 to 10). You can drag songs to reorder them.
+
+Every song carries three live numbers:
+- **Song familiarity**: how well you know it live. Rises each time you perform or rehearse it, slips when you haven't played it for a while.
+- **Crowd familiarity**: how well this crowd knows it. Comes from the song's streams and age, the crowd's region (on tour) and the era: a hit from three years ago is a singalong, a new single is a gamble, an unreleased song is a surprise that can become a fan favourite (18F).
+- **Energy**: how hard it hits live, from its type (commercial, street, lyrical, diss) and its hook.
+
+**Order matters.** A strong opener sets the crowd energy; three slow songs in a row lose it; the biggest song goes last or in the encore. The clipboard shows a simple energy line across the set so the player can see the shape before the show.
+
+**Preparation.** A new "Rehearse" action (one action) raises song familiarity for the setlist and the show's preparation score. Rest days on tour do the same for stamina (18G).
+
+**How slice 2 plays (`live.js`).** The Underground's green room is now the setlist.
+
+- **The clipboard** has ten lines. Tonight's room sets how many are open: 4 at the Underground, 6 at the Velvet Room, 8 at the Majestic, 10 above; the rest are crossed out. Drag songs into order, or use each line's arrows, and ✕ takes one out.
+- **Your songs** (everything recorded, released or not) are listed under it with three bars and an Add or Take out button. You can also drag a song from the list onto a line.
+  - **You know it**: +15 for a rehearsal, +12 for each show it's in, and −3 a month while you leave it alone.
+  - **They know it**: its plays against your audience (on a log scale), less for the first months after release, +15 for a breakout. An unreleased song is 0: nobody knows it yet.
+  - **Energy**: from the kind of song (diss 82, commercial 78, experimental 62, storytelling 48, lyrical 45) and its hook.
+- **The energy line** follows the crowd song by song from 50: each song lifts or drops it by its energy, how well they know it and how well you know it, and the third slow song in a row (energy under 50) costs 12 and shows red.
+- **Notes** in words: a slow opener, three slow songs in a row, the best-known song not played last, a set that's mostly new to them, and songs you don't know live yet.
+- **Suggest a set** picks the best-known songs for the room, opens with the hottest, alternates so no three slow songs sit together, and closes with the biggest. **Clear the set** starts over.
+- **Rehearse the set** is a new action (1 action, 10 energy, at the mic): every song in the set gets +15, and the next show this week or next counts as prepared. Afterwards the green room opens again.
+- **What it does tonight**: the set's score (a third what you know, a third what they know, a third how the energy line ends, a little more if rehearsed) moves the fans the show wins from 90% to 110%. Without a set the show plays exactly as before, so the balance simulation is unchanged. The full grade with stamina, confidence and crowd energy comes in slice 3.
+- **After the show**: every song in the set you started with gets +12, even if the repeat crowd makes the room (and the next set) smaller.
+
+### 18D. The show
+
+A show is a sequence, played in the Phaser stage:
+1. **Walk-on**: the crowd and the room, with the venue's background, the audience sprites and lights.
+2. **Songs**: each song is a short rhythm sequence (about 20 to 30 seconds) built on the existing freestyle engine: taps, holds, call-and-response notes for the hook, and a crowd-interaction prompt. Song familiarity widens the timing windows; crowd familiarity raises how much energy a good run earns.
+3. **The freestyle break** (optional): the existing freestyle round, between songs. The biggest swing in the night.
+4. **Encore**: if the crowd energy is high enough at the end, they ask for one more.
+
+**Three meters** during the show:
+- **Stamina**: starts from your weekly energy. Every song costs some, misses cost more, and an empty tank shrinks the timing windows. Rehearsal and rest days help.
+- **Confidence**: starts from recent grades and hype, rises with streaks and falls with misses and boos. Low confidence makes the crowd prompts harder.
+- **Crowd energy**: the room. It decides the grade's biggest part, the encore, the reactions on screen and what people say afterwards.
+
+**The grade** (S to D, as today) combines:
+
+| Part | Where it comes from |
+|---|---|
+| Your play | The rhythm sequences, crowd prompts and freestyle: the largest share, so a great player can carry a weak artist and a famous artist can bomb |
+| Stage presence | The Stage rating |
+| Flow | The Flow rating |
+| Charisma | There's no charisma rating: Stage presence and Delivery stand in for it |
+| Song familiarity | How well you know the set |
+| Crowd familiarity | How well they know it |
+| Preparation | Rehearsals and rest |
+
+**Quick play.** A whole set is long. The player can play every song, play the first and the freestyle and let the rest resolve from that pace, or simulate the show from preparation and ratings with a lower ceiling (no S). Tour dates mostly use the last two.
+
+**Animations.** The three performer animations (hoodie, beanie and plaid, 16 frames each) stand in for the player's look on stage until a look has its own; DJ Echo's 16-frame set plays behind you. The crowd uses the audience atlas from behind (idle, swaying, one fist, both fists) and the twelve reactions for close-ups. The effects atlas adds spotlights, smoke, flares, confetti and glows, more of them as the venue grows. The rhythm interface atlas provides the notes, holds, the miss mark, the combo and the two meter bars.
+
+**How slice 3 plays (`show.js`, `set-scene.js`).** With a set on the clipboard, a show is the set. With no set, it's the freestyle round as before, so nothing changes until you build one.
+
+- **Before you go on.** Tonight's block on the Underground screen says how many songs you'll play and offers **How you play it**: *Play the whole set*, *Play the opener* or *Simulate it*. The choice is saved for later shows.
+- **Each song** is eight bars on the freestyle engine, about 20 to 25 seconds:
+  - two verse bars of taps, then a hook call (orange, the song's title);
+  - an answer bar where the crowd sings the hook back and throws their hands up (no notes);
+  - two more verse bars, busier for high-energy songs, then the hook again;
+  - a big green crowd prompt (HANDS UP, MAKE NOISE, JUMP, SAY IT) to close.
+  - Hooks count 1.5 and the prompt counts 2.
+  - The tempo follows the song's energy (78 to 106 BPM, around your Freestyle tempo).
+  - The timing window is your Freestyle window, up to 35% wider for a song you know cold, and 10% to 25% narrower when you're out of stamina.
+- **Holds** aren't in yet: the engine is taps only.
+- **The meters** run top left, 0 to 100:
+  - **Stamina** starts at 35 plus two thirds of your energy. Each song costs about 8, more for misses and hot songs, less with a high Stage rating.
+  - **Confidence** starts from 45, plus a fifth of your hype, your last show's grade (S +15 down to D −10) and +10 if rehearsed. Clean songs and long combos raise it; misses lower it.
+  - **Crowd energy** starts at 30 plus some of your hype. A song moves it by how well you played it, more for songs they know, plus its energy, your confidence and the prompt.
+- **Between songs** a card shows what you hit and how each meter moved, with a line from the room.
+- **After the last song**, the freestyle break: *Freestyle* (the plain eight bars; it moves the crowd most) or *Skip it*.
+- **The encore**: if crowd energy is 70 or more, they call you back for the song they know best. *Encore* or *Call it a night*. Space or 1 takes the first choice, 2 the second. Escape still walks off stage.
+- **The grade**, S to D, with the same hype and respect as today, is made of:
+  - your play 35% (songs and freestyle);
+  - final crowd energy 30%;
+  - Stage, Flow and charisma (Stage and Delivery) 20%;
+  - your familiarity, theirs and rehearsal 5% each;
+  - a clean encore adds a little.
+- **What it takes.** A rehearsed, known set played at about 85% reaches S for a Crowd Commander (an A for a Pen Architect); the same play on an unrehearsed, brand-new set is an A or B. Sloppy play loses the room and drops to D.
+- **Play the opener**: you play song one, the rest resolves at your opener's accuracy (adjusted for familiarity, confidence and stamina), and then you get the freestyle choice.
+- **Simulate it**: the whole night, freestyle and encore included, resolves from your Stage and Flow. It can't earn an S.
+- **The result** feeds the existing show math unchanged (crowd, fee, fans, hype, respect, image). The venue screen remembers the last night played with a set: grade, room, crowd energy, songs and encore.
+
+**How slice 4 plays (`set-scene.js`, `live.js` STAGES).** A show with a set now looks like the room it's in.
+
+- **The room.** Each tier's stage art is the background: the community center, the Underground's own stage, the Velvet Room's club, the Majestic's proscenium, Meridian Hall, the Summit Arena and Victory Field. `STAGES` records where the mic stands in each, the stage floor under it, and how far away the stage is. You stand at the mic at full size at the Underground and the community center, a little over half size at the club and theater, and about a third in the hall and arena.
+- **The lights.** Spotlights from the effects atlas sway toward the mic: three at the community center, seven at the arena and stadium. From the club up, smoke drifts across the stage. A gold floor glow sits under you and pulses with the beat.
+- **DJ Echo** plays her 16-frame set behind the room's own DJ booth, just to one side of you. Her own controller is cut off at the booth's turntables, so the room's decks are hers. She throws a fist pump when you land the crowd prompt and when the encore starts.
+- **The crowd** is the audience atlas from behind, in place of the silhouettes: one row at the Underground, two from the club, three in the arena and stadium. The back rows are smaller and darker. They sway when the room is quiet, put one fist up as it warms, and both when it's hot. They all go up for the hook's answer bar and on a landed prompt.
+- **The lane** uses the rhythm pieces:
+  - the gold target ring as the hit point;
+  - the green tap note;
+  - the call-and-response bubbles for the hook;
+  - the crowd hand for the prompt.
+
+  A hit burst, a perfect sparkle or the red miss mark pops over the ring with each judgement. In the freestyle break, rhyme notes are orange tap notes.
+- **Moments.** A landed prompt fires a starburst at the mic. Every tenth note in a combo fires a lens flare. Confetti falls when the encore starts and on an S or A night.
+- **Between songs**, the card shows the crowd's face (from the twelve reactions) in place of yours. They celebrate or shout when the crowd jumped, sing along or clap when it rose, and vibe or laugh when it held. When it dropped they look unimpressed or confused, and bored when you lost them.
+- **Reduced motion** keeps the room still: no sway, smoke drift, bursts or confetti.
+- **What's not in yet.** The three performer animations wait for opening acts and cyphers (slice 5); you're still your own look on stage. A plain freestyle show, with no set, still plays on the Underground's stage. And `fx-add.webp` is the effects atlas keyed onto black, so it adds light rather than covering what's under it.
+
+### 18E. The underground scene
+
+The early career stops being one show on repeat. The Underground offers different nights through the month, each with its own reward:
+
+| Activity | Main reward | Notes |
+|---|---|---|
+| Open mic | Experience: song familiarity and confidence | Cheap, low stakes, small crowd. MC Showtime hosts |
+| Rap battle | Street credibility (respect) | The existing battles, now on the calendar of nights |
+| Local showcase | Industry exposure | A promoter or A&R may be in the room |
+| Cypher | Relationships and skill | DJ Echo's beat. You trade verses with NPC artists: relationships with them change, and a good night nudges Freestyle practice |
+| Release party | Local fan growth | Only after a release, at the Underground: the new songs gain crowd familiarity fast |
+| Talent competition | Career opportunities | A prize: a support slot, studio time, a radio add |
+| Industry showcase | Label and management interest | The existing label showcases, plus managers in the audience |
+
+Every visit changes: who's there (NPC artists, a rival, a label head, a journalist), how hard the competition is, what this crowd likes this month (lyrical, party, street, the current trend) and an occasional surprise (18F). The music event atlas illustrates the six main nights.
+
+**How slice 5 plays (`nights.js`).** Until you outgrow it (tier 3 and up), the Underground has a night every week, on top of the shows.
+
+- **The board.** The ticket office shows this month's four nights, one per week, each with its event illustration, reward, crowd and who's in the room. Every month has an open mic and a cypher, plus two of the local showcase, rap battle, talent competition and industry showcase, in a seeded order that's the same every time you look. A release in the last month with no party yet turns this week's night into its release party. The Outside tab names this week's night.
+- **Each visit changes:**
+  - who's in the room: two acts (three in a cypher), label execs (two at a local showcase, three at the industry night, sometimes one otherwise), sometimes your rival or a journalist;
+  - the competition: an easy room, a tough room or stacked (the open mic is never stacked; talent and industry nights lean harder);
+  - the crowd's taste this month: lyrical, party, street or the trend. Your Wordplay, Delivery, Freestyle or Hitmaking rating against that taste moves the night's performance up to 6 points either way.
+- **Playing one** costs 1 action and 15 energy, once a week. It's a freestyle round at the Underground; the round's own hype and respect don't apply, only the night's reward. Walking out before your turn spends the action and Reggie notices.
+- **The rewards** scale with the grade:
+  - **Open mic** (MC Showtime): your set's songs, or your two latest, gain 8 familiarity on a C or better; your next show starts with up to +10 confidence (−3 on a D); a few fans; Showtime's trust.
+  - **Cypher** (DJ Echo): the acts in the circle like you more (or less); on a C or better, a point of Freestyle practice. Each point widens every freestyle round's timing window a little, up to 10, and a point fades every two months you don't keep it up. A small confidence boost and respect.
+  - **Rap battle**: a house battler whose level is set by the competition. Win for 3 to 5 respect and 3 hype; lose and it costs 1 respect. With a rival battle on the table, the night is that battle instead.
+  - **Local showcase / industry showcase**: every label in the room gains interest (up to +6, or +8 at the industry night) or loses 2 on a poor night; an A or S gets Marcus Vega's number. With a label's invite open, the industry night is that label's showcase.
+  - **Release party**: the new songs get +20 crowd familiarity for three months, with fans and hype by the grade.
+  - **Talent competition**: an A or better that beats the field wins the month's prize: a support slot (your next show wins a quarter more fans), $600 studio time or a radio add (+8 hype, 300 fans).
+- **The result** card shows the event art, the grade, what the crowd wanted and each reward. The board then shows the night as played, with its grade.
+- **What's not in yet.** The nights don't have their own stage scenes (they use the Underground's freestyle stage), and the performer animations still wait. Surprises at shows are slice 6.
+
+### 18F. Things that happen at shows
+
+Shows don't always go to plan. One event at most per show, more likely at bigger shows and on tour. Each has a picture (the situations atlas) and links to the systems that already exist.
+
+**Good:** a surprise celebrity guest (a collaborator or a friendly NPC artist joins you: relationship and hype); a viral freestyle (press and feed); the audience sings the whole chorus (crowd familiarity proved: the song gets a streaming bump); an influential executive in the crowd (label interest, Naomi or a label head); an unreleased song becomes a fan favourite (release it next and it starts warm); unexpected demand for an encore; a last-minute headline slot when the headliner drops out; an unexpected instrumental switch the DJ throws at you (a freestyle test: great if you pass it).
+
+**Bad:** the microphone fails (a quick choice: freestyle a cappella, wait, or keep going); low ticket sales (the promoter is unhappy and the fee shrinks); the crowd boos (confidence and respect); the support act cancels; the promoter disputes the payment (Curtis's existing risks, now also for others); vocal exhaustion (stamina: cancel, push through and risk the voice, or cut the set short); a rival makes controversial comments, or shows up (beef intensity, press, and a chance to answer from the stage).
+
+Events go to the press (`media.js`), relationships (`industry.js`), beef (`rivals.js`), the feed and the month report.
+
+**How slice 6 plays (`incidents.js`).** A show can now go off script. Each show rolls once when it starts: about one night in four at the Underground, a little more in each bigger room, up to 43% in a stadium, and more on tour once tours exist. At most one thing happens, chosen from the events that fit your career that night (no rival, no rival in the crowd). Each event has its picture: a situations panel, or a crowd face for the booing.
+
+- **Before you walk on**, a card with the night's news:
+  - **The headliner dropped out.** Take their slot and the room starts warmer but you start more nervous; you get half the fee again and half as many fans again. Or keep your slot.
+  - **Half the room is empty** (from the Underground up). The crowd starts cold, 40% of the fee goes, and the booker trusts you a little less.
+  - **The opener cancelled** (from the club up, set shows only). Play longer (stamina for a warmer room and a few more fans) or start cold.
+- **Between songs** (set shows only), after the opener, the night stops for a card with a choice. The meters move at once:
+  - **A surprise guest**: a friend from the rivals screen or an act from the cyphers who likes you. Bring them up for a big crowd jump, hype, and a stronger friendship.
+  - **They know every word**: the crowd sings a song they know. If it's out, it gets a streaming bump; if not, it gets easier to perform.
+  - **They want more**: you get an encore whatever the crowd meter says.
+  - **Echo flips the beat**: freestyle over a beat you've never heard, a real freestyle round. Hit 70% for +12 crowd, hype and a viral clip; miss and the crowd drops.
+  - **The mic dies**: go a cappella (a Freestyle test: pass for crowd, respect and press; fail and nobody hears you), wait for a fix (the crowd drifts, you catch your breath), or keep going on a crackling spare.
+  - **Boos from the back** (when hype is under 60): call them out (a charisma test, for respect either way) or push on (confidence and a point of respect).
+  - **Your voice is going** (when energy is under 70): push through (stamina now, a 40% chance of a strained voice that costs 25 energy), cut the set to one more song, or end the show there.
+  - **A rival in the crowd**: answer from the stage (the beef heats up, a story in the rivals news and the press, hype if it lands) or ignore them.
+- **After the show**, in the report, if the night earned it:
+  - **Your freestyle went viral** (the freestyle hit 75% or better): hype, fans and a viral story.
+  - **An executive was watching**: that label's interest moves with your grade (+8 on S or A, +4 on B, −3 below).
+  - **A new fan favourite** (B or better, with an unreleased song in the set): release it and it starts with 15% more discovery.
+  - **The promoter won't pay**: take half the fee, or push for all of it (a Business call: win every dollar and the booker's respect, or lose it all and their trust).
+  - **A rival talks**: answer them (beef, rivals news and press) or let it slide (some people take their word for it).
+- **Simulated nights** take the first option of anything that happens between songs.
+- **Everything is logged** in the month's log ("At the show: …"). Press stories come out through `media.js` with the year's usual delay, and beef goes through `rivals.js`.
+- **What's not in yet.** Tours, which roll more events, are slices 7 and 8. Nights at the Underground (slice 5) have no events of their own.
+
+### 18G. Booking
+
+Offers arrive by phone, page, text or email, as the era allows, and sit in open business (17H) until you answer:
+- **Opening** for a more popular artist: their crowd, a short set, a small fee. The best way to grow early.
+- **Support on a tour**: weeks on the road under someone else's name (18H).
+- **Co-headlining** with an established collaborator: a shared bill and shared money.
+- **Headlining** your own concert: the whole door, the whole risk.
+- **Private and corporate appearances**: good money, no credibility, and some respect lost if you do too many.
+- **The hometown show**: a special night in your scene's city, once a year at most, with a loyalty and hype boost.
+
+**Who invites you** follows relationships. An artist you're beefing with doesn't put you on their tour; a labelmate does. A label head who likes you adds you to a label tour. Reggie's opinion moves Vega's, and Vega's moves Curtis's. A burned promoter means fewer offers, never none: another promoter, a manager or booking yourself in a smaller room always remains.
+
+Era posters (six templates) advertise your shows: on the venue wall, in the feed and in the month report.
+
+**How slice 7 plays (`booking.js`).** Shows are no longer only the room you draw on your own. Every month, offers arrive by voicemail, page, text, email or DM, depending on the year. They wait in the ticket office and on the phone's invites tab (which counts them on the phone's badge) for two weeks or until the date, whichever comes first.
+
+- **The six kinds:**
+  - **Opening slot**: a bigger artist's crowd (up to whatever room the promoter can fill), a small fee (about $50 plus 40¢ a head), and 60% of the usual fans per head. Because the crowd is far bigger than your own, it's the fastest way to grow early.
+  - **Tour support**: three opening dates on consecutive weeks. Weeks on the road with travel and settlements are slice 8.
+  - **Co-headline**: your crowd plus most of a friend's, and half the usual fee.
+  - **Your own concert**: the next room up. You keep the door (attendance × the tier's ticket price) and pay the hire (35% of a full house). Attendance is your draw, lifted by hype, and nobody knows it until the night. An empty room loses money, and the loss isn't cut by a manager or a 360 deal.
+  - **Private booking**: good money, no new fans, and after the second in twelve months, −2 respect each time.
+  - **Hometown show**: once a year at most, in your scene's city. A bigger crowd, +6 loyalty and +6 hype.
+- **Who calls:**
+  - **Reggie**, while you draw under 400: openers for touring acts at the Underground, or a private party.
+  - **Marcus Vega**, once you've met him or draw 120: openers, concerts and private bookings at the club and the theater, up to 3,000 people.
+  - **Curtis Walker**, from a draw of 800: tour support, concerts and openers up to arena size. His money isn't always on time: by his integrity, the fee can come "next month" through his existing late-pay rule.
+  - **Your label head**, if you're signed and they trust you: a spot on a label tour.
+  - **Artists who like you**: a co-headline.
+  - **You**, if nobody else calls: you can always book yourself a night in tonight's room.
+- **How relationships shape it.** A promoter offers more the more they trust you. Reggie's trust carries into Vega's standing, and Vega's into Curtis's. A promoter you burned (trust under 30, or real resentment) stays quiet, and so does any artist at war with you (intensity 50 or more). Declining a promoter costs a little of their respect.
+- **Playing a date.** You can't book two shows in one week. A booked date costs the usual show action and energy. In its week, it's the first choice in the venue panel and on its card in the ticket office. It plays in the date's room, set or freestyle as usual, and can still roll a show event (slice 6). The report shows the date's poster, the crowd, the money and the fans, and how it went with the headliner. The promoter or label head remembers a good or flat night.
+- **Missing a date.** Miss it or walk off it, and the booker loses trust and gains resentment, the headliner cools on you, and you lose 2 respect.
+- **Posters.** Each booking has the era's poster from `posters.webp`: the photocopy eighties, nineties brick, 2000s gloss, 2010s neon, minimal, then black and gold. The bill is printed into the template's own bands: the headliner, who's with them, and the room.
+- **What's not in yet.** Tours (routing, cities, transport, settlements) are slice 8. Posters show only on the booking cards and the report, not yet in the feed or the month report. Booked dates are logged, though, so they appear in the month's log.
+
+### 18H. Touring (`tour.js`)
+
+A new source of money and a career milestone.
+
+**Tour types**, unlocked by draw and stature: a local mini-tour (3 to 5 dates nearby), a regional tour, a national tour, an international tour, a world tour, an album promotion tour (after an album, sells it), and an anniversary tour (years after a classic album: veterans' money).
+
+**Planning** on one tour screen:
+- **Cities and venues**: from the destination atlas (New York, Los Angeles, Atlanta, Chicago, Houston, London, Paris, Tokyo; more cities can share pictures). Each city has its own ticket demand, from your fans there, the region's taste and your songs' streams.
+- **Ticket prices**: higher prices, fewer tickets and more empty seats; the demand meter by region shows the trade-off.
+- **Support acts and crew**: hire an opener (an NPC artist: relationships and their fans), a DJ, a tour manager, security and a sound engineer from the staff. Each costs money and changes risk: no tour manager, more things go wrong.
+- **Transport and accommodation**: van, tour bus or flights; cheap motels or good hotels. Better costs more and saves stamina.
+- **Rehearsals and rest days**: rehearsals before the first date raise preparation; rest days between dates restore stamina and protect the voice.
+- **Merchandise**: order stock before you go; the merch booth sells per show, with the merch report after.
+
+**On the road.** A tour runs for a number of weeks. Each tour week you play one featured date yourself and the others resolve from your recent grades, preparation and stamina. You can still write on the bus (the tour bus interior), but you can't record or release at home. Each night ends with a settlement: tickets, merch, costs and the promoter's share. The tour's results go to the month report and the press.
+
+**Scenes**: the tour bus interior, the luxury dressing room at big venues, and the touring icon atlas for costs and logistics.
+
+**How slice 8 plays (`tour.js`).** Under the venue's tonight block there is now **Plan a tour**. The planner has five tabs, and each opens once you draw enough people: a **local mini-tour** (a draw of 120, three to five dates within 1,000 km), a **regional tour** (400, four to eight dates within 2,500 km), a **national tour** (1,500, six to twelve dates across North America), an **international tour** (4,000, six to twelve dates in North America and Europe) and a **world tour** (12,000, eight to sixteen dates, Asia included). Seventeen cities are on the map, each with its region, its taste in styles, and art from the destinations sheet (the eight painted cities; the rest borrow the nearest look).
+
+Picking a type fills a route from your home city. Each city row shows the room it would get, the ticket price, how many people want in and a demand meter: demand comes from the share of your fans who live there (most at home, fewer in the region, fewer again across the country and overseas, plus the fans earlier tours won in that city), how well your styles fit its taste and the year's ticket prices. The room is the biggest one demand can nearly fill. Rows move up and down or come off, cities can be added from a list, and **Shortest route** reorders them by nearest neighbour.
+
+- **Ticket prices**: cheap, fair, high or premium (0.75× to 1.8× the era's ticket). Higher prices sell fewer tickets, so the meter and the sold count move together; the right price depends on how much demand is spare.
+- **Transport**: a van is cheap but tiring and can't do legs over 1,500 km, the tour bus costs more and rests you on the way, flights cost the most and are the only way across an ocean. A leg the van or bus can't cover flies.
+- **Lodging**: cheap motels cost stamina, good hotels give some back.
+- **The summary** shows dates and weeks, tickets, gross, the promoters' 25%, travel, lodging, net and your lowest stamina on the road. Every date settles the same way: tickets times price, minus the promoter, minus that leg's travel and that night's room. A long drive to a small club can lose money, and the row shows it.
+
+**Hit the road** needs the draw, the minimum number of dates and a quarter of the travel and lodging in cash; it won't overlap a booked show. The tour starts next week and plays three dates a week. While you're on the road you can't record, release, mix, rehearse or play at home: the studio, the Mic and the nights board say so.
+
+**On the road**, the planner becomes the tour: the bus interior (the dressing room once the rooms are big), your stamina, **Play** for this week's featured date (the biggest gross of the week) and tables for this week, the settlements so far and the dates still to come. The featured date is a full show in that city's room, events included (tours raise the chance of one), and its settlement is the night's fee. When it ends, the week's other dates resolve from how you've been playing and how tired you are, and the dialog lists each settlement and the stamina left. Skip the week and all three dates are phoned in from your form. Every date drains stamina (more on long legs, less on a bus or in a hotel); a week off the stage between tour weeks gives 25 back. Low stamina means worse grades.
+
+When the last date is done, the tour is summed up: dates, tickets, net, fans won, sell-outs and the best night, kept in the planner as **Last tour**, written up in the press (a loss gets the business pages) and saved so the next tour knows which cities you've won. Your energy comes home no higher than your stamina.
+
+Support acts and crew, rehearsals, rest days, merch, and album and anniversary tours came in slice 9 (below). Writing on the bus has no scene of its own. The end-of-tour summary pops up only if you play the last date yourself; otherwise it waits in the planner.
+
+**How slice 9 plays (`tour.js`, part two).** The planner gains a crew, an opener, rehearsals, rest days, merch and two more tabs.
+
+- **Crew**, each paid per date and growing with the years: a **DJ** ($120) and a **sound engineer** ($180) each make the dates you don't play go a little better; a **tour manager** ($250) cuts the chance that something goes wrong on a date from one in five to about one in seventeen; **security** ($150) stops trouble in the crowd and merch walking off the table; the sound engineer also stops a late load-in with no soundcheck. At the date you play yourself, the crew keeps some show events away: no dead mics or wrong instrumental with a sound engineer, no promoter dispute with a tour manager, no rival backstage with security.
+- **What goes wrong** without them: gear left at the last venue (rentals), a breakdown on the road (never when you fly), a late load-in (a worse night), damage the venue bills you for, or half the night's merch stolen. Each is in the night's settlement.
+- **The opener**: an artist from the cast, no bigger than you and not at war with you. Their fans add up to 25% to every city's demand, for a fee a date. The tour moves the friendship: a good run brings you closer (+5), a bad one costs a little.
+- **Rehearsals**: none to three days in a hired room before the first date. The set comes easier (familiarity), the first week's show counts as prepared, and the dates you don't play go slightly better, most in the first week.
+- **Rest days**: the moon button on a city puts a day off after it. One more night's lodging, 10 stamina back, and the next date can't bring vocal exhaustion.
+- **Merch**: a few boxes, a van load or everything (8%, 16% or 30% of the tickets you expect), bought before you go. The table sells to a share of each night's crowd, more after a good night (and more on an album tour); the venue keeps 20%. The planner shows the stock, its cost and what it should sell; the road view shows what's left, and the tour's end gives the merch report, boxes left over included.
+- **Album tour**: opens for a year after an album, from a draw of 400. More people want in (×1.2), and every date sells the album: its tracks gain streams with each crowd. **Anniversary tour**: opens ten years after a classic (critics 75 or more). The people who grew up on it come back (×1.3) and mind a high ticket price less; the tour is worth a little respect.
+
+Rehearsals and merch are paid up front, and the float to launch covers them along with a quarter of travel, lodging and crew. The summary adds crew, merch, rehearsals and how often things will go wrong; each settlement adds crew, merch sold and any mishap; the net counts everything. A date you don't play never grades better than an A, however good the crew. The venue now notices a finished tour without opening the planner.
+
+Not in yet: writing on the bus has no scene of its own, and the crew are roles, not named staff with their own careers.
+
+### 18I. Festivals
+
+Six fictional annual festivals, each in its month on the calendar, with lineups announced in advance:
+
+| Festival | Identity | Month |
+|---|---|---|
+| Summer Frequency | The major summer showcase | July |
+| The Culture Fest | Hip-hop heritage, veterans and legends | September |
+| Block Legends | Grassroots, underground and lyrical | May |
+| Global Rhythm | The prestigious international festival | August |
+| Mic Takeover | Competitive rap, battles and emerging artists | March |
+| City Sound Festival | The metropolitan festival in your scene's city | October |
+
+**Placement grows with your career**: the emerging artist stage, early main stage, featured performer, co-headliner and finally headliner. An invitation depends on draw, respect (Block Legends and The Culture Fest care about it more than fans), relationships with the organisers and recent buzz. A festival set is shorter but in front of a huge crowd of people who don't all know you: crowd familiarity matters most here.
+
+**Scenes**: the outdoor summer stage, the international headline stage at night, and the backstage artist compound, where other artists, executives and press meet (a chance for network events).
+
+**How slice 10 plays (`festivals.js`).** The six festivals run every year in their months: Mic Takeover in March, Block Legends in May, Summer Frequency in July, Global Rhythm in August, The Culture Fest in September and the City Sound Festival in October (named for your scene's city, "Chicago City Sound"). Each takes the third week of its month.
+
+**Lineups** come out two months ahead, in the ticket office under the booking offers, with the festival's logo, the month, how the organisers feel about you (0–100, starting at 50) and the top of the bill: the cast's biggest names (veterans at The Culture Fest, the most respected at Block Legends, the newest at Mic Takeover) and the venue's own acts. If they want you, your name is on it in your place, with the crowd, the fee and how many songs you get, and the phone's badge counts the invitation.
+
+**Placement** is the emerging artist stage (1,500 people, 3 songs), the early main stage (6,000, 4), a featured slot (15,000, 5), co-headliner (35,000, 6) or headliner (60,000, 8), scaled by the festival's size (Block Legends is under half of Summer Frequency; Global Rhythm is bigger still) and fees by the year's prices. The organisers score how many people you draw, your respect, your hype and how they feel about you. Summer Frequency and Global Rhythm look mostly at draw; Block Legends and The Culture Fest mostly at respect; Global Rhythm sets the highest bar; Mic Takeover never goes above a featured slot and counts battle wins; The Culture Fest gives ten-year careers a lift; City Sound is the easiest to get.
+
+**Saying yes** puts the weekend on the calendar and holds it: booking offers and tours can't take that week, and a festival can't be accepted over a booked show or a tour. Saying no, or letting it lapse, costs a little with the organisers; agreeing and not showing up costs a lot (−15).
+
+**The set**: on the weekend, tonight's block at the venue has **Play** for the festival. It needs a set, and takes only the first few songs. The stage is the summer stage at sunset on the way up and the international headline stage at night from a featured slot. The crowd doesn't all know you: the songs they know (live.js crowd numbers) move where the crowd meter starts and how many of the field become fans, from a quarter to three quarters of the usual. Events can happen as at any show. After the set: the grade, how the organisers took it (+8 for a great set, −5 for a bad one), respect at Block Legends and The Culture Fest, hype by your place on the bill, a line on whether they knew the words, the press (Flashline, Culture Wire for the heritage festivals, the Spotlight for co-headline and headline slots, and a flop story for a bad set), and the log. A festival isn't one of the rooms on the venue ladder: it doesn't count as playing Meridian Hall, and Vega doesn't take credit.
+
+**The artist compound** comes next: spend the evening with an artist from the bill (if you aren't at war with them; +6 friendship), an executive or promoter (trust and respect, and they know you now), or the press tent (hype). Or head home early.
+
+Not in yet: festival badges, the era rules for festivals and the live career on the profile (slice 11).
+
+### 18J. Eras
+
+The same career should feel different starting in 1984 and in 2024:
+
+| Era | Live culture |
+|---|---|
+| 1984–1989 | Community centers, block parties and DJ showcases. Tours are rare and small; flyers by hand |
+| 1990–1999 | Hip-hop clubs, theaters and radio-sponsored concerts. The radio station's show is the big date |
+| 2000–2009 | Major tours, arena concerts and mixtape showcases. Merch and DVDs |
+| 2010–2015 | Social media promotion and the first big festivals. A viral clip from a show travels |
+| 2016–2020 | Streaming-driven tours: ticket demand follows streams by city. Viral moments matter more |
+| 2021 onward | Short-form clips, elaborate stage production and global festivals. Production costs rise |
+
+Era rules change which venues and tour types exist, how bookings arrive, how much merch earns, how far a show moment travels, and which poster template is used.
+
+### 18K. Achievements
+
+Sixteen badges in four tiers, shown on the profile and with a moment in the month report when earned:
+- **Bronze**: first live performance, first freestyle victory, first sold-out show, Underground regular.
+- **Silver**: local favourite, first headline show, crowd favourite, perfect performance.
+- **Gold**: first regional tour, first national tour, international touring artist, arena headliner.
+- **Platinum**: festival headliner, stadium superstar, legendary concert, Underground hall of fame.
+
+**How slice 11 plays (`livecareer.js`).** The years now shape the live career, and the live career has its own shelf and its own page on the profile.
+
+- **Era rules.** Six live eras, each with the stage culture of its years:
+  - **1984–1989**: local, regional, album and anniversary tours only; no room bigger than a theater; merch sells at half; a viral moment is worth little.
+  - **1990s**: national and international tours open; arenas, no stadiums.
+  - **2000s**: every tour and every room; merch is at its best (×1.3).
+  - **2010–2015**: the baseline.
+  - **2016–2020**: streams count twice in ticket demand, and a viral clip half as much again; production costs a little more.
+  - **2021 on**: viral moments count most (×1.8), and production costs a quarter more.
+
+  A tour type the era doesn't allow is locked, with the year it starts. A viral freestyle wins fans by the era. Festivals start in their years (Block Legends 1984, City Sound 1986, Mic Takeover 1992, Summer Frequency 1998, The Culture Fest 2004, Global Rhythm 2010), and their crowds grow with the era, from half today's size in the eighties to a fifth more now.
+- **Live badges.** Sixteen, from `live/badges.webp`, a tier a row:
+  - **Bronze**: first show; first freestyle win (a battle night or a rival battle); first sold-out show (a room at capacity, or a tour date); ten Underground nights.
+  - **Silver**: a hometown show or your City Sound set; your own concert or tour; an encore; an S.
+  - **Gold**: a regional, national and international tour finished; an arena played.
+  - **Platinum**: a festival headline set; a stadium; an S in an arena, a stadium or at the top of a festival bill; and fifty Underground nights with respect 60.
+
+  Each comes once, with its month, and is announced with a toast. It also has a moment in the month report, with the badge. The shelf is on the plaques wall, under the achievements, and is greyed out until earned. The Career tab's link counts new badges.
+- **Live career.** A block on the Career tab: shows, best grade, biggest crowd, sold-out rooms, Underground nights, tours, tickets and net, festivals and badges. Below it: the rooms you've played, your best tour, the highest you've been on a festival bill, and what the stage is like in these years.
+
+### 18L. What must be possible
+
+The journeys (slice 12) check each of these:
+- A pen-first artist with poor stage skills who becomes a great live act through practice and preparation.
+- A famous artist who bombs a big show, and recovers.
+- Growing from open mics to a headline night at the Underground through the scene alone, without a label.
+- A full tour, from planning to settlement, that makes money, and one that loses it.
+- A beef that costs a tour slot, and another route to the same stage.
+- Climbing a festival from the emerging stage to headliner over a career.
+- A show event that becomes press, a relationship change or a beef move.
+- The same first years feeling clearly different in 1984 and in 2024.
+
+### 18M. Build slices
+
+1. **Built.** **Venues and the Underground.** `live.js` with the seven tiers, the Underground's four rooms, Reggie, DJ Echo, Vega and MC Showtime in `industry.js`, the staff faces, and the caps moved onto tiers with the balance unchanged.
+2. **Built.** **Setlists.** The catalogue's live numbers (song familiarity, crowd familiarity, energy), the clipboard with reordering and the energy line, and the Rehearse action.
+3. **Built.** **The show.** The song sequences on the freestyle engine, the freestyle break and encore, stamina, confidence and crowd energy, the new grade, and quick play.
+4. **Built.** **The stage.** The venue backgrounds in the Phaser stage, the performer and DJ animations, the audience and its reactions, the effects and the rhythm interface pieces.
+5. **Built.** **The underground scene.** The seven nights with their rewards, changing attendance, competition and taste, and the event illustrations.
+6. **Built.** **Things that happen at shows.** The good and bad events, their choices, and the links to press, relationships and beef.
+7. **Built.** **Booking.** The six kinds of offer, invitations shaped by relationships, Vega and Curtis on the ladder, and era posters.
+8. **Touring, part one.** **Built.** Tour types, cities and their demand, ticket prices, routing, transport and accommodation, and weeks on the road with settlements.
+9. **Touring, part two.** **Built.** Support acts and crew, rehearsals and rest days, merchandise, and the album and anniversary tours.
+10. **Festivals.** **Built.** The six festivals on the calendar, lineups, placement from the emerging stage to headliner, and the compound.
+11. **Eras and achievements.** **Built.** The era rules of 18J, the sixteen badges, and the live career on the profile.
+12. **Journeys.** The 18L scenarios as browser checks, a balance pass with the simulation, and fixes.
+
 ## Open questions
 
 - **Turn length**: decided: weekly turns with monthly money and reports (section 16K).
@@ -2497,3 +2917,11 @@ The journeys (slice 11) check each of these:
 - **Real people**: the brief describes two characters as inspired by real executives. The game and the docs keep them as fictional archetypes, built from their role and personality with no real biography, names or events.
 - **Tone of intimidation**: Titan's pressure and "protection" stay in the business: money, access, press and contracts. No threats of violence.
 - **Heat Check**: the working name for the charts screen, because "Rap Radar" is a real outlet.
+- **Marcus Vega** (phase 7.7): a second Marcus beside Marcus Reid, and a second concert promoter beside Curtis Walker. Proposed: keep both and split the ladder: Vega books clubs and theaters, pays on time and takes a cut of the door; Curtis keeps the arenas, the tours and the risk. The text calls him "Vega". Or rename him.
+- **Festival names**: the brief names Summer Heat, Concrete Kings, Southern Sound, WaveFest, Global Mic and Legacy Live; the logo sheet has Summer Frequency, The Culture Fest, Block Legends, Global Rhythm, Mic Takeover and City Sound Festival. Proposed: the logo names, since the art exists, with the brief's identities mapped onto them (18I). Southern Sound has no logo: it can become a seventh festival later, or City Sound Festival can move to the South. "Concrete Kings" would also have been a third Concrete beside Concrete Crown and Concrete Press.
+- **Three Frequencies**: Summer Frequency, The National Frequency and Business Frequency. Proposed: keep them, the context tells them apart. Or rename the festival.
+- **The Underground's size**: the brief puts it at 150–300; the game lets it hold 400 today. Proposed: 300, with the balance pass checking early careers, and the nightclub tier reachable without a manager once you draw more.
+- **The performers**: the three performer animations (hoodie, beanie, plaid) aren't the player's chosen look. Proposed: use the closest of the three on stage until each look has its own animation, or keep the existing artist sprite and use the three for NPC artists (openers, cypher, competitions).
+- **The alternate audience atlas**: listed in the brief, but not among the sheets received. The audience works with the one atlas and the reactions until it arrives.
+- **Show length**: playing every song of a ten-song set is long. Proposed: quick play with three levels (18D), and tour dates mostly resolved.
+- **Phase 7.6 slice 11** (journeys and balance for industry politics) isn't built yet. Proposed: build it before phase 7.7 slice 1, so the live systems start from a checked base.
