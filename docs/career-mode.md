@@ -2772,7 +2772,21 @@ Picking a type fills a route from your home city. Each city row shows the room i
 
 When the last date is done, the tour is summed up: dates, tickets, net, fans won, sell-outs and the best night, kept in the planner as **Last tour**, written up in the press (a loss gets the business pages) and saved so the next tour knows which cities you've won. Your energy comes home no higher than your stamina.
 
-Not in yet: support acts and crew, rehearsals, rest days, merch, and album and anniversary tours (slice 9). Writing on the bus has no scene of its own. The end-of-tour summary pops up only if you play the last date yourself; otherwise it waits in the planner.
+Support acts and crew, rehearsals, rest days, merch, and album and anniversary tours came in slice 9 (below). Writing on the bus has no scene of its own. The end-of-tour summary pops up only if you play the last date yourself; otherwise it waits in the planner.
+
+**How slice 9 plays (`tour.js`, part two).** The planner gains a crew, an opener, rehearsals, rest days, merch and two more tabs.
+
+- **Crew**, each paid per date and growing with the years: a **DJ** ($120) and a **sound engineer** ($180) each make the dates you don't play go a little better; a **tour manager** ($250) cuts the chance that something goes wrong on a date from one in five to about one in seventeen; **security** ($150) stops trouble in the crowd and merch walking off the table; the sound engineer also stops a late load-in with no soundcheck. At the date you play yourself, the crew keeps some show events away: no dead mics or wrong instrumental with a sound engineer, no promoter dispute with a tour manager, no rival backstage with security.
+- **What goes wrong** without them: gear left at the last venue (rentals), a breakdown on the road (never when you fly), a late load-in (a worse night), damage the venue bills you for, or half the night's merch stolen. Each is in the night's settlement.
+- **The opener**: an artist from the cast, no bigger than you and not at war with you. Their fans add up to 25% to every city's demand, for a fee a date. The tour moves the friendship: a good run brings you closer (+5), a bad one costs a little.
+- **Rehearsals**: none to three days in a hired room before the first date. The set comes easier (familiarity), the first week's show counts as prepared, and the dates you don't play go slightly better, most in the first week.
+- **Rest days**: the moon button on a city puts a day off after it. One more night's lodging, 10 stamina back, and the next date can't bring vocal exhaustion.
+- **Merch**: a few boxes, a van load or everything (8%, 16% or 30% of the tickets you expect), bought before you go. The table sells to a share of each night's crowd, more after a good night (and more on an album tour); the venue keeps 20%. The planner shows the stock, its cost and what it should sell; the road view shows what's left, and the tour's end gives the merch report, boxes left over included.
+- **Album tour**: opens for a year after an album, from a draw of 400. More people want in (×1.2), and every date sells the album: its tracks gain streams with each crowd. **Anniversary tour**: opens ten years after a classic (critics 75 or more). The people who grew up on it come back (×1.3) and mind a high ticket price less; the tour is worth a little respect.
+
+Rehearsals and merch are paid up front, and the float to launch covers them along with a quarter of travel, lodging and crew. The summary adds crew, merch, rehearsals and how often things will go wrong; each settlement adds crew, merch sold and any mishap; the net counts everything. A date you don't play never grades better than an A, however good the crew. The venue now notices a finished tour without opening the planner.
+
+Not in yet: writing on the bus has no scene of its own, and the crew are roles, not named staff with their own careers.
 
 ### 18I. Festivals
 
@@ -2836,7 +2850,7 @@ The journeys (slice 12) check each of these:
 6. **Built.** **Things that happen at shows.** The good and bad events, their choices, and the links to press, relationships and beef.
 7. **Built.** **Booking.** The six kinds of offer, invitations shaped by relationships, Vega and Curtis on the ladder, and era posters.
 8. **Touring, part one.** **Built.** Tour types, cities and their demand, ticket prices, routing, transport and accommodation, and weeks on the road with settlements.
-9. **Touring, part two.** Support acts and crew, rehearsals and rest days, merchandise, and the album and anniversary tours.
+9. **Touring, part two.** **Built.** Support acts and crew, rehearsals and rest days, merchandise, and the album and anniversary tours.
 10. **Festivals.** The six festivals on the calendar, lineups, placement from the emerging stage to headliner, and the compound.
 11. **Eras and achievements.** The era rules of 18J, the sixteen badges, and the live career on the profile.
 12. **Journeys.** The 18L scenarios as browser checks, a balance pass with the simulation, and fixes.

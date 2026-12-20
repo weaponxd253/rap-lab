@@ -10,8 +10,12 @@
 // On the road, three dates a week. Each week you play the biggest date yourself (a show, career.js finishShow with
 // the date's terms) and the others resolve from how you've been playing and how tired you are. Every date settles:
 // tickets, the promoter's share, travel and lodging. While you're out you can write on the bus, but you can't record,
-// release or play at home. Support acts, crew, rehearsals, rest days and merch are slice 9.
+// release or play at home.
+// Part two (slice 9): an opener and a crew (DJ, tour manager, security, sound engineer), rehearsal days before the first
+// date, rest days between dates, merch ordered before you go and sold at every date, and the album and anniversary tours.
 import {addLog,weekIndex,WEEKS_PER_MONTH,spend,blocked} from './career.js';
+import * as R from './rivals.js';
+import {seeded} from './voice.js';
 import * as Live from './live.js';
 import * as E from './era.js';
 import * as Media from './media.js';
@@ -59,10 +63,27 @@ export const TYPES={
   regional:{label:'Regional tour',min:4,max:8,draw:400,reach:(s,c)=>c.area==='na'&&km(home(s),c)<=2500,blurb:'Your part of the country, and the cities around it.'},
   national:{label:'National tour',min:6,max:12,draw:1500,reach:(s,c)=>c.area==='na',blurb:'Coast to coast.'},
   international:{label:'International tour',min:6,max:12,draw:4000,reach:(s,c)=>c.area!=='asia',blurb:'Home and Europe. Somebody needs a passport.'},
-  world:{label:'World tour',min:8,max:16,draw:12000,reach:()=>true,blurb:'Every continent that knows your name.'}
+  world:{label:'World tour',min:8,max:16,draw:12000,reach:()=>true,blurb:'Every continent that knows your name.'},
+  // boost: more people want in; elasticity: how much the price puts them off; needs: the album it's built on.
+  album:{label:'Album tour',min:5,max:12,draw:400,needs:'album',boost:1.2,reach:(s,c)=>c.area==='na'||c.area==='eu'&&draw(s)>=4000,blurb:'Built around the new album. Every date sells it.'},
+  anniversary:{label:'Anniversary tour',min:4,max:10,draw:300,needs:'anniversary',boost:1.3,elasticity:.8,reach:(s,c)=>c.area!=='asia',blurb:'Years after a classic, the people who grew up on it come back, and they pay for it.'}
 };
 export const draw=state=>Math.round(30+state.fans*.03+state.hype*2);
-export const unlocked=(state,type)=>draw(state)>=TYPES[type].draw;
+// The album a tour is built on: one out in the last year, or a classic (critics 75+) ten years old or more.
+export const ALBUM_RECENT=12,ANNIVERSARY_MONTHS=120,CLASSIC=75;
+export function albumFor(state,type){
+  const list=state.albums??[];
+  if(type==='album')return [...list].reverse().find(a=>state.month-a.month<=ALBUM_RECENT)??null;
+  if(type==='anniversary')return list.filter(a=>state.month-a.month>=ANNIVERSARY_MONTHS&&(a.critic??0)>=CLASSIC).sort((a,b)=>b.critic-a.critic)[0]??null;
+  return null;
+}
+export const unlocked=(state,type)=>draw(state)>=TYPES[type].draw&&(!TYPES[type].needs||!!albumFor(state,type));
+export function lockedWhy(state,type){
+  const t=TYPES[type];
+  if(t.needs==='album'&&!albumFor(state,type))return 'Release an album first: the tour runs for a year after it.';
+  if(t.needs==='anniversary'&&!albumFor(state,type))return 'Needs a classic (critics 75 or more) ten years old.';
+  return draw(state)<t.draw?`Draw about ${t.draw.toLocaleString('en-US')} people to unlock`:null;
+}
 export const DATES_PER_WEEK=3;
 
 // ---------- demand and money ----------
@@ -86,21 +107,77 @@ export function tasteFit(state,c){
   const fit={lyrical:s=>['lyrical','storytelling'].includes(s.type),party:s=>s.type==='commercial',street:s=>s.type==='diss'||s.type==='experimental',trend:s=>(s.monthlyStreams??0)>=1e5||s.breakout};
   return out.filter(fit[c.taste]).length/out.length;
 }
-// Tickets the city wants at a fair price.
-export function demand(state,c){
+// Tickets the city wants at a fair price. With a plan: an album or anniversary tour, and the opener's fans, add to it.
+export function demand(state,c,p=null){
   const streams=state.songs.reduce((n,s)=>n+(s.status==='released'?s.monthlyStreams??0:0),0);
   const share=cityFans(state,c)/Math.max(1,state.fans);
-  return Math.round((20+cityFans(state,c)*.05+state.hype*3+streams*share*.002)*(.85+.3*tasteFit(state,c)));
+  return Math.round((20+cityFans(state,c)*.05+state.hype*3+streams*share*.002)*(.85+.3*tasteFit(state,c))*boost(state,p));
 }
+export const boost=(state,p)=>p?(TYPES[p.type]?.boost??1)*(1+openerLift(state,p.crew?.opener)):1;
 // The room for a city: the smallest that holds what it wants, from a club up.
 // A room a little smaller than the demand sells out; much smaller turns too many away.
 export const OVERSELL=1.4;
-export function roomFor(state,c){return Live.VENUES.find(v=>v.tier>=2&&demand(state,c)<=v.max*OVERSELL)??Live.VENUES.at(-1);}
+export function roomFor(state,c,p=null){const d=demand(state,c,p);return Live.VENUES.find(v=>v.tier>=2&&d<=v.max*OVERSELL)??Live.VENUES.at(-1);}
 export const ROOM_KIND={2:'club',3:'nightclub',4:'theater',5:'concert hall',6:'arena',7:'stadium'};
 export function fairPrice(state,v){return Math.round(TICKET[v.tier]*inflation(state));}
-export function ticketsSold(state,c,v,price){
-  const f=PRICES[price]?.f??1;
-  return Math.round(Math.min(v.max,demand(state,c)*f**-ELASTICITY));
+export function ticketsSold(state,c,v,price,p=null){
+  const f=PRICES[price]?.f??1,el=p?TYPES[p.type]?.elasticity??ELASTICITY:ELASTICITY;
+  return Math.round(Math.min(v.max,demand(state,c,p)*f**-el));
+}
+
+// ---------- crew, opener, rehearsals, rest days and merch (slice 9) ----------
+// Each crew member costs money a date. The DJ and the sound engineer lift the dates you don't play; the tour manager
+// keeps things from going wrong; security and the sound engineer stop the trouble that's theirs to stop.
+// staff: the panel of live/staff.webp; icon: the panel of live/touring-icons.webp.
+export const CREW={
+  dj:{label:'DJ',cost:120,icon:5,form:.03,blurb:'Somebody on the decks who knows your records. The nights you don\'t play go better.'},
+  manager:{label:'Tour manager',cost:250,icon:7,blurb:'Keeps the days on time. Without one, more goes wrong.'},
+  security:{label:'Security',cost:150,icon:6,blurb:'Trouble in the crowd and hands on the merch table stop at them.'},
+  sound:{label:'Sound engineer',cost:180,icon:8,form:.03,blurb:'Your own ears at the desk: no dead mics, no wrong instrumental, better nights.'}
+};
+// What each crew member keeps from happening at the shows you play (incidents.js ids), and a rest day before a date
+// protects the voice.
+export const SHIELD={manager:['promoter-dispute'],security:['rival-shows-up'],sound:['mic-fails','instrumental-switch']};
+export const crewOn=(p,k)=>!!p?.crew?.[k];
+export function crewCost(state,p){
+  const per=Object.keys(CREW).filter(k=>crewOn(p,k)).reduce((n,k)=>n+CREW[k].cost,0);
+  return Math.round(per*inflation(state))+openerFee(state,p?.crew?.opener);
+}
+// The opener: an artist from the cast, smaller than you, who isn't at war with you. Their fans come to the shows.
+const fansOf=(state,id)=>state.rivals?.cast?.[id]?.fans??R.rival(id)?.fans??0;
+const hostile=(state,id)=>(state.rivals?.rel?.[id]?.intensity??0)>=50;
+export function openers(state){
+  return R.CAST.filter(r=>!hostile(state,r.id)&&fansOf(state,r.id)<=state.fans*1.2&&fansOf(state,r.id)>=Math.min(2000,state.fans*.05))
+    .sort((a,b)=>fansOf(state,b.id)-fansOf(state,a.id)).slice(0,4).map(r=>r.id);
+}
+export function openerFee(state,id){return id?round50((60+fansOf(state,id)*.004)*inflation(state)):0;}
+export function openerLift(state,id){return id?Math.min(.25,.05+.3*fansOf(state,id)/Math.max(1,state.fans)):0;}
+// Rehearsal days before the first date: a hired room, the set comes easier, the first week is prepared.
+export const REHEARSAL=200,MAX_REHEARSAL=3;
+export const rehearsalCost=(state,p)=>Math.round((p?.rehearse??0)*REHEARSAL*inflation(state));
+// A rest day after a date: a night with no show, one more night's lodging, stamina back and the voice saved.
+export const REST_DAY=10;
+// Merch: order stock as a share of the tickets you expect, pay for it up front, sell it at the table every night.
+export const MERCH={none:{label:'None',f:0},small:{label:'A few boxes',f:.08},medium:{label:'A van load',f:.16},large:{label:'Everything',f:.3}};
+export const MERCH_UNIT=6,MERCH_PRICE=20,MERCH_VENUE=.2;
+export const merchPrice=state=>Math.round(MERCH_PRICE*inflation(state));
+export const merchBuyers=(d,perf,album=false)=>Math.round(d.sold*(.08+.12*perf)*(album?1.2:1));
+
+// What can go wrong on a date. stop: the crew member who stops it. The tour manager makes all of it rarer.
+export const MISHAPS=[
+  {id:'gear',text:'Gear left at the last venue. Rentals for the night',cost:250},
+  {id:'breakdown',text:'A breakdown on the way in. The repair',cost:400,road:true},
+  {id:'loadin',text:'A late load-in and no soundcheck.',perf:-.06,stop:'sound'},
+  {id:'damage',text:'Trouble in the crowd. The venue billed for the damage',cost:500,stop:'security'},
+  {id:'stolen',text:'Half the night\'s merch walked off the table.',merch:.5,stop:'security'}
+];
+export const mishapChance=p=>crewOn(p,'manager')?.06:.2;
+export function mishap(state,p,d,random=Math.random){
+  if(random()>=mishapChance(p))return null;
+  const list=MISHAPS.filter(m=>!(m.stop&&crewOn(p,m.stop))&&!(m.road&&d.mode==='flights'));
+  if(!list.length)return null;
+  const m=list[Math.floor(random()*list.length)];
+  return {id:m.id,text:m.text,cost:m.cost?Math.round(m.cost*inflation(state)):0,perf:m.perf??0,merch:m.merch??0};
 }
 
 // Transport and lodging: cost per date and the stamina each takes.
@@ -123,7 +200,7 @@ export function ensure(state){state.tours??={cities:{},history:[]};state.tours.c
 // A first plan for a type: the cities in reach with the most demand, routed from home.
 export function plan(state,type){
   const t=TYPES[type],list=CITIES.filter(c=>t.reach(state,c)).sort((a,b)=>demand(state,b)-demand(state,a)).slice(0,Math.max(t.min,Math.min(t.max,6+Math.floor(draw(state)/4000))));
-  const p={type,cities:list.map(c=>c.id),price:'fair',transport:type==='local'?'van':'bus',lodging:'motel'};
+  const p={type,cities:list.map(c=>c.id),price:'fair',transport:type==='local'?'van':'bus',lodging:'motel',crew:{opener:null,dj:false,manager:false,security:false,sound:false},rehearse:0,rest:[],merch:'none'};
   p.cities=bestRoute(state,p.cities);return p;
 }
 // Nearest city next, starting from home.
@@ -133,23 +210,30 @@ export function bestRoute(state,ids){
   return out;
 }
 export function addCity(state,p,id){if(!p.cities.includes(id)&&p.cities.length<TYPES[p.type].max&&TYPES[p.type].reach(state,city(id)))p.cities.push(id);return p;}
-export function removeCity(p,id){if(p.cities.length>TYPES[p.type].min)p.cities=p.cities.filter(x=>x!==id);return p;}
+export function removeCity(p,id){if(p.cities.length>TYPES[p.type].min){p.cities=p.cities.filter(x=>x!==id);p.rest=(p.rest??[]).filter(x=>x!==id);}return p;}
+export function toggleRest(p,id){p.rest??=[];p.rest=p.rest.includes(id)?p.rest.filter(x=>x!==id):[...p.rest,id];return p;}
+export function toggleCrew(p,k){p.crew??={};p.crew[k]=!p.crew[k];return p;}
 export function move(p,id,d){const i=p.cities.indexOf(id),j=i+d;if(i<0||j<0||j>=p.cities.length)return p;[p.cities[i],p.cities[j]]=[p.cities[j],p.cities[i]];return p;}
 // One date's numbers before it's played.
 function dateFigures(state,p,c,prev){
-  const v=roomFor(state,c),price=Math.round(fairPrice(state,v)*PRICES[p.price].f),sold=ticketsSold(state,c,v,p.price);
+  const v=roomFor(state,c,p),price=Math.round(fairPrice(state,v)*PRICES[p.price].f),sold=ticketsSold(state,c,v,p.price,p);
   const from=prev??home(state),leg=km(from,c),mode=legMode(p,from,c),inf=inflation(state);
   const gross=sold*price,share=Math.round(gross*PROMOTER_SHARE);
-  const travel=Math.round(TRANSPORT[mode].cost(leg)*inf),lodging=Math.round(LODGING[p.lodging].cost*inf);
+  const rest=(p.rest??[]).includes(c.id),travel=Math.round(TRANSPORT[mode].cost(leg)*inf),lodging=Math.round(LODGING[p.lodging].cost*inf*(rest?2:1)),crew=crewCost(state,p);
   const drain=BASE_DRAIN+TRANSPORT[mode].stamina+LODGING[p.lodging].stamina+(leg>1500?3:0);
-  return {city:c.id,venue:v.id,capacity:v.max,price,sold,gross,share,travel,lodging,net:gross-share-travel-lodging,leg,mode,drain,demand:demand(state,c)};
+  return {city:c.id,venue:v.id,capacity:v.max,price,sold,gross,share,travel,lodging,crew,net:gross-share-travel-lodging-crew,leg,mode,drain,rest,demand:demand(state,c,p)};
 }
 // The whole plan, date by date, with totals and the stamina it would leave you.
 export function estimate(state,p){
   let prev=null,stamina=startStamina(state),low=stamina;const dates=[];
-  for(const id of p.cities){const c=city(id),d=dateFigures(state,p,c,prev);stamina=clamp(stamina-d.drain+(dates.length%DATES_PER_WEEK===DATES_PER_WEEK-1?REST:0));low=Math.min(low,stamina);d.stamina=stamina;dates.push(d);prev=c;}
-  const sum=k=>dates.reduce((n,d)=>n+d[k],0);
-  return {dates,weeks:Math.ceil(dates.length/DATES_PER_WEEK),sold:sum('sold'),capacity:sum('capacity'),gross:sum('gross'),share:sum('share'),travel:sum('travel'),lodging:sum('lodging'),net:sum('net'),lowStamina:low,km:sum('leg')};
+  for(const id of p.cities){const c=city(id),d=dateFigures(state,p,c,prev);d.rested=!!dates.at(-1)?.rest;stamina=clamp(stamina-d.drain);low=Math.min(low,stamina);d.stamina=stamina;
+    stamina=clamp(stamina+(d.rest?REST_DAY:0)+(dates.length%DATES_PER_WEEK===DATES_PER_WEEK-1?REST:0));dates.push(d);prev=c;}
+  const sum=k=>dates.reduce((n,d)=>n+d[k],0),sold=sum('sold');
+  const stock=Math.round(sold*(MERCH[p.merch??'none']?.f??0)),merchCost=Math.round(stock*MERCH_UNIT*inflation(state)),album=p.type==='album';
+  const merchSold=Math.min(stock,dates.reduce((n,d)=>n+merchBuyers(d,.7,album),0)),merch=Math.round(merchSold*merchPrice(state)*(1-MERCH_VENUE));
+  const rehearse=rehearsalCost(state,p),upfront=merchCost+rehearse;
+  return {dates,weeks:Math.ceil(dates.length/DATES_PER_WEEK),sold,capacity:sum('capacity'),gross:sum('gross'),share:sum('share'),travel:sum('travel'),lodging:sum('lodging'),crew:sum('crew'),
+    stock,merchCost,merchSold,merch,rehearse,upfront,net:sum('net')+merch-upfront,lowStamina:low,km:sum('leg'),album:albumFor(state,p.type)?.id??null};
 }
 export const startStamina=state=>Math.round(clamp((state.energy??60)+25));
 // What stands in the way of going.
@@ -157,8 +241,8 @@ export function launchBlocked(state,p){
   if(state.tour&&state.tour.status==='road')return 'You\'re already on tour.';
   if(!unlocked(state,p.type))return `You need to draw about ${TYPES[p.type].draw.toLocaleString('en-US')} people for a ${TYPES[p.type].label.toLowerCase()}.`;
   if(p.cities.length<TYPES[p.type].min)return `A ${TYPES[p.type].label.toLowerCase()} needs at least ${TYPES[p.type].min} dates.`;
-  const e=estimate(state,p),float=Math.round((e.travel+e.lodging)*.25);
-  if(state.cash<float)return `You need $${float.toLocaleString('en-US')} up front for the road (a quarter of travel and lodging).`;
+  const e=estimate(state,p),float=Math.round((e.travel+e.lodging+e.crew)*.25)+e.upfront;
+  if(state.cash<float)return `You need $${float.toLocaleString('en-US')} up front for the road (a quarter of travel, lodging and crew${e.upfront?', plus merch and rehearsals':''}).`;
   const start=weekIndex(state)+1,end=start+e.weeks-1;
   if((state.booking?.booked??[]).some(x=>x.status==='booked'&&x.week>=start&&x.week<=end))return 'You have a booked show while you\'d be away. Play it or let it go first.';
   if(state.pendingShow)return 'Finish the show first.';
@@ -170,8 +254,15 @@ export function launch(state,p){
   const e=estimate(state,p),start=weekIndex(state)+1;
   const dates=e.dates.map((d,i)=>({...d,n:i+1,week:start+Math.floor(i/DATES_PER_WEEK),status:'pending'}));
   for(let w=start;w<start+e.weeks;w++){const week=dates.filter(d=>d.week===w);week.reduce((a,b)=>b.gross>a.gross?b:a).featured=true;}
-  state.tour={type:p.type,label:TYPES[p.type].label,price:p.price,transport:p.transport,lodging:p.lodging,start,weeks:e.weeks,dates,stamina:startStamina(state),status:'road',month:state.month};
-  addLog(state,`${TYPES[p.type].label} booked: ${dates.length} dates from ${city(dates[0].city).name} to ${city(dates.at(-1).city).name}, starting next week.`,'info');
+  state.tour={type:p.type,label:TYPES[p.type].label,price:p.price,transport:p.transport,lodging:p.lodging,start,weeks:e.weeks,dates,stamina:startStamina(state),status:'road',month:state.month,
+    crew:{...(p.crew??{})},rehearse:p.rehearse??0,merch:{order:p.merch??'none',stock:e.stock,left:e.stock,cost:e.merchCost,sold:0,revenue:0},album:e.album};
+  state.cash-=e.upfront;
+  if(state.tour.rehearse){
+    Live.ensure(state).prep=weekIndex(state);   // the first week's show counts as prepared
+    for(const s of Live.setSongs(state))Live.addFamiliarity(state,s,5*state.tour.rehearse);
+  }
+  const al=e.album?(state.albums??[]).find(a=>a.id===e.album):null;
+  addLog(state,`${TYPES[p.type].label}${al?` for "${al.title}"`:''} booked: ${dates.length} dates from ${city(dates[0].city).name} to ${city(dates.at(-1).city).name}, starting next week.${e.upfront?` $${e.upfront.toLocaleString('en-US')} up front for merch and rehearsals.`:''}`,'info');
   return state.tour;
 }
 export const onRoad=state=>state.tour?.status==='road'&&weekIndex(state)>=state.tour.start;
@@ -179,12 +270,22 @@ export const tourBlock='You\'re on tour. No studio, releases or hometown shows u
 
 // ---------- on the road ----------
 const PERF={S:.92,A:.82,B:.7,C:.58,D:.45};
+export const ROAD_BEST=.86;   // a night you don't play never grades better than an A
 // How the dates you don't play go: how you've been playing lately, less what the road has taken.
 export function form(state){
   const played=(state.tour?.dates??[]).filter(d=>d.grade).slice(-3).map(d=>d.performance);
   const base=played.length?played.reduce((a,b)=>a+b,0)/played.length:PERF[state.lastShow?.grade]??.62;
-  const st=state.tour?.stamina??70;
-  return clamp(base-(st<25?.12:st<45?.05:0),0,1);
+  const t=state.tour,st=t?.stamina??70;
+  const crew=Object.keys(CREW).filter(k=>t?.crew?.[k]).reduce((n,k)=>n+(CREW[k].form??0),0);
+  const prep=(t?.rehearse??0)*(weekIndex(state)<=(t?.start??0)?.02:.01);
+  return clamp(base-(st<25?.12:st<45?.05:0)+crew+prep,0,ROAD_BEST);
+}
+// The events the crew and a rest day keep away from the show you play tonight.
+export function shield(state){
+  const t=state.tour,d=current(state);if(!t||!d)return [];
+  const out=Object.entries(SHIELD).filter(([k])=>t.crew?.[k]).flatMap(([,ids])=>ids);
+  if(d.rested)out.push('vocal-exhaustion');
+  return out;
 }
 const gradeFor=p=>GRADES.find(g=>p>=g.min)?.grade??'D';
 export const thisWeek=state=>(state.tour?.dates??[]).filter(d=>d.week===weekIndex(state));
@@ -207,18 +308,29 @@ export function terms(state){
 }
 export const stageVenue=state=>Live.venue(current(state)?.venue)??Live.tonight(state);
 // A date is done: its grade, the stamina it took, the fans the city remembers.
-function settle(state,d,performance,simulated){
+// Then the merch table and anything that went wrong; extra is what they add to (or take from) the night's net.
+function settle(state,d,performance,simulated,random=seeded(`${state.build?.name}|${state.tour.start}|${d.n}`)){
   const t=state.tour,T=ensure(state);
+  const m=simulated?mishap(state,t,d,random):d.mishap??mishap(state,t,d,random);
+  if(m&&simulated)performance=clamp(performance+m.perf,0,1);
+  d.mishap=m;
   d.performance=performance;d.grade=gradeFor(performance);d.status='played';d.simulated=simulated;
-  t.stamina=clamp(t.stamina-d.drain);
+  t.stamina=clamp(t.stamina-d.drain+(d.rest?REST_DAY:0));
   const won=Math.round(d.sold*(.1+.3*performance));d.fans=won;
   T.cities[d.city]=(T.cities[d.city]??0)+Math.round(won*.6);
+  const mt=t.merch;let sold=0;
+  if(mt?.left>0){sold=Math.min(mt.left,merchBuyers(d,performance,t.type==='album'));mt.left-=sold;
+    const lost=m?.merch?Math.round(sold*m.merch):0;sold-=lost;mt.sold+=sold;}
+  const revenue=Math.round(sold*merchPrice(state)*(1-MERCH_VENUE));if(mt)mt.revenue+=revenue;
+  d.merch={sold,revenue};d.extra=revenue-(m?.cost??0);d.total=d.net+d.extra;
+  if(t.album){const songs=state.songs.filter(s=>s.album===t.album);for(const s of songs){const n=Math.round(d.sold*1.5/songs.length);s.monthlyStreams=(s.monthlyStreams??0)+n;s.totalStreams=(s.totalStreams??0)+n;}}
   return d;
 }
 // The featured date was played (after finishShow). Then the week's other dates play out.
 export function afterShow(state,result,fin){
   const d=current(state);if(!d)return null;
   state.pendingTour=null;settle(state,d,result.performance,false);d.fans=fin.newFans;
+  state.cash+=d.extra;if(d.extra>0)state.stats.earnings+=d.extra;
   const rest=resolveWeek(state);
   return {date:d,rest,end:finishIfDone(state)};
 }
@@ -228,7 +340,7 @@ export function resolveWeek(state,week=weekIndex(state)){
   for(const d of state.tour.dates.filter(x=>x.week===week&&x.status==='pending')){
     const p=form(state)-(d.featured?.08:0);
     settle(state,d,p,true);
-    state.cash+=d.net;state.stats.earnings+=Math.max(0,d.net);state.fans+=d.fans;state.stats.shows++;
+    state.cash+=d.total;state.stats.earnings+=Math.max(0,d.total);state.fans+=d.fans;state.stats.shows++;
     out.push(d);
   }
   return out;
@@ -250,8 +362,12 @@ function finishIfDone(state){
   const t=state.tour;if(!t||t.status!=='road'||t.dates.some(d=>d.status==='pending'))return null;
   t.status='done';
   const sum=k=>t.dates.reduce((n,d)=>n+(d[k]??0),0),best=[...t.dates].sort((a,b)=>b.performance-a.performance)[0];
-  const out={type:t.type,label:t.label,month:state.month,dates:t.dates.length,sold:sum('sold'),capacity:sum('capacity'),gross:sum('gross'),net:sum('net'),fans:sum('fans'),best:best.city,
-    soldOut:t.dates.filter(d=>d.sold>=d.capacity).length,km:sum('leg')};
+  const mt=t.merch??{sold:0,revenue:0,left:0,cost:0};
+  const out={type:t.type,label:t.label,month:state.month,dates:t.dates.length,sold:sum('sold'),capacity:sum('capacity'),gross:sum('gross'),net:sum('total')-mt.cost-Math.round((t.rehearse??0)*REHEARSAL*inflation(state)),fans:sum('fans'),best:best.city,
+    soldOut:t.dates.filter(d=>d.sold>=d.capacity).length,km:sum('leg'),merch:{sold:mt.sold,revenue:mt.revenue,left:mt.left},mishaps:t.dates.filter(d=>d.mishap).length,album:t.album,opener:t.crew?.opener??null};
+  const op=t.crew?.opener,rel=op&&state.rivals?.rel?.[op],avg=sum('performance')/t.dates.length;
+  if(rel){R.change(rel,{mutual:avg>=.6?5:-2});out.openerWent=avg>=.6?'good':'bad';}
+  if(t.type==='anniversary')state.respect=Math.min(100,state.respect+2);
   t.summary=out;t.seen=false;
   ensure(state).history.push(out);state.tours.history=state.tours.history.slice(-20);
   state.energy=clamp(Math.min(state.energy,t.stamina));

@@ -96,10 +96,11 @@ export const EVENTS={
 export function chance(state,{tour=false,venue=null}={}){return clamp(.15+.04*(venue??Live.tonight(state)).tier+(tour?.15:0),0,.6);}
 // Pick tonight's event, or null. set: the show has a set (during events need one).
 // force: an event's id, to make it happen tonight (the browser checks set window.raplabIncident).
-export function roll(state,{set=false,tour=false,random=Math.random,force=null,venue=null}={}){
+// exclude: events kept away tonight (a tour's crew and rest days, tour.js shield).
+export function roll(state,{set=false,tour=false,random=Math.random,force=null,venue=null,exclude=[]}={}){
   if(force&&EVENTS[force])return make(state,force,random);
   if(random()>=chance(state,{tour,venue}))return null;
-  const list=Object.entries(EVENTS).filter(([,e])=>(set||!e.set)&&e.fits(state));
+  const list=Object.entries(EVENTS).filter(([id,e])=>(set||!e.set)&&e.fits(state)&&!exclude.includes(id));
   if(!list.length)return null;
   return make(state,pick(list,random)[0],random);
 }

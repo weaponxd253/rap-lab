@@ -1630,4 +1630,8 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .tour-result .tour-art{aspect-ratio:1;width:min(220px,55%);background-size:400% 200%}
 .tour-end{border-top:1px solid var(--line);margin-top:.5rem;padding-top:.4rem}
 .tour-last{color:var(--lime)}
+.tour-table-wrap{overflow-x:auto}.tour-table td,.tour-table th{white-space:nowrap}
+.tour-opener{display:flex;flex-direction:column;gap:.3rem}
+.tour-opener select{background:#111;color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px}
+.set-btn.tour-rest.on{color:var(--lime);outline:1px solid var(--lime)}
 @media (max-width:760px){.tour-plan{grid-template-columns:1fr}.tour-city{grid-template-columns:56px 1fr auto}.tour-thumb{width:56px}}

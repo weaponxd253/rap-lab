@@ -573,3 +573,83 @@ test('weeks you skip play out without you; the last date settles the tour, the l
   assert.ok(Md.ensure(s).events.some(e=>e.kind==='tour'));assert.equal(T.ensure(s).history.length,1);
   T.seen(s);assert.equal(T.summary(s),null);assert.equal(C.blocked(s,'record'),null,'home again');
 });
+
+// ---------- slice 9: touring, part two ----------
+import * as R9 from './rivals.js';
+import * as Inc9 from './incidents.js';
+
+test('crew costs a date; the DJ and sound engineer lift the dates you don\'t play; the tour manager makes trouble rarer',()=>{
+  const s=touring(),p=T.plan(s,'national'),bare=T.estimate(s,p);
+  const full={...p,crew:{dj:true,manager:true,security:true,sound:true}},e=T.estimate(s,full);
+  assert.ok(e.crew>0&&e.net<bare.net);assert.ok(e.dates.every(d=>d.net===d.gross-d.share-d.travel-d.lodging-d.crew));
+  assert.ok(T.mishapChance(full)<T.mishapChance(p));
+  const a=touring(),b=touring();T.launch(a,p);T.launch(b,full);C.endWeek(a);C.endWeek(b);
+  assert.ok(T.form(b)>T.form(a),'a DJ and a sound engineer make the phoned-in nights better');assert.ok(T.form(b)<=T.ROAD_BEST);
+  // security and the sound engineer stop what's theirs to stop
+  const stopped=T.mishap(s,full,{mode:'bus'},()=>0);assert.ok(!stopped||!['damage','stolen','loadin'].includes(stopped.id));
+  for(let i=0;i<20;i++){const m=T.mishap(s,{crew:{security:true}},{mode:'flights'},(()=>{let n=0;return()=>[0,i/20][n++]??.5;})());assert.ok(!m||!['damage','stolen','breakdown'].includes(m.id));}
+});
+
+test('the crew keeps events away from the show you play, and a rest day saves the voice',()=>{
+  const s=touring(),p=T.plan(s,'local');p.crew={sound:true,manager:true};T.toggleRest(p,p.cities[0]);
+  const t=T.launch(s,p);C.endWeek(s);s.actionsLeft=7;s.energy=100;
+  const f=T.featured(s);T.start(s);const sh=T.shield(s);
+  assert.ok(sh.includes('mic-fails')&&sh.includes('promoter-dispute'));
+  assert.equal(sh.includes('vocal-exhaustion'),!!f.rested);
+  for(let i=0;i<40;i++){const ev=Inc9.roll(s,{set:true,tour:true,random:(()=>{let n=0;return()=>n++?i/40:0;})(),exclude:sh});assert.ok(!ev||!sh.includes(ev.id));}
+  T.cancel(s);
+  // the rest day: more stamina, one more night's lodging
+  const q=T.plan(touring(),'national'),r={...q,rest:[q.cities[0],q.cities[3]]},a=T.estimate(touring(),q),b=T.estimate(touring(),r);
+  assert.ok(b.lodging>a.lodging);assert.ok(b.dates[1].stamina>a.dates[1].stamina);assert.ok(b.dates[1].rested&&!a.dates[1].rested);
+  assert.ok(t.dates.some(d=>d.rest));
+});
+
+test('an opener brings their fans and a fee; the tour moves the friendship',()=>{
+  const s=touring(200000);s.rivals=null;R9.ensure(s);const ops=T.openers(s);assert.ok(ops.length);
+  const id=ops[0],p=T.plan(s,'national'),bare=T.estimate(s,p),q={...p,crew:{opener:id}},e=T.estimate(s,q);
+  assert.ok(e.sold>=bare.sold&&e.dates.some(d=>d.demand>bare.dates.find(x=>x.city===d.city).demand));assert.ok(e.crew>0);
+  R9.relation(s,id).intensity=80;assert.equal(T.openers(s).includes(id),false,'nobody opens for an enemy');R9.relation(s,id).intensity=0;
+  const before=R9.relation(s,id).mutual;const t=T.launch(s,{...q,cities:q.cities.slice(0,6)});
+  for(let i=0;i<=t.weeks;i++){C.endWeek(s);T.refresh(s);}
+  assert.equal(t.status,'done');assert.notEqual(R9.relation(s,id).mutual,before);assert.equal(T.summary(s).opener,id);
+});
+
+test('rehearsals cost up front, prepare the first week and lift the form; merch is bought before and sold every night',()=>{
+  const s=touring(),p={...T.plan(s,'national'),rehearse:2,merch:'medium'},e=T.estimate(s,p);
+  assert.ok(e.rehearse>0&&e.merchCost>0&&e.stock>0&&e.upfront===e.rehearse+e.merchCost);
+  const poor=touring();poor.cash=e.upfront;assert.match(T.launchBlocked(poor,p),/merch and rehearsals/);
+  const cash=s.cash,t=T.launch(s,p);assert.equal(s.cash,cash-e.upfront);assert.equal(t.merch.stock,e.stock);
+  C.endWeek(s);T.refresh(s);assert.ok(Live.prepared(s),'the first week is prepared');
+  const out=playDate(s,.9);
+  for(const d of [out.date,...out.rest]){assert.ok(d.merch);assert.equal(d.total,d.net+d.merch.revenue-(d.mishap?.cost??0));}
+  assert.ok(t.merch.sold>0&&t.merch.left<t.merch.stock);
+  for(let i=0;i<=t.weeks;i++){C.endWeek(s);T.refresh(s);}
+  const sum=T.ensure(s).history.at(-1);assert.equal(sum.merch.sold,t.merch.sold);assert.ok(sum.merch.sold+sum.merch.left<=t.merch.stock);
+});
+
+test('the album tour needs a new album and sells it; the anniversary tour needs an old classic and forgives the price',()=>{
+  const s=touring();assert.equal(T.unlocked(s,'album'),false);assert.match(T.lockedWhy(s,'album'),/album/);
+  const songs=s.songs.slice(0,2);songs.forEach(x=>{x.status='released';x.album=1;x.monthlyStreams=1000;});
+  s.albums=[{id:1,title:'Night Shift',month:s.month,critic:80,tracks:2}];
+  assert.ok(T.unlocked(s,'album'));assert.equal(T.albumFor(s,'album').id,1);assert.equal(T.unlocked(s,'anniversary'),false);
+  const base=T.plan(s,'national'),alb={...T.plan(s,'album'),cities:base.cities};
+  assert.ok(T.estimate(s,alb).sold>=T.estimate(s,{...base,type:'national'}).sold);
+  const streams=songs.reduce((n,x)=>n+x.monthlyStreams,0),t=T.launch(s,alb);C.endWeek(s);T.refresh(s);playDate(s);
+  assert.ok(songs.reduce((n,x)=>n+x.monthlyStreams,0)>streams,'the dates sell the album');assert.equal(t.album,1);
+  const old=touring();old.albums=[{id:1,title:'Old Gold',month:old.month,critic:82,tracks:10}];old.month+=T.ANNIVERSARY_MONTHS;
+  assert.ok(T.unlocked(old,'anniversary'));assert.equal(T.unlocked(old,'album'),false);
+  const ap=T.plan(old,'anniversary'),c=T.city(ap.cities[0]),v=T.roomFor(old,c,ap),np={...ap,type:'regional'};
+  const drop=p=>T.ticketsSold(old,c,v,'fair',p)-T.ticketsSold(old,c,v,'premium',p);
+  assert.ok(drop(ap)/T.ticketsSold(old,c,v,'fair',ap)<=drop(np)/Math.max(1,T.ticketsSold(old,c,v,'fair',np))+1e-9,'veterans mind the price less');
+  old.albums[0].critic=60;assert.equal(T.unlocked(old,'anniversary'),false,'only a classic');
+});
+
+test('the tour\'s end: merch report, mishaps and money add up',()=>{
+  const s=touring(),p={...T.plan(s,'local'),merch:'large'},e=T.estimate(s,p),cash=s.cash,t=T.launch(s,p);
+  for(let i=0;i<=t.weeks;i++){C.endWeek(s);T.refresh(s);}
+  const sum=T.ensure(s).history.at(-1);
+  assert.equal(sum.net,t.dates.reduce((n,d)=>n+d.total,0)-e.upfront);
+  assert.equal(sum.merch.revenue,t.dates.reduce((n,d)=>n+d.merch.revenue,0));
+  assert.equal(sum.mishaps,t.dates.filter(d=>d.mishap).length);
+  assert.ok(s.cash!==cash);
+});

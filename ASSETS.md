@@ -224,7 +224,7 @@ Portrait strips in the label heads' format (2000×667: neutral, pleased, skeptic
 | File | What's on it |
 |---|---|
 | `live/destinations.webp` | 4×2 cities, opaque: New York, Los Angeles, Atlanta, Chicago; Houston, London, Paris, Tokyo. Used for the tour planner's city rows and the tour-night dialog (slice 8); cities without a panel borrow the nearest look |
-| `live/touring-icons.webp` | 4×4: tour bus, flight, hotel, luggage; fuel cost, equipment truck, security, tour manager; sound tech, venue rental, route map, ticket revenue; cash advance, merch booth, cancelled date, passport. The tour planner uses the bus, flight, hotel and luggage icons for transport and lodging (slice 8) |
+| `live/touring-icons.webp` | 4×4: tour bus, flight, hotel, luggage; fuel cost, equipment truck, security, tour manager; sound tech, venue rental, route map, ticket revenue; cash advance, merch booth, cancelled date, passport. The tour planner uses the bus, flight, hotel and luggage icons for transport and lodging (slice 8), and the equipment truck, tour manager, security, sound tech and merch booth for the crew and merch (slice 9) |
 | `live/festival-logos.webp` | 3×2 festival logos: Summer Frequency, The Culture Fest, Block Legends; Global Rhythm, Mic Takeover, City Sound Festival |
 | `live/badges.webp` | 4×4 achievement badges by row: bronze (first live performance, first freestyle victory, first sold-out show, Underground regular), silver (local favourite, first headline show, crowd favourite, perfect performance), gold (first regional tour, first national tour, international touring artist, arena headliner), platinum (festival headliner, stadium superstar, legendary concert, Underground hall of fame) |
 

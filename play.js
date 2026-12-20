@@ -171,7 +171,7 @@ function goToShow(){
   document.body.classList.add('show-mode');document.activeElement?.blur();render();
   // With a setlist, the night is the set (set-scene.js, show.js); without one, the plain freestyle round.
   // One thing may happen tonight (incidents.js): before you walk on, between songs, or once it's over.
-  const set=Live.setSongs(state).length,show=set?Sh.createShow(state):null,ev=Inc.roll(state,{set:!!set,force:window.raplabIncident??null,tour:!!Tour.current(state),venue:Book.current(state)?Book.stageVenue(state):Tour.current(state)?Tour.stageVenue(state):null});
+  const set=Live.setSongs(state).length,show=set?Sh.createShow(state):null,ev=Inc.roll(state,{set:!!set,force:window.raplabIncident??null,tour:!!Tour.current(state),exclude:Tour.shield(state),venue:Book.current(state)?Book.stageVenue(state):Tour.current(state)?Tour.stageVenue(state):null});
   if(show&&ev)show.event=ev;
   if(ev?.when==='before')return showIncident(Inc.describe(ev),'BEFORE THE SHOW',i=>{Inc.before(ev,i,show);launchShow(set,show,ev);});
   launchShow(set,show,ev);
@@ -197,7 +197,7 @@ let tourDraft=null;
 const iconAt=i=>({backgroundImage:'url("assets/live/touring-icons.webp")',backgroundPosition:`${(i%4)*100/3}% ${Math.floor(i/4)*100/3}%`});
 const usd=n=>`${n<0?'−':''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
 function tourEntry(){
-  const t=state.tour;
+  Tour.refresh(state);const t=state.tour;
   if(t?.status==='road')return choice(Tour.onRoad(state)?`On tour: ${t.label}`:`${t.label} starts next week`,Tour.featured(state)?`Tonight: ${Tour.title(state,Tour.featured(state))}.`:'See the dates and the settlements.',null,()=>sub('tour'),'small');
   const open=Object.keys(Tour.TYPES).filter(k=>Tour.unlocked(state,k));
   return open.length?choice('Plan a tour',`${open.map(k=>Tour.TYPES[k].label).at(-1)} and smaller. Cities, prices, the route and the road.`,null,()=>{tourDraft=null;sub('tour');},'small'):null;
@@ -210,7 +210,7 @@ function tourPanel(){
   if(!open.length)return frame('Touring',null,el('p',{class:'muted',text:`Tours start once you draw about ${Tour.TYPES.local.draw} people on your own. You draw about ${Tour.draw(state)}.`}));
   if(!tourDraft||!Tour.unlocked(state,tourDraft.type))tourDraft=Tour.plan(state,open.at(-1));
   const p=tourDraft,e=Tour.estimate(state,p),why=Tour.launchBlocked(state,p),redo=()=>renderPanel();
-  const typeTabs=el('nav',{class:'hub-tabs','aria-label':'Tour type'},...types.map(k=>el('button',{type:'button',class:`hub-tab${p.type===k?' on':''}`,disabled:!Tour.unlocked(state,k),title:Tour.unlocked(state,k)?Tour.TYPES[k].blurb:`Draw about ${Tour.TYPES[k].draw.toLocaleString('en-US')} people to unlock`,
+  const typeTabs=el('nav',{class:'hub-tabs','aria-label':'Tour type'},...types.map(k=>el('button',{type:'button',class:`hub-tab${p.type===k?' on':''}`,disabled:!Tour.unlocked(state,k),title:Tour.unlocked(state,k)?Tour.TYPES[k].blurb:Tour.lockedWhy(state,k),
     onclick:()=>{tourDraft=Tour.plan(state,k);redo();}},document.createTextNode(Tour.TYPES[k].label))));
   const pick=(label,opts,cur,set)=>el('div',{class:'tour-pick'},el('span',{class:'eyebrow',text:label}),el('div',{class:'tour-opts'},...Object.entries(opts).map(([id,o])=>el('button',{type:'button',class:`tour-opt${cur===id?' on':''}`,'aria-pressed':String(cur===id),title:o.blurb??'',onclick:()=>{set(id);redo();}},
     o.icon!=null?el('i',{class:'tour-icon',style:iconAt(o.icon),'aria-hidden':'true'}):null,el('span',{text:o.label})))));
@@ -219,8 +219,9 @@ function tourPanel(){
       el('span',{class:'tour-thumb',role:'img','aria-label':c.name,style:{backgroundImage:`url("${Tour.DESTINATIONS_ART}")`,backgroundPosition:Tour.cityPosition(c.art)}}),
       el('div',{class:'tour-city-main'},el('strong',{text:`${i+1}. ${c.name}`}),el('small',{class:'muted',text:`${c.region} · ${Tour.ROOM_KIND[Live.venue(d.venue).tier]} of ${d.capacity.toLocaleString('en-US')} · $${d.price} · wants ${d.demand.toLocaleString('en-US')}`}),
         el('span',{class:'tour-meter',title:`${Math.round(full*100)}% sold`},el('b',{style:{width:`${Math.round(full*100)}%`},class:full>=.98?'full':full<.6?'thin':''})),
-        el('small',{text:`${d.sold.toLocaleString('en-US')} sold · net ${usd(d.net)}${i?` · ${d.leg.toLocaleString('en-US')} km by ${Tour.TRANSPORT[d.mode].label.toLowerCase()}`:''}`})),
+        el('small',{text:`${d.sold.toLocaleString('en-US')} sold · net ${usd(d.net)}${i?` · ${d.leg.toLocaleString('en-US')} km by ${Tour.TRANSPORT[d.mode].label.toLowerCase()}`:''}${d.rest?' · rest day after':''}`})),
       el('span',{class:'set-tools'},
+        el('button',{type:'button',class:`set-btn tour-rest${d.rest?' on':''}`,'aria-label':`Rest day after ${c.name}`,'aria-pressed':String(!!d.rest),title:'A rest day after this date: stamina back, the voice saved, one more night\'s lodging',disabled:i===e.dates.length-1,text:'☾',onclick:()=>{Tour.toggleRest(p,c.id);redo();}}),
         el('button',{type:'button',class:'set-btn','aria-label':`Move ${c.name} earlier`,disabled:!i,text:'▲',onclick:()=>{Tour.move(p,c.id,-1);redo();}}),
         el('button',{type:'button',class:'set-btn','aria-label':`Move ${c.name} later`,disabled:i===e.dates.length-1,text:'▼',onclick:()=>{Tour.move(p,c.id,1);redo();}}),
         el('button',{type:'button',class:'set-btn','aria-label':`Drop ${c.name}`,disabled:p.cities.length<=Tour.TYPES[p.type].min,text:'✕',onclick:()=>{Tour.removeCity(p,c.id);redo();}})));});
@@ -228,9 +229,17 @@ function tourPanel(){
   const add=more.length&&p.cities.length<Tour.TYPES[p.type].max?el('select',{class:'tour-add','aria-label':'Add a city',onchange:ev=>{Tour.addCity(state,p,ev.target.value);redo();}},
     el('option',{value:'',text:'Add a city…'}),...more.map(c=>el('option',{value:c.id,text:`${c.name} · wants ${Tour.demand(state,c).toLocaleString('en-US')}`}))):null;
   const stat=(k,v,cls)=>el('div',{},el('dt',{text:k}),el('dd',{class:cls??null,text:v}));
+  const album=Tour.albumFor(state,p.type),inf=Tour.inflation(state);p.crew??={};
+  const crew=el('div',{class:'tour-pick'},el('span',{class:'eyebrow',text:'Crew'}),el('div',{class:'tour-opts'},...Object.entries(Tour.CREW).map(([k,o])=>el('button',{type:'button',class:`tour-opt${Tour.crewOn(p,k)?' on':''}`,'aria-pressed':String(Tour.crewOn(p,k)),title:o.blurb,onclick:()=>{Tour.toggleCrew(p,k);redo();}},
+    el('i',{class:'tour-icon',style:iconAt(o.icon),'aria-hidden':'true'}),el('span',{text:`${o.label} · $${Math.round(o.cost*inf).toLocaleString('en-US')}`})))));
+  const ops=Tour.openers(state);if(p.crew.opener&&!ops.includes(p.crew.opener))p.crew.opener=null;
+  const opener=el('label',{class:'tour-opener'},el('span',{class:'eyebrow',text:'Opener'}),el('select',{'aria-label':'Opener',onchange:ev=>{p.crew.opener=ev.target.value||null;redo();}},
+    el('option',{value:'',text:ops.length?'No opener':'Nobody your size is free',selected:!p.crew.opener}),
+    ...ops.map(id=>el('option',{value:id,selected:p.crew.opener===id,text:`${R.rival(id).name} · +${Math.round(Tour.openerLift(state,id)*100)}% demand · $${Tour.openerFee(state,id).toLocaleString('en-US')} a date`}))));
+  const rehearse=Object.fromEntries([0,1,2,3].map(n=>[n,{label:n?`${n} day${n>1?'s':''}`:'None',blurb:n?`$${Math.round(n*Tour.REHEARSAL*inf).toLocaleString('en-US')} for the room. The set comes easier and the first week is prepared.`:'Straight onto the bus.'}]));
   return frame('Plan a tour',`You draw about ${Tour.draw(state).toLocaleString('en-US')} · starting from ${Tour.home(state).name}`,
     sum?el('p',{class:'tour-last',text:`Last tour: ${sum.label}, ${sum.dates} dates, ${sum.sold.toLocaleString('en-US')} tickets, ${usd(sum.net)} after costs.`}):null,
-    typeTabs,el('p',{class:'muted',text:Tour.TYPES[p.type].blurb}),
+    typeTabs,el('p',{class:'muted',text:`${Tour.TYPES[p.type].blurb}${album?` The album: "${album.title}" (${p.type==='anniversary'?`${Math.floor((state.month-album.month)/12)} years old, `:''}critics ${album.critic}).`:''}`}),
     el('div',{class:'tour-plan'},
       el('div',{},el('ol',{class:'tour-cities'},...rows),
         el('div',{class:'tour-row-tools'},add,el('button',{type:'button',class:'link-button',text:'Shortest route',onclick:()=>{p.cities=Tour.bestRoute(state,p.cities);redo();}}))),
@@ -238,18 +247,23 @@ function tourPanel(){
         pick('Ticket prices',Tour.PRICES,p.price,id=>p.price=id),
         pick('Transport',Tour.TRANSPORT,p.transport,id=>p.transport=id),
         pick('Lodging',Tour.LODGING,p.lodging,id=>p.lodging=id),
+        crew,opener,
+        pick('Rehearsals',rehearse,String(p.rehearse??0),id=>p.rehearse=Number(id)),
+        pick('Merch',Object.fromEntries(Object.entries(Tour.MERCH).map(([k,o])=>[k,{...o,icon:k==='none'?null:13,blurb:k==='none'?'No table.':`$${Tour.merchPrice(state)} a shirt; the venue keeps 20%. Pay for the stock before you go.`}])),p.merch??'none',id=>p.merch=id),
         el('dl',{class:'stat-grid tour-sum'},stat('Dates',`${e.dates.length} over ${e.weeks} week${e.weeks>1?'s':''}`),stat('Tickets',`${e.sold.toLocaleString('en-US')} of ${e.capacity.toLocaleString('en-US')}`),
-          stat('Gross',usd(e.gross)),stat('Promoters',usd(-e.share)),stat('Travel',usd(-e.travel)),stat('Lodging',usd(-e.lodging)),stat('Net',usd(e.net),e.net<0?'down':null),stat('Lowest stamina',String(e.lowStamina),e.lowStamina<30?'down':null)),
-        el('p',{class:'muted',text:'Three dates a week. You play the biggest each week; the others go the way you\'ve been playing, and how tired you are. You can write on the road, but not record or release.'}),
+          stat('Gross',usd(e.gross)),stat('Promoters',usd(-e.share)),stat('Travel',usd(-e.travel)),stat('Lodging',usd(-e.lodging)),
+          stat('Crew',usd(-e.crew)),stat('Merch',e.stock?`${e.stock.toLocaleString('en-US')} for ${usd(e.merchCost)} · sells ${usd(e.merch)}`:'None'),
+          stat('Rehearsals',e.rehearse?usd(-e.rehearse):'None'),stat('Net',usd(e.net),e.net<0?'down':null),stat('Lowest stamina',String(e.lowStamina),e.lowStamina<30?'down':null),stat('Things going wrong',Tour.crewOn(p,'manager')?'Rarely':'Now and then')),
+        el('p',{class:'muted',text:'Three dates a week. You play the biggest each week; the others go the way you\'ve been playing, how tired you are and who you brought. You can write on the road, but not record or release.'}),
         el('div',{class:'choices'},choice('Hit the road',`Starts next week · ${e.km.toLocaleString('en-US')} km`,why,()=>{try{Tour.launch(state,p);save();toast('The tour is booked.');renderPanel();render();}catch(err){toast(err.message);}},'hot')))));
 }
 function tourRoad(){
   const t=state.tour,now=C.weekIndex(state),f=Tour.featured(state),week=t.dates.filter(d=>d.week===now),played=t.dates.filter(d=>d.status==='played'),next=t.dates.filter(d=>d.status==='pending'&&d.week>now);
   const big=f&&Live.venue(f.venue).tier>=5;
   const row=d=>el('tr',{class:d.featured?'feat':''},el('td',{text:`${d.n}. ${Tour.city(d.city).name}`}),el('td',{text:d.grade??'—'}),el('td',{text:`${d.sold.toLocaleString('en-US')}/${d.capacity.toLocaleString('en-US')}`}),
-    el('td',{text:usd(d.gross)}),el('td',{text:usd(-(d.share+d.travel+d.lodging))}),el('td',{class:d.net<0?'down':null,text:usd(d.net)}));
-  const table=list=>el('table',{class:'tour-table'},el('thead',{},el('tr',{},...['Date','Grade','Tickets','Gross','Costs','Net'].map(h=>el('th',{text:h})))),el('tbody',{},...list.map(row)));
-  const sum=k=>played.reduce((n,d)=>n+d[k],0);
+    el('td',{text:usd(d.gross)}),el('td',{text:usd(-(d.share+d.travel+d.lodging+(d.crew??0)+(d.mishap?.cost??0)))}),el('td',{text:d.merch?usd(d.merch.revenue):'—'}),el('td',{class:(d.total??d.net)<0?'down':null,text:usd(d.total??d.net)}));
+  const table=list=>el('div',{class:'tour-table-wrap'},el('table',{class:'tour-table'},el('thead',{},el('tr',{},...['Date','Grade','Tickets','Gross','Costs','Merch','Net'].map(h=>el('th',{text:h})))),el('tbody',{},...list.map(row))));
+  const sum=k=>played.reduce((n,d)=>n+(d[k]??0),0),crewList=Object.keys(Tour.CREW).filter(k=>t.crew?.[k]).map(k=>Tour.CREW[k].label.toLowerCase());
   return frame(t.label,`${Tour.onRoad(state)?`Week ${now-t.start+1} of ${t.weeks}`:'Starts next week'} · ${played.length} of ${t.dates.length} dates played`,
     el('img',{class:'venue-room',src:big?'assets/venues/dressing-room.webp':'assets/venues/tour-bus.webp',alt:big?'The dressing room':'The tour bus'}),
     el('div',{class:'venue-tonight'},
@@ -257,8 +271,10 @@ function tourRoad(){
         el('span',{class:'live-meter',title:`Stamina ${t.stamina}`},el('small',{text:`Stamina ${t.stamina}`}),el('i',{},el('b',{style:{width:`${t.stamina}%`}})))),
       f?choice(`Play ${Tour.city(f.city).name}`,`${f.sold.toLocaleString('en-US')} tickets sold · ${cost('tour')}`,Tour.playBlocked(state),playTourDate,'hot'):null),
     ...(week.length?[el('h3',{class:'phone-h',text:'This week'}),table(week)]:[]),
-    ...(played.length?[el('h3',{class:'phone-h',text:'Settlements'}),table(played),el('p',{class:'muted',text:`So far: ${sum('sold').toLocaleString('en-US')} tickets, ${usd(sum('net'))} net, +${sum('fans').toLocaleString('en-US')} fans.`})]:[]),
-    ...(next.length?[el('h3',{class:'phone-h',text:'Still to come'}),el('ol',{class:'tour-next'},...next.map(d=>el('li',{text:`Week ${d.week-t.start+1}: ${Tour.title(state,d)}${d.featured?' (you play this one)':''}`})))]:[]),
+    el('p',{class:'muted tour-crew',text:`${t.crew?.opener?`Opening: ${R.rival(t.crew.opener).name}. `:''}${crewList.length?`Crew: ${crewList.join(', ')}.`:'No crew: just you and the driver.'}${t.merch?.stock?` Merch: ${t.merch.left.toLocaleString('en-US')} of ${t.merch.stock.toLocaleString('en-US')} left.`:''}`}),
+    ...(played.length?[el('h3',{class:'phone-h',text:'Settlements'}),table(played),el('p',{class:'muted',text:`So far: ${sum('sold').toLocaleString('en-US')} tickets, ${usd(sum('total'))} net, +${sum('fans').toLocaleString('en-US')} fans.`}),
+      ...played.filter(d=>d.mishap).map(d=>el('p',{class:'muted',text:`${Tour.city(d.city).name}: ${d.mishap.text}${d.mishap.cost?` (${usd(-d.mishap.cost)})`:''}`}))]:[]),
+    ...(next.length?[el('h3',{class:'phone-h',text:'Still to come'}),el('ol',{class:'tour-next'},...next.map(d=>el('li',{text:`Week ${d.week-t.start+1}: ${Tour.title(state,d)}${d.featured?' (you play this one)':''}${d.rest?' · rest day after':''}`})))]:[]),
     el('p',{class:'muted',text:'You can write on the bus. The studio and releases wait until you\'re home.'}));
 }
 async function playTourDate(){
@@ -270,7 +286,7 @@ async function playTourDate(){
 }
 // After the featured date: its settlement, the rest of the week, and the tour's totals if that was the last.
 function showTourNight(out,then){
-  const d=$('report'),x=out.date,c=Tour.city(x.city),settle=(n,label)=>el('li',{text:`${label}: ${n.sold.toLocaleString('en-US')} tickets · gross ${usd(n.gross)} · promoter ${usd(-n.share)} · travel ${usd(-n.travel)} · lodging ${usd(-n.lodging)} · net ${usd(n.net)}`});
+  const d=$('report'),x=out.date,c=Tour.city(x.city),settle=(n,label)=>el('li',{text:`${label}: ${n.sold.toLocaleString('en-US')} tickets · gross ${usd(n.gross)} · promoter ${usd(-n.share)} · travel ${usd(-n.travel)} · lodging ${usd(-n.lodging)}${n.crew?` · crew ${usd(-n.crew)}`:''}${n.merch?.sold?` · merch ${n.merch.sold.toLocaleString('en-US')} sold, ${usd(n.merch.revenue)}`:''}${n.mishap?.cost?` · ${usd(-n.mishap.cost)}`:''} · net ${usd(n.total??n.net)}${n.mishap?`. ${n.mishap.text}`:''}`});
   const end=out.end;
   d.replaceChildren(el('form',{method:'dialog',class:'battle-result night-result tour-result'},
     el('div',{class:'eyebrow',text:`${state.tour.label.toUpperCase()} · DATE ${x.n} OF ${state.tour.dates.length}`}),
@@ -278,7 +294,9 @@ function showTourNight(out,then){
     el('h2',{text:`${c.name}: grade ${x.grade}`}),
     el('ul',{class:'night-lines'},settle(x,'Settlement'),...out.rest.map(n=>settle(n,`${Tour.city(n.city).name} (${n.grade})`))),
     el('p',{class:'muted',text:`Stamina ${state.tour.stamina}.`}),
-    end?el('div',{class:'tour-end'},el('h3',{text:`${end.label} done`}),el('p',{text:`${end.dates} dates · ${end.sold.toLocaleString('en-US')} tickets (${end.soldOut} sold out) · ${usd(end.net)} after costs · +${end.fans.toLocaleString('en-US')} fans. Best night: ${Tour.city(end.best).name}.`})):null,
+    end?el('div',{class:'tour-end'},el('h3',{text:`${end.label} done`}),el('p',{text:`${end.dates} dates · ${end.sold.toLocaleString('en-US')} tickets (${end.soldOut} sold out) · ${usd(end.net)} after costs · +${end.fans.toLocaleString('en-US')} fans. Best night: ${Tour.city(end.best).name}.`}),
+      end.merch?.sold||end.merch?.left?el('p',{class:'muted',text:`Merch report: ${end.merch.sold.toLocaleString('en-US')} sold for ${usd(end.merch.revenue)}${end.merch.left?`, ${end.merch.left.toLocaleString('en-US')} left in boxes`:', sold out'}.`}):null,
+      end.opener?el('p',{class:'muted',text:`${R.rival(end.opener).name} ${end.openerWent==='bad'?'thought the tour was a mess.':'had a good run opening for you.'}`}):null):null,
     el('button',{class:'cta',value:'ok',text:'Continue'})));
   if(end)Tour.seen(state);
   d.onclose=()=>{d.onclose=null;save();then();};
@@ -1268,6 +1286,7 @@ function shared(state){
 // ---------- HUD and the object bar ----------
 function render(){
   if(!state||!active)return;
+  if(state.tour?.status==='road'&&!state.pendingTour){const was=JSON.stringify(state.tour.dates.map(d=>d.status));Tour.refresh(state);if(state.tour.status!=='road'||JSON.stringify(state.tour.dates.map(d=>d.status))!==was)save();}   // weeks on the road that went by
   const got=A.check(state);if(got.length){toast(got.length===1?`Achievement: ${got[0].label}. ${got[0].detail}`:`${got.length} achievements: ${got.map(a=>a.label).join(', ')}.`);save();}
   const b=state.build,era=ERAS.find(e=>e.id===b.era),showing=document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode');
   Snd.home(!showing);   // the room tone, when it's switched on: only in the apartment
