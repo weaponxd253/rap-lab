@@ -427,9 +427,11 @@ export function strength(build,recipe){return Math.round(100*Math.max(0,Math.min
 // A show is two steps: start it (spends the action), then apply the freestyle result from the minigame.
 export function startShow(state){spend(state,'perform');state.pendingShow=true;}
 // terms: a booked date's (booking.js): its crowd, a fixed fee or a share of the usual one, and how many become fans.
+export const BIG_ROOM=1500;
 export function finishShow(state,result,random=Math.random,terms=null){
   if(!state.pendingShow)throw new Error('No show in progress');
   const set=Live.setSongs(state);   // tonight's set, before the crowd changes the room
+  const prevGrade=state.lastShow?.grade??null;
   state.pendingShow=false;state.stats.shows++;state.lastShow={month:state.month,grade:result.grade};
   Img.onShow(state,result.grade);
   const crowd=terms?.crowd??expectedCrowd(state),show=roll(state.build,SHOW_RECIPE,random);
@@ -452,6 +454,11 @@ export function finishShow(state,result,random=Math.random,terms=null){
   const played=Live.afterShow(state,set);   // the set's songs played live once more
   // A night played with a set (show.js): what the room felt, for the venue's last-show note.
   if(result.set)Live.ensure(state).last={month:state.month,venue:venue.id,where:venue.name,grade:result.grade,crowd:result.crowd,songs:result.set.length,encore:result.encore,simulated:!!result.simulated};
+  // A big room with a set: a flop is news, and so is the night after it (18L).
+  if(result.set&&crowd>=BIG_ROOM&&!terms?.where){
+    if(result.grade==='D')Press.event(state,'show',{flop:true,venue:venue.name,crowd:crowd.toLocaleString('en-US')});
+    else if(prevGrade==='D'&&rank(result.grade)<=1)Press.event(state,'show',{venue:venue.name,crowd:crowd.toLocaleString('en-US')});
+  }
   addLog(state,`Show at ${venue.name}: ${crowd} people, grade ${result.grade}. +${newFans} fans, ${fee<0?"−":""}$${Math.abs(fee)}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
   return {crowd,fee:fee-cut,cut,newFans,venue:venue.id,met,played};
 }

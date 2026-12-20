@@ -2874,6 +2874,32 @@ The journeys (slice 12) check each of these:
 - A show event that becomes press, a relationship change or a beef move.
 - The same first years feeling clearly different in 1984 and in 2024.
 
+**How slice 12 plays (`scripts/live-scenarios.mjs`, `scripts/live-journeys.mjs`).** The eight careers above are played through the game's own engine: the same calls the screens make for nights, shows, rehearsals, bookings, tours, festivals and show events. They run in two places:
+- **In node**: as unit tests in `live77.test.js`.
+- **In the browser**: with `npm run live-journeys`, on a real save made through the creation screens, then reloaded, so the screens can be checked to show the result: the venue, the ticket office, the Career tab's live career and the live badges. Add `J=n` for one journey, `MOBILE=1` for a phone and `SHOTS=dir` for screenshots.
+
+What the journeys measured (the balance pass):
+
+| Journey | Result |
+|---|---|
+| Pen-first artist | Starts at C (0.45). Three months of nights, rehearsals and a show every other week take the set to B (0.67), with the songs fully rehearsed. |
+| Famous artist bombs | A D in front of 9,000 costs 8 hype and 8 respect, and is in the press. The next show starts less confident; four A shows later the hype is back past where it was, and the comeback is news too. |
+| Open mics to an Underground headline | 4 to 6 months of weekly nights in 30 of 30 seeds, playing to 245–300 people, with no label. |
+| Tours | A regional tour at 90,000 fans with a little merch and a sound engineer made $149,000 in the 2010s ($41,000 in the 1990s). An overreaching one (12,000 fans, premium tickets, hotels, full crew, every box of merch) lost $9,000–23,000, and the plan's estimate warned about it. |
+| Beef | Calling a headliner out until the beef runs hot ends their opening-slot offers. Vega's dates, or a tour, still reach the same room. |
+| Festival climb | Summer Frequency, from the early main stage at 16,000 fans to the headline slot at about 250,000, in six summers, never dropping after a good set. |
+| Show events | A call-out moves the beef and makes the city news. An executive in the crowd raises the label's interest. A viral freestyle wins fans. Six press stories in all. |
+| 1984 against 2024 | Four tour types against seven. The same draw plays a theater in 1986 and an arena in 2026; two festivals against six; a viral moment is worth six times as much. Offers arrive by phone call against DM, on different posters and in different words. |
+
+The fixes they led to:
+- **A bombed set costs hype.** The live show had borrowed the freestyle booth's grade table, where a D is a meme worth +10 hype. On stage a D is now −8 hype (`show.js`, `LIVE_D_HYPE`).
+- **A big flop is news, and so is the comeback.** A set graded D in front of 1,500 or more makes Flashline (and The Spotlight above 100,000 fans). An A or S in a big room after it makes "bounces back" (`media.js` showFlop and comeback).
+- **Reggie gives you your own night.** Once your draw reaches 180 and you still play the Underground, Reggie offers a headline night there most months. Before, it only came as a self-booking, when nobody else called, and one career in ten outgrew the room without ever headlining it.
+- **Festival goodwill counts for less.** How the organisers feel about you now moves your score half as much (0.2 a point from 50, not 0.4). Four good sets had been worth a whole step up the bill, and Summer Frequency's headline slot came at 160,000 fans.
+- **Played festivals stay on the record.** Editions older than two years were dropped, the ones you played included, so the live career forgot them. Played ones now stay (without their lineups).
+
+The balance simulation is unchanged: none of these touch its path.
+
 ### 18M. Build slices
 
 1. **Built.** **Venues and the Underground.** `live.js` with the seven tiers, the Underground's four rooms, Reggie, DJ Echo, Vega and MC Showtime in `industry.js`, the staff faces, and the caps moved onto tiers with the balance unchanged.
@@ -2887,7 +2913,7 @@ The journeys (slice 12) check each of these:
 9. **Touring, part two.** **Built.** Support acts and crew, rehearsals and rest days, merchandise, and the album and anniversary tours.
 10. **Festivals.** **Built.** The six festivals on the calendar, lineups, placement from the emerging stage to headliner, and the compound.
 11. **Eras and achievements.** **Built.** The era rules of 18J, the sixteen badges, and the live career on the profile.
-12. **Journeys.** The 18L scenarios as browser checks, a balance pass with the simulation, and fixes.
+12. **Journeys.** **Built.** The 18L scenarios as browser checks, a balance pass with the simulation, and fixes.
 
 ## Open questions
 

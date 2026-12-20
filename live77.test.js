@@ -220,7 +220,7 @@ test('the grade: playing well with a rehearsed, known set reaches S; sloppy nigh
   const great=playAll(Sh.createShow(s),.95),poor=playAll(Sh.createShow(setCareer()),.45);
   assert.equal(great.grade,'S');assert.ok(great.encore,'they called for an encore');assert.ok(great.crowd>=Sh.ENCORE_AT);
   assert.equal(poor.grade,'D');assert.equal(poor.encore,null);
-  for(const r of [great,poor]){assert.equal(r.hype,F.GRADES.find(g=>g.grade===r.grade).hype);assert.ok(r.caption&&r.set.length===4);}
+  for(const r of [great,poor]){assert.equal(r.hype,r.grade==='D'?Sh.LIVE_D_HYPE:F.GRADES.find(g=>g.grade===r.grade).hype);assert.ok(r.caption&&r.set.length===4);}
 });
 
 test('quick play: the opener sets the pace for the rest; a simulated night never earns an S',()=>{
@@ -774,4 +774,29 @@ test('a battle won on a battle night counts as a freestyle win',()=>{
   const s=career();nightOf(s,'battle');const won=playNight(s,.99,()=>.01);assert.equal(won.won,true);
   assert.equal(Live.ensure(s).freestyleWins,1);assert.ok(LC.check(s).some(b=>b.id==='freestyle-win'));
   const t=career();nightOf(t,'battle');playNight(t,.1,()=>.99);assert.equal(Live.ensure(t).freestyleWins??0,0);
+});
+
+// ---------- slice 12: the journeys of 18L, in node ----------
+import * as LJ from './scripts/live-scenarios.mjs';
+const fresh12=()=>{const b=freshBuild();b.name='Nova Kane';b.scene='Chicago';const s=C.startCareer(b);s.artistId='nova';return s;};
+for(const fn of LJ.SCENARIOS)test(`journey: ${fn.name}`,()=>{
+  const o=LJ.run(fn,fresh12),bad=o.checks.filter(c=>!c.ok);
+  assert.ok(o.checks.length>=4);assert.deepEqual(bad.map(c=>`${c.name} (${c.detail})`),[]);
+});
+test('a bombed set costs hype; a big-room flop and the comeback after it are news',()=>{
+  const s=setCareer();s.hype=60;s.actionsLeft=7;s.energy=100;C.startShow(s);
+  const {result}=Sh.simulateShow(s,'sim');result.grade='D';result.hype=Sh.LIVE_D_HYPE;
+  const n=(s.press?.stories??[]).length;C.finishShow(s,result,V.seeded('f'),{crowd:C.BIG_ROOM,fee:1000});
+  assert.ok(s.hype<60);assert.ok(s.press.stories.length>n);assert.ok(s.press.stories.some(x=>x.kind==='showFlop'));
+  s.actionsLeft=7;C.startShow(s);const good=Sh.simulateShow(s,'sim').result;good.grade='A';C.finishShow(s,good,V.seeded('g'),{crowd:C.BIG_ROOM,fee:1000});
+  assert.ok(s.press.stories.some(x=>x.kind==='comeback'));
+  const t=setCareer();t.actionsLeft=7;C.startShow(t);const small=Sh.simulateShow(t,'sim').result;small.grade='D';C.finishShow(t,small,V.seeded('h'),{crowd:200,fee:100});
+  assert.equal((t.press?.stories??[]).filter(x=>x.kind==='showFlop').length,0,'a small room going badly isn\'t news');
+});
+test('Reggie gives you a headline night at the Underground once you can fill it, and only then',()=>{
+  const reggie=s=>{let n=0;for(let m=10;m<22;m++){s.month=m;s.week=0;n+=Book.monthOffers(s).filter(o=>o.kind==='headline'&&o.from==='reggie-knox'&&o.venue==='underground').length;}return n;};
+  const small=setCareer();small.fans=300;small.hype=5;assert.equal(reggie(small),0,'too small to headline');
+  const ready=setCareer();ready.fans=4000;ready.hype=20;assert.ok(Book.REGGIE_HEADLINE<=30+ready.fans*.03+ready.hype*2);assert.equal(Live.tonight(ready).id,'underground');
+  assert.ok(reggie(ready)>=4,'most months, once you draw enough');
+  const big=setCareer();big.fans=60000;assert.equal(reggie(big),0,'not once you have outgrown the room');
 });
