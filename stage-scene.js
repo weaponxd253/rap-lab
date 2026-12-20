@@ -9,15 +9,15 @@ import {preloadLook,prepareLook,spriteKey,portraitKey,frameIndex,walkKey,feetOri
 // Logical size matches the background art, so rooms and characters draw at 1:1.
 export const W=1672,H=941;
 const FEET_Y=538,MIC_X=840,WALK_FROM=430,HIT_X=210,LANE_Y=892,SPEED=560;
-const C={line:0x2c302b,muted:0x8d948b,text:0xf1f1e8,lime:0xd8f780,orange:0xec8853,dark:0x0b0c0b};
-const FONT='"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
-const css=n=>'#'+n.toString(16).padStart(6,'0');
+export const C={line:0x2c302b,muted:0x8d948b,text:0xf1f1e8,lime:0xd8f780,orange:0xec8853,dark:0x0b0c0b};
+export const FONT='"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
+export const css=n=>'#'+n.toString(16).padStart(6,'0');
 // The system setting, or the game's own Reduce motion (display.js puts .reduce-motion on <html>).
-const reducedMotion=()=>document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const reducedMotion=()=>document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
 let audioCtx;
 
 export class FreestyleScene extends Phaser.Scene{
-  constructor(){super('freestyle');}
+  constructor(key='freestyle'){super(key);}
   init(data){
     this.build=data.build;this.look=lookFor(this.build);this.onResult=data.onResult||(()=>{});this.onStart=data.onStart||(()=>{});
     this.once=!!data.once;this.onDone=data.onDone||(()=>{});this.venueLine=data.venueLine||'LIVE AT THE UNDERGROUND';this.doneLine=data.doneLine||null;
@@ -52,15 +52,16 @@ export class FreestyleScene extends Phaser.Scene{
 
   // ---------- art ----------
   makeTextures(){
-    if(this.textures.exists('note'))return;
-    const draw=(key,w,h,paint)=>{const g=this.add.graphics();paint(g);g.generateTexture(key,w,h);g.destroy();};
+    const draw=(key,w,h,paint)=>{if(this.textures.exists(key))return;const g=this.add.graphics();paint(g);g.generateTexture(key,w,h);g.destroy();};
     const person=(g,top)=>{g.fillStyle(C.dark);g.fillCircle(70,top+46,34);g.fillRoundedRect(10,top+86,120,74,{tl:52,tr:52,bl:0,br:0});g.lineStyle(3,0x3a2f45);g.strokeCircle(70,top+46,34);};
     draw('crowd',140,160,g=>person(g,0));
     draw('crowd-hands',140,220,g=>{g.lineStyle(20,C.dark);g.lineBetween(32,150,16,40);g.lineBetween(108,150,124,40);g.fillStyle(C.dark);g.fillCircle(16,36,13);g.fillCircle(124,36,13);person(g,60);});
     draw('note',76,76,g=>{g.fillStyle(0x111311);g.fillCircle(38,38,32);g.lineStyle(5,C.lime);g.strokeCircle(38,38,32);});
     draw('note-rhyme',76,76,g=>{g.fillStyle(C.orange);g.fillCircle(38,38,32);g.lineStyle(5,0xffd2b5);g.strokeCircle(38,38,32);});
+    draw('note-crowd',96,96,g=>{g.fillStyle(C.lime);g.fillCircle(48,48,42);g.lineStyle(6,C.text);g.strokeCircle(48,48,42);});
     draw('ring',110,110,g=>{g.lineStyle(6,C.lime);g.strokeCircle(55,55,45);g.lineStyle(2,C.lime,.4);g.strokeCircle(55,55,51);});
     draw('spark',12,12,g=>{g.fillStyle(C.lime);g.fillCircle(6,6,6);});
+    if(this.textures.exists('glow'))return;
     const glow=this.textures.createCanvas('glow',256,256),ctx=glow.getContext(),grad=ctx.createRadialGradient(128,128,0,128,128,128);
     grad.addColorStop(0,'rgba(255,220,160,1)');grad.addColorStop(1,'rgba(255,220,160,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,256,256);glow.refresh();
   }
@@ -133,16 +134,17 @@ export class FreestyleScene extends Phaser.Scene{
     if(this.state==='done'&&this.once)return this.onDone(this.result);
     this.start();
   }
-  start(){
+  // round: the freestyle round by default; a set's song (set-scene.js) passes its own.
+  start(round=createRound(this.build)){
     audioCtx??=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();
     this.stopBeat?.();this.noteObjects.forEach(o=>o.destroy());
     if(this.state==='entering'){this.tweens.killTweensOf(this.artist);this.artist.stop();this.artist.setPosition(this.micX,this.feetY).setAlpha(1);}
     this.tweens.killTweensOf(this.artist);this.artist.setFrame(this.frame('down')).setScale(1).setY(this.feetY);
-    this.round=createRound(this.build);this.spb=secondsPerBeat(this.round.settings);this.endAt=roundLength(this.round);
+    this.round=round;this.spb=secondsPerBeat(this.round.settings);this.endAt=roundLength(this.round);
     this.startAt=audioCtx.currentTime+.3;this.stopBeat=scheduleBeat(audioCtx,this.round.settings,this.startAt);
     this.noteObjects=this.round.notes.map(n=>{
-      const word=this.add.text(0,-52,n.word.toUpperCase(),{fontFamily:FONT,fontSize:n.rhyme?'32px':'26px',fontStyle:'700',color:css(n.rhyme?C.orange:C.text),stroke:css(C.dark),strokeThickness:6}).setOrigin(.5);
-      return this.add.container(W+100,LANE_Y,[this.add.image(0,0,n.rhyme?'note-rhyme':'note'),word]).setDepth(10).setVisible(false);
+      const big=n.rhyme||n.kind==='crowd',word=this.add.text(0,n.kind==='crowd'?-62:-52,n.word.toUpperCase(),{fontFamily:FONT,fontSize:big?'32px':'26px',fontStyle:'700',color:css(n.kind==='crowd'?C.lime:n.rhyme?C.orange:C.text),stroke:css(C.dark),strokeThickness:6}).setOrigin(.5);
+      return this.add.container(W+100,LANE_Y,[this.add.image(0,0,n.kind==='crowd'?'note-crowd':n.rhyme?'note-rhyme':'note'),word]).setDepth(10).setVisible(false);
     });
     this.lastBeat=-1;this.energy=.3;this.words=[];this.wordsBar=null;this.caption.setText('');this.overlay.setVisible(false);this.setHudVisible(true);
     this.state='playing';this.onStart();

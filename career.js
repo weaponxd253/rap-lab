@@ -444,6 +444,8 @@ export function finishShow(state,result,random=Math.random){
   state.showsThisMonth=(state.showsThisMonth??0)+1;
   const {venue,met}=Live.onShow(state,crowd,result.grade);   // the room, and who remembers it (live.js)
   const played=Live.afterShow(state,set);   // the set's songs played live once more
+  // A night played with a set (show.js): what the room felt, for the venue's last-show note.
+  if(result.set)Live.ensure(state).last={month:state.month,venue:venue.id,grade:result.grade,crowd:result.crowd,songs:result.set.length,encore:result.encore,simulated:!!result.simulated};
   addLog(state,`Show at ${venue.name}: ${crowd} people, grade ${result.grade}. +${newFans} fans, $${fee}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
   return {crowd,fee:fee-cut,cut,newFans,venue:venue.id,met,played};
 }

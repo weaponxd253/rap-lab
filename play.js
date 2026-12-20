@@ -48,6 +48,8 @@ import * as Display from './display.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {HomeScene,HOTSPOTS,PLAQUES,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
+import {SetScene} from './set-scene.js';
+import * as Sh from './show.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
 import {careers,touch} from './storage.js';
 import {openLegacy} from './game.js';
@@ -70,7 +72,7 @@ export async function openPlay(id){
     // Canvas text needs the web font loaded first; fall back after a short wait if it is unavailable.
     await Promise.race([document.fonts.load('700 20px "Barlow Condensed"'),new Promise(r=>setTimeout(r,1500))]).catch(()=>{});
     game=new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#0b0c0b',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},banner:false});
-    game.scene.add('home',HomeScene,false);game.scene.add('freestyle',FreestyleScene,false);
+    game.scene.add('home',HomeScene,false);game.scene.add('freestyle',FreestyleScene,false);game.scene.add('show',SetScene,false);
     game.events.on('home-hotspot',id=>openPanel(id));
     window.raplabGame=game; // handy for debugging in the browser console
     keepCanvasFresh(game);
@@ -126,7 +128,7 @@ export function closePlay(){
   $('intro').hidden=true;endTalk('closed');$('interview').hidden=true;$('negotiate').hidden=true;$('writing').hidden=true;wr=null;$('beats').hidden=true;bl=null;stopPreview();$('booth').hidden=true;stopTake();$('mix').hidden=true;stopMixAudio();mx=null;ngOffer=null;ngSigned=null;ivFreestyle=false;
 }
 function switchTo(key,data){
-  for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
+  for(const k of ['home','freestyle','show'])if(game.scene.isActive(k))game.scene.stop(k);
   game.scene.start(key,data);
 }
 const home=()=>{const s=game?.scene.getScene('home');return s?.sys.isActive()&&s.artist?s:null;};
@@ -163,7 +165,10 @@ async function perform(){
 }
 function goToShow(){
   document.body.classList.add('show-mode');document.activeElement?.blur();render();
-  switchTo('freestyle',{build:state.build,once:true,venueLine:`LIVE AT ${Live.tonight(state).name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
+  // With a setlist, the night is the set (set-scene.js, show.js); without one, the plain freestyle round.
+  const set=Live.setSongs(state).length;
+  switchTo(set?'show':'freestyle',{build:state.build,once:true,venueLine:`LIVE AT ${Live.tonight(state).name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
+    show:set?Sh.createShow(state):null,
     onResult:r=>{if(!state?.pendingShow)return;const {crowd}=C.finishShow(state,r);R.afterShow(state,crowd);save();render();},
     onDone:backHome});
 }
@@ -1274,7 +1279,7 @@ const PANELS={
     el('div',{class:'city'},...A.PLACES.map(pl=>{const x=PLACE_DO[pl.id],lock=pl.locked?.(state)??null,open=!!x&&!lock,why=open?x.blocked?.()??null:null,text=open?why||x.detail():lock??pl.later;
       return el('button',{type:'button',class:`pin ${open?'open':''}`,style:{left:`${pl.x}%`,top:`${pl.y}%`},disabled:!open||busy||!!why,title:`${pl.label}: ${text}`,'aria-label':`${pl.label}: ${text}`,onclick:x?.go},
         el('img',{src:`assets/ui/pins/${pl.pin}.webp`,alt:'','aria-hidden':'true'}),el('strong',{text:pl.label}),el('span',{text}));})),
-    choice(`Play a show at ${Live.tonight(state).name}`,`Freestyle for about ${C.expectedCrowd(state)} people${state.showsThisMonth?` (you've played ${state.showsThisMonth===1?'once':`${state.showsThisMonth} times`} this month, so fewer come)`:''}. ${cost('perform')}`,C.blocked(state,'perform'),perform,'hot')),
+    choice(`Play a show at ${Live.tonight(state).name}`,`${(n=>n?`Your ${n}-song set`:'Freestyle')(Live.setSongs(state).length)} for about ${C.expectedCrowd(state)} people${state.showsThisMonth?` (you've played ${state.showsThisMonth===1?'once':`${state.showsThisMonth} times`} this month, so fewer come)`:''}. ${cost('perform')}`,C.blocked(state,'perform'),perform,'hot')),
   radio:()=>{
     const o=A.objects(state).find(x=>x.id==='radio'),news=state.rivals?.news?.slice(0,6)??[];
     if(state.chart?.note&&!state.chart.note.seen){state.chart.note.seen=true;queueMicrotask(()=>{save();render();});}
@@ -2049,6 +2054,20 @@ const PLACE_DO={
   electronics:{detail:()=>{const n=Tech.unseen(state).length;return n?`Phones and computers · ${n} new`:'Phones and computers';},go:()=>sub('shop')},
   labels:{detail:()=>{const c=L.cards(state),n=c.filter(x=>x.stage!=='unknown').length,o=c.filter(x=>x.offer).length;return o?`Labels · ${o} offer${o>1?'s':''} waiting`:n?`Labels · ${n} watching`:'Labels · nobody watching yet';},go:()=>sub('labels')}
 };
+// How you take the stage with a set (show.js): play it all, play the opener, or simulate.
+function showModePick(){
+  const cur=Sh.mode(state);
+  return el('div',{class:'show-mode-pick'},el('span',{class:'eyebrow',text:'HOW YOU PLAY IT'}),
+    el('div',{class:'show-mode-row',role:'group','aria-label':'How you play the show'},...Object.entries(Sh.MODES).map(([id,m])=>el('button',{type:'button',class:`hub-tab${cur===id?' on':''}`,'aria-pressed':String(cur===id),title:m.blurb,
+      onclick:()=>{Sh.setMode(state,id);save();renderPanel();}},document.createTextNode(m.label)))),
+    el('small',{class:'muted',text:Sh.MODES[cur].blurb}));
+}
+// The last night played with a set, from finishShow.
+function lastShowNote(){
+  const l=Live.ensure(state).last;if(!l)return null;
+  const ago=state.month-l.month,when=ago<=0?'This month':ago===1?'Last month':`${ago} months ago`;
+  return el('small',{class:'muted show-last',text:`${when}: grade ${l.grade} at ${Live.venue(l.venue)?.name??'a show'}, crowd energy ${l.crowd}, ${l.songs} songs${l.encore?`, encore "${l.encore}"`:''}${l.simulated?' (simulated)':''}.`});
+}
 // The Underground (live.js): four rooms, its people, the month's nights and the ladder of rooms above it.
 let venueRoom='outside';
 function venuePanel(){
@@ -2058,9 +2077,11 @@ function venuePanel(){
   const person=(id,line,mood='neutral')=>{const p=who(id);return el('article',{class:'message from-npc venue-person'},
     el('header',{},face(p.portraits,mood,'message-face'),el('strong',{text:`${p.name} · ${p.role}`})),
     el('p',{text:line}),met(id)?el('small',{class:'muted',text:Ind.standing(state,id).label}):null);};
+  const setCount=Live.setSongs(state).length;
   const tonight=el('div',{class:'venue-tonight'},
     el('div',{},el('span',{class:'eyebrow',text:`TONIGHT · TIER ${v.tier}`}),el('strong',{text:v.label}),el('small',{class:'muted',text:`About ${crowd.toLocaleString('en-US')} people · booked by ${(n=>n?(n.name.includes('"')?n.short:n.name):v.books)(who(Live.booker(state,v)))}`})),
-    choice(`Play the show at ${v.name}`,`${state.showsThisMonth?`You've played ${state.showsThisMonth===1?'once':`${state.showsThisMonth} times`} this month, so fewer come. `:''}${cost('perform')}`,C.blocked(state,'perform'),perform,'hot small'));
+    choice(`Play the show at ${v.name}`,`${setCount?`Your ${setCount}-song set, ${Sh.MODES[Sh.mode(state)].label.toLowerCase()}. `:'No set yet: a freestyle. Build one in the green room. '}${state.showsThisMonth?`You've played ${state.showsThisMonth===1?'once':`${state.showsThisMonth} times`} this month, so fewer come. `:''}${cost('perform')}`,C.blocked(state,'perform'),perform,'hot small'),
+    setCount?showModePick():null,lastShowNote());
   let body;
   if(room.id==='outside'){
     const step=Live.nextStep(state);

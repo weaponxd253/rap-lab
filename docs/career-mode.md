@@ -2586,6 +2586,36 @@ A show is a sequence, played in the Phaser stage:
 
 **Animations.** The three performer animations (hoodie, beanie and plaid, 16 frames each) stand in for the player's look on stage until a look has its own; DJ Echo's 16-frame set plays behind you. The crowd uses the audience atlas from behind (idle, swaying, one fist, both fists) and the twelve reactions for close-ups. The effects atlas adds spotlights, smoke, flares, confetti and glows, more of them as the venue grows. The rhythm interface atlas provides the notes, holds, the miss mark, the combo and the two meter bars.
 
+**How slice 3 plays (`show.js`, `set-scene.js`).** With a set on the clipboard, a show is the set. With no set, it's the freestyle round as before, so nothing changes until you build one.
+
+- **Before you go on.** Tonight's block on the Underground screen says how many songs you'll play and offers **How you play it**: *Play the whole set*, *Play the opener* or *Simulate it*. The choice is saved for later shows.
+- **Each song** is eight bars on the freestyle engine, about 20 to 25 seconds:
+  - two verse bars of taps, then a hook call (orange, the song's title);
+  - an answer bar where the crowd sings the hook back and throws their hands up (no notes);
+  - two more verse bars, busier for high-energy songs, then the hook again;
+  - a big green crowd prompt (HANDS UP, MAKE NOISE, JUMP, SAY IT) to close.
+  - Hooks count 1.5 and the prompt counts 2.
+  - The tempo follows the song's energy (78 to 106 BPM, around your Freestyle tempo).
+  - The timing window is your Freestyle window, up to 35% wider for a song you know cold, and 10% to 25% narrower when you're out of stamina.
+- **Holds** aren't in yet: the engine is taps only.
+- **The meters** run top left, 0 to 100:
+  - **Stamina** starts at 35 plus two thirds of your energy. Each song costs about 8, more for misses and hot songs, less with a high Stage rating.
+  - **Confidence** starts from 45, plus a fifth of your hype, your last show's grade (S +15 down to D −10) and +10 if rehearsed. Clean songs and long combos raise it; misses lower it.
+  - **Crowd energy** starts at 30 plus some of your hype. A song moves it by how well you played it, more for songs they know, plus its energy, your confidence and the prompt.
+- **Between songs** a card shows what you hit and how each meter moved, with a line from the room.
+- **After the last song**, the freestyle break: *Freestyle* (the plain eight bars; it moves the crowd most) or *Skip it*.
+- **The encore**: if crowd energy is 70 or more, they call you back for the song they know best. *Encore* or *Call it a night*. Space or 1 takes the first choice, 2 the second. Escape still walks off stage.
+- **The grade**, S to D, with the same hype and respect as today, is made of:
+  - your play 35% (songs and freestyle);
+  - final crowd energy 30%;
+  - Stage, Flow and charisma (Stage and Delivery) 20%;
+  - your familiarity, theirs and rehearsal 5% each;
+  - a clean encore adds a little.
+- **What it takes.** A rehearsed, known set played at about 85% reaches S for a Crowd Commander (an A for a Pen Architect); the same play on an unrehearsed, brand-new set is an A or B. Sloppy play loses the room and drops to D.
+- **Play the opener**: you play song one, the rest resolves at your opener's accuracy (adjusted for familiarity, confidence and stamina), and then you get the freestyle choice.
+- **Simulate it**: the whole night, freestyle and encore included, resolves from your Stage and Flow. It can't earn an S.
+- **The result** feeds the existing show math unchanged (crowd, fee, fans, hype, respect, image). The venue screen remembers the last night played with a set: grade, room, crowd energy, songs and encore.
+
 ### 18E. The underground scene
 
 The early career stops being one show on repeat. The Underground offers different nights through the month, each with its own reward:
@@ -2700,7 +2730,7 @@ The journeys (slice 12) check each of these:
 
 1. **Built.** **Venues and the Underground.** `live.js` with the seven tiers, the Underground's four rooms, Reggie, DJ Echo, Vega and MC Showtime in `industry.js`, the staff faces, and the caps moved onto tiers with the balance unchanged.
 2. **Built.** **Setlists.** The catalogue's live numbers (song familiarity, crowd familiarity, energy), the clipboard with reordering and the energy line, and the Rehearse action.
-3. **The show.** The song sequences on the freestyle engine, the freestyle break and encore, stamina, confidence and crowd energy, the new grade, and quick play.
+3. **Built.** **The show.** The song sequences on the freestyle engine, the freestyle break and encore, stamina, confidence and crowd energy, the new grade, and quick play.
 4. **The stage.** The venue backgrounds in the Phaser stage, the performer and DJ animations, the audience and its reactions, the effects and the rhythm interface pieces.
 5. **The underground scene.** The seven nights with their rewards, changing attendance, competition and taste, and the event illustrations.
 6. **Things that happen at shows.** The good and bad events, their choices, and the links to press, relationships and beef.

@@ -1566,3 +1566,9 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
   .p-venue .set-catalogue li{grid-template-columns:1fr auto}
   .p-venue .set-catalogue .live-meters{grid-column:1/-1;grid-row:2}
 }
+
+/* ---------- the show with a set: how you play it (phase 7.7 slice 3) ---------- */
+.p-venue .venue-tonight .show-mode-pick{flex:1 1 100%;display:flex;flex-direction:column;gap:.3rem}
+.p-venue .venue-tonight .show-mode-row{display:flex;flex-wrap:wrap;gap:.35rem}
+.p-venue .venue-tonight .show-mode-row .hub-tab{flex:1 1 9rem}
+.p-venue .venue-tonight .show-last{flex:1 1 100%}

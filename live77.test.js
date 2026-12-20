@@ -157,3 +157,89 @@ test('a show credits every song of the set it started with, even when the repeat
   Live.suggest(s);assert.equal(Live.setSongs(s).length,6,'the Velvet Room takes six');
   assert.equal(show(s).played,6);
 });
+
+// ---------- slice 3: the show (show.js) ----------
+import * as Sh from './show.js';
+import * as F from './freestyle.js';
+import {PRESETS} from './model.js';
+const setCareer=(preset='industry',known=true)=>{
+  const b=freshBuild();b.name='Nova Kane';b.picks={...PRESETS.find(p=>p.id===preset).picks};
+  const s=C.startCareer(b);s.month=10;s.fans=5000;s.hype=40;s.energy=70;
+  for(let i=0;i<4;i++){const x=song(s,{title:`Red Lights ${i}`,streams:known?3e5:0,released:2});Live.addToSet(s,x.id);}
+  return s;
+};
+const playAll=(sh,acc)=>{
+  while(!Sh.setOver(sh))Sh.songDone(sh,{accuracy:acc,miss:Math.round((1-acc)*12),maxCombo:acc>.8?9:3,prompt:acc>.85?'perfect':'good'});
+  Sh.freestyleDone(sh,{accuracy:acc});if(Sh.encoreReady(sh))Sh.encoreDone(sh,{accuracy:acc});else Sh.skipEncore(sh);
+  return Sh.result(sh);
+};
+
+test('a song is a short sequence: verse taps, two hook calls, an answer bar the crowd sings, one crowd prompt',()=>{
+  const s=setCareer(),sh=Sh.createShow(s),song=sh.songs[0],r=Sh.songRound(s.build,song,sh.meters,()=>.3);
+  assert.equal(r.settings.bars,8);
+  const kinds=k=>r.notes.filter(n=>n.kind===k);
+  assert.equal(kinds('hook').length,8);assert.equal(kinds('crowd').length,1);assert.ok(kinds('tap').length>=12);
+  assert.ok(r.notes.every(n=>!Sh.RESPONSE_BARS.includes(n.bar)),'the answer bar is the crowd\'s');
+  assert.ok(kinds('hook').every(n=>Sh.HOOK_BARS.includes(n.bar)&&song.title.toLowerCase().includes(n.word)));
+  const len=r.notes.at(-1).time;assert.ok(len>18&&len<30,`about 20–25 seconds, got ${len}`);
+});
+
+test('knowing a song widens the window; an empty tank narrows it; a hot song runs faster',()=>{
+  const s=setCareer(),sh=Sh.createShow(s),base={...sh.songs[0],familiarity:0};
+  const w=(song,m=sh.meters)=>Sh.songSettings(s.build,song,m);
+  assert.ok(w({...base,familiarity:100}).goodMs>w(base).goodMs*1.3);
+  assert.ok(w(base,{...sh.meters,stamina:0}).goodMs<w(base).goodMs);
+  assert.ok(w({...base,energy:90}).bpm>w({...base,energy:40}).bpm);
+});
+
+test('the press engine judges a song: hooks and the prompt weigh more, misses drain stamina and the crowd',()=>{
+  const s=setCareer(),sh=Sh.createShow(s),r=Sh.songRound(s.build,sh.songs[0],sh.meters,()=>.3);
+  for(const n of r.notes)if(n.kind!=='tap')F.press(r,n.time);
+  const res=Sh.scoreSong(r);assert.equal(res.prompt,'perfect');assert.ok(res.accuracy>.4&&res.accuracy<.7);
+  const before={...sh.meters},d=Sh.songDone(sh,res);
+  assert.ok(d.stamina<0);assert.equal(sh.meters.stamina,before.stamina+d.stamina);assert.equal(sh.index,1);
+  const bad=Sh.songEffect(sh.meters,sh.songs[1],{accuracy:.2,miss:14,maxCombo:1,prompt:'miss'},sh.ratings);
+  const good=Sh.songEffect(sh.meters,sh.songs[1],{accuracy:.95,miss:0,maxCombo:12,prompt:'perfect'},sh.ratings);
+  assert.ok(bad.crowd<0&&good.crowd>0&&bad.stamina<good.stamina&&bad.confidence<0&&good.confidence>0);
+});
+
+test('a song the crowd knows lands harder than one they have never heard',()=>{
+  const known=Sh.createShow(setCareer('industry',true)),fresh=Sh.createShow(setCareer('industry',false));
+  const res={accuracy:.9,miss:1,maxCombo:10,prompt:'perfect'};
+  assert.ok(known.songs[0].crowd>fresh.songs[0].crowd);
+  assert.ok(Sh.songEffect(known.meters,known.songs[0],res,known.ratings).crowd>Sh.songEffect(fresh.meters,fresh.songs[0],res,fresh.ratings).crowd);
+});
+
+test('meters start from your week: energy is stamina, hype and the last show are confidence, rehearsal helps',()=>{
+  const s=setCareer();const a=Sh.startMeters(s);
+  s.energy=20;assert.ok(Sh.startMeters(s).stamina<a.stamina);
+  s.lastShow={month:9,grade:'S'};const hot=Sh.startMeters(s).confidence;s.lastShow={month:9,grade:'D'};assert.ok(Sh.startMeters(s).confidence<hot);
+  const c=Sh.startMeters(s).confidence;Live.rehearse(s);assert.ok(Sh.startMeters(s).confidence>c);
+});
+
+test('the grade: playing well with a rehearsed, known set reaches S; sloppy nights drop to D; an encore needs a loud room',()=>{
+  const s=setCareer();Live.rehearse(s);for(const x of s.songs)x.live.fam=70;
+  const great=playAll(Sh.createShow(s),.95),poor=playAll(Sh.createShow(setCareer()),.45);
+  assert.equal(great.grade,'S');assert.ok(great.encore,'they called for an encore');assert.ok(great.crowd>=Sh.ENCORE_AT);
+  assert.equal(poor.grade,'D');assert.equal(poor.encore,null);
+  for(const r of [great,poor]){assert.equal(r.hype,F.GRADES.find(g=>g.grade===r.grade).hype);assert.ok(r.caption&&r.set.length===4);}
+});
+
+test('quick play: the opener sets the pace for the rest; a simulated night never earns an S',()=>{
+  const s=setCareer();Live.rehearse(s);for(const x of s.songs)x.live.fam=90;s.hype=100;s.lastShow={month:9,grade:'S'};
+  const sh=Sh.createShow(s,'first');Sh.songDone(sh,{accuracy:.95,miss:0,maxCombo:12,prompt:'perfect'});
+  Sh.resolveRest(sh);assert.ok(Sh.setOver(sh));assert.ok(sh.results.slice(1).every(x=>x.simulated&&x.accuracy>.85));
+  const weak=Sh.createShow(s,'first');Sh.songDone(weak,{accuracy:.4,miss:10,maxCombo:2,prompt:'miss'});Sh.resolveRest(weak);
+  assert.ok(weak.results[1].accuracy<sh.results[1].accuracy);
+  const {result}=Sh.simulateShow(s);assert.equal(result.simulated,true);assert.notEqual(result.grade,'S');
+  const pen=Sh.simulateShow(setCareer('pen',false)).result,cmd=Sh.simulateShow(setCareer('industry',false)).result;
+  assert.ok(cmd.performance>pen.performance,'Stage carries a simulated night');
+});
+
+test('the mode is saved; finishShow takes a set result and remembers the night; no set still plays the freestyle',()=>{
+  const s=setCareer();assert.equal(Sh.mode(s),'all');Sh.setMode(s,'sim');assert.equal(Sh.mode(s),'sim');assert.throws(()=>Sh.setMode(s,'x'));
+  s.actionsLeft=7;s.energy=100;C.startShow(s);const {result}=Sh.simulateShow(s);
+  const out=C.finishShow(s,result,()=>.5);assert.equal(out.played,4);
+  const last=Live.ensure(s).last;assert.equal(last.grade,result.grade);assert.equal(last.songs,4);assert.equal(last.simulated,true);
+  const t=career();show(t);assert.equal(Live.ensure(t).last,undefined,'a freestyle night leaves no set note');
+});
