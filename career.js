@@ -24,7 +24,7 @@ import * as Live from './live.js';
 export const WEEKS_PER_MONTH=4;
 export const ACTIONS_PER_WEEK=7;
 // What each activity costs in actions. Looking at messages, charts and news is free.
-export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1};
+export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1,night:1};
 export const actionCost=action=>ACTION_COST[action]??1;
 export const WEEK_RECOVERY=12;   // energy back at the end of every week
 export const RETIRE_AFTER_MONTHS=36;
@@ -47,7 +47,7 @@ export const managerShort=state=>manager(state)?.short??'Your manager';
 // A manager's share of some income: what they take, and what of it you never agreed to.
 function managerTake(state,income){const m=manager(state);if(!m)return 0;const cut=Math.round(income*m.take),extra=Math.round(income*(m.take-m.cut));state.manager.earned+=cut;if(extra)state.manager.skimmed=(state.manager.skimmed??0)+extra;return cut;}
 export const BROKE_MONTHS_LIMIT=6;
-export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-20,rehearse:10};
+export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-20,rehearse:10,night:15};
 
 // Attribute recipes from docs/career-mode.md.
 export const SONG_TYPES={
@@ -179,6 +179,7 @@ export function blocked(state,action,songId){
   if(state.pendingInterview)return 'Finish the interview first.';
   if(state.pendingBattle)return 'Finish the battle first.';
   if(state.pendingShowcase)return 'Finish the showcase first.';
+  if(state.pendingNight)return 'Finish the night first.';
   if(state.pendingTake)return 'Finish the recording session first.';
   if(state.actionsLeft<=0)return 'No actions left this week. End the week to start fresh.';
   if(state.actionsLeft<actionCost(action))return `Not enough actions: needs ${actionCost(action)}, you have ${state.actionsLeft}. End the week to start fresh.`;
@@ -432,7 +433,7 @@ export function finishShow(state,result,random=Math.random){
   if(state.stats.shows===1)milestone(state,'first-show',{crowd});
   const fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
   // A chosen set moves the fans a show wins (live.js setFactor); with no set, it's exactly as before.
-  const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show)*Live.setFactor(state));
+  const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show)*Live.setFactor(state)*Live.supportFactor(state));
   const cut=managerTake(state,fee);
   const taken=Money.take(state,fee);   // a 360 deal's cut
   state.cash+=fee-cut-taken;state.stats.earnings+=fee-cut-taken;state.fans+=newFans;
@@ -460,7 +461,7 @@ export function rest(state){spend(state,'rest');addLog(state,'Took time to rest 
 
 // A session left open when the week ends is finished with quick takes.
 function closeWeek(state){
-  cancelShow(state);
+  cancelShow(state);state.pendingNight=null;
   if(state.pendingTake){const t=state.pendingTake,song=state.songs.find(x=>x.id===t.songId);state.pendingTake=null;if(song&&song.status==='written')finishRecord(state,song,{take:t.take??roll(state.build,RECORD_RECIPE,Math.random),room:t.room,beat:t.beat});}
 }
 // What share of a song's monthly rate it earns in a week, so that four weeks of weekly decay add up

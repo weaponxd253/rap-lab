@@ -38,7 +38,7 @@ export function startMeters(state){
   const prep=Live.prepared(state);
   return {
     stamina:Math.round(clamp(35+.65*(state.energy??50))),
-    confidence:Math.round(clamp(45+.2*(state.hype??0)+(LAST_GRADE[state.lastShow?.grade]??0)+(prep?10:0))),
+    confidence:Math.round(clamp(45+.2*(state.hype??0)+(LAST_GRADE[state.lastShow?.grade]??0)+(prep?10:0)+(state.live?.boost??0))),
     crowd:Math.round(clamp(30+.15*(state.hype??0)))
   };
 }
@@ -185,5 +185,5 @@ export function simulateRest(show){
 }
 export function simulateShow(state,m='sim'){const show=createShow(state,m);return {show,result:simulateRest(show)};}
 // The freestyle break's round: the plain freestyle (freestyle.js).
-export const freestyleRound=(build,random)=>createRound(build,random);
+export const freestyleRound=(build,random,practice=0)=>createRound(build,random,practice);
 export {finishRound};

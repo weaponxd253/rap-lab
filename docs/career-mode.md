@@ -2650,6 +2650,24 @@ The early career stops being one show on repeat. The Underground offers differen
 
 Every visit changes: who's there (NPC artists, a rival, a label head, a journalist), how hard the competition is, what this crowd likes this month (lyrical, party, street, the current trend) and an occasional surprise (18F). The music event atlas illustrates the six main nights.
 
+**How slice 5 plays (`nights.js`).** Until you outgrow it (tier 3 and up), the Underground has a night every week, on top of the shows.
+
+- **The board.** The ticket office shows this month's four nights, one per week, each with its event illustration, reward, crowd and who's in the room. Every month has an open mic and a cypher, plus two of the local showcase, rap battle, talent competition and industry showcase, in a seeded order that's the same every time you look. A release in the last month with no party yet turns this week's night into its release party. The Outside tab names this week's night.
+- **Each visit changes:**
+  - who's in the room: two acts (three in a cypher), label execs (two at a local showcase, three at the industry night, sometimes one otherwise), sometimes your rival or a journalist;
+  - the competition: an easy room, a tough room or stacked (the open mic is never stacked; talent and industry nights lean harder);
+  - the crowd's taste this month: lyrical, party, street or the trend. Your Wordplay, Delivery, Freestyle or Hitmaking rating against that taste moves the night's performance up to 6 points either way.
+- **Playing one** costs 1 action and 15 energy, once a week. It's a freestyle round at the Underground; the round's own hype and respect don't apply, only the night's reward. Walking out before your turn spends the action and Reggie notices.
+- **The rewards** scale with the grade:
+  - **Open mic** (MC Showtime): your set's songs, or your two latest, gain 8 familiarity on a C or better; your next show starts with up to +10 confidence (−3 on a D); a few fans; Showtime's trust.
+  - **Cypher** (DJ Echo): the acts in the circle like you more (or less); on a C or better, a point of Freestyle practice. Each point widens every freestyle round's timing window a little, up to 10, and a point fades every two months you don't keep it up. A small confidence boost and respect.
+  - **Rap battle**: a house battler whose level is set by the competition. Win for 3 to 5 respect and 3 hype; lose and it costs 1 respect. With a rival battle on the table, the night is that battle instead.
+  - **Local showcase / industry showcase**: every label in the room gains interest (up to +6, or +8 at the industry night) or loses 2 on a poor night; an A or S gets Marcus Vega's number. With a label's invite open, the industry night is that label's showcase.
+  - **Release party**: the new songs get +20 crowd familiarity for three months, with fans and hype by the grade.
+  - **Talent competition**: an A or better that beats the field wins the month's prize: a support slot (your next show wins a quarter more fans), $600 studio time or a radio add (+8 hype, 300 fans).
+- **The result** card shows the event art, the grade, what the crowd wanted and each reward. The board then shows the night as played, with its grade.
+- **What's not in yet.** The nights don't have their own stage scenes (they use the Underground's freestyle stage), and the performer animations still wait. Surprises at shows are slice 6.
+
 ### 18F. Things that happen at shows
 
 Shows don't always go to plan. One event at most per show, more likely at bigger shows and on tour. Each has a picture (the situations atlas) and links to the systems that already exist.
@@ -2750,7 +2768,7 @@ The journeys (slice 12) check each of these:
 2. **Built.** **Setlists.** The catalogue's live numbers (song familiarity, crowd familiarity, energy), the clipboard with reordering and the energy line, and the Rehearse action.
 3. **Built.** **The show.** The song sequences on the freestyle engine, the freestyle break and encore, stamina, confidence and crowd energy, the new grade, and quick play.
 4. **Built.** **The stage.** The venue backgrounds in the Phaser stage, the performer and DJ animations, the audience and its reactions, the effects and the rhythm interface pieces.
-5. **The underground scene.** The seven nights with their rewards, changing attendance, competition and taste, and the event illustrations.
+5. **Built.** **The underground scene.** The seven nights with their rewards, changing attendance, competition and taste, and the event illustrations.
 6. **Things that happen at shows.** The good and bad events, their choices, and the links to press, relationships and beef.
 7. **Booking.** The six kinds of offer, invitations shaped by relationships, Vega and Curtis on the ladder, and era posters.
 8. **Touring, part one.** Tour types, cities and their demand, ticket prices, routing, transport and accommodation, and weeks on the road with settlements.

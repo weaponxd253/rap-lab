@@ -50,6 +50,7 @@ import {HomeScene,HOTSPOTS,PLAQUES,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
 import {SetScene} from './set-scene.js';
 import * as Sh from './show.js';
+import * as Nights from './nights.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
 import {careers,touch} from './storage.js';
 import {openLegacy} from './game.js';
@@ -167,13 +168,13 @@ function goToShow(){
   document.body.classList.add('show-mode');document.activeElement?.blur();render();
   // With a setlist, the night is the set (set-scene.js, show.js); without one, the plain freestyle round.
   const set=Live.setSongs(state).length;
-  switchTo(set?'show':'freestyle',{build:state.build,once:true,venueLine:`LIVE AT ${Live.tonight(state).name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
+  switchTo(set?'show':'freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`LIVE AT ${Live.tonight(state).name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
     show:set?Sh.createShow(state):null,stage:set?Live.stageFor(state):null,
     onResult:r=>{if(!state?.pendingShow)return;const {crowd}=C.finishShow(state,r);R.afterShow(state,crowd);save();render();},
     onDone:backHome});
 }
 function backHome(){document.body.classList.remove('show-mode');if(!active)return;switchTo('home',homeData('door'));render();whenHome().then(h=>h&&wait(2200).then(checkGuide));}
-$('leave-show').onclick=()=>{if(state.pendingShowcase){if(!confirm('Walk out of the showcase? The label will remember it.'))return;L.skipShowcase(state);save();showcaseResult=null;backHome();return;}if(state.pendingBattle){if(!confirm('Walk off before your verse? That counts as a loss, and the crowd will remember.'))return;R.forfeitBattle(state);save();battleResult=null;backHome();return;}if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
+$('leave-show').onclick=()=>{if(state.pendingShowcase){if(!confirm('Walk out of the showcase? The label will remember it.'))return;L.skipShowcase(state);save();showcaseResult=null;backHome();return;}if(state.pendingBattle){if(!confirm('Walk off before your verse? That counts as a loss, and the crowd will remember.'))return;R.forfeitBattle(state);save();battleResult=null;backHome();return;}if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingNight){Nights.cancel(state);save();}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
 // ---------- battles ----------
 // Head out, hear the rival's opening line, then take the beat. The verdict comes after your verse.
 let battleResult=null;
@@ -192,7 +193,7 @@ async function startBattle(id,venue,kind='battle'){
 function goToBattle(){
   const b=state.pendingBattle,r=R.rival(b.rival),venue=R.BATTLE_VENUES[b.venue],o=venue.outlet&&I.outlet(venue.outlet);
   battleResult=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
-  switchTo('freestyle',{build:state.build,once:true,venueLine:`${venue.line} · ${b.kind==='live'?'GOING AT':'VS'} ${r.name.toUpperCase()}`,
+  switchTo('freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`${venue.line} · ${b.kind==='live'?'GOING AT':'VS'} ${r.name.toUpperCase()}`,
     doneLine:'TAP OR PRESS SPACE FOR THE VERDICT',
     room:o?{key:`room-${o.id}`,url:o.background,...ROOM_SPOTS[o.id]}:undefined,
     onResult:res=>{if(!state?.pendingBattle)return;battleResult=R.finishBattle(state,res);save();render();},
@@ -236,7 +237,7 @@ async function startShowcase(id){
 function goToShowcase(){
   const l=L.label(state.pendingShowcase.label),room=L.ROOMS[l.room];
   showcaseResult=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
-  switchTo('freestyle',{build:state.build,once:true,venueLine:`SHOWCASE · ${l.name.toUpperCase()} · ${L.execOf(state,l).name.toUpperCase()} IS WATCHING`,
+  switchTo('freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`SHOWCASE · ${l.name.toUpperCase()} · ${L.execOf(state,l).name.toUpperCase()} IS WATCHING`,
     doneLine:'TAP OR PRESS SPACE FOR THEIR VERDICT',room:{key:`room-label-${l.room}`,...room},
     onResult:res=>{if(!state?.pendingShowcase)return;showcaseResult=L.finishShowcase(state,res);save();render();},
     onDone:()=>{const out=showcaseResult;showcaseResult=null;if(out)showShowcase(out);else backHome();}});
@@ -250,6 +251,38 @@ function showShowcase(out){
     el('dl',{class:'stat-grid'},...[['Grade',out.grade],['Interest',`${out.before} → ${out.after}`]].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{class:out.swing<0&&k==='Interest'?'down':null,text:v})))),
     el('p',{class:'battle-line'},el('b',{text:`${L.execOf(state,l).name}: `}),document.createTextNode(`“${out.line}”`)),
     el('p',{class:'muted',text:out.swing<0?'They won\'t invite you back for a while.':out.after>=L.STAGES.offer?'An offer could come at the end of the month.':`They make offers at ${L.STAGES.offer} interest.`}),
+    el('button',{class:'cta',value:'ok',text:'Head home'})));
+  d.onclose=()=>{d.onclose=null;backHome();};
+  d.showModal();
+}
+
+// ---------- the Underground's nights (nights.js) ----------
+// This week's night: a freestyle round in the Underground, then what the night gave you.
+// A battle night with a rival battle on the table is that battle; an industry night with an invite is that showcase.
+let nightOut=null;
+async function playNight(){
+  const n=Nights.tonightNight(state);
+  if(n.kind==='battle'&&Nights.battleRival(state))return startBattle(Nights.battleRival(state),'underground');
+  if(n.kind==='industry'&&Nights.showcaseLabel(state))return startShowcase(Nights.showcaseLabel(state));
+  if(busy)return;
+  try{Nights.start(state);}catch(e){toast(e.message);return;}
+  closePanel();save();busy=true;render();
+  const h=home();if(h){h.setControls(false);await h.act('perform');}
+  busy=false;if(!active)return;
+  nightOut=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
+  switchTo('freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`${n.label.toUpperCase()} · THE UNDERGROUND · ${C.dateLabel(state).toUpperCase()}`,
+    doneLine:'TAP OR PRESS SPACE FOR THE NIGHT',hideRewards:true,
+    onResult:r=>{if(!state?.pendingNight)return;nightOut=Nights.finish(state,r);save();render();},
+    onDone:()=>{const out=nightOut;nightOut=null;if(out)showNight(out);else backHome();}});
+}
+function showNight(out){
+  const d=$('report'),taste=Nights.TASTES[out.taste];
+  d.replaceChildren(el('form',{method:'dialog',class:'battle-result night-result'},
+    el('div',{class:'eyebrow',text:`${out.label.toUpperCase()} · THE UNDERGROUND`}),
+    el('div',{class:'night-art',role:'img','aria-label':out.label,style:{backgroundImage:`url("${Nights.EVENTS_ART}")`,backgroundPosition:Nights.eventPosition(out.art)}}),
+    el('h2',{text:out.won===true?'You won the night.':out.won===false&&out.kind==='battle'?'Not your night.':['S','A'].includes(out.grade)?'The room was yours.':out.grade==='B'?'A good night.':'A rough night.'}),
+    el('dl',{class:'stat-grid'},...[['Grade',out.grade],['Crowd wanted',taste.label]].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
+    el('ul',{class:'night-lines'},...out.lines.map(t=>el('li',{text:t}))),
     el('button',{class:'cta',value:'ok',text:'Head home'})));
   d.onclose=()=>{d.onclose=null;backHome();};
   d.showModal();
@@ -934,7 +967,7 @@ function offerFreestyle(){
 function startRadioFreestyle(){
   const o=I.outlet(state.pendingInterview.outlet);let result=null;ivFreestyle=true;ivStep={kind:'freestyle',outlet:o.id};
   $('interview').hidden=true;document.body.classList.add('show-mode');
-  switchTo('freestyle',{build:state.build,once:true,venueLine:`ON AIR · ${[o.station,o.name].filter(Boolean).join(' · ').toUpperCase()}`,
+  switchTo('freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`ON AIR · ${[o.station,o.name].filter(Boolean).join(' · ').toUpperCase()}`,
     room:{key:`room-${o.id}`,url:o.background,...ROOM_SPOTS[o.id]},
     onResult:r=>{result=r;},
     onDone:()=>{if(!ivFreestyle)return;ivFreestyle=false;document.body.classList.remove('show-mode');game.scene.stop('freestyle');showInterview();wrapUp(result);}});
@@ -2068,6 +2101,25 @@ function lastShowNote(){
   const ago=state.month-l.month,when=ago<=0?'This month':ago===1?'Last month':`${ago} months ago`;
   return el('small',{class:'muted show-last',text:`${when}: grade ${l.grade} at ${Live.venue(l.venue)?.name??'a show'}, crowd energy ${l.crowd}, ${l.songs} songs${l.encore?`, encore "${l.encore}"`:''}${l.simulated?' (simulated)':''}.`});
 }
+// One of the month's nights on the ticket office's board: the event art, who's in, what they want, the reward,
+// and on this week's, the way in.
+function nightCard(n,now,why){
+  const done=Nights.played(state,n.week),past=n.week<(state.week??0);
+  const special=now&&n.kind==='battle'&&Nights.battleRival(state)?`Your battle with ${R.rival(Nights.battleRival(state)).name} is on the bill.`
+    :now&&n.kind==='industry'&&Nights.showcaseLabel(state)?`${L.label(Nights.showcaseLabel(state)).short} is holding your showcase tonight.`:null;
+  const c=Nights.cost();
+  return el('article',{class:`night-card${now?' now':''}${past||done?' past':''}`},
+    el('div',{class:'night-art',role:'img','aria-label':n.label,style:{backgroundImage:`url("${Nights.EVENTS_ART}")`,backgroundPosition:Nights.eventPosition(n.art,true)}}),
+    el('div',{class:'night-body'},
+      el('small',{class:'eyebrow',text:`WEEK ${n.week+1}${now?' · THIS WEEK':''}`}),
+      el('strong',{text:n.label}),
+      el('p',{class:'muted',text:n.blurb}),
+      el('p',{},el('b',{text:'Reward: '}),document.createTextNode(n.reward+(n.prize?` (${Nights.PRIZES[n.prize].label})`:''))),
+      el('p',{class:'muted',text:`${Nights.COMPETITION[n.competition]} · the crowd wants ${Nights.TASTES[n.taste].label.toLowerCase()} · in the room: ${n.crowd.join(', ')}`}),
+      special?el('p',{text:special}):null,
+      done?el('p',{class:'night-done',text:`Played: grade ${done}`}):past?el('p',{class:'muted',text:'Missed.'})
+        :now?choice(special?'Go':`Play the ${n.label.toLowerCase()}`,`${Nights.TASTES[n.taste].line} ${special?'':`${c.actions} action · −${c.energy} energy`}`,special?null:why,playNight,'hot small'):null));
+}
 // The Underground (live.js): four rooms, its people, the month's nights and the ladder of rooms above it.
 let venueRoom='outside';
 function venuePanel(){
@@ -2091,7 +2143,8 @@ function venuePanel(){
         el('img',{src:x.art,alt:'',loading:'lazy'}),
         el('div',{},el('strong',{text:`${x.tier}. ${x.label}`}),el('small',{text:`${x.min.toLocaleString('en-US')}–${x.max.toLocaleString('en-US')} · ${x.books}`}),
           el('small',{class:'muted',text:x.current?'Tonight\'s room.':x.played?`Played · best crowd ${x.best.toLocaleString('en-US')}`:x.blurb}))))),
-      step?el('p',{class:'muted',text:`Next: ${step.text}`}):null];
+      step?el('p',{class:'muted',text:`Next: ${step.text}`}):null,
+      v.tier<=Live.FLOOR?el('p',{class:'muted',text:`This week's night: ${Nights.tonightNight(state).label}${Nights.played(state)?' (played)':''}. The board is in the ticket office.`}):null];
   }else if(room.id==='lounge'){
     const echo=Live.ensure(state).regulars?'You\'re on the list tonight. Send me what you want to come out to and I\'ll have it cued.':'New face. Bring me an instrumental you trust. I don\'t play anything I haven\'t heard.';
     const host=Live.ensure(state).regulars>=10?'Give it up! You know who it is. Every week, people!':Live.ensure(state).regulars?'Back again! Crowd remembers you. Don\'t make me lie about you on the mic.':'I\'ll bring you up. Say your name like you mean it, because I\'m only saying it once.';
@@ -2099,11 +2152,11 @@ function venuePanel(){
       met('marcus-vega')?person('marcus-vega','When this room gets too small, call me. I book the Velvet Room and the Majestic, and I pay on the night.','neutral')
         :el('p',{class:'muted',text:'Promoters drink here on show nights. Outgrow this room and one of them will find you.'})];
   }else if(room.id==='office'){
-    const nights=Live.nights(state);
+    const nights=Nights.month(state),week=state.week??0,why=Nights.nightBlocked(state);
     body=[el('div',{class:'venue-staff'},el('span',{class:'staff-face',role:'img','aria-label':Live.STAFF[1],style:{backgroundImage:`url("${Live.STAFF_ART}")`,backgroundPosition:Live.staffPosition(1)}}),
         el('p',{},el('b',{text:'Ticket office: '}),document.createTextNode(v.tier>2?`Your nights moved up to ${v.name}. They still ask about you here.`:`About ${crowd} tickets for your night. Cash at the door.`))),
-      el('h3',{class:'phone-h',text:`Upcoming at the Underground · ${C.dateLabel(state)}`}),
-      el('div',{class:'venue-posters'},...nights.map(n=>el('div',{class:'venue-poster'},el('small',{text:`WEEK ${n.week}`}),el('strong',{text:n.act}),el('span',{text:n.kind}))))];
+      el('h3',{class:'phone-h',text:`This month's nights · ${C.dateLabel(state)}`}),
+      el('div',{class:'night-cards'},...nights.map(n=>nightCard(n,n.week===week,why)))];
   }else body=greenRoom(v);
   return frame('The Underground',`${E.year(state)} · ${Live.HOUSE.map(id=>who(id).short).join(', ')}`,
     el('nav',{class:'hub-tabs','aria-label':'Rooms'},...Live.ROOMS.map(tab)),

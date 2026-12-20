@@ -23,9 +23,10 @@ export function skill(r){return Math.max(0,Math.min(1,(r-50)/50));}
 export function recipeScore(build){return Object.entries(RECIPE).reduce((n,[id,w])=>n+w*skill(rating(build,id)),0);}
 
 // A higher Freestyle rating slows the beat and widens the timing window.
-export function freestyleSettings(build){
+// practice: cyphers at the Underground (nights.js), 0–10, widen the window a little more.
+export function freestyleSettings(build,practice=0){
   const s=skill(rating(build,'freestyle'));
-  return {bpm:Math.round(96-12*s),goodMs:Math.round(70+110*s),perfectMs:Math.round(30+40*s),bars:8,countInBeats:4};
+  return {bpm:Math.round(96-12*s),goodMs:Math.round(70+110*s+4*practice),perfectMs:Math.round(30+40*s+2*practice),bars:8,countInBeats:4};
 }
 export function secondsPerBeat(settings){return 60/settings.bpm;}
 
@@ -43,7 +44,7 @@ export function makeChart(settings,random=Math.random){
   }
   return notes;
 }
-export function createRound(build,random=Math.random){const settings=freestyleSettings(build);return {settings,notes:makeChart(settings,random),strays:0,combo:0,maxCombo:0};}
+export function createRound(build,random=Math.random,practice=0){const settings=freestyleSettings(build,practice);return {settings,notes:makeChart(settings,random),strays:0,combo:0,maxCombo:0};}
 export function roundLength(round){return round.notes.at(-1).time+secondsPerBeat(round.settings)*2;}
 
 // Judge a press at song time t (seconds) against the nearest note that has not been judged yet.

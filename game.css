@@ -1572,3 +1572,17 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .p-venue .venue-tonight .show-mode-row{display:flex;flex-wrap:wrap;gap:.35rem}
 .p-venue .venue-tonight .show-mode-row .hub-tab{flex:1 1 9rem}
 .p-venue .venue-tonight .show-last{flex:1 1 100%}
+
+/* ---------- the Underground's nights (phase 7.7 slice 5) ---------- */
+.p-venue .night-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.6rem}
+.night-card{display:flex;flex-direction:column;border:1px solid rgba(255,200,140,.22);border-radius:8px;overflow:hidden;background:#1c1117}
+.night-card.now{border-color:var(--lime,#d8f780);box-shadow:0 0 0 1px var(--lime,#d8f780)}
+.night-card.past{opacity:.55}
+.night-art{aspect-ratio:3/2;background-size:300% 200%;background-repeat:no-repeat}
+.night-card .night-art{aspect-ratio:16/7;background-size:300% auto;background-position-y:center}
+.night-body{display:flex;flex-direction:column;gap:.3rem;padding:.6rem .7rem}
+.night-body p{margin:0;font-size:.9rem}
+.night-body .choice{margin-top:.3rem}
+.night-done{color:var(--lime,#d8f780);font-weight:600}
+.night-result .night-art{width:min(360px,80%);margin:.4rem auto;border-radius:8px}
+.night-lines{margin:.4rem 0;padding-left:1.1rem;text-align:left}

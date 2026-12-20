@@ -3,7 +3,6 @@
 // this module says which room that crowd fills, who booked it, and what the next room takes.
 import {expectedCrowd,manager,managerShort,weekIndex} from './career.js';
 import * as Ind from './industry.js';
-import * as V from './voice.js';
 
 // The ladder. min–max is the room's size; the crowd you draw picks the room (venueFor), and who books for you
 // sets how big a room you can get (ceiling). The numbers behind the crowd are the ones the game always used:
@@ -111,14 +110,8 @@ export const STAFF=['Security','Ticket attendant','Sound engineer','Journalist',
 export const STAFF_ART='assets/live/staff.webp';
 export const staffPosition=i=>`${(i%4)*100/3}% ${Math.floor(i/4)*100}%`;
 
-// The acts on the posters in the entrance, and the kinds of night the Underground puts on.
+// The Underground's regular acts: on its nights (nights.js), in the cypher circle and on the sign-up sheet.
 export const ACTS=['Kode Dialect','The Bronze Poets','Lady Cypher','Static Crown'];
-const NIGHTS=['Open mic','Showcase','Beat cypher','Headline night'];
-// The month's nights at the Underground, the same all month: four posters with dates and who's on.
-export function nights(state){
-  const r=V.seeded(`nights:${state.artistId??''}:${state.month}`),acts=[...ACTS].sort(()=>r()-.5);
-  return [0,1,2,3].map(w=>({week:w+1,kind:NIGHTS[(w+Math.floor(r()*4))%4],act:acts[w]}));
-}
 // What Reggie says on the way in, by how you stand with him.
 export function reggieLine(state){
   const st=ensure(state),n=st.regulars,v=tonight(state);
@@ -146,14 +139,16 @@ export function familiarity(state,song){
   const r=song.live;if(!r||r.at==null)return 0;
   return Math.round(clamp(r.fam-FAM_FADE*Math.max(0,state.month-r.at)));
 }
-function addFamiliarity(state,song,n){const r=rec(song),now=familiarity(state,song);r.fam=clamp(now+n);r.at=state.month;}
+export function addFamiliarity(state,song,n){const r=rec(song),now=familiarity(state,song);r.fam=clamp(now+n);r.at=state.month;}
 export function crowdKnows(state,song){
   if(song.status!=='released')return 0;
   const plays=Math.max(0,song.totalStreams??0),audience=Math.max(1000,state.fans*40);
   const reach=Math.log10(1+plays)/Math.log10(1+audience);
   const age=state.month-(song.releasedMonth??state.month),settle=age<1?.6:age<3?.8:age<6?.92:1;
-  return Math.round(clamp(100*Math.min(1,reach)*settle+(song.breakout?15:0)));
+  const party=song.live?.party!=null&&state.month-song.live.party<3?PARTY_KNOWS:0;   // a release party (nights.js)
+  return Math.round(clamp(100*Math.min(1,reach)*settle+(song.breakout?15:0)+party));
 }
+export const PARTY_KNOWS=20;
 export const TYPE_ENERGY={commercial:78,experimental:62,storytelling:48,lyrical:45,diss:82};
 export function energy(song){
   const hook=(song.parts?.hook??song.quality??50);
@@ -235,6 +230,8 @@ export function setScore(state){
 }
 // The set's effect on the night: none without a set (shows play as they always have);
 // with one, the fans a show wins move from 90% (a weak set) to 110% (a strong one).
+// A support slot won at a talent competition (nights.js): a quarter more fans at the next show.
+export const supportFactor=state=>state.live?.support?1.25:1;
 export function setFactor(state){const s=setScore(state);return s==null?1:.9+.2*s;}
 
 // ---------- rehearsal ----------
@@ -254,6 +251,7 @@ export function rehearse(state){
 // After a show: every song in the set was played live once more, and the preparation is used up.
 export function afterShow(state,songs=setSongs(state)){
   for(const s of songs){addFamiliarity(state,s,FAM_SHOW);rec(s).shows++;}
-  ensure(state).prep=null;
+  const s=ensure(state);s.prep=null;
+  s.boost=0;s.support=false;   // an open mic's or cypher's confidence and a support slot are used up (nights.js)
   return songs.length;
 }

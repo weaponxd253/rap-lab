@@ -67,10 +67,8 @@ test('the next room in words, and the ladder marks tonight and where you\'ve pla
   assert.equal(l.filter(x=>x.current).length,1);assert.ok(l.find(x=>x.id==='underground').played);
 });
 
-test('the month\'s posters are the same all month and change with the month; Reggie warms up',()=>{
-  const s=career(),a=Live.nights(s);assert.equal(a.length,4);assert.deepEqual(Live.nights(s),a);
-  assert.equal(new Set(a.map(n=>n.act)).size,4);
-  s.month=5;assert.notDeepEqual(Live.nights(s),a);
+test('Reggie warms up',()=>{
+  const s=career();
   const first=Live.reggieLine(s);Live.ensure(s).regulars=20;assert.notEqual(Live.reggieLine(s),first);
 });
 
@@ -257,4 +255,89 @@ test('every room has a stage: its art on disk, the mic on the floor, smaller in 
   assert.ok(tiers.at(-1).lights.length>tiers[1].lights.length&&tiers.at(-1).rows>tiers[1].rows);
   for(const f of ['audience','reactions','dj-echo-set','fx-add','rhythm-ui'])assert.ok(fs.existsSync(`assets/live/${f}.webp`),f);
   const s=career();assert.equal(Live.stageFor(s).id,Live.tonight(s).id);
+});
+
+// ---------- slice 5: the underground scene (nights.js) ----------
+import * as N from './nights.js';
+import * as Lb from './labels.js';
+import * as Rv from './rivals.js';
+const nightOf=(s,kind,week=0)=>{
+  // find a month whose night that week is the kind wanted
+  for(let m=0;m<200;m++){s.month=m;s.week=week;if(N.tonightNight(s).kind===kind)return N.tonightNight(s);}
+  throw new Error('no month with '+kind);
+};
+const star=()=>{const s=career();s.build.picks={...PRESETS.find(p=>p.id==='industry').picks};return s;};
+const playNight=(s,acc=.85,r=()=>.5)=>{s.actionsLeft=7;s.energy=100;N.start(s);return N.finish(s,C.simulatedFreestyle(s.build,acc),r);};
+
+test('a month of nights: four, one a week, always an open mic and a cypher, the same all month, every night different',()=>{
+  const s=career();s.month=3;const a=N.month(s);
+  assert.equal(a.length,4);assert.deepEqual(N.month(s),a);
+  assert.ok(a.some(n=>n.kind==='open-mic')&&a.some(n=>n.kind==='cypher'));
+  for(const n of a){assert.ok(N.KINDS[n.kind]&&N.TASTES[n.taste]&&N.COMPETITION[n.competition]);assert.ok(n.crowd.length>=2);}
+  s.month=4;assert.notDeepEqual(N.month(s).map(n=>n.kind+n.taste),a.map(n=>n.kind+n.taste));
+  assert.ok(fs.existsSync(N.EVENTS_ART));
+});
+
+test('one night a week, one action, and nothing else while it runs; walking out loses it',()=>{
+  const s=career();s.week=0;s.actionsLeft=7;s.energy=100;nightOf(s,'open-mic');
+  N.start(s);assert.equal(s.actionsLeft,7-N.cost().actions);assert.match(C.blocked(s,'write'),/night/);
+  N.cancel(s);assert.equal(s.pendingNight,null);
+  playNight(s);assert.match(N.nightBlocked(s),/played this week/);
+  const t=career();t.manager={id:'ray-voss',since:0,earned:0};t.fans=1e6;assert.match(N.nightBlocked(t),/outgrown/);
+});
+
+test('the open mic: your songs come easier and your next show starts confident',()=>{
+  const s=star();nightOf(s,'open-mic');const a=song(s,{status:'recorded'}),b=song(s,{status:'recorded'});Live.addToSet(s,a.id);Live.addToSet(s,b.id);
+  const conf=Sh.startMeters(s).confidence,fam=Live.familiarity(s,a);
+  const out=playNight(s,.95);assert.ok(['S','A','B'].includes(out.grade));
+  assert.equal(Live.familiarity(s,a),fam+8);assert.ok(Sh.startMeters(s).confidence>conf);
+  s.actionsLeft=7;s.energy=100;C.startShow(s);C.finishShow(s,C.simulatedFreestyle(s.build,.8));assert.equal(Live.ensure(s).boost,0,'used up');
+});
+
+test('the cypher: the circle remembers you, and practice widens every freestyle window a little, then fades',()=>{
+  const s=career();nightOf(s,'cypher');const base=F.freestyleSettings(s.build).goodMs;
+  const out=playNight(s,.95);assert.ok(Object.values(Live.ensure(s).acts).every(v=>v>30));
+  assert.equal(N.practice(s),1);assert.ok(F.freestyleSettings(s.build,N.practice(s)).goodMs>base);
+  assert.ok(F.createRound(s.build,()=>.5,5).settings.goodMs>F.createRound(s.build,()=>.5).settings.goodMs);
+  s.month+=4;assert.equal(N.practice(s),0);
+  assert.ok(out.lines.some(l=>/practice/.test(l)));
+});
+
+test('the battle: beat the sign-up and the room respects you; lose and it costs',()=>{
+  const s=career();nightOf(s,'battle');const before=s.respect;
+  const won=playNight(s,1,()=>0);assert.equal(won.won,true);assert.ok(s.respect>before);
+  const t=career();nightOf(t,'battle');const r0=t.respect,lost=playNight(t,.1,()=>.99);assert.equal(lost.won,false);assert.ok(t.respect<r0);
+  const u=career();Rv.ensure(u);const id=Rv.CAST[0].id;Rv.relation(u,id).battle='accepted';nightOf(u,'battle');
+  assert.equal(N.battleRival(u),id,'a battle on the table is the night\'s battle');
+});
+
+test('showcases: the labels in the room move; an industry night moves more, and an invite makes it your showcase',()=>{
+  const s=career();Lb.ensure(s);const n=nightOf(s,'local-showcase');assert.equal(n.labels.length,2);
+  const before=n.labels.map(id=>s.labels.rel[id].interest);playNight(s,.95);
+  n.labels.forEach((id,i)=>assert.ok(s.labels.rel[id].interest>before[i]));
+  const t=career();Lb.ensure(t);const m=nightOf(t,'industry');assert.equal(m.labels.length,3);
+  const b2=t.labels.rel[m.labels[0]].interest;playNight(t,.95);assert.ok(t.labels.rel[m.labels[0]].interest-b2>s.labels.rel[n.labels[0]].interest-before[0]);
+});
+
+test('a release party: only after a release, once, and the new songs are known for three months',()=>{
+  const s=career();s.month=6;s.week=1;assert.ok(N.month(s).every(n=>n.kind!=='release-party'));
+  const x=song(s,{released:6,streams:0});const known=Live.crowdKnows(s,x);
+  assert.equal(N.tonightNight(s).kind,'release-party');
+  playNight(s,.9);assert.equal(Live.crowdKnows(s,x),known+Live.PARTY_KNOWS);
+  assert.equal(N.tonightNight(s).kind,'release-party','the week stays the party');
+  s.week=2;assert.notEqual(N.tonightNight(s).kind,'release-party');
+  s.month=9;assert.equal(Live.crowdKnows(s,x)>=known+Live.PARTY_KNOWS,false);
+});
+
+test('the talent competition: an A or better wins the prize; a support slot fills your next show',()=>{
+  const s=star();let n;for(let m=0;m<300;m++){s.month=m;s.week=0;n=N.month(s).find(x=>x.kind==='talent'&&x.prize==='support'&&x.competition<=1);if(n){s.week=n.week;break;}}
+  assert.ok(n);const out=playNight(s,1);assert.equal(out.won,true);assert.equal(Live.supportFactor(s),1.25);
+  s.actionsLeft=7;s.energy=100;C.startShow(s);C.finishShow(s,C.simulatedFreestyle(s.build,.8));assert.equal(Live.supportFactor(s),1);
+  const t=career();for(let m=0;m<300;m++){t.month=m;t.week=0;n=N.month(t).find(x=>x.kind==='talent');if(n){t.week=n.week;break;}}
+  assert.equal(playNight(t,.3).won,false);
+});
+
+test('the crowd\'s taste lifts what they like: a strong rating in it helps, a weak one drags',()=>{
+  const s=career();const strong=Object.keys(N.TASTES).map(k=>N.tasteBonus(s.build,k));
+  assert.ok(strong.every(x=>Math.abs(x)<=.06));
 });

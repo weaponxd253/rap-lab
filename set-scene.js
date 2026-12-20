@@ -196,7 +196,7 @@ export class SetScene extends FreestyleScene{
     this.songText.setText(kind==='encore'?`ENCORE · ${song.title.toUpperCase()}`:`SONG ${i+1} / ${n} · ${song.title.toUpperCase()}`);
     this.start(S.songRound(this.build,song,this.show.meters));
   }
-  playFreestyle(){this.kind='freestyle';this.current=null;this.songText.setText('FREESTYLE BREAK');this.start(S.freestyleRound(this.build));}
+  playFreestyle(){this.kind='freestyle';this.current=null;this.songText.setText('FREESTYLE BREAK');this.start(S.freestyleRound(this.build,Math.random,this.practice));}
   start(round){this.quietUntil=performance.now()+250;super.start(round);}
 
   // The crowd sings the hook back in the answer bar.
