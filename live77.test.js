@@ -341,3 +341,97 @@ test('the crowd\'s taste lifts what they like: a strong rating in it helps, a we
   const s=career();const strong=Object.keys(N.TASTES).map(k=>N.tasteBonus(s.build,k));
   assert.ok(strong.every(x=>Math.abs(x)<=.06));
 });
+
+// ---------- slice 6: things that happen at shows ----------
+import * as Inc from './incidents.js';
+import * as Md from './media.js';
+const seq=(...xs)=>{let i=0;return ()=>xs[i++%xs.length];};
+const setShow=(s=setCareer())=>{const sh=Sh.createShow(s);return {s,sh};};
+const withRival=s=>{Rv.ensure(s);const id=Rv.CAST.find(r=>r.id!==Rv.DAY_ONE).id;Rv.relation(s,id);return id;};
+
+test('one event at most a show: more likely in bigger rooms, only the ones that fit, set-only ones need a set',()=>{
+  const s=setCareer();
+  const small=Inc.chance(s);s.fans=20000;assert.ok(Inc.chance(s)>small,'the club rolls more than the Underground');
+  assert.ok(Inc.chance(s,{tour:true})>Inc.chance(s),'tours roll more');
+  assert.equal(Inc.roll(s,{set:true,random:()=>.99}),null,'most nights nothing happens');
+  const seen=new Set();let r=V.seeded('inc-test');
+  for(let i=0;i<400;i++){const e=Inc.roll(s,{set:false,random:r});if(e){seen.add(e.id);assert.equal(Inc.EVENTS[e.id].set,false,`${e.id} needs a set`);}}
+  assert.ok(!seen.has('rival-shows-up')&&!seen.has('rival-comments'),'no rival, no rival events');
+  for(let i=0;i<600;i++){const e=Inc.roll(s,{set:true,random:r});if(e)seen.add(e.id);}
+  assert.ok(seen.has('mic-fails')&&seen.has('headline-slot')&&seen.has('exec-in-crowd'));
+  for(const [id,e] of Object.entries(Inc.EVENTS)){
+    assert.ok(e.title&&['before','during','after'].includes(e.when),id);
+    assert.ok(e.art.frame>=0&&e.art.frame<(e.art.sheet==='reactions'?12:8),id);
+    if(e.when!=='after')assert.ok(e.options?.length>=1&&e.options.length<=3,id);
+  }
+  assert.ok(fs.existsSync(Inc.SITUATIONS_ART)&&fs.existsSync(Inc.REACTIONS_ART));
+});
+
+test('the mic dies: a cappella is a Freestyle test, waiting costs the crowd, and a good one makes the press',()=>{
+  const {s,sh}=setShow();sh.index=1;
+  const ev=sh.event=Inc.make(s,'mic-fails');assert.ok(Inc.duringDue(ev,sh));
+  const c=sh.meters.crowd,out=Inc.during(ev,0,sh,()=>0);assert.equal(ev.passed,true);assert.equal(sh.meters.crowd,c+out.delta.crowd);assert.ok(out.delta.crowd>0);
+  assert.equal(Inc.duringDue(ev,sh),false,'once');
+  const r=Inc.after(s,ev,{grade:'A'},{fee:500});assert.ok(r.lines.some(l=>/respect/.test(l)));
+  assert.ok(Md.ensure(s).events.some(e=>e.kind==='viral'));
+  const b=setShow();const e2=Inc.make(b.s,'mic-fails');assert.ok(Inc.during(e2,0,b.sh,()=>.99).delta.crowd<0,'fail the test and nobody hears you');
+  const e3=Inc.make(b.s,'mic-fails'),w=Inc.during(e3,1,b.sh);assert.ok(w.delta.crowd<0&&w.delta.stamina>0);
+});
+
+test('the beat switch: freestyle over it and pass, and the crowd jumps and the clip goes round',()=>{
+  const {s,sh}=setShow(),ev=sh.event=Inc.make(s,'instrumental-switch');
+  assert.equal(Inc.during(ev,0,sh).freestyle,true);
+  const pass=Inc.switchDone(ev,sh,{accuracy:.85});assert.equal(pass.delta.crowd,12);
+  const h=s.hype;Inc.after(s,ev,{grade:'B'},{fee:300});assert.ok(s.hype>h);
+  const b=setShow(),e2=Inc.make(b.s,'instrumental-switch');Inc.during(e2,0,b.sh);assert.ok(Inc.switchDone(e2,b.sh,{accuracy:.4}).delta.crowd<0);
+  const sim=setShow(),e3=sim.sh.event=Inc.make(sim.s,'instrumental-switch');Inc.simulateDuring(e3,sim.sh);assert.equal(e3.choice,0,'a simulated night takes the first option');
+});
+
+test('the voice goes: push through and risk it, cut the set short, or end the show; a chant calls an encore anyway',()=>{
+  const {s,sh}=setShow();Sh.songDone(sh,{accuracy:.6,miss:4,maxCombo:3,prompt:'good'});
+  const ev=Inc.make(s,'vocal-exhaustion');Inc.during(ev,1,sh);assert.equal(sh.songs.length,2,'one more song');
+  const e=setShow();Sh.songDone(e.sh,{accuracy:.6,miss:4,maxCombo:3,prompt:'good'});Inc.during(Inc.make(e.s,'vocal-exhaustion'),2,e.sh);
+  assert.ok(Sh.setOver(e.sh));assert.equal(Sh.encoreReady(e.sh),false);
+  const p=setShow(),pe=Inc.make(p.s,'vocal-exhaustion');Inc.during(pe,0,p.sh,()=>0);assert.equal(pe.strained,true);
+  const en=p.s.energy;Inc.after(p.s,pe,{grade:'B'},{fee:200});assert.equal(p.s.energy,Math.max(0,en-25));
+  const q=setShow(),qe=Inc.make(q.s,'encore-demand');Inc.during(qe,0,q.sh);
+  while(!Sh.setOver(q.sh))Sh.songDone(q.sh,{accuracy:.4,miss:9,maxCombo:2,prompt:'miss'});
+  assert.ok(q.sh.meters.crowd<Sh.ENCORE_AT&&Sh.encoreReady(q.sh),'the chant brings you back');
+});
+
+test('the bill: a headline slot pays more and wins more fans; low sales shrink the fee and the promoter remembers',()=>{
+  const s=setCareer(),ev=Inc.make(s,'headline-slot'),{sh}=setShow(s),c=sh.meters.confidence;
+  Inc.before(ev,0,sh);assert.ok(sh.meters.confidence<c);
+  const cash=s.cash,fans=s.fans;Inc.after(s,ev,{grade:'B'},{fee:1000,newFans:400});assert.equal(s.cash,cash+500);assert.equal(s.fans,fans+200);
+  const t=setCareer(),low=Inc.make(t,'low-sales');Inc.before(low,0,null);const tc=t.cash;Inc.after(t,low,{grade:'B'},{fee:1000});assert.equal(t.cash,tc-400);
+  assert.ok(Ind.rel(t,'reggie-knox').trust<Ind.rel(setCareer(),'reggie-knox').trust);
+});
+
+test('after the show: a viral freestyle needs a good one, an exec moves interest, a demo becomes a favourite that starts warm',()=>{
+  const s=setCareer(),ev=Inc.make(s,'viral-freestyle');
+  assert.equal(Inc.after(s,ev,{grade:'B',freestyle:.6,set:[]},{fee:100}),null,'not this time');
+  const v=Inc.after(s,Inc.make(s,'viral-freestyle'),{grade:'A',freestyle:.82,set:[]},{fee:100});assert.ok(v.lines.some(l=>/fans/.test(l)));
+  assert.ok(Inc.after(s,Inc.make(s,'viral-freestyle'),{grade:'A',performance:.8,accuracy:.8},{fee:100}),'a plain freestyle show counts');
+  const ex=Inc.make(s,'exec-in-crowd',()=>0),rel=Lb.ensure(s).rel[ex.label],before=rel.interest;
+  Inc.after(s,ex,{grade:'S'},{fee:100});assert.equal(rel.interest,before+8);
+  const demo=song(s,{title:'Not Out Yet',status:'recorded'});Live.removeFromSet(s,s.songs[3].id);Live.addToSet(s,demo.id);
+  const fav=Inc.make(s,'unreleased-favourite',()=>.99);assert.equal(fav.song,demo.id);
+  assert.equal(Inc.after(s,fav,{grade:'D'},{fee:0}),null,'a bad night makes nobody a favourite');
+  Inc.after(s,Inc.make(s,'unreleased-favourite',()=>.99),{grade:'A'},{fee:0});assert.equal(Live.favourite(demo),1.15);assert.equal(Live.favourite(s.songs[0]),1);
+  const hit=s.songs[0];hit.discoveryStreams=1000;hit.fanStreams=500;
+  const sing={...Inc.make(s,'sing-chorus'),song:hit.id,title:hit.title};Inc.after(s,sing,{grade:'A'},{fee:0});assert.ok(hit.discoveryStreams>1000,'a streaming bump');
+});
+
+test('rivals: answer one from the stage and the beef heats up in the press; a promoter dispute is a Business call',()=>{
+  const s=setCareer(),id=withRival(s),ev=Inc.make(s,'rival-shows-up');assert.equal(ev.rival,id);
+  const {sh}=setShow(s);Inc.during(ev,0,sh,()=>0);const heat=s.rivals.rel[id].intensity;
+  Inc.after(s,ev,{grade:'B'},{fee:100});assert.ok(s.rivals.rel[id].intensity>heat);assert.ok(s.rivals.news[0].text.includes('stage'));
+  const c=Inc.make(s,'rival-comments'),out=Inc.after(s,c,{grade:'B'},{fee:100});assert.ok(out.options,'a choice to make');
+  const h2=s.rivals.rel[id].intensity;Inc.resolve(s,c,out,0);assert.ok(s.rivals.rel[id].intensity>h2);assert.equal(out.options,null);
+  const t=setCareer(),d=Inc.make(t,'promoter-dispute'),o=Inc.after(t,d,{grade:'B'},{fee:800}),cash=t.cash;
+  Inc.resolve(t,d,o,0);assert.equal(t.cash,cash-400,'take the half');
+  const u=setCareer(),d2=Inc.make(u,'promoter-dispute'),o2=Inc.after(u,d2,{grade:'B'},{fee:800}),c2=u.cash;
+  Inc.resolve(u,d2,o2,1,()=>.99);assert.equal(u.cash,c2-800,'push and lose it all');
+  const w=setCareer(),d3=Inc.make(w,'promoter-dispute'),o3=Inc.after(w,d3,{grade:'B'},{fee:800}),c3=w.cash;
+  Inc.resolve(w,d3,o3,1,()=>0);assert.equal(w.cash,c3,'push and win every dollar');
+});

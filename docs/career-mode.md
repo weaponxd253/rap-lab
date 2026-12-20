@@ -2678,6 +2678,31 @@ Shows don't always go to plan. One event at most per show, more likely at bigger
 
 Events go to the press (`media.js`), relationships (`industry.js`), beef (`rivals.js`), the feed and the month report.
 
+**How slice 6 plays (`incidents.js`).** A show can now go off script. Each show rolls once when it starts: about one night in four at the Underground, a little more in each bigger room, up to 43% in a stadium, and more on tour once tours exist. At most one thing happens, chosen from the events that fit your career that night (no rival, no rival in the crowd). Each event has its picture: a situations panel, or a crowd face for the booing.
+
+- **Before you walk on**, a card with the night's news:
+  - **The headliner dropped out.** Take their slot and the room starts warmer but you start more nervous; you get half the fee again and half as many fans again. Or keep your slot.
+  - **Half the room is empty** (from the Underground up). The crowd starts cold, 40% of the fee goes, and the booker trusts you a little less.
+  - **The opener cancelled** (from the club up, set shows only). Play longer (stamina for a warmer room and a few more fans) or start cold.
+- **Between songs** (set shows only), after the opener, the night stops for a card with a choice. The meters move at once:
+  - **A surprise guest**: a friend from the rivals screen or an act from the cyphers who likes you. Bring them up for a big crowd jump, hype, and a stronger friendship.
+  - **They know every word**: the crowd sings a song they know. If it's out, it gets a streaming bump; if not, it gets easier to perform.
+  - **They want more**: you get an encore whatever the crowd meter says.
+  - **Echo flips the beat**: freestyle over a beat you've never heard, a real freestyle round. Hit 70% for +12 crowd, hype and a viral clip; miss and the crowd drops.
+  - **The mic dies**: go a cappella (a Freestyle test: pass for crowd, respect and press; fail and nobody hears you), wait for a fix (the crowd drifts, you catch your breath), or keep going on a crackling spare.
+  - **Boos from the back** (when hype is under 60): call them out (a charisma test, for respect either way) or push on (confidence and a point of respect).
+  - **Your voice is going** (when energy is under 70): push through (stamina now, a 40% chance of a strained voice that costs 25 energy), cut the set to one more song, or end the show there.
+  - **A rival in the crowd**: answer from the stage (the beef heats up, a story in the rivals news and the press, hype if it lands) or ignore them.
+- **After the show**, in the report, if the night earned it:
+  - **Your freestyle went viral** (the freestyle hit 75% or better): hype, fans and a viral story.
+  - **An executive was watching**: that label's interest moves with your grade (+8 on S or A, +4 on B, −3 below).
+  - **A new fan favourite** (B or better, with an unreleased song in the set): release it and it starts with 15% more discovery.
+  - **The promoter won't pay**: take half the fee, or push for all of it (a Business call: win every dollar and the booker's respect, or lose it all and their trust).
+  - **A rival talks**: answer them (beef, rivals news and press) or let it slide (some people take their word for it).
+- **Simulated nights** take the first option of anything that happens between songs.
+- **Everything is logged** in the month's log ("At the show: …"). Press stories come out through `media.js` with the year's usual delay, and beef goes through `rivals.js`.
+- **What's not in yet.** Tours, which roll more events, are slices 7 and 8. Nights at the Underground (slice 5) have no events of their own.
+
 ### 18G. Booking
 
 Offers arrive by phone, page, text or email, as the era allows, and sit in open business (17H) until you answer:
@@ -2769,7 +2794,7 @@ The journeys (slice 12) check each of these:
 3. **Built.** **The show.** The song sequences on the freestyle engine, the freestyle break and encore, stamina, confidence and crowd energy, the new grade, and quick play.
 4. **Built.** **The stage.** The venue backgrounds in the Phaser stage, the performer and DJ animations, the audience and its reactions, the effects and the rhythm interface pieces.
 5. **Built.** **The underground scene.** The seven nights with their rewards, changing attendance, competition and taste, and the event illustrations.
-6. **Things that happen at shows.** The good and bad events, their choices, and the links to press, relationships and beef.
+6. **Built.** **Things that happen at shows.** The good and bad events, their choices, and the links to press, relationships and beef.
 7. **Booking.** The six kinds of offer, invitations shaped by relationships, Vega and Curtis on the ladder, and era posters.
 8. **Touring, part one.** Tour types, cities and their demand, ticket prices, routing, transport and accommodation, and weeks on the road with settlements.
 9. **Touring, part two.** Support acts and crew, rehearsals and rest days, merchandise, and the album and anniversary tours.

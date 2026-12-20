@@ -314,7 +314,7 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   let discovery=(2000*(1+state.hype/25)*era.reach+state.fans*.25*(1+state.hype/50))*catchy*discShare;
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
   const deal=state.deal,push=deal?marketingPush(deal,song):0;
-  discovery*=Img.reception(state)*Feed.teaser(song)*Seasons.trendBoost(state,song);   // the quarter's trend   // the public's mood: ±12.5% at the extremes
+  discovery*=Img.reception(state)*Feed.teaser(song)*Live.favourite(song)*Seasons.trendBoost(state,song);   // the quarter's trend   // the public's mood: ±12.5% at the extremes
   if(deal){discovery*=1+push+(deal.reviewBoost??0);deal.reviewBoost=0;song.masters=deal.masters;song.label=deal.label;}
   // Independent (or distributed): a campaign you paid for, and a manager pitching playlists.
   if(!deal||deal.type==='distribution'){const cp=Camp.push(state,song);discovery*=1+cp+(state.manager?.05:0);if(cp)song.campaignPush=cp;}

@@ -2,18 +2,21 @@
 // The rules live in show.js; this file draws the night: song after song, the meters, the freestyle break and the encore,
 // in tonight's room (live.js STAGES): its stage art, spotlights and haze, DJ Echo at the decks, the crowd from behind,
 // the rhythm pieces on the lane, and the crowd's faces on the cards between songs.
+// Slice 6: a night's event (incidents.js) can stop the show between songs with a card and a choice.
 import * as Phaser from 'phaser';
 import {FreestyleScene,W,H,C,FONT,css,reducedMotion,HIT_X,LANE_Y} from './stage-scene.js';
 import {STAGES} from './live.js';
 import {feetOrigin} from './look-art.js';
 import {expressionForGrade} from './looks.js';
 import * as S from './show.js';
+import * as Inc from './incidents.js';
 
 const METERS=[['stamina','STAMINA',0x86c5f0],['confidence','CONFIDENCE',C.orange],['crowd','CROWD',C.lime]];
 const sign=n=>(n>=0?'+':'−')+Math.abs(n);
 // Atlases (ASSETS.md). fx-add.webp is fx.webp keyed onto black, drawn additively.
 const SHEETS=[['audience','assets/live/audience.webp',256,256],['reactions','assets/live/reactions.webp',384,341],
-  ['dj-echo','assets/live/dj-echo-set.webp',384,256],['fx','assets/live/fx-add.webp',313,313],['rhythm','assets/live/rhythm-ui.webp',313,313]];
+  ['dj-echo','assets/live/dj-echo-set.webp',384,256],['fx','assets/live/fx-add.webp',313,313],['rhythm','assets/live/rhythm-ui.webp',313,313],
+  ['situations','assets/live/situations.webp',443,443]];
 const FX={amber:0,red:1,blue:2,purple:3,green:4,white:5,wisp:6,cloud:7,sparkle:8,flare:9,confetti:12,floor:13,starburst:14};
 const DJ_CUT=205;   // dj-echo-set.webp: the line just above her hands and her own controller
 const RHYTHM={tap:0,burst:1,call:5,perfect:6,ring:7,miss:8,chevron:3,hand:14};
@@ -125,7 +128,7 @@ export class SetScene extends FreestyleScene{
     // Not Escape: in a show that walks you off stage (play.js).
     this.choiceKeys=e=>{
       if(this.state!=='choice'||e.repeat)return;
-      if(['Space','Enter','Digit1','Numpad1'].includes(e.code))this.pick(0);else if(['Digit2','Numpad2'].includes(e.code))this.pick(1);
+      if(['Space','Enter','Digit1','Numpad1'].includes(e.code))this.pick(0);else if(['Digit2','Numpad2'].includes(e.code))this.pick(1);else if(['Digit3','Numpad3'].includes(e.code))this.pick(2);
     };
     window.addEventListener('keydown',this.choiceKeys);
     this.events.once('shutdown',()=>window.removeEventListener('keydown',this.choiceKeys));
@@ -174,11 +177,12 @@ export class SetScene extends FreestyleScene{
     if(this.state==='choice'||this.state==='entering')return;
     if(this.state==='done'){if(performance.now()-this.endedAt>=700&&this.once)this.onDone(this.result);return;}
     if(this.state==='between'&&performance.now()-this.endedAt<500)return;
-    if(this.state==='ready'&&this.show.mode==='sim'){S.simulateRest(this.show);return this.finishShow();}
+    if(this.state==='ready'&&this.show.mode==='sim'){if(this.show.event)Inc.simulateDuring(this.show.event,this.show);S.simulateRest(this.show);return this.finishShow();}
     this.nextStep();
   }
   nextStep(){
     const sh=this.show;
+    if(Inc.duringDue(sh.event,sh))return this.incident();
     if(!S.setOver(sh)){
       if(sh.mode==='first'&&sh.results.length>=1){S.resolveRest(sh);return this.restCard();}
       return this.playSong(S.currentSong(sh),'song');
@@ -195,6 +199,30 @@ export class SetScene extends FreestyleScene{
     const n=this.show.songs.length,i=this.show.index;
     this.songText.setText(kind==='encore'?`ENCORE · ${song.title.toUpperCase()}`:`SONG ${i+1} / ${n} · ${song.title.toUpperCase()}`);
     this.start(S.songRound(this.build,song,this.show.meters));
+  }
+  // Tonight's event, between songs: its picture, what's happening, and the choice.
+  incident(){
+    const ev=this.show.event,d=Inc.describe(ev);
+    if(d.good)this.cheer(false);
+    this.choose(d.title.toUpperCase(),d.text,d.options.map((label,i)=>[label,()=>this.incidentPick(i)]),this.eventFace(d.art));
+  }
+  eventFace(art){return art.sheet==='reactions'?{key:'reactions',frame:art.frame,w:440,h:391}:{key:'situations',frame:art.frame,w:440,h:440};}
+  incidentPick(i){
+    const ev=this.show.event,out=Inc.during(ev,i,this.show);
+    this.updateMeters();
+    if(out.freestyle){this.kind='switch';this.current=null;this.songText.setText('THE BEAT SWITCH');return this.start(S.freestyleRound(this.build,Math.random,this.practice));}
+    this.incidentCard(out);
+  }
+  incidentCard(out){
+    this.state='between';this.endedAt=performance.now();
+    const d=Inc.describe(this.show.event),dl=out.delta;
+    this.setOverlay('neutral',[
+      [230,d.title.toUpperCase(),'64px',C.lime],
+      [340,out.line,'32px',C.text,{lineSpacing:8}],
+      [460,`CROWD ${sign(dl.crowd)}      STAMINA ${sign(dl.stamina)}      CONFIDENCE ${sign(dl.confidence)}`,'30px',dl.crowd<0?C.orange:C.lime,{letterSpacing:2}],
+      [640,'TAP TO CONTINUE','32px',C.text,{letterSpacing:3}]
+    ],this.eventFace(d.art));
+    if(dl.crowd>=8){this.cheer(true);for(const p of this.crowd??[])this.crowdPose(p,3);}
   }
   playFreestyle(){this.kind='freestyle';this.current=null;this.songText.setText('FREESTYLE BREAK');this.start(S.freestyleRound(this.build,Math.random,this.practice));}
   start(round){this.quietUntil=performance.now()+250;super.start(round);}
@@ -213,6 +241,7 @@ export class SetScene extends FreestyleScene{
   finish(){
     this.state='between';this.endedAt=performance.now();this.caption.setText('').setColor(css(C.text));this.feedback.setAlpha(0);this.setHudVisible(false);
     const sh=this.show;let res,delta,title;
+    if(this.kind==='switch'){res=S.finishRound(this.round,this.build);this.songText.setText('');this.setHudVisible(false);return this.incidentCard(Inc.switchDone(sh.event,sh,res));}
     if(this.kind==='freestyle'){res=S.finishRound(this.round,this.build);delta=S.freestyleDone(sh,res);title='FREESTYLE BREAK';}
     else{res=S.scoreSong(this.round);delta=this.kind==='encore'?S.encoreDone(sh,res):S.songDone(sh,res);title=this.current.title.toUpperCase();}
     this.songText.setText('');this.updateMeters();
@@ -247,13 +276,16 @@ export class SetScene extends FreestyleScene{
     ]);
   }
   // Two buttons on the overlay. Space, Enter or 1 takes the first, 2 the second.
-  choose(title,text,options){
+  choose(title,text,options,face=null){
     this.state='choice';this.options=options;this.songText.setText('');
-    this.setOverlay('neutral',[[250,title,'80px',C.lime],[380,text,'32px',C.text,{lineSpacing:8}],[620,'SPACE OR 1 FOR THE FIRST  ·  2 FOR THE SECOND','22px',C.muted,{letterSpacing:2}]]);
+    const n=options.length,keys=n===1?'TAP, SPACE OR 1':n===2?'SPACE OR 1 FOR THE FIRST  ·  2 FOR THE SECOND':'SPACE OR 1  ·  2  ·  3';
+    const long=title.length>14;
+    this.setOverlay('neutral',[[long?240:250,title,long?'64px':'80px',C.lime],[long?350:380,text,long?'28px':'32px',C.text,{lineSpacing:8}],[620,keys,'22px',C.muted,{letterSpacing:2}]],face);
+    const w=n===3?260:340,gap=n===3?280:380,cx=n===3?1140:1120;
     options.forEach(([label],i)=>{
-      const x=1120+(i?190:-190),y=500;
-      const box=this.add.rectangle(x,y,340,84,i?C.dark:C.lime,i?.9:1).setStrokeStyle(3,C.lime).setInteractive({useHandCursor:true});
-      const text=this.add.text(x,y,label,{fontFamily:FONT,fontSize:'32px',fontStyle:'700',color:css(i?C.lime:C.dark)}).setOrigin(.5).setLetterSpacing(3);
+      const x=cx+(i-(n-1)/2)*gap,y=n===3?520:500;
+      const box=this.add.rectangle(x,y,w,84,i?C.dark:C.lime,i?.9:1).setStrokeStyle(3,C.lime).setInteractive({useHandCursor:true});
+      const text=this.add.text(x,y,label,{fontFamily:FONT,fontSize:label.length>14||n===3?'22px':'32px',fontStyle:'700',color:css(i?C.lime:C.dark),align:'center',wordWrap:{width:w-24}}).setOrigin(.5).setLetterSpacing(label.length>14||n===3?1:3);
       box.on('pointerdown',()=>this.pick(i));this.overlay.add([box,text]);
     });
   }

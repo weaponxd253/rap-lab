@@ -1586,3 +1586,7 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .night-done{color:var(--lime,#d8f780);font-weight:600}
 .night-result .night-art{width:min(360px,80%);margin:.4rem auto;border-radius:8px}
 .night-lines{margin:.4rem 0;padding-left:1.1rem;text-align:left}
+/* Phase 7.7 slice 6: things that happen at shows (incidents.js) */
+.incident-result .incident-art{aspect-ratio:1;width:min(260px,62%)}
+.incident-result p{margin:.3rem 0}
+.incident-result .ghost-button{width:100%;margin-top:.5rem;padding:12px 14px;font-size:14px}

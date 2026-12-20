@@ -51,6 +51,7 @@ import {FreestyleScene} from './stage-scene.js';
 import {SetScene} from './set-scene.js';
 import * as Sh from './show.js';
 import * as Nights from './nights.js';
+import * as Inc from './incidents.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
 import {careers,touch} from './storage.js';
 import {openLegacy} from './game.js';
@@ -167,11 +168,35 @@ async function perform(){
 function goToShow(){
   document.body.classList.add('show-mode');document.activeElement?.blur();render();
   // With a setlist, the night is the set (set-scene.js, show.js); without one, the plain freestyle round.
-  const set=Live.setSongs(state).length;
+  // One thing may happen tonight (incidents.js): before you walk on, between songs, or once it's over.
+  const set=Live.setSongs(state).length,show=set?Sh.createShow(state):null,ev=Inc.roll(state,{set:!!set,force:window.raplabIncident??null});
+  if(show&&ev)show.event=ev;
+  if(ev?.when==='before')return showIncident(Inc.describe(ev),'BEFORE THE SHOW',i=>{Inc.before(ev,i,show);launchShow(set,show,ev);});
+  launchShow(set,show,ev);
+}
+function launchShow(set,show,ev){
+  let incident=null;
   switchTo(set?'show':'freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`LIVE AT ${Live.tonight(state).name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
-    show:set?Sh.createShow(state):null,stage:set?Live.stageFor(state):null,
-    onResult:r=>{if(!state?.pendingShow)return;const {crowd}=C.finishShow(state,r);R.afterShow(state,crowd);save();render();},
-    onDone:backHome});
+    show,stage:set?Live.stageFor(state):null,
+    onResult:r=>{if(!state?.pendingShow)return;const fin=C.finishShow(state,r);R.afterShow(state,fin.crowd);incident=Inc.after(state,ev,r,fin);save();render();},
+    onDone:()=>{const out=incident;incident=null;if(!out)return backHome();
+      if(out.options)return showIncident(out,'AFTER THE SHOW',i=>{Inc.resolve(state,ev,out,i);save();render();showIncident(out,'AFTER THE SHOW',backHome);});
+      showIncident(out,'AFTER THE SHOW',backHome);}});
+}
+// The night's event as a card: its picture, what happened, and a choice (options) or what came of it (lines).
+// then(i) runs with the chosen option, the first if the card is closed another way.
+function showIncident(out,eyebrow,then){
+  const d=$('report'),opts=out.options??[],art=out.art,reactions=art.sheet==='reactions';
+  d.replaceChildren(el('form',{method:'dialog',class:'battle-result night-result incident-result'},
+    el('div',{class:'eyebrow',text:eyebrow}),
+    el('div',{class:'night-art incident-art',role:'img','aria-label':out.title,style:{backgroundImage:`url("${Inc.artUrl(art)}")`,backgroundSize:reactions?'400% 300%':'400% 200%',backgroundPosition:Inc.artPosition(art)}}),
+    el('h2',{text:out.title}),
+    el('p',{text:out.text}),
+    out.line?el('p',{class:'muted',text:out.line}):null,
+    !opts.length&&out.lines?.length?el('ul',{class:'night-lines'},...out.lines.map(t=>el('li',{text:t}))):null,
+    ...(opts.length?opts.map((label,i)=>el('button',{class:i?'ghost-button':'cta',value:String(i),text:cap(label.toLowerCase())})):[el('button',{class:'cta',value:'ok',text:eyebrow==='BEFORE THE SHOW'?'Take the stage':'Head home'})])));
+  d.onclose=()=>{d.onclose=null;const i=Number(d.returnValue);then(Number.isInteger(i)&&i>=0&&i<opts.length?i:0);};
+  d.returnValue='';d.showModal();
 }
 function backHome(){document.body.classList.remove('show-mode');if(!active)return;switchTo('home',homeData('door'));render();whenHome().then(h=>h&&wait(2200).then(checkGuide));}
 $('leave-show').onclick=()=>{if(state.pendingShowcase){if(!confirm('Walk out of the showcase? The label will remember it.'))return;L.skipShowcase(state);save();showcaseResult=null;backHome();return;}if(state.pendingBattle){if(!confirm('Walk off before your verse? That counts as a loss, and the crowd will remember.'))return;R.forfeitBattle(state);save();battleResult=null;backHome();return;}if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingNight){Nights.cancel(state);save();}if(state.pendingShow){C.cancelShow(state);save();}backHome();};

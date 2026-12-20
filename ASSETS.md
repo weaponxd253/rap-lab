@@ -217,7 +217,7 @@ Portrait strips in the label heads' format (2000×667: neutral, pleased, skeptic
 | File | Panels |
 |---|---|
 | `live/events.webp` | 3×2: open mic night, underground cypher, freestyle battle; industry showcase, album listening party, sold-out headline show. Used on the nights board and the night's result card (slice 5) |
-| `live/situations.webp` | 4×2: surprise celebrity guest, microphone malfunction, rival in the crowd, encore demand; label executive watching, unexpected instrumental switch, last-minute headline slot, audience singing along |
+| `live/situations.webp` | 4×2: surprise celebrity guest, microphone malfunction, rival in the crowd, encore demand; label executive watching, unexpected instrumental switch, last-minute headline slot, audience singing along. Used for show events (slice 6) on the stage cards (443×443 frames) and in the before/after dialogs; the promoter panel also covers low sales, a cancelled opener and a payment dispute |
 
 ### Touring, festivals and achievements
 

@@ -32,7 +32,7 @@ const LAST_GRADE={S:15,A:10,B:5,C:-5,D:-10};
 // What the scene needs to know about you and the songs, taken when the show starts.
 export function ratings(build){
   const stage=skill(rating(build,'stage')),flow=skill(rating(build,'flow')),delivery=skill(rating(build,'delivery'));
-  return {stage,flow,charisma:(stage+delivery)/2};
+  return {stage,flow,charisma:(stage+delivery)/2,freestyle:skill(rating(build,'freestyle'))};
 }
 export function startMeters(state){
   const prep=Live.prepared(state);
@@ -142,7 +142,8 @@ export function freestyleDone(show,res,simulated=false){
   show.freestyle={accuracy:res.accuracy,simulated,delta};return delta;
 }
 export function skipFreestyle(show){show.freestyle={skipped:true};}
-export const encoreReady=show=>setOver(show)&&!show.encore&&show.meters.crowd>=ENCORE_AT;
+// A crowd that started chanting early (incidents.js) calls you back whatever the meter says.
+export const encoreReady=show=>setOver(show)&&!show.encore&&(show.meters.crowd>=ENCORE_AT||!!show.encoreCalled)&&show.songs.length>0;
 // The encore is the song the crowd knows best.
 export function encoreSong(show){return show.songs.length?show.songs.reduce((a,b)=>b.crowd>a.crowd?b:a):null;}
 export function encoreDone(show,res,simulated=false){
@@ -174,7 +175,7 @@ export function result(show){
   const g=GRADES.find(x=>performance>=x.min);
   return {grade:g.grade,performance,hype:g.hype,respect:g.respect,caption:LIVE_CAPTIONS[g.grade],accuracy:play,
     crowd:show.meters.crowd,meters:{...show.meters},set:songs.map(x=>({title:x.title,accuracy:x.accuracy,simulated:x.simulated})),
-    freestyle:show.freestyle?.accuracy??null,encore:show.encore?.title??null,simulated};
+    freestyle:show.freestyle?.accuracy??null,encore:show.encore?.title??null,simulated,event:show.event??null};
 }
 // The whole night without playing: every song, the freestyle, the encore if they call for it.
 export function simulateRest(show){

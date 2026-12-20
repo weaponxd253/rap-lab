@@ -231,6 +231,8 @@ export function setScore(state){
 // The set's effect on the night: none without a set (shows play as they always have);
 // with one, the fans a show wins move from 90% (a weak set) to 110% (a strong one).
 // A support slot won at a talent competition (nights.js): a quarter more fans at the next show.
+// A song that became a fan favourite at a show before it was out (incidents.js) starts warm.
+export const favourite=song=>song?.live?.favourite?1.15:1;
 export const supportFactor=state=>state.live?.support?1.25:1;
 export function setFactor(state){const s=setScore(state);return s==null?1:.9+.2*s;}
 
