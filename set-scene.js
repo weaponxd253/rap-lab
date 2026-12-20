@@ -15,6 +15,7 @@ const sign=n=>(n>=0?'+':'−')+Math.abs(n);
 const SHEETS=[['audience','assets/live/audience.webp',256,256],['reactions','assets/live/reactions.webp',384,341],
   ['dj-echo','assets/live/dj-echo-set.webp',384,256],['fx','assets/live/fx-add.webp',313,313],['rhythm','assets/live/rhythm-ui.webp',313,313]];
 const FX={amber:0,red:1,blue:2,purple:3,green:4,white:5,wisp:6,cloud:7,sparkle:8,flare:9,confetti:12,floor:13,starburst:14};
+const DJ_CUT=205;   // dj-echo-set.webp: the line just above her hands and her own controller
 const RHYTHM={tap:0,burst:1,call:5,perfect:6,ring:7,miss:8,chevron:3,hand:14};
 // The crowd's faces on the card after a song, by how far the crowd moved (reactions.webp, 4×3).
 const REACTIONS=[[10,[3,10,11,0]],[4,[5,4,9]],[0,[9,1]],[-6,[6,7]],[-Infinity,[8]]];
@@ -49,12 +50,13 @@ export class SetScene extends FreestyleScene{
       if(!still)this.tweens.add({targets:s,x:x+60,alpha:.24,duration:5200,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
     }
     this.pool=this.add.image(this.micX,this.feetY+4,'fx',FX.floor).setDisplaySize(620*this.artistScale,120*this.artistScale).setBlendMode(ADD).setAlpha(.25);
-    // DJ Echo at the decks, behind you; a fist pump when the room pops.
+    // DJ Echo at the room's decks, behind you; a fist pump when the room pops.
     if(!this.anims.exists('dj-loop')){
       this.anims.create({key:'dj-loop',frames:this.anims.generateFrameNumbers('dj-echo',{start:0,end:11}),frameRate:7,repeat:-1});
       this.anims.create({key:'dj-pump',frames:this.anims.generateFrameNumbers('dj-echo',{start:12,end:15}),frameRate:7});
     }
-    this.dj=this.add.sprite(st.dj.x,st.dj.y,'dj-echo',0).setOrigin(.5,1).setScale(st.dj.scale);
+    // Her own decks are cut off at DJ_CUT, and she stands behind the room's booth with the cut on its turntables.
+    this.dj=this.add.sprite(st.dj.x,st.dj.y,'dj-echo',0).setOrigin(.5,DJ_CUT/256).setCrop(0,0,384,DJ_CUT).setScale(st.dj.scale);
     if(!still)this.dj.play('dj-loop');
     this.dj.on('animationcomplete-dj-pump',()=>this.dj.play('dj-loop'));
     this.artist=this.add.sprite(this.walkFrom,this.feetY,this.spriteKey(),this.frame('right')).setOrigin(.5,feetOrigin(this.look)).setScale(this.artistScale);

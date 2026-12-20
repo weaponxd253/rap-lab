@@ -2620,7 +2620,7 @@ A show is a sequence, played in the Phaser stage:
 
 - **The room.** Each tier's stage art is the background: the community center, the Underground's own stage, the Velvet Room's club, the Majestic's proscenium, Meridian Hall, the Summit Arena and Victory Field. `STAGES` records where the mic stands in each, the stage floor under it, and how far away the stage is. You stand at the mic at full size at the Underground and the community center, a little over half size at the club and theater, and about a third in the hall and arena.
 - **The lights.** Spotlights from the effects atlas sway toward the mic: three at the community center, seven at the arena and stadium. From the club up, smoke drifts across the stage. A gold floor glow sits under you and pulses with the beat.
-- **DJ Echo** plays her 16-frame set at her own decks beside you. She throws a fist pump when you land the crowd prompt and when the encore starts.
+- **DJ Echo** plays her 16-frame set behind the room's own DJ booth, just to one side of you. Her own controller is cut off at the booth's turntables, so the room's decks are hers. She throws a fist pump when you land the crowd prompt and when the encore starts.
 - **The crowd** is the audience atlas from behind, in place of the silhouettes: one row at the Underground, two from the club, three in the arena and stadium. The back rows are smaller and darker. They sway when the room is quiet, put one fist up as it warms, and both when it's hot. They all go up for the hook's answer bar and on a landed prompt.
 - **The lane** uses the rhythm pieces:
   - the gold target ring as the hit point;

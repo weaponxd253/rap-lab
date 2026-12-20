@@ -58,16 +58,17 @@ export function ladder(state){
 // ---------- the stage (slice 4) ----------
 // Where you stand in each room's stage art (1672×941): the mic's x, the stage floor under it, and how far away
 // the stage is (the artist's scale). bg null is the Underground's own stage (assets/backgrounds/venue.webp).
-// dj: where DJ Echo's decks stand. lights: the spotlights over the stage, more as the rooms grow.
+// dj: DJ Echo behind the room's own DJ booth, to one side of you: x, the top edge of the booth's turntables (she's cut
+// off there, so the room's decks are hers), and her scale. lights: the spotlights over the stage, more as the rooms grow.
 // crowd: people across the front; rows: how many rows deep. smoke: a haze over the stage.
 export const STAGES={
-  community:{bg:'assets/venues/community-center.webp',micX:833,feetY:548,scale:.98,dj:{x:1130,y:520,scale:.5},lights:['amber','red','blue'],crowd:11,rows:1,smoke:false},
-  underground:{bg:null,micX:840,feetY:538,scale:1,dj:{x:1170,y:560,scale:.55},lights:['purple','red','blue','purple'],crowd:14,rows:1,smoke:false},
-  velvet:{bg:'assets/venues/nightclub.webp',micX:840,feetY:594,scale:.55,dj:{x:1040,y:592,scale:.32},lights:['purple','blue','amber','purple','red'],crowd:15,rows:2,smoke:true},
-  majestic:{bg:'assets/venues/theater.webp',micX:840,feetY:625,scale:.58,dj:{x:1040,y:624,scale:.34},lights:['red','purple','amber','purple','red'],crowd:16,rows:2,smoke:true},
-  meridian:{bg:'assets/venues/concert-hall.webp',micX:838,feetY:636,scale:.36,dj:{x:960,y:634,scale:.2},lights:['blue','red','white','red','blue','white'],crowd:17,rows:2,smoke:true},
-  summit:{bg:'assets/venues/arena.webp',micX:836,feetY:560,scale:.32,dj:{x:930,y:560,scale:.18},lights:['purple','blue','amber','white','amber','blue','purple'],crowd:18,rows:3,smoke:true},
-  stadium:{bg:'assets/venues/stadium.webp',micX:836,feetY:628,scale:.42,dj:{x:960,y:628,scale:.24},lights:['amber','purple','white','amber','white','purple','amber'],crowd:18,rows:3,smoke:true}
+  community:{bg:'assets/venues/community-center.webp',micX:833,feetY:548,scale:.98,dj:{x:960,y:377,scale:.55},lights:['amber','red','blue'],crowd:11,rows:1,smoke:false},
+  underground:{bg:null,micX:840,feetY:538,scale:1,dj:{x:962,y:385,scale:.55},lights:['purple','red','blue','purple'],crowd:14,rows:1,smoke:false},
+  velvet:{bg:'assets/venues/nightclub.webp',micX:840,feetY:594,scale:.55,dj:{x:915,y:422,scale:.32},lights:['purple','blue','amber','purple','red'],crowd:15,rows:2,smoke:true},
+  majestic:{bg:'assets/venues/theater.webp',micX:840,feetY:625,scale:.58,dj:{x:915,y:502,scale:.32},lights:['red','purple','amber','purple','red'],crowd:16,rows:2,smoke:true},
+  meridian:{bg:'assets/venues/concert-hall.webp',micX:838,feetY:636,scale:.36,dj:{x:892,y:520,scale:.2},lights:['blue','red','white','red','blue','white'],crowd:17,rows:2,smoke:true},
+  summit:{bg:'assets/venues/arena.webp',micX:836,feetY:560,scale:.32,dj:{x:880,y:506,scale:.18},lights:['purple','blue','amber','white','amber','blue','purple'],crowd:18,rows:3,smoke:true},
+  stadium:{bg:'assets/venues/stadium.webp',micX:836,feetY:628,scale:.42,dj:{x:885,y:467,scale:.22},lights:['amber','purple','white','amber','white','purple','amber'],crowd:18,rows:3,smoke:true}
 };
 export const stageFor=(state,v=tonight(state))=>({id:v.id,...STAGES[v.id]});
 
