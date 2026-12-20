@@ -2088,7 +2088,7 @@ So an executive can resent you and still push your record because you're their b
 - **Go public.** The revision, scheduling and budget meetings have a fourth option: tell people what the label did. Hype +6, respect +1, a big drop in satisfaction (14–16), and the head's trust falls by 6 while their resentment rises by 8. Flashline writes it up (Culture Wire too from 10,000 fans). In the budget meeting the label backs down and backs you for three months.
 - **The extension, weighed by leverage.** The advance moves with your edge (up to half again, or half less), the rate gains a point when you hold the cards and loses one when they do, and the head's ask follows the tone ("name the advance and we'll get close", "The advance is what it is").
 - **Rooms.** Contract negotiations and the extension happen in the negotiation room (`negotiation-room.webp`), the approach over a drink in the VIP lounge (`vip-lounge.webp`), and every other meeting in the label's own office.
-- **Since slice 6.** Royalty disputes, masters deals, the vault and buyouts from other labels are built (below). Acquisitions and executive departures come with slice 9.
+- **Since slice 6.** Royalty disputes, masters deals, the vault and buyouts from other labels are built (below). Acquisitions and executive departures are built in slice 9 (below).
 - **Saves and balance.** The new meetings and fields (`held`, `revised`, `promise`, `approached`) appear on old saves as they happen. The reference sims don't sign deals, so they're unchanged.
 
 **How slice 6 plays (`money.js`).** A deal now has a money side you can see, and sometimes have to fight for.
@@ -2158,11 +2158,166 @@ So an executive can resent you and still push your record because you're their b
   | 8 | Money trouble | Your head, if their risk is 70 or more | One year in four, on a deal with marketing | Ride it out (marketing down a third), demand your contract (a check), ask to be let go (the deal ends; they keep what they own) |
   | 9 | Pick a side | One of two heads with a public feud | You know both and each trusts you at least 15. Whoever trusts you less calls first | Stand with one, stand with the other, stay neutral |
   | 10 | Second thoughts | A head whose label passed on you | A bad showcase six months ago or more, or they dropped you, and their interest is now 60+ | Hear them out, make them sweat, tell them no (a year's cooldown) |
-  | 11 | Your manager's cut | Andrea | Your manager's integrity is under 50 (not Julian; Ray Voss comes in slice 8) and they've earned $2,000 | Confront them (a check: all of it back, or half), fire them, let it slide |
+  | 11 | Your manager's cut | Andrea | Your manager's integrity is under 50 (not Julian; Ray Voss, from slice 8) and has taken $500 more than agreed | Confront them (a check: all of it back, or half), fire them, let it slide |
   | 12 | The check bounced | Curtis | You took his date and played your next show. An honest promoter would just pay | Chase it (a check), let him owe you a favour, go public (half back, a story, a grudge) |
 
 - **Cooldowns.** Most templates rest 12–24 months, a feud 36, money trouble 36, and the mentor never comes twice. A five-year run of the real weekly loop gives three to five events, depending on who you know and where you're signed.
 - **Saves and balance.** Nothing new on old saves until an event happens (`state.politics`). The reference sims run months without the weekly world, so they're unchanged.
+
+**How slice 8 plays (`career.js`, `politics.js`).** Two managers, a promoter who doesn't always pay, a gatekeeper who keeps score, and the next twelve events.
+
+- **Two managers.**
+
+  | | Julian Hale | Ray Voss |
+  |---|---|---|
+  | Agrees to | 15% | 20% |
+  | Takes | 15% | 24% |
+  | Rooms up to | 1,200 | 2,500 |
+  | Crowds | 1.25 times | 1.4 times |
+
+  - **The pitch.** Voss pitches himself (a message, with Sign or Not interested) once you have 3,000 fans and no manager, or 8,000 fans with Julian. Only independent or on a distribution deal; at most once a year.
+  - **Leaving Julian.** Signing with Voss costs Julian's trust and leaves a grudge.
+  - **The skim.** The four points between what Voss agrees and what he takes build up on `state.manager.skimmed`. Once it reaches $500, Andrea can find it (event 11, which now names the real amount). Confronting him resets it.
+  - **Shared wiring.** Everything that said "Julian" (bookings, the routine, "paid to") now names whoever manages you.
+- **Curtis's shows.**
+  - **The offer.** With no manager, Curtis offers a date of his own: $2,500 plus 4 cents a fan, up to $60,000. Your next show is his.
+  - **The night.** His crowd adds a fifth again in fans, on top of the usual.
+  - **The money.** Decided when you book, from his integrity and risk:
+    - most often he pays;
+    - one time in five, a month late;
+    - sometimes short, and the check bounces (event 12, now only after a short pay);
+    - now and then he cancels two weeks after booking, "money's tight".
+  - **Event 1.** The date behind your manager's back works the same way.
+- **Leon's favours.**
+  - **The door.** Leon offers one: a showcase invitation from the label that wants you most, a radio add (streams and hype), or a meeting with Victoria. Each costs a favour.
+  - **Calling it in.** He calls it in within a few months: headline a friend's benefit at your own cost, turn Danny Vance down, or a free verse for one of his artists.
+  - **Refusing.** Refusing turns the debt into a grudge. Label interest slips everywhere, his doors close, and radio passes on your next record (event 23) until you make peace, which costs another favour.
+- **The next twelve.**
+
+  | # | Event | From | Trigger | Choices |
+  |---|---|---|---|---|
+  | 13 | A door from Leon | Leon | You know him, he trusts you 20+, and you don't already owe him two | A showcase slot, a radio add, a meeting with Victoria (each a favour owed), no thanks |
+  | 14 | Leon calls it in | Leon | You owe him | Pay the favour, refuse (a grudge, doors close) |
+  | 15 | Your date is gone | Your head, if their integrity is under 45 | You have a release scheduled and a labelmate. The date moves before you answer | Let it go, complain, go public (hype, an angry label) |
+  | 16 | Naomi is leaving | Naomi Cross | She trusts you 40+, and you're on Sterling or Sterling's interest is 40+. Once | Follow her to Crossline, stay with Sterling (Victoria notices), wish her well |
+  | 17 | A feature for the favourite | Your head | A labelmate, or the label's priority | Do the feature, ask to be paid (a check), say no |
+  | 18 | An offer for your producer | Otis, Metro or Tez | You work with them, and a rival label's head is greedy | Let them go (their beats cost more), match the offer, ask them to stay (loyalty decides) |
+  | 19 | Your contract leaked | Andrea | One deal in three where the label owns the masters or the royalty is low, four months in. Once | Own it, blame the label, say nothing |
+  | 20 | A greatest hits | Your old label's head | A year after a deal ended, with five or more of your releases on their masters | Promote it, condemn it, buy your masters back |
+  | 21 | Awards season | Leon | A release in the last year with critics at 80+, once a year | Ask Leon (sure, a favour), run a campaign (money and a check), let the music speak (a harder check) |
+  | 22 | A labelmate's fight | A labelmate who likes you | They're fighting the label (from slice 9, a real public fight) | Back them, stay out of it, side with the label |
+  | 23 | Radio passed | Theo Banks | You crossed Leon, and you released something this month | Make peace with Leon (a favour), go around him (a check), let it go (the record stalls) |
+  | 24 | An olive branch | Someone you burned | Their grudge is 30+ and they aren't vindictive | Accept, accept on terms (a check: they owe you one), refuse |
+
+- **Pace.** A five-year run of the real weekly loop now gives ten to seventeen events, two or three a year, spread over the twenty-six templates.
+- **Saves and balance.** Nothing new on old saves until an event or a booking happens (`state.politics.flags`, `state.manager.skimmed`). The reference sims are unchanged.
+
+**How slice 9 plays (`moves.js`).** The business now changes while you aren't looking. Once a month, after the network moves, the world can move too, at most once a year. Every move is seeded by the career and the month, so the game's own dice aren't touched.
+
+- **Executives leave.**
+
+  | Who | From | Why | Who takes over |
+  |---|---|---|---|
+  | Victoria Sterling | 1990 | To start her own company. Her low loyalty makes it likely in a long career | Naomi Cross, if she's still at Sterling; otherwise Victor Sterling, the chairman |
+  | Celeste Moreau | 1990 | A job in film, and only once Naomi has moved to Crossline (event 16) | Naomi Cross |
+  | Marcus Reid | 1995 | To retire | Otis "Unc" Grant, his friend of thirty years. Foundation stays what it was |
+
+- **Labels are bought.**
+
+  | Label | From | Buyer |
+  |---|---|---|
+  | Neon District | 1998 | Dynasty Cash (Sterling if Dynasty has been bought). Rafi's appetite for risk makes it the likeliest sale |
+  | Crossline | 1995 | Sterling, or Iron Crown |
+  | Foundation | 2005 | Sterling |
+
+  - **What a sale keeps.** The bought label keeps its name, its office and its roster. Its owner's head runs it.
+  - **Who's out.** The founder is out of the business ("Formerly Founder · Neon District Music"). Someone who came from elsewhere goes back to what they did: Otis goes back to producing if Foundation is sold.
+  - **Chains of ownership.** When a buyer's head leaves, the labels it owns change hands with it.
+- **Power changes hands everywhere at once.** Who runs a label is now read from the save (`Ind.head(label, state)`), so everything follows the new head:
+  - offers and their greed;
+  - meetings and their tone;
+  - statements and skimming;
+  - masters prices;
+  - the 360 cut;
+  - every event;
+  - the phone contact for the label, the meeting emails, the deal card, the offer card, the calendar and the release reactions (`L.execOf`).
+  - People's jobs show where they are now (`Ind.roleOf`, `Ind.orgOf`). The network ties and the Labels view follow, with "Owned by" under a bought label.
+- **If you're signed there.**
+  - **The deal.** Your contract carries over, but satisfaction moves halfway back to neutral, and a promise that was never in writing is gone.
+  - **A new boss** (event 25). The new head calls you in within three months:
+    - make the case (a Business IQ check: satisfaction and trust);
+    - ask to be let go (a check against their integrity and your leverage; your masters stay with them);
+    - wait and see.
+  - **Press.** The business pages cover it.
+- **NPC artists fight their labels.**
+  - **How often.** Each signed rival can start a fight. Greedy heads and heads who don't keep their word cause more of them. Over a career, expect one about every four years.
+  - **What happens.** The fight goes public after the era's delay, plays out over three to six months, and ends three ways:
+    - **Settled.** Honest heads settle more often.
+    - **Shelved.** A vindictive head shelves the artist (fans down a tenth).
+    - **Left.** The artist walks out of the deal and is free to sign elsewhere.
+  - **Where it shows.** Public fights appear in the network's Disputes view (artist against label, and what it's over), in industry news and in the rivals' news.
+  - **Your labelmates.** If it's your labelmate, someone you get on with and aren't at war with, event 22 now comes from that real fight. Backing them makes a settlement likelier, and siding with the label makes it less likely.
+- **The era rules (17F).** What people fight over and how it gets out:
+
+  | Era | What they fight over | How it gets out | Delay |
+  |---|---|---|---|
+  | 1980s | Publishing rights, a local promoter's money, the pressing plant bill | Word of mouth, local radio, the magazines months later | 2 months |
+  | 1990s | Radio play, the owner's cut, regional distribution, unpaid royalties | A radio call-in, a magazine interview, a diss record on the way | 1 month |
+  | 2000s | An album on the shelf, mixtape rights, a contract signed too young | A mixtape freestyle; the forums and blogs by the weekend | At once |
+  | 2010s | The 360 deal's cut, streaming royalties, tour money | A video statement, everywhere in two days | At once |
+  | 2020s | Masters, going independent, a viral clip, streaming leverage | A thread, and the label's own thread within hours | At once |
+
+  Industry news opens with the year's channel ("Word around town", "In the magazines", "On the blogs", "Online", "On the feed").
+- **How often.** In twelve twenty-year careers across four starting decades, there were 27 moves in all (two or three a career) and about one artist fight every four years.
+- **Saves and balance.** Nothing new on old saves until something moves (`state.moves`). The reference sims run months without the weekly world, so they're unchanged.
+
+**How slice 10 plays (`business.js`).** The business now shows itself: on the HUD, in the reports, on the profile and on the network screen.
+
+- **Open business on the HUD.** When something in the business is waiting on you, a button under the date says "Open business · 3". It turns orange when something is due now. Its panel lists each item with a picture and a line, most urgent first. Clicking one takes you to the right place: the sender's thread, the meeting, the labels, the desk or the network. It lists:
+
+  | Item | Picture |
+  |---|---|
+  | An event waiting for your answer, with the weeks left | Pending briefcase |
+  | A label meeting | Executive |
+  | Money a statement came up short | Royalty statement |
+  | Records the label is holding | Legal warning |
+  | Offers on the table, with the months left | Offer letter |
+  | Curtis's date and his late money | Tour settlement |
+  | Favours you owe, and favours owed to you | Favour given, gift |
+  | Leon's closed doors | Lock |
+  | A labelmate's fight with your label, and whose side you took | Dispute |
+
+- **Event illustrations in the reports.**
+  - **The month report.** A new section, "The business", shows the month's moments with one picture for the biggest: a signing, a deal ending, an executive leaving, a sale, every event answered or waiting.
+  - **The phone.** An open event's thread starts with its picture and title.
+  - **The pictures.** The two event sheets are cut into twelve (`scenes/industry/`), and every event, move and moment has one (`SCENES` in `business.js`): signing, negotiation, lawyer, lounge, bad news, free, mentor, presentation, radio, pitch, statement, peace.
+- **Reputation on the profile.** The laptop's Career tab has a reputation card beside leverage.
+  - **The score.** It weighs trust and respect from everyone you know by their influence, less their grudges.
+  - **The word:**
+    - **Unknown** (nobody knows you yet);
+    - **Unproven** (where a first meeting leaves you);
+    - **Respected**;
+    - **Trusted**;
+    - **Difficult**;
+    - **Burned bridges**.
+    - Three grudges keep you from Respected or Trusted, whatever the average says.
+  - **What people say:** who speaks well of you, who holds a grudge, and the favours people know about.
+  - **Leverage.** It now has a picture too, from the power icons: rejected file, spotlight, money, crown, throne.
+- **The full network screen.**
+  - **People.** Each card shows what the person does, as a picture from the industry icons: executive, manager, lawyer, promoter, producer, radio.
+  - **Labels.** Each card shows major or indie, and marks: closed to you for now (a lock), an offer or invite open (pending), an artist fighting them (dispute). It also lists the label's recent moves: who left, who bought it, who fought it.
+  - **Disputes.** Each public rivalry shows who's on which side, from the ties you know of ("With Big Bank: Metro District").
+- **Documents.** The deal card, the royalty statement, the masters card and the offer card carry their documents:
+  - signed contract (or management agreement for a 360 deal);
+  - statement (an audit when it came up short);
+  - platinum certificate;
+  - offer letter (a buyout ledger for a buyout).
+- **The atlases, cut.** Each sheet is cut into single pieces, trimmed to the artwork and fitted to a square:
+  - power icons into `ui/power/`;
+  - industry icons into `ui/industry/`;
+  - documents into `ui/docs/`;
+  - the three badges from the frames sheet into `ui/marks/`.
+- **Saves and balance.** Nothing is stored: everything here is read from the state. The reference sims are unchanged.
 
 ### 17C. The network (`network.js`)
 
@@ -2309,9 +2464,9 @@ The journeys (slice 11) check each of these:
 5. **Built.** **Label politics.** New meeting kinds limited by contract terms, Andrea's office, the negotiation room and the VIP lounge.
 6. **Built.** **The money side.** Royalty statements, audits, masters buyback and sale, the vault, buyout offers from other labels, and the 360 deal.
 7. **Built.** **Events, part one.** The template engine and the first twelve events.
-8. **Managers, promoters and the gatekeeper.** Ray Voss beside Julian Hale, Curtis Walker's shows and their risks, Leon's favours, and events 13–24.
-9. **A world that moves on its own.** Executives leave and labels are bought, NPC artists have disputes, and the era rules of 17F.
-10. **Presentation.** The full network screen, the icon and document atlases cut into pieces, event illustrations in the reports, reputation on the profile, and open business on the HUD.
+8. **Built.** **Managers, promoters and the gatekeeper.** Ray Voss beside Julian Hale, Curtis Walker's shows and their risks, Leon's favours, and events 13–24.
+9. **Built.** **A world that moves on its own.** Executives leave and labels are bought, NPC artists have disputes, and the era rules of 17F.
+10. **Built.** **Presentation.** The full network screen, the icon and document atlases cut into pieces, event illustrations in the reports, reputation on the profile, and open business on the HUD.
 11. **Journeys.** The 17I scenarios as browser checks, a balance pass with the simulation, and fixes.
 
 ## Open questions

@@ -42,7 +42,7 @@ export function appointments(state){
   }
   for(const [id,r] of Object.entries(state.labels?.rel??{}))if(r.invite!=null){
     const l=L.label(id);if(!l)continue;
-    out.push({id:`showcase:${id}:${r.invite}`,kind:'showcase',ref:id,title:`Showcase at ${l.short}`,what:`the showcase at ${l.short}`,who:l.exec.name,place:l.short,
+    out.push({id:`showcase:${id}:${r.invite}`,kind:'showcase',ref:id,title:`Showcase at ${l.short}`,what:`the showcase at ${l.short}`,who:L.execOf(state,l).name,place:l.short,
       last:(r.invite+SHOWCASE_MONTHS)*WPM+BUSINESS_WEEK,action:'perform',blocked:L.showcaseBlocked(state,id)});
   }
   const v=B.invite(state);
@@ -52,7 +52,7 @@ export function appointments(state){
   const d=state.deal;
   if(d?.meeting){
     const l=L.label(d.label);
-    if(l)out.push({id:`meeting:${d.label}:${d.meeting.month}:${d.meeting.kind}`,kind:'meeting',ref:d.label,title:`Meeting at ${l.short}`,what:`the meeting at ${l.short}`,who:l.exec.name,place:l.short,
+    if(l)out.push({id:`meeting:${d.label}:${d.meeting.month}:${d.meeting.kind}`,kind:'meeting',ref:d.label,title:`Meeting at ${l.short}`,what:`the meeting at ${l.short}`,who:L.execOf(state,l).name,place:l.short,
       last:d.meeting.expires*WPM-1,action:'phone',blocked:null});
   }
   return out.map(a=>({...a,accepted:c.accepted[a.id]!=null,cost:Nx.cost(state,a.action)})).sort((a,b)=>a.last-b.last);

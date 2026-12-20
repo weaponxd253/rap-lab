@@ -18,6 +18,7 @@ import * as Press from './media.js';
 import * as Ind from './industry.js';
 import * as Net from './network.js';
 import * as Pol from './politics.js';
+import * as Moves from './moves.js';
 
 export const RIVALS_WEEK=1,BUSINESS_WEEK=2;   // 0-based: the end of week 2 and week 3
 export const MAX_SKIP=12;                      // weeks "the next event" looks ahead
@@ -41,7 +42,7 @@ export function endWeek(state,random=Math.random){
   const w=C.weekOf(state),before=monthStart(state);
   Cal.weekly(state);   // appointments in their last week that you never went to
   if(w===RIVALS_WEEK)R.monthly(state,random);
-  if(w===BUSINESS_WEEK){X.monthly(state,random);N.monthly(state,random);P.monthly(state,random);L.monthly(state,random);Ind.monthly(state);Net.monthly(state);}
+  if(w===BUSINESS_WEEK){X.monthly(state,random);N.monthly(state,random);P.monthly(state,random);L.monthly(state,random);Ind.monthly(state);Net.monthly(state);Moves.monthly(state);}
   Net.weekly(state);   // word of what happened between you and people gets around, at the speed of the year
   Pol.weekly(state);   // at most one industry event a week (politics.js)
   if(C.lastWeek(state))D.monthly(state,random);
@@ -83,7 +84,7 @@ export function delegate(state,random=Math.random){
   if(!delegating(state))return done;
   if(!(state.showsThisMonth??0)&&state.energy>=C.ENERGY.perform+25&&!C.blocked(state,'perform')){
     C.startShow(state);const r=C.finishShow(state,C.simulatedFreestyle(state.build,MANAGER_ACCURACY),random);
-    C.addLog(state,`Julian booked a show while you were heads-down: ${r.crowd} people, +${r.newFans} fans.`,'info');done.push('show');
+    C.addLog(state,`${C.managerShort(state)} booked a show while you were heads-down: ${r.crowd} people, +${r.newFans} fans.`,'info');done.push('show');
   }
   while(state.energy<60&&!C.blocked(state,'rest')){C.rest(state);if(!done.includes('rest'))done.push('rest');}
   return done;

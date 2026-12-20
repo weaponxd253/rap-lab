@@ -2,7 +2,7 @@
 // Pure rules on state.rivals and state.deal. docs/career-mode.md section 5 (slice 4) has the plan.
 import {addLog,changeRespect} from './career.js';
 import {rival,relation,goAt,change,news,history as note,message,level,CAST,DAY_ONE} from './rivals.js';
-import {LABELS,label} from './labels.js';
+import {LABELS,label,execOf} from './labels.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -100,7 +100,7 @@ function bishopMonth(state,random){
       addLog(state,`Bishop made a call. ${l.short} cooled on you.`,'bad');rel.touched=state.month;
     }else if(d&&d.label!=='crown'&&d.satisfaction!==undefined){
       d.satisfaction=clamp(d.satisfaction-4,0,100);(d.history??=[]).unshift({month:state.month,n:-4,why:'Bishop is in their ear'});
-      addLog(state,`Bishop has been talking to ${label(d.label).exec.name}. It's not helping you.`,'bad');rel.touched=state.month;
+      addLog(state,`Bishop has been talking to ${execOf(state,d.label).name}. It's not helping you.`,'bad');rel.touched=state.month;
     }
   }
 }

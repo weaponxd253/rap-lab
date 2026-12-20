@@ -72,6 +72,21 @@ export const STORIES={
     business:[S('{label} Drops {you}','The numbers didn\'t add up, sources say.','down')],
     flashline:[S('{label} Cuts {you} Loose','Flashline hears it wasn\'t friendly.','down')]
   },
+  leak:{
+    culturewire:[S('Read {you}\'s {label} Contract','Culture Wire has the whole thing: the royalty, the masters and the fine print.','down')],
+    business:[S('What {label} Pays a Rising Star','A leaked contract shows how the deal really works.')]
+  },
+  nominated:{
+    spotlight:[S('{you} Up for an Award','"{title}" made the list. The Spotlight has the full nominations.','up')],
+    vinyl:[S('A Nomination That Means Something','"{title}" is nominated. For once the committee listened.','up')]
+  },
+  exec:{
+    business:[S('{name} Leaves {label}','{next} takes over. {label}\'s artists, {you} among them, wait to see what changes.')]
+  },
+  acquired:{
+    business:[S('{buyer} Buys {label}','The deal closed this month. {label} keeps its name and its artists. {buyer} keeps the profits.')],
+    culturewire:[S('What the {label} Sale Means for {you}','Culture Wire asks what happens to an artist when their label changes hands.','down')]
+  },
   bounced:{
     flashline:[S('{you} Says {promoter} Stiffed Them','A sold-out show and a check that bounced. Flashline has the receipts.','down')],
     business:[S('Promoter Trouble','{promoter}\'s checks are bouncing again, artists say.')]
@@ -149,6 +164,10 @@ function coverage(state,kind,f){
     add('signed',['sterling','neon'].includes(f.labelId)?'vinylMajor':['crown','foundation'].includes(f.labelId)?'vinylHome':'none');add('signed','culturewire',f.traps>0);}
   if(kind==='declined'){add('declined','vinyl');add('declined','flashline',state.fans>=5e3||f.labelId==='sterling');add('declined','business');}
   if(kind==='dropped'){add('dropped','business');add('dropped','flashline');}
+  if(kind==='leak'){add('leak','culturewire');add('leak','business');}
+  if(kind==='nominated'){add('nominated','spotlight');add('nominated','vinyl');}
+  if(kind==='exec')add('exec','business');
+  if(kind==='acquired'){add('acquired','business');add('acquired','culturewire',state.fans>=1e4);}
   if(kind==='bounced'){add('bounced','flashline');add('bounced','business',state.fans>=1e4);}
   if(kind==='poached'){add('poached','business');add('poached','flashline',state.fans>=1e4);}
   if(kind==='masters'){add('masters','business');add('masters','vinyl');}

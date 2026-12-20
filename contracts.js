@@ -3,7 +3,7 @@
 // to recording, releases and payouts.
 import {skill,rating} from './freestyle.js';
 import {addLog,changeRespect,milestone,blocked as actionBlocked,spend} from './career.js';
-import {label,DEAL_TYPES,termMonths,temperament,ensure as ensureLabels} from './labels.js';
+import {label,DEAL_TYPES,termMonths,temperament,ensure as ensureLabels,execOf} from './labels.js';
 import {start as startLife} from './deals.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
@@ -84,7 +84,7 @@ export function open(state,offerId,random=Math.random){
   const st=STYLES[o.label],L=state.labels,rival=L.offers.some(x=>x!==o);
   // How far they'll go: more with interest, more again with another offer on the table.
   // Leverage against the head's influence (17G) moves both: how far they'll go, and how long they'll listen.
-  const edge=Lev.edge(state,Ind.head(o.label));
+  const edge=Lev.edge(state,Ind.head(o.label,state));
   const g=clamp(.4+.6*(L.rel[o.label].interest-60)/40,.4,1)+(rival?.25:0)+clamp(edge*.4,-.25,.3);
   const t=o.terms,give=o.type==='distribution'?{advance:.5,royalty:5,commit:0,masters:0,marketing:0,control:0}:st.give;
   const step=(options,v,n)=>options[clamp(options.indexOf(v)+n,0,options.length-1)];
@@ -100,7 +100,7 @@ export function open(state,offerId,random=Math.random){
   // A sharp business mind reads the fine print on the spot.
   const spotted=traps.filter(()=>random()<biz(state)*1.2-.2);
   const patience=Math.max(1,st.patience+(edge>=.2?1:edge<=-.4?-1:0));
-  o.neg={ceiling,traps,revealed:spotted,lawyer:false,patience,rounds:0,agreed:false,history:[],competing:rival,tone:Lev.tone(state,Ind.head(o.label)).key};
+  o.neg={ceiling,traps,revealed:spotted,lawyer:false,patience,rounds:0,agreed:false,history:[],competing:rival,tone:Lev.tone(state,Ind.head(o.label,state)).key};
   return o;
 }
 // The ask you start from: what's on the table now.
@@ -124,13 +124,13 @@ export function chance(state,offerId,ask){
   strain+=(ask.strike??[]).filter(k=>o.neg.traps.includes(k)).length*TRAP_STRAIN;
   const tired=o.neg.rounds*.05;
   // Bishop's mentoring: he taught you how these rooms work.
-  const edge=Lev.edge(state,Ind.head(o.label));
+  const edge=Lev.edge(state,Ind.head(o.label,state));
   return clamp(.9-strain-tired+.12*biz(state)+mentorBonus(state)*.5+.15*edge,.03,.97);
 }
 // Who holds the cards across this desk, and how they open (17G).
 export function tone(state,offerId){
   const o=findOffer(state,offerId);if(!o)return null;
-  const t=Lev.tone(state,Ind.head(o.label));
+  const t=Lev.tone(state,Ind.head(o.label,state));
   return {...t,line:t.deal[o.month%t.deal.length]};
 }
 // What you can see of those odds: a Business IQ read.
@@ -162,9 +162,9 @@ export function counter(state,offerId,ask,random=Math.random){
   o.neg.patience-=c<.2?2:1;
   if(o.neg.patience<=0){
     withdraw(state,o,12);
-    addLog(state,`${l.exec.name} walked away from the table. ${l.short}'s offer is gone.`,'bad');
+    addLog(state,`${execOf(state,l).name} walked away from the table. ${l.short}'s offer is gone.`,'bad');
     passedOver(state,o.label,'walked',random);
-    Ind.change(state,Ind.head(o.label),{resentment:3},'Walked out of a negotiation with you.');
+    Ind.change(state,Ind.head(o.label,state),{resentment:3},'Walked out of a negotiation with you.');
     return {result:'walked',chance:c,line:st.lines.walk,expression:'skeptical'};
   }
   // They come back halfway on what they can give, and hold on what they can't.
@@ -197,7 +197,7 @@ export function decline(state,offerId){
   withdraw(state,o,8);addLog(state,`You turned down ${label(o.label).short}.`,'info');milestone(state,'declined',{label:o.label});
   Press.event(state,'declined',{label:label(o.label).short,labelId:o.label});Img.onDeal(state,'declined',o.label);
   passedOver(state,o.label,'rejected');
-  Ind.change(state,Ind.head(o.label),{trust:-4,resentment:6},'You turned down their offer.');
+  Ind.change(state,Ind.head(o.label,state),{trust:-4,resentment:6},'You turned down their offer.');
 }
 
 // The lawyer: a fee for reading the contract. Finds every hidden clause and says where the label has room.
@@ -249,8 +249,8 @@ export function sign(state,offerId,random=Math.random){
   if(called)addLog(state,called,'bad');
   Press.onSigned(state,l,DEAL_TYPES[o.type].label,t,traps.length);Img.onDeal(state,'signed',o.label);
   if(passed.includes('crown'))crossBishop(state,'rejected');
-  Ind.change(state,Ind.head(o.label),{trust:6,respect:4},'Signed you.');
-  for(const id of passed)Ind.change(state,Ind.head(id),{resentment:4},'Watched you sign somewhere else.');
+  Ind.change(state,Ind.head(o.label,state),{trust:6,respect:4},'Signed you.');
+  for(const id of passed)Ind.change(state,Ind.head(id,state),{resentment:4},'Watched you sign somewhere else.');
   const reactions=onSign(state,random);
   return {deal:state.deal,called,reactions};
 }
@@ -258,6 +258,6 @@ export function sign(state,offerId,random=Math.random){
 export function dealCard(state){
   const d=state.deal;if(!d)return null;
   const l=label(d.label);
-  return {...d,name:l.name,short:l.short,exec:l.exec,logo:l.logo,typeLabel:DEAL_TYPES[d.type].label,left:d.ends-state.month,
+  return {...d,name:l.name,short:l.short,exec:execOf(state,l),logo:l.logo,typeLabel:DEAL_TYPES[d.type].label,left:d.ends-state.month,
     traps:d.traps.map(k=>({id:k,...TRAPS[k],known:d.revealed.includes(k)}))};
 }

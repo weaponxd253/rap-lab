@@ -67,11 +67,12 @@ test('new faces introduce themselves once, one a month, when the career gives th
   for(let w=0;w<16;w++)World.endWeek(s,()=>.5);
   const met=Ind.known(s).map(p=>p.id);
   assert.ok(met.includes('darius-baptiste')&&met.includes('ray-voss')&&met.includes('curtis-walker'),met.join(','));
-  assert.equal(new Set(s.industry.messages.map(m=>m.month)).size,s.industry.messages.length,'one introduction a month');
-  assert.equal(s.industry.messages.filter(m=>m.from==='ray-voss').length,1,'each says hello once');
+  const intros=s.industry.messages.filter(m=>!m.event);   // industry events (politics.js) write too
+  assert.equal(new Set(intros.map(m=>m.month)).size,intros.length,'one introduction a month');
+  assert.ok(intros.filter(m=>m.from==='ray-voss').length<=1,'each says hello once at most (Voss may open with his pitch)');
   const biz=Box.contacts(s).filter(c=>c.group==='Business').map(c=>c.id);
   for(const id of met)assert.ok(biz.includes(Ind.person(id).contact??id),`${id} is in contacts`);
-  assert.ok(Box.threads(s).some(t=>t.id==='ray-voss'&&t.unread===1));
+  assert.ok(Box.threads(s).some(t=>t.id==='ray-voss'&&t.unread>=1));
   assert.ok(Box.contacts(s).find(c=>c.id==='ray-voss').n===null,'a word, never a number');
 });
 

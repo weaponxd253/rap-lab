@@ -18,7 +18,7 @@ export const POACH_FROM=6;         // months into a deal before another label tr
 export const POACH_INTEREST=75;
 export const YEAR_360=2006;
 
-const head=state=>Ind.head(state.deal?.label);
+const head=state=>Ind.head(state.deal?.label,state);
 const trait=(state,id,t,fallback=50)=>Ind.traits(state,id)?.[t]??fallback;
 
 // ---------- royalty statements ----------
@@ -71,7 +71,7 @@ function poach(state,random){
   for(const l of LABELS){
     const r=L.rel[l.id];if(l.id===d.label||!r||r.interest<POACH_INTEREST||r.cooldown||L.offers.some(o=>o.label===l.id))continue;
     if(random()>=.12)continue;
-    const o=makeOffer(state,l.id),share=clamp(.3+trait(state,Ind.head(l.id),'generosity')/200,.3,.7),cost=buyoutCost(state);
+    const o=makeOffer(state,l.id),share=clamp(.3+trait(state,Ind.head(l.id,state),'generosity')/200,.3,.7),cost=buyoutCost(state);
     o.buyout={share:round(share*100)/100,pays:round(cost*share/500)*500};o.expires=m+2;
     o.benefits=[`They pay ${cash(o.buyout.pays)} of your ${cash(cost)} buyout`,...o.benefits];
     L.offers.push(o);r.stage='offered';
@@ -117,13 +117,13 @@ export function masters(state){
 export function buybackPrice(state,owner){
   const songs=state.songs.filter(s=>s.status==='released'&&ownerOf(s)===owner);if(!songs.length)return 0;
   const base=Math.max(2000*songs.length,3*songs.reduce((n,s)=>n+(s.totalStreams??0)*MASTERS_VALUE_PER_STREAM,0));
-  const greed=trait(state,Ind.head(owner),'greed');
+  const greed=trait(state,Ind.head(owner,state),'greed');
   return round(base*(1+(greed-50)/100)*(state.deal?.label===owner?1.5:1)/500)*500;
 }
 export function buybackBlocked(state,owner){
   const price=buybackPrice(state,owner);if(!price)return 'They don\'t own any of your music.';
   if(state.deal?.label===owner&&(state.deal.satisfaction??60)<50)return 'Not while they\'re unhappy with you.';
-  if(trait(state,Ind.head(owner),'vindictiveness')>=80&&Ind.rel(state,Ind.head(owner))?.resentment>=30)return `${Ind.person(Ind.head(owner))?.short??'They'} won't sell to you.`;
+  if(trait(state,Ind.head(owner,state),'vindictiveness')>=80&&Ind.rel(state,Ind.head(owner,state))?.resentment>=30)return `${Ind.person(Ind.head(owner,state))?.short??'They'} won't sell to you.`;
   return state.cash<price?`They want ${cash(price)}.`:null;
 }
 export function buyBack(state,owner){
@@ -132,7 +132,7 @@ export function buyBack(state,owner){
   state.cash-=price;
   for(const s of songs){s.masters='artist';s.owner=null;}
   if(state.deal?.label===owner)state.deal.masters='artist';
-  if(Ind.head(owner))Ind.change(state,Ind.head(owner),{trust:2},'Sold you back your masters.');
+  if(Ind.head(owner,state))Ind.change(state,Ind.head(owner,state),{trust:2},'Sold you back your masters.');
   changeRespect(state,1);Press.event(state,'masters',{label:l.short,songs:songs.length});
   addLog(state,`You bought back ${songs.length} master${songs.length===1?'':'s'} from ${l.short} for ${cash(price)}. They're yours.`,'good');
   return {price,songs:songs.length};
@@ -176,7 +176,7 @@ export function onEnd(state,d){
 }
 export const vault=state=>state.songs.filter(s=>s.status==='shelved'&&s.vault);
 export function vaultPrice(state,song){
-  const greed=trait(state,Ind.head(song.vault),'greed');
+  const greed=trait(state,Ind.head(song.vault,state),'greed');
   return round(4000*(song.quality??60)/70*(1+(greed-50)/100)/500)*500;
 }
 export function vaultBlocked(state,song){
@@ -196,7 +196,7 @@ export function freeSong(state,songId){
 // From 2006 the labels with the biggest machines offer a 360 deal: a bigger advance and push, and a cut of shows
 // and brand deals, 10–30% by the head's greed.
 export const OFFERS_360={'dynasty-cash':2006,sterling:2010,'iron-crown':2012};
-export function cut360(state,labelId){return clamp(round((10+trait(state,Ind.head(labelId),'greed')/5)/5)*5,10,30);}
+export function cut360(state,labelId){return clamp(round((10+trait(state,Ind.head(labelId,state),'greed')/5)/5)*5,10,30);}
 // A show or a brand payment under a 360 deal: what the label takes.
 export function take(state,amount){
   const d=state.deal;if(!d?.cut||!amount)return 0;

@@ -2,7 +2,7 @@
 // Pure rules on state.deal, which contracts.js creates when you sign. docs/career-mode.md section 5 has the plan.
 import {addLog,changeRespect,endDeal,marketingPush,songQuality} from './career.js';
 import {skill,rating} from './freestyle.js';
-import {label,marketValue} from './labels.js';
+import {label,marketValue,execOf} from './labels.js';
 import {maxLevel,rival} from './rivals.js';
 import {labelmates,crossBishop,mentorBonus} from './roster.js';
 import * as Press from './media.js';
@@ -84,7 +84,7 @@ export function monthly(state,random=Math.random){
   if(m-last>=6)changeSat(d,-3,'Nothing new from you',m);
   d.satisfaction=clamp(d.satisfaction+(60-d.satisfaction)*.04,0,100);
   // A meeting nobody showed up to.
-  if(d.meeting&&m>=d.meeting.expires){changeSat(d,-8,`You skipped ${l.exec.name}'s meeting`,m);addLog(state,`You never showed up to ${l.exec.name}'s meeting.`,'bad');d.meeting=null;d.lastMeeting=m;}
+  if(d.meeting&&m>=d.meeting.expires){changeSat(d,-8,`You skipped ${execOf(state,l).name}'s meeting`,m);addLog(state,`You never showed up to ${execOf(state,l).name}'s meeting.`,'bad');d.meeting=null;d.lastMeeting=m;}
   // Dropped.
   if((d.satisfaction<DROP_AT&&m-d.signed>=6)||d.missed>=2){drop(state);return;}
   if(!d.meeting&&m-d.lastMeeting>=3)callMeeting(state,random);
@@ -97,7 +97,7 @@ const TRIGGERS={
   royalty:(s,d)=>(d.owed??0)>=250?{owed:d.owed}:null,
   extension:(s,d)=>d.ends-s.month<=6&&d.ends-s.month>1&&d.satisfaction>=65&&!d.renewal?{}:null,
   // With the leverage on your side, the head comes to you before the deal runs out (17G).
-  approach:(s,d)=>!d.approached&&!d.renewal&&d.ends-s.month<=12&&d.ends-s.month>2&&s.month-d.signed>=6&&Lev.edge(s,Ind.head(d.label))>=.15?{}:null,
+  approach:(s,d)=>!d.approached&&!d.renewal&&d.ends-s.month<=12&&d.ends-s.month>2&&s.month-d.signed>=6&&Lev.edge(s,Ind.head(d.label,s))>=.15?{}:null,
   shelve:(s,d,random)=>{if(!d.traps.includes('shelve')||d.satisfaction>=45)return null;const song=s.songs.find(x=>x.status==='recorded');return song&&random()<.6?{song:song.id,title:song.title}:null;},
   labelmate:(s,d)=>{const id=labelmates(s).find(id=>s.rivals.rel[id]?.status==='rival'&&s.rivals.rel[id].intensity>=30);return id?{rival:id}:null;},
   // Bishop won't have a beef on his label; Rafi only minds when it's in-house.
@@ -115,14 +115,14 @@ function callMeeting(state,random){
   const d=state.deal;
   for(const [kind,test] of Object.entries(TRIGGERS)){
     const data=test(state,d,random);
-    if(data){d.meeting={kind,month:state.month,expires:state.month+2,...data};d.meetingSeen=false;addLog(state,`${label(d.label).exec.name} wants to see you.`,'info');return d.meeting;}
+    if(data){d.meeting={kind,month:state.month,expires:state.month+2,...data};d.meetingSeen=false;addLog(state,`${execOf(state,d.label).name} wants to see you.`,'info');return d.meeting;}
   }
   return null;
 }
 const rivalName=(state,id)=>rival(id)?.name??'your rival';
 // What the executive says, and your options: comply, negotiate (a Business IQ check), refuse, or push back hard.
 export const MEETINGS={
-  extension:{title:'Talk about the future',room:'negotiation',ask:(s,d)=>{const t=Lev.tone(s,Ind.head(d.label)).key;return t==='yours'?`You've been good for this building. One more album: name the advance and we'll get close.`:t==='theirs'?`One more album. The advance is what it is. I'd take it.`:`You've been good for this building. Let's keep it going: one more album, a fresh advance, a better rate.`;},
+  extension:{title:'Talk about the future',room:'negotiation',ask:(s,d)=>{const t=Lev.tone(s,Ind.head(d.label,s)).key;return t==='yours'?`You've been good for this building. One more album: name the advance and we'll get close.`:t==='theirs'?`One more album. The advance is what it is. I'd take it.`:`You've been good for this building. Let's keep it going: one more album, a fresh advance, a better rate.`;},
     options:{comply:{label:'Sign the extension',say:'Let\'s keep it going.'},negotiate:{label:'Ask for more',say:'I\'m worth more than that now.',biz:true},refuse:{label:'Let it run out',say:'I want to see what else is out there.'}}},
   shelve:{title:'About your record',ask:(s,d)=>`We're holding "${d.meeting.title}". The timing's wrong.`,
     options:{comply:{label:'Let them shelve it',say:'Fine. Your call.'},negotiate:{label:'Ask for a release date',say:'Then give me a date.',biz:true},push:{label:'Put it out anyway',say:'It\'s my record. It\'s coming out.'}}},
@@ -148,17 +148,17 @@ export const MEETINGS={
     options:{comply:{label:'Take it',say:'Let\'s go.'},negotiate:{label:'Keep it off your balance',say:'Make it a real investment, not a loan.',biz:true},refuse:{label:'Pass',say:'Keep it. I like owing you less.'}}}
 };
 // Your Business IQ, how happy they are with you, and your leverage against the head's influence (17G).
-export const meetingChance=state=>clamp(.3+.55*skill(rating(state.build,'business'))+(state.deal.satisfaction-50)/250+mentorBonus(state)+.2*Lev.edge(state,Ind.head(state.deal.label))+(state.deal.meeting?.advised?.1:0)+(state.politics?.flags?.mentor&&state.politics.flags.mentor!=='declined'?.05:0),.1,.9);
+export const meetingChance=state=>clamp(.3+.55*skill(rating(state.build,'business'))+(state.deal.satisfaction-50)/250+mentorBonus(state)+.2*Lev.edge(state,Ind.head(state.deal.label,state))+(state.deal.meeting?.advised?.1:0)+(state.politics?.flags?.mentor&&state.politics.flags.mentor!=='declined'?.05:0),.1,.9);
 export function meeting(state){const d=state.deal;if(!d?.meeting)return null;const M=MEETINGS[d.meeting.kind],l=label(d.label);
-  const t=Lev.tone(state,Ind.head(d.label));
-  return {kind:d.meeting.kind,title:M.title,exec:l.exec,label:l,ask:M.ask(state,d),expires:d.meeting.expires,tone:{key:t.key,word:t.word,line:t.meet[d.meeting.month%t.meet.length]},
+  const t=Lev.tone(state,Ind.head(d.label,state));
+  return {kind:d.meeting.kind,title:M.title,exec:execOf(state,l),label:l,ask:M.ask(state,d),expires:d.meeting.expires,tone:{key:t.key,word:t.word,line:t.meet[d.meeting.month%t.meet.length]},
     room:M.room??'office',advice:d.meeting.advice??null,fee:adviceFee(state),
     options:[...Object.entries(M.options).map(([id,o])=>({id,...o,chance:o.biz?meetingChance(state):null,fee:o.fee==='audit'?Money.auditFee(state):o.fee==='legal'?Money.legalFee(state):undefined})),
       ...(d.meeting.advice?[]:[{id:'andrea',label:'Call Andrea',say:`${LAWYER.name} reads the contract first.`,chance:null,fee:adviceFee(state)}])]};}
 
 // ---------- what the contract allows (17D) ----------
 // The executive's traits decide what they want. The contract decides what they can do.
-const integrity=state=>Ind.traits(state,Ind.head(state.deal.label))?.integrity??55;
+const integrity=state=>Ind.traits(state,Ind.head(state.deal.label,state))?.integrity??55;
 export function limits(state){
   const d=state.deal,owed=d.obligations.filter(o=>o.kind==='album'&&o.status==='open').length;
   return {control:d.control,masters:d.masters,albumsOwed:owed,monthsLeft:d.ends-state.month,integrity:integrity(state),
@@ -171,7 +171,7 @@ export function advise(state){
   if(mt.advice)return mt.advice;
   const fee=adviceFee(state);if(state.cash<fee)throw new Error(`${LAWYER.name} charges $${fee.toLocaleString('en-US')}.`);
   state.cash-=fee;state.stats.spent=(state.stats.spent??0)+fee;
-  const lim=limits(state),l=label(d.label),who=Ind.person(Ind.head(d.label))?.short??l.exec.name,t=Lev.tone(state,Ind.head(d.label)).key;
+  const lim=limits(state),l=label(d.label),who=Ind.person(Ind.head(d.label,state))?.short??execOf(state,l).name,t=Lev.tone(state,Ind.head(d.label,state)).key;
   const lines=[];
   switch(mt.kind){
     case 'revision':lines.push(lim.canHold?'Your creative control is low. If you refuse, they can hold the record until it\'s changed, and that\'s in the contract.':lim.control==='high'?'You have creative control in writing. Refusing costs goodwill. It breaks nothing.':'It\'s a request. You can say no.');break;
@@ -195,8 +195,8 @@ function keepPromise(state,random){
   if(m>=p.until){d.promise=null;return;}
   if(!p.written&&integrity(state)<45&&random()<.35){
     d.promise=null;d.priorityLock=null;const l=label(d.label);
-    if(Ind.head(d.label))Ind.change(state,Ind.head(d.label),{trust:-5,resentment:2},'Broke a promise to you');
-    addLog(state,`${l.exec.name} backed out of the promise. It was never in writing.`,'bad');
+    if(Ind.head(d.label,state))Ind.change(state,Ind.head(d.label,state),{trust:-5,resentment:2},'Broke a promise to you');
+    addLog(state,`${execOf(state,l).name} backed out of the promise. It was never in writing.`,'bad');
   }
 }
 
@@ -213,7 +213,7 @@ export function attend(state,choice,random=Math.random){
   switch(mt.kind){
     case 'extension':{
       if(choice==='refuse'){sat(-4,'You let the extension go');d.renewal='declined';line='Your call. The door\'s open until it isn\'t.';note='The deal runs out on schedule. Other labels can start bidding.';face='skeptical';break;}
-      const edge=Lev.edge(state,Ind.head(d.label)),better=choice==='negotiate'&&won,adv=round(marketValue(state)*(better?.6:.4)*(1+clamp(edge,-.5,.5))/5000)*5000;
+      const edge=Lev.edge(state,Ind.head(d.label,state)),better=choice==='negotiate'&&won,adv=round(marketValue(state)*(better?.6:.4)*(1+clamp(edge,-.5,.5))/5000)*5000;
       d.ends+=16;d.months+=16;d.commit.n++;d.royalty+=Math.max(0,(better?3:1)+(edge>=.15?1:edge<=-.25?-1:0));d.advance+=adv;d.balance+=adv;state.cash+=adv;state.stats.earnings+=adv;d.renewal=null;
       d.obligations.push({kind:'album',n:d.commit.n,created:m,due:d.ends-1,status:'open'});
       sat(choice==='negotiate'&&!won?-2:5,'You extended the deal');
@@ -223,7 +223,7 @@ export function attend(state,choice,random=Math.random){
       const song=state.songs.find(s=>s.id===mt.song);
       if(choice==='comply'||(choice==='negotiate'&&!won)){if(song&&song.status==='recorded'){song.status='shelved';song.vault=d.label;}sat(choice==='comply'?4:-2,'You let them shelve a record');line='Smart. Your time will come.';note=`"${mt.title}" is shelved. It won't come out under this deal.`;}
       else if(choice==='negotiate'){line='Fine. Next quarter. Don\'t make me regret it.';note=`"${mt.title}" stays yours to release.`;face='neutral';}
-      else{sat(-15,'You defied the label on a release');changeRespect(state,1);line='Then you\'re on your own with it.';note=`"${mt.title}" stays yours to release, and ${l.exec.name} won't forget it.`;face='skeptical';}
+      else{sat(-15,'You defied the label on a release');changeRespect(state,1);line='Then you\'re on your own with it.';note=`"${mt.title}" stays yours to release, and ${execOf(state,l).name} won't forget it.`;face='skeptical';}
       break;}
     case 'beef':{
       const rel=mt.rival&&state.rivals?.rel[mt.rival];
@@ -259,7 +259,7 @@ export function attend(state,choice,random=Math.random){
       else{sat(-16,'You pushed back hard');changeRespect(state,2);line='Careful.';face='skeptical';note='Respect from fans who heard about it. A colder label.';}
       break;}
     case 'royalty':{
-      const owed=d.owed??0,id=Ind.head(d.label);
+      const owed=d.owed??0,id=Ind.head(d.label,state);
       if(choice==='audit'||choice==='legal'){
         const fee=choice==='audit'?Money.auditFee(state):Money.legalFee(state);if(state.cash<fee)throw new Error(`That costs $${fee.toLocaleString('en-US')}.`);
         const back=round(owed*(choice==='legal'?1.5:1));state.cash+=back-fee;state.stats.earnings+=back;d.owed=0;d.audited=m;if(d.period)d.period.skim=0;
@@ -273,7 +273,7 @@ export function attend(state,choice,random=Math.random){
       d.owed=0;sat(2,'You let a statement slide');if(id)Ind.change(state,id,{respect:-3},'Let a short statement slide.',{spread:false});
       line='Appreciated.';face='pleased';note=`$${owed.toLocaleString('en-US')} you were owed stays with them, and they noticed you didn't check.`;break;}
     case 'approach':{
-      d.approached=true;const head=Ind.head(d.label);
+      d.approached=true;const head=Ind.head(d.label,state);
       if(choice==='refuse'){sat(-2,'You kept your options open');line='Smart. Just remember who called first.';note='Nothing changes. The other labels will hear you listened.';
         for(const r of Object.values(state.labels?.rel??{}))r.interest=clamp(r.interest+3,0,100);break;}
       if(choice==='comply'||won){
@@ -313,7 +313,7 @@ export function attend(state,choice,random=Math.random){
       else if(choice==='negotiate'&&won){d.promise={kind:'priority',until:m+5,written:!!mt.advised};d.priorityLock=m+5;d.priority='you';sat(1,'They promised you the next push');line='Fine. The next push is yours.';face='pleased';
         note=mt.advised?`${LAWYER.name} put it in a letter: you're the priority for five months.`:`You're the priority for five months. It's a handshake, not a contract.`;}
       else if(choice==='negotiate'||choice==='refuse'){sat(choice==='refuse'?-6:-3,'You complained about the budget');line='Sell more and we won\'t have this conversation.';face='skeptical';note=`${name} keeps the push.`;}
-      else{d.priorityLock=m+3;d.priority='you';sat(-16,'You called out the label in public');line='You\'ll get your push. You won\'t get my goodwill.';face='skeptical';note=`The label backs down and backs you for three months. ${l.exec.name} won't forget it.`;}
+      else{d.priorityLock=m+3;d.priority='you';sat(-16,'You called out the label in public');line='You\'ll get your push. You won\'t get my goodwill.';face='skeptical';note=`The label backs down and backs you for three months. ${execOf(state,l).name} won't forget it.`;}
       break;}
     case 'budget':{
       if(choice==='refuse'){line='Suit yourself.';note='Marketing stays where it is.';break;}
@@ -323,12 +323,12 @@ export function attend(state,choice,random=Math.random){
       sat(3,'You took the bigger budget');line=choice==='negotiate'&&won?'You\'re learning this business.':'Let\'s make some noise.';face='pleased';break;}
   }
   // Going public: fans hear you stand up to the label, and the label hears it on the radio.
-  if(choice==='public'){state.hype=clamp(state.hype+6,0,100);changeRespect(state,1);const head=Ind.head(d.label);if(head)Ind.change(state,head,{trust:-6,resentment:8},'You went public about the label');
+  if(choice==='public'){state.hype=clamp(state.hype+6,0,100);changeRespect(state,1);const head=Ind.head(d.label,state);if(head)Ind.change(state,head,{trust:-6,resentment:8},'You went public about the label');
     Press.event(state,'public',{label:l.short});note+=' Hype up. The industry heard you went public.';}
   d.meeting=null;d.lastMeeting=m;
   // Talking to Bishop like that in his own office.
   if(choice==='push'&&d.label==='crown')crossBishop(state,'criticized');
-  addLog(state,`Meeting with ${l.exec.name}: ${M.options[choice].label.toLowerCase()}.`,face==='pleased'?'good':face==='skeptical'?'bad':'info');
+  addLog(state,`Meeting with ${execOf(state,l).name}: ${M.options[choice].label.toLowerCase()}.`,face==='pleased'?'good':face==='skeptical'?'bad':'info');
   return {kind:mt.kind,choice,won,line,note,expression:face,satisfaction:round(d.satisfaction)};
 }
 

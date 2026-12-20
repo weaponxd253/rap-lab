@@ -72,7 +72,7 @@ export function contacts(state){
   }
   if(state.deal){
     const l=L.label(state.deal.label),s=Math.round(state.deal.satisfaction??60);
-    if(l)add({id:execId(l.id),name:l.exec.name,role:`${l.exec.title} · ${l.short}`,portraits:l.exec.portraits,n:s,word:s<35?'About to drop you':s>=70?'Happy with you':'Watching the numbers',group:'Business'});
+    if(l)add({id:execId(l.id),name:L.execOf(state,l).name,role:`${L.execOf(state,l).title} · ${l.short}`,portraits:L.execOf(state,l).portraits,n:s,word:s<35?'About to drop you':s>=70?'Happy with you':'Watching the numbers',group:'Business'});
   }
   if(state.indie?.messages.length||state.manager){
     const j=N.managerCard(state);
@@ -81,7 +81,7 @@ export function contacts(state){
   // The industry people you know (industry.js): a word for where you stand, never a number.
   if(state.industry)for(const p of Ind.known(state)){
     const id=p.contact??p.id;if(out.some(x=>x.id===id))continue;
-    add({id,name:p.name,role:p.role,portraits:p.portraits,n:null,word:Ind.standing(state,p.id).label,group:'Business'});
+    add({id,name:p.name,role:Ind.roleOf(state,p.id),portraits:p.portraits,n:null,word:Ind.standing(state,p.id).label,group:'Business'});
   }
   // The hosts who've had you on.
   for(const [id,month] of Object.entries(state.media?.last??{})){
@@ -108,14 +108,14 @@ export function threads(state){
   for(const m of state.rivals?.messages??[]){const r=R.rival(m.from);if(r)push(m.from,{name:r.name,role:'Rival',portraits:r.portraits},m,'rivals');}
   // Theo texts; your label's executive, where the message is theirs, emails.
   for(const m of state.labels?.messages??[]){
-    const l=m.label?L.label(m.label):null,exec=l&&m.text.startsWith(`${l.exec.name}: `);
-    if(exec)push(execId(l.id),{name:l.exec.name,role:`${l.exec.title} · ${l.short}`,portraits:l.exec.portraits},m,'labels',true,m.text.slice(l.exec.name.length+2));
+    const l=m.label?L.label(m.label):null,exec=l&&m.text.startsWith(`${L.execOf(state,l).name}: `);
+    if(exec)push(execId(l.id),{name:L.execOf(state,l).name,role:`${L.execOf(state,l).title} · ${l.short}`,portraits:L.execOf(state,l).portraits},m,'labels',true,m.text.slice(L.execOf(state,l).name.length+2));
     else push(SCOUT_ID,{name:L.SCOUT.name,role:L.SCOUT.role,portraits:L.SCOUT.portraits},m,'labels');
   }
   // Julian.
   for(const m of state.indie?.messages??[])push(MANAGER_ID,{name:N.MANAGER.name,role:N.MANAGER.role,portraits:N.MANAGER.portraits},m,'indie',true);
   // The new faces in the business, by email once there is email.
-  for(const m of state.industry?.messages??[]){const p=Ind.person(m.from);if(p)push(p.contact??p.id,{name:p.name,role:p.role,portraits:p.portraits},m,'industry',true);}
+  for(const m of state.industry?.messages??[]){const p=Ind.person(m.from);if(p)push(p.contact??p.id,{name:p.name,role:Ind.roleOf(state,p.id),portraits:p.portraits},m,'industry',true);}
   // Brands: the partnerships team, by email once there is email.
   for(const m of state.image?.messages??[]){const b=Img.BRANDS.find(x=>x.id===m.brand);if(b)push(`brand:${b.id}`,{name:b.name,role:'Brand partnerships'},m,'image',true);}
   // Whatever was sent through comms.js (comms.send), under its sender.
@@ -135,7 +135,7 @@ export function unreadMessages(state){return threads(state).reduce((n,t)=>n+t.un
 export function replies(state,id){
   // An industry event waiting on you (politics.js): its choices are the replies.
   const ev=Pol.pending(state);
-  if(ev&&ev.thread===id)return ev.choices.map(c=>({id:`event:${c.id}`,label:c.label,detail:`${c.detail}${c.chance!=null?` Business IQ: ${I.odds(c.chance).toLowerCase()}.`:''}`}));
+  if(ev&&ev.thread===id)return ev.choices.map(c=>({id:`event:${c.id}`,label:c.label,detail:`${c.detail}${c.chance!=null?` Business IQ: ${I.odds(c.chance).toLowerCase()}.`:''}`,blocked:c.blocked}));
   if(id===R.DAY_ONE&&R.kadeAsk(state))return [{id:'kade-yes',label:'You\'re on',detail:'He opens your next show at the Underground.'},{id:'kade-no',label:'Not right now',detail:'He won\'t take it well.',confirm:'Tell Kade no? Your day one will remember it.'}];
   if(id===MANAGER_ID){
     const j=N.managerCard(state);

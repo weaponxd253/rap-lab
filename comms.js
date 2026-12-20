@@ -50,7 +50,7 @@ export function candidates(state){
   for(const [id,r] of Object.entries(state.labels?.rel??{}))if(r.invite===m){
     const l=L.label(id);if(!l)continue;
     out.push({key:`showcase:${id}:${m}`,from:L.SCOUT.id,name:L.SCOUT.name,role:L.SCOUT.role,portraits:L.SCOUT.portraits,
-      text:`Theo here. ${l.short} wants to see you in person. ${l.exec.name} is asking for you.`,act:{kind:'labels'},priority:2});
+      text:`Theo here. ${l.short} wants to see you in person. ${L.execOf(state,l).name} is asking for you.`,act:{kind:'labels'},priority:2});
   }
   // A producer calls you in for a studio session (beats.js).
   const v=B.invite(state);
@@ -61,8 +61,8 @@ export function candidates(state){
   const d=state.deal;
   if(d?.meeting&&!d.meetingSeen){
     const l=L.label(d.label);
-    if(l)out.push({key:`meet:${d.label}:${d.meeting.month}:${d.meeting.kind}`,from:`exec:${l.id}`,name:l.exec.name,role:`${l.exec.title} · ${l.short}`,portraits:l.exec.portraits,
-      text:`${l.exec.name}. Come by the office. We need to talk.`,act:{kind:'meeting'},priority:3});
+    if(l)out.push({key:`meet:${d.label}:${d.meeting.month}:${d.meeting.kind}`,from:`exec:${l.id}`,name:L.execOf(state,l).name,role:`${L.execOf(state,l).title} · ${l.short}`,portraits:L.execOf(state,l).portraits,
+      text:`${L.execOf(state,l).name}. Come by the office. We need to talk.`,act:{kind:'meeting'},priority:3});
   }
   // Kade asks a favour; Julian wants to manage you.
   const ask=R.kadeAsk(state);

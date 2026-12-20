@@ -62,8 +62,13 @@ export const PEOPLE=[
     traits:T(60,70,30,65,40,60,90,45,40,40,55)}
 ];
 export const NEW=PEOPLE.filter(p=>p.intro).map(p=>p.id);
-// Who runs a label: the person behind its phone contact.
-export const head=labelId=>PEOPLE.find(p=>p.contact===`exec:${labelId}`)?.id??null;
+// Who runs a label: the person behind its phone contact, unless someone took over (moves.js: state.moves.heads).
+export const head=(labelId,state)=>state?.moves?.heads?.[labelId]?.id??PEOPLE.find(p=>p.contact===`exec:${labelId}`)?.id??null;
+// Where someone works and what they do now: people leave, retire and move up (moves.js: state.moves.people).
+export const orgOf=(state,id)=>{const m=state?.moves?.people?.[id];return m&&'org' in m?m.org:person(id)?.org??null;};
+export const roleOf=(state,id)=>state?.moves?.people?.[id]?.role??person(id)?.role??'';
+// Whether they speak for a label: they work there, or they run it (a buyer runs the labels it bought).
+export const runs=(state,id,labelId)=>!!labelId&&(orgOf(state,id)===labelId||head(labelId,state)===id);
 export const person=id=>PEOPLE.find(p=>p.id===id)??null;
 const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n));
 const interest=(s,label)=>s.labels?.rel?.[label]?.interest??0;
@@ -92,11 +97,11 @@ export function traits(state,id){
 function base(state,p){
   const out={trust:35,respect:clamp(Math.round(state.respect*.6)),loyalty:0,resentment:0};
   if(B.producer(p.id)){const n=B.relationship(state,p.id);out.trust=n;out.respect=Math.max(out.respect,n);}
-  else if(p.org&&L.label(p.org)){
-    out.respect=Math.max(out.respect,Math.round(interest(state,p.org)));
-    if(state.deal?.label===p.org){out.trust=Math.round(state.deal.satisfaction??60);out.loyalty=20;}
+  else if(orgOf(state,p.id)&&L.label(orgOf(state,p.id))){
+    out.respect=Math.max(out.respect,Math.round(interest(state,orgOf(state,p.id))));
+    if(runs(state,p.id,state.deal?.label)){out.trust=Math.round(state.deal.satisfaction??60);out.loyalty=20;}
   }
-  if(p.id==='julian-hale'&&state.manager){out.trust=65;out.loyalty=30;}
+  if(p.id===state.manager?.id){out.trust=65;out.loyalty=30;}
   return out;
 }
 // What you're worth to them: your audience and standing, more if you're theirs.
@@ -104,7 +109,7 @@ export function value(state,id){
   const p=person(id);if(!p)return 0;
   const reach=Math.min(1,Math.log10(Math.max(1,state.fans))/6);
   let v=reach*60+state.hype*.2+state.respect*.2;
-  if(p.org&&state.deal?.label===p.org)v+=20;
+  if(runs(state,id,state.deal?.label))v+=20;
   if(B.producer(id))v+=Math.min(20,5*(state.beats?.owned?.filter(b=>b.producer===id).length??0));
   return Math.round(clamp(v));
 }
@@ -141,7 +146,7 @@ export function standing(state,id){
   const r=rel(state,id),p=person(id);if(!r)return null;
   const warmth=r.trust*.45+r.respect*.35+r.loyalty*.2-r.resentment*.7;
   // No history and no tie the game already tracks: you've only just met.
-  const tied=!!B.producer(id)||(p.org&&(interest(state,p.org)>0||state.deal?.label===p.org))||(id==='julian-hale'&&!!state.manager);
+  const tied=!!B.producer(id)||(orgOf(state,id)&&(interest(state,orgOf(state,id))>0||runs(state,id,state.deal?.label)))||(id===state.manager?.id);
   const fresh=!ensure(state).adj[id]&&!tied&&!r.favours;
   let word=fresh?'Just met':warmth>=70?'Tight':warmth>=50?'Good terms':warmth>=32?'Cordial':warmth>=18?'Cool':warmth>=5?'Distant':warmth>=-10?'Cold':'Hostile';
   if(r.resentment>=40&&r.value>=60)word='Doesn\'t like you. Likes your numbers';
