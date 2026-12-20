@@ -154,6 +154,7 @@ export function accept(state,id){
   const weeks=o.kind==='support'?Array.from({length:SUPPORT_DATES},(_,i)=>o.week+i):[o.week];
   const clash=weeks.find(w=>b.booked.some(x=>x.status==='booked'&&x.week===w));
   if(clash!=null)throw new Error('You already have a show that week.');
+  const t=state.tour;if(t?.status==='road'&&weeks.some(w=>w>=t.start&&w<t.start+t.weeks))throw new Error('You\'re on tour that week.');
   o.status='accepted';
   weeks.forEach((w,i)=>b.booked.push({...o,id:`${o.id}:${i}`,offer:o.id,week:w,date:i+1,dates:weeks.length,status:'booked'}));
   addLog(state,`Booked: ${title(state,o)}, ${when(state,o.week)}.`,'info');

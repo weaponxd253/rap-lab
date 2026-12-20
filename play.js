@@ -53,6 +53,7 @@ import * as Sh from './show.js';
 import * as Nights from './nights.js';
 import * as Inc from './incidents.js';
 import * as Book from './booking.js';
+import * as Tour from './tour.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
 import {careers,touch} from './storage.js';
 import {openLegacy} from './game.js';
@@ -170,26 +171,120 @@ function goToShow(){
   document.body.classList.add('show-mode');document.activeElement?.blur();render();
   // With a setlist, the night is the set (set-scene.js, show.js); without one, the plain freestyle round.
   // One thing may happen tonight (incidents.js): before you walk on, between songs, or once it's over.
-  const set=Live.setSongs(state).length,show=set?Sh.createShow(state):null,ev=Inc.roll(state,{set:!!set,force:window.raplabIncident??null,venue:Book.current(state)?Book.stageVenue(state):null});
+  const set=Live.setSongs(state).length,show=set?Sh.createShow(state):null,ev=Inc.roll(state,{set:!!set,force:window.raplabIncident??null,tour:!!Tour.current(state),venue:Book.current(state)?Book.stageVenue(state):Tour.current(state)?Tour.stageVenue(state):null});
   if(show&&ev)show.event=ev;
   if(ev?.when==='before')return showIncident(Inc.describe(ev),'BEFORE THE SHOW',i=>{Inc.before(ev,i,show);launchShow(set,show,ev);});
   launchShow(set,show,ev);
 }
 function launchShow(set,show,ev){
-  let incident=null,booked=null;
-  const b=Book.current(state),v=b?Book.stageVenue(state):Live.tonight(state);
+  let incident=null,booked=null,toured=null;
+  const b=Book.current(state),td=Tour.current(state),v=b?Book.stageVenue(state):td?Tour.stageVenue(state):Live.tonight(state);
   switchTo(set?'show':'freestyle',{build:state.build,once:true,practice:Nights.practice(state),
-    venueLine:b?`${Book.KINDS[b.kind].label.toUpperCase()} · ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`:`LIVE AT ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
+    venueLine:td?`${state.tour.label.toUpperCase()} · ${Tour.title(state,td).toUpperCase()} · DATE ${td.n} OF ${state.tour.dates.length}`:b?`${Book.KINDS[b.kind].label.toUpperCase()} · ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`:`LIVE AT ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
     show,stage:set?Live.stageFor(state,v):null,
-    onResult:r=>{if(!state?.pendingShow)return;const fin=C.finishShow(state,r,Math.random,Book.terms(state));R.afterShow(state,fin.crowd);
-      booked=Book.afterShow(state,r,fin);incident=Inc.after(state,ev,r,fin);save();render();},
-    onDone:()=>{const out=incident,bk=booked;incident=null;booked=null;
+    onResult:r=>{if(!state?.pendingShow)return;const fin=C.finishShow(state,r,Math.random,Book.terms(state)??Tour.terms(state));R.afterShow(state,fin.crowd);
+      booked=Book.afterShow(state,r,fin);toured=Tour.afterShow(state,r,fin);incident=Inc.after(state,ev,r,fin);save();render();},
+    onDone:()=>{const out=incident,bk=booked,tr=toured;incident=null;booked=null;toured=null;
       const events=()=>{if(!out)return backHome();
         if(out.options)return showIncident(out,'AFTER THE SHOW',i=>{Inc.resolve(state,ev,out,i);save();render();showIncident(out,'AFTER THE SHOW',backHome);});
         showIncident(out,'AFTER THE SHOW',backHome);};
       if(bk)return showBooked(bk,events);
+      if(tr)return showTourNight(tr,events);
       events();}});
 }
+// ---------- touring (tour.js) ----------
+let tourDraft=null;
+const iconAt=i=>({backgroundImage:'url("assets/live/touring-icons.webp")',backgroundPosition:`${(i%4)*100/3}% ${Math.floor(i/4)*100/3}%`});
+const usd=n=>`${n<0?'−':''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
+function tourEntry(){
+  const t=state.tour;
+  if(t?.status==='road')return choice(Tour.onRoad(state)?`On tour: ${t.label}`:`${t.label} starts next week`,Tour.featured(state)?`Tonight: ${Tour.title(state,Tour.featured(state))}.`:'See the dates and the settlements.',null,()=>sub('tour'),'small');
+  const open=Object.keys(Tour.TYPES).filter(k=>Tour.unlocked(state,k));
+  return open.length?choice('Plan a tour',`${open.map(k=>Tour.TYPES[k].label).at(-1)} and smaller. Cities, prices, the route and the road.`,null,()=>{tourDraft=null;sub('tour');},'small'):null;
+}
+function tourPanel(){
+  Tour.refresh(state);const t=state.tour;
+  if(t?.status==='road')return tourRoad();
+  const sum=Tour.ensure(state).history.at(-1);if(Tour.summary(state))Tour.seen(state);
+  const types=Object.keys(Tour.TYPES),open=types.filter(k=>Tour.unlocked(state,k));
+  if(!open.length)return frame('Touring',null,el('p',{class:'muted',text:`Tours start once you draw about ${Tour.TYPES.local.draw} people on your own. You draw about ${Tour.draw(state)}.`}));
+  if(!tourDraft||!Tour.unlocked(state,tourDraft.type))tourDraft=Tour.plan(state,open.at(-1));
+  const p=tourDraft,e=Tour.estimate(state,p),why=Tour.launchBlocked(state,p),redo=()=>renderPanel();
+  const typeTabs=el('nav',{class:'hub-tabs','aria-label':'Tour type'},...types.map(k=>el('button',{type:'button',class:`hub-tab${p.type===k?' on':''}`,disabled:!Tour.unlocked(state,k),title:Tour.unlocked(state,k)?Tour.TYPES[k].blurb:`Draw about ${Tour.TYPES[k].draw.toLocaleString('en-US')} people to unlock`,
+    onclick:()=>{tourDraft=Tour.plan(state,k);redo();}},document.createTextNode(Tour.TYPES[k].label))));
+  const pick=(label,opts,cur,set)=>el('div',{class:'tour-pick'},el('span',{class:'eyebrow',text:label}),el('div',{class:'tour-opts'},...Object.entries(opts).map(([id,o])=>el('button',{type:'button',class:`tour-opt${cur===id?' on':''}`,'aria-pressed':String(cur===id),title:o.blurb??'',onclick:()=>{set(id);redo();}},
+    o.icon!=null?el('i',{class:'tour-icon',style:iconAt(o.icon),'aria-hidden':'true'}):null,el('span',{text:o.label})))));
+  const rows=e.dates.map((d,i)=>{const c=Tour.city(d.city),full=d.sold/d.capacity;
+    return el('li',{class:'tour-city'},
+      el('span',{class:'tour-thumb',role:'img','aria-label':c.name,style:{backgroundImage:`url("${Tour.DESTINATIONS_ART}")`,backgroundPosition:Tour.cityPosition(c.art)}}),
+      el('div',{class:'tour-city-main'},el('strong',{text:`${i+1}. ${c.name}`}),el('small',{class:'muted',text:`${c.region} · ${Tour.ROOM_KIND[Live.venue(d.venue).tier]} of ${d.capacity.toLocaleString('en-US')} · $${d.price} · wants ${d.demand.toLocaleString('en-US')}`}),
+        el('span',{class:'tour-meter',title:`${Math.round(full*100)}% sold`},el('b',{style:{width:`${Math.round(full*100)}%`},class:full>=.98?'full':full<.6?'thin':''})),
+        el('small',{text:`${d.sold.toLocaleString('en-US')} sold · net ${usd(d.net)}${i?` · ${d.leg.toLocaleString('en-US')} km by ${Tour.TRANSPORT[d.mode].label.toLowerCase()}`:''}`})),
+      el('span',{class:'set-tools'},
+        el('button',{type:'button',class:'set-btn','aria-label':`Move ${c.name} earlier`,disabled:!i,text:'▲',onclick:()=>{Tour.move(p,c.id,-1);redo();}}),
+        el('button',{type:'button',class:'set-btn','aria-label':`Move ${c.name} later`,disabled:i===e.dates.length-1,text:'▼',onclick:()=>{Tour.move(p,c.id,1);redo();}}),
+        el('button',{type:'button',class:'set-btn','aria-label':`Drop ${c.name}`,disabled:p.cities.length<=Tour.TYPES[p.type].min,text:'✕',onclick:()=>{Tour.removeCity(p,c.id);redo();}})));});
+  const more=Tour.CITIES.filter(c=>!p.cities.includes(c.id)&&Tour.TYPES[p.type].reach(state,c));
+  const add=more.length&&p.cities.length<Tour.TYPES[p.type].max?el('select',{class:'tour-add','aria-label':'Add a city',onchange:ev=>{Tour.addCity(state,p,ev.target.value);redo();}},
+    el('option',{value:'',text:'Add a city…'}),...more.map(c=>el('option',{value:c.id,text:`${c.name} · wants ${Tour.demand(state,c).toLocaleString('en-US')}`}))):null;
+  const stat=(k,v,cls)=>el('div',{},el('dt',{text:k}),el('dd',{class:cls??null,text:v}));
+  return frame('Plan a tour',`You draw about ${Tour.draw(state).toLocaleString('en-US')} · starting from ${Tour.home(state).name}`,
+    sum?el('p',{class:'tour-last',text:`Last tour: ${sum.label}, ${sum.dates} dates, ${sum.sold.toLocaleString('en-US')} tickets, ${usd(sum.net)} after costs.`}):null,
+    typeTabs,el('p',{class:'muted',text:Tour.TYPES[p.type].blurb}),
+    el('div',{class:'tour-plan'},
+      el('div',{},el('ol',{class:'tour-cities'},...rows),
+        el('div',{class:'tour-row-tools'},add,el('button',{type:'button',class:'link-button',text:'Shortest route',onclick:()=>{p.cities=Tour.bestRoute(state,p.cities);redo();}}))),
+      el('div',{class:'tour-side'},
+        pick('Ticket prices',Tour.PRICES,p.price,id=>p.price=id),
+        pick('Transport',Tour.TRANSPORT,p.transport,id=>p.transport=id),
+        pick('Lodging',Tour.LODGING,p.lodging,id=>p.lodging=id),
+        el('dl',{class:'stat-grid tour-sum'},stat('Dates',`${e.dates.length} over ${e.weeks} week${e.weeks>1?'s':''}`),stat('Tickets',`${e.sold.toLocaleString('en-US')} of ${e.capacity.toLocaleString('en-US')}`),
+          stat('Gross',usd(e.gross)),stat('Promoters',usd(-e.share)),stat('Travel',usd(-e.travel)),stat('Lodging',usd(-e.lodging)),stat('Net',usd(e.net),e.net<0?'down':null),stat('Lowest stamina',String(e.lowStamina),e.lowStamina<30?'down':null)),
+        el('p',{class:'muted',text:'Three dates a week. You play the biggest each week; the others go the way you\'ve been playing, and how tired you are. You can write on the road, but not record or release.'}),
+        el('div',{class:'choices'},choice('Hit the road',`Starts next week · ${e.km.toLocaleString('en-US')} km`,why,()=>{try{Tour.launch(state,p);save();toast('The tour is booked.');renderPanel();render();}catch(err){toast(err.message);}},'hot')))));
+}
+function tourRoad(){
+  const t=state.tour,now=C.weekIndex(state),f=Tour.featured(state),week=t.dates.filter(d=>d.week===now),played=t.dates.filter(d=>d.status==='played'),next=t.dates.filter(d=>d.status==='pending'&&d.week>now);
+  const big=f&&Live.venue(f.venue).tier>=5;
+  const row=d=>el('tr',{class:d.featured?'feat':''},el('td',{text:`${d.n}. ${Tour.city(d.city).name}`}),el('td',{text:d.grade??'—'}),el('td',{text:`${d.sold.toLocaleString('en-US')}/${d.capacity.toLocaleString('en-US')}`}),
+    el('td',{text:usd(d.gross)}),el('td',{text:usd(-(d.share+d.travel+d.lodging))}),el('td',{class:d.net<0?'down':null,text:usd(d.net)}));
+  const table=list=>el('table',{class:'tour-table'},el('thead',{},el('tr',{},...['Date','Grade','Tickets','Gross','Costs','Net'].map(h=>el('th',{text:h})))),el('tbody',{},...list.map(row)));
+  const sum=k=>played.reduce((n,d)=>n+d[k],0);
+  return frame(t.label,`${Tour.onRoad(state)?`Week ${now-t.start+1} of ${t.weeks}`:'Starts next week'} · ${played.length} of ${t.dates.length} dates played`,
+    el('img',{class:'venue-room',src:big?'assets/venues/dressing-room.webp':'assets/venues/tour-bus.webp',alt:big?'The dressing room':'The tour bus'}),
+    el('div',{class:'venue-tonight'},
+      el('div',{},el('span',{class:'eyebrow',text:'ON THE ROAD'}),el('strong',{text:f?`Tonight: ${Tour.title(state,f)}`:Tour.onRoad(state)?'This week\'s featured date is done':'The bus leaves next week'}),
+        el('span',{class:'live-meter',title:`Stamina ${t.stamina}`},el('small',{text:`Stamina ${t.stamina}`}),el('i',{},el('b',{style:{width:`${t.stamina}%`}})))),
+      f?choice(`Play ${Tour.city(f.city).name}`,`${f.sold.toLocaleString('en-US')} tickets sold · ${cost('tour')}`,Tour.playBlocked(state),playTourDate,'hot'):null),
+    ...(week.length?[el('h3',{class:'phone-h',text:'This week'}),table(week)]:[]),
+    ...(played.length?[el('h3',{class:'phone-h',text:'Settlements'}),table(played),el('p',{class:'muted',text:`So far: ${sum('sold').toLocaleString('en-US')} tickets, ${usd(sum('net'))} net, +${sum('fans').toLocaleString('en-US')} fans.`})]:[]),
+    ...(next.length?[el('h3',{class:'phone-h',text:'Still to come'}),el('ol',{class:'tour-next'},...next.map(d=>el('li',{text:`Week ${d.week-t.start+1}: ${Tour.title(state,d)}${d.featured?' (you play this one)':''}`})))]:[]),
+    el('p',{class:'muted',text:'You can write on the bus. The studio and releases wait until you\'re home.'}));
+}
+async function playTourDate(){
+  if(busy)return;
+  try{Tour.start(state);}catch(e){toast(e.message);return;}
+  closePanel();save();busy=true;render();
+  const h=home();if(h){h.setControls(false);await h.act('perform');}
+  busy=false;if(active)goToShow();
+}
+// After the featured date: its settlement, the rest of the week, and the tour's totals if that was the last.
+function showTourNight(out,then){
+  const d=$('report'),x=out.date,c=Tour.city(x.city),settle=(n,label)=>el('li',{text:`${label}: ${n.sold.toLocaleString('en-US')} tickets · gross ${usd(n.gross)} · promoter ${usd(-n.share)} · travel ${usd(-n.travel)} · lodging ${usd(-n.lodging)} · net ${usd(n.net)}`});
+  const end=out.end;
+  d.replaceChildren(el('form',{method:'dialog',class:'battle-result night-result tour-result'},
+    el('div',{class:'eyebrow',text:`${state.tour.label.toUpperCase()} · DATE ${x.n} OF ${state.tour.dates.length}`}),
+    el('div',{class:'night-art tour-art',role:'img','aria-label':c.name,style:{backgroundImage:`url("${Tour.DESTINATIONS_ART}")`,backgroundPosition:Tour.cityPosition(c.art)}}),
+    el('h2',{text:`${c.name}: grade ${x.grade}`}),
+    el('ul',{class:'night-lines'},settle(x,'Settlement'),...out.rest.map(n=>settle(n,`${Tour.city(n.city).name} (${n.grade})`))),
+    el('p',{class:'muted',text:`Stamina ${state.tour.stamina}.`}),
+    end?el('div',{class:'tour-end'},el('h3',{text:`${end.label} done`}),el('p',{text:`${end.dates} dates · ${end.sold.toLocaleString('en-US')} tickets (${end.soldOut} sold out) · ${usd(end.net)} after costs · +${end.fans.toLocaleString('en-US')} fans. Best night: ${Tour.city(end.best).name}.`})):null,
+    el('button',{class:'cta',value:'ok',text:'Continue'})));
+  if(end)Tour.seen(state);
+  d.onclose=()=>{d.onclose=null;save();then();};
+  d.showModal();
+}
+
 // ---------- booking (booking.js) ----------
 // The era's poster for a date: the template for the year, with the bill on it.
 function poster(o,cls=''){
@@ -266,7 +361,7 @@ function showIncident(out,eyebrow,then){
   d.returnValue='';d.showModal();
 }
 function backHome(){document.body.classList.remove('show-mode');if(!active)return;switchTo('home',homeData('door'));render();whenHome().then(h=>h&&wait(2200).then(checkGuide));}
-$('leave-show').onclick=()=>{if(state.pendingShowcase){if(!confirm('Walk out of the showcase? The label will remember it.'))return;L.skipShowcase(state);save();showcaseResult=null;backHome();return;}if(state.pendingBattle){if(!confirm('Walk off before your verse? That counts as a loss, and the crowd will remember.'))return;R.forfeitBattle(state);save();battleResult=null;backHome();return;}if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingNight){Nights.cancel(state);save();}if(state.pendingBooking){Book.cancel(state);save();}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
+$('leave-show').onclick=()=>{if(state.pendingShowcase){if(!confirm('Walk out of the showcase? The label will remember it.'))return;L.skipShowcase(state);save();showcaseResult=null;backHome();return;}if(state.pendingBattle){if(!confirm('Walk off before your verse? That counts as a loss, and the crowd will remember.'))return;R.forfeitBattle(state);save();battleResult=null;backHome();return;}if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingNight){Nights.cancel(state);save();}if(state.pendingBooking){Book.cancel(state);save();}if(state.pendingTour){Tour.cancel(state);save();}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
 // ---------- battles ----------
 // Head out, hear the rival's opening line, then take the beat. The verdict comes after your verse.
 let battleResult=null;
@@ -1310,13 +1405,14 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
-const PANEL_NAMES={business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground'};
+const PANEL_NAMES={business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
 const PANELS={
   venue:()=>venuePanel(),
+  tour:()=>tourPanel(),
   business:()=>{
     const list=Biz.open(state);
     const goTo=x=>()=>{if(x.go.thread){hubTab='messages';hubThread=x.go.thread;Box.read(state,x.go.thread);save();sub('phone');}else if(x.go.panel==='meeting')enterMeeting();else sub(x.go.panel);};
@@ -2228,6 +2324,7 @@ function venuePanel(){
     el('div',{},el('span',{class:'eyebrow',text:`TONIGHT · TIER ${v.tier}`}),el('strong',{text:v.label}),el('small',{class:'muted',text:`About ${crowd.toLocaleString('en-US')} people · booked by ${(n=>n?(n.name.includes('"')?n.short:n.name):v.books)(who(Live.booker(state,v)))}`})),
     choice(`Play the show at ${v.name}`,`${setCount?`Your ${setCount}-song set, ${Sh.MODES[Sh.mode(state)].label.toLowerCase()}. `:'No set yet: a freestyle. Build one in the green room. '}${state.showsThisMonth?`You've played ${state.showsThisMonth===1?'once':`${state.showsThisMonth} times`} this month, so fewer come. `:''}${cost('perform')}`,C.blocked(state,'perform'),perform,'hot small'),
     setCount?showModePick():null,lastShowNote(),
+    tourEntry(),
     Book.tonightBooking(state)?choice(`Play your booked show: ${Book.title(state,Book.tonightBooking(state))}`,`${Book.KINDS[Book.tonightBooking(state).kind].label}. ${cost('perform')}`,Book.playBlocked(state),playBooking,'hot'):null);
   let body;
   if(room.id==='outside'){

@@ -1608,3 +1608,26 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .gp-f5 .gp-top{top:44.5%;color:#2a1a00}.gp-f5 .gp-under{top:20%;color:#e8c66a}.gp-f5 .gp-venue{color:#e8c66a}
 .booking-result .gig-poster.big{width:min(220px,60%);margin:.4rem auto;border-radius:6px}
 @media (max-width:560px){.booking-card{grid-template-columns:96px 1fr}}
+/* Phase 7.7 slice 8: touring (tour.js): the planner, the road, the settlements */
+.tour-plan{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:1rem;align-items:start}
+.tour-cities{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.45rem}
+.tour-city{display:grid;grid-template-columns:72px 1fr auto;gap:.6rem;align-items:center;border:1px solid var(--line);border-radius:8px;padding:.35rem;background:rgba(0,0,0,.25)}
+.tour-thumb{width:72px;aspect-ratio:1;border-radius:6px;background-size:400% 200%;background-repeat:no-repeat}
+.tour-city-main{display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.tour-meter{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.tour-meter b{display:block;height:100%;background:var(--lime)}.tour-meter b.thin{background:var(--orange,#f08a4b)}.tour-meter b.full{background:#ffd56a}
+.tour-row-tools{display:flex;gap:.8rem;align-items:center;margin-top:.5rem;flex-wrap:wrap}
+.tour-add{background:#111;color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.tour-side{display:flex;flex-direction:column;gap:.7rem}
+.tour-pick .tour-opts{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.3rem}
+.tour-opt{display:flex;align-items:center;gap:.35rem;background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:inherit;font-size:13px}
+.tour-opt.on{border-color:var(--lime);color:var(--lime)}
+.tour-icon{width:26px;height:26px;background-size:400% 400%;background-repeat:no-repeat;border-radius:4px;display:inline-block}
+.tour-sum{grid-template-columns:repeat(2,1fr)}
+.tour-table{width:100%;border-collapse:collapse;font-size:13px}
+.tour-table th,.tour-table td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+.tour-table tr.feat td:first-child{color:var(--lime)}.tour-table .down{color:var(--orange,#f08a4b)}
+.tour-result .tour-art{aspect-ratio:1;width:min(220px,55%);background-size:400% 200%}
+.tour-end{border-top:1px solid var(--line);margin-top:.5rem;padding-top:.4rem}
+.tour-last{color:var(--lime)}
+@media (max-width:760px){.tour-plan{grid-template-columns:1fr}.tour-city{grid-template-columns:56px 1fr auto}.tour-thumb{width:56px}}

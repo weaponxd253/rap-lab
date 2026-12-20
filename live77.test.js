@@ -509,3 +509,67 @@ test('posters follow the era: six templates from the photocopy eighties to black
   const s=setCareer(),o=Book.offer(s,'opening','reggie-knox',{artist:big(s),week:C.weekIndex(s)+1});
   for(const k of Object.keys(Book.KINDS))assert.ok(Book.pitch(s,{...Book.offer(s,k,'marcus-vega',{artist:o.artist,week:o.week})}).length>20,k);
 });
+
+// ---------- slice 8: touring, part one ----------
+import * as T from './tour.js';
+const touring=(fans=60000,scene='Chicago')=>{const s=setCareer();s.build.scene=scene;s.fans=fans;s.hype=50;s.cash=50000;s.energy=90;return s;};
+const playDate=(s,acc=.85)=>{s.actionsLeft=7;s.energy=100;T.start(s);const res=C.simulatedFreestyle(s.build,acc);const fin=C.finishShow(s,res,V.seeded('t'),T.terms(s));return T.afterShow(s,res,fin);};
+
+test('tour types unlock with your draw; a local tour stays near home; cities share the atlas',()=>{
+  const s=touring(3000);assert.ok(T.unlocked(s,'local'));assert.equal(T.unlocked(s,'national'),false);
+  const p=T.plan(s,'local');assert.ok(p.cities.length>=3&&p.cities.length<=5);
+  assert.ok(p.cities.every(id=>T.km(T.home(s),T.city(id))<=1000&&T.city(id).area==='na'));
+  const w=touring(2e6);assert.ok(T.unlocked(w,'world'));assert.ok(T.plan(w,'world').cities.some(id=>T.city(id).area!=='na'));
+  assert.ok(T.CITIES.every(c=>c.art>=0&&c.art<8));assert.ok(fs.existsSync(T.DESTINATIONS_ART));
+  assert.equal(T.home(touring(1,'Detroit')).id,'detroit');
+});
+
+test('demand: home is biggest, a city you toured remembers, and the songs that fit its taste help',()=>{
+  const s=touring();const d=id=>T.demand(s,T.city(id));
+  assert.ok(d('chicago')>d('detroit')&&d('detroit')>d('los-angeles')&&d('los-angeles')>d('tokyo'));
+  const before=d('los-angeles');T.ensure(s).cities['los-angeles']=20000;assert.ok(d('los-angeles')>before);
+  for(const x of s.songs)x.type='commercial';const party=T.demand(s,T.city('miami'));for(const x of s.songs)x.type='lyrical';assert.ok(T.demand(s,T.city('miami'))<party);
+});
+
+test('ticket prices: higher sells fewer and leaves empty seats; routing and transport change the bill',()=>{
+  const s=touring(),c=T.city('los-angeles'),v=T.roomFor(s,c);
+  const sold=k=>T.ticketsSold(s,c,v,k);assert.ok(sold('cheap')>=sold('fair')&&sold('fair')>sold('premium'));
+  const p=T.plan(s,'national'),shuffled={...p,cities:[...p.cities].reverse().sort((a,b)=>a.length-b.length)};
+  assert.ok(T.estimate(s,p).km<=T.estimate(s,shuffled).km,'the suggested route is the short one');
+  const van={...p,transport:'van'},bus={...p,transport:'bus'};
+  assert.ok(T.estimate(s,van).travel<T.estimate(s,bus).travel);assert.ok(T.estimate(s,van).lowStamina<T.estimate(s,bus).lowStamina);
+  const hotel={...p,lodging:'hotel'};assert.ok(T.estimate(s,hotel).lodging>T.estimate(s,p).lodging&&T.estimate(s,hotel).lowStamina>T.estimate(s,p).lowStamina);
+  const w=touring(2e6),wp={...T.plan(w,'world'),transport:'van'},e=T.estimate(w,wp);
+  assert.ok(e.dates.some(d=>d.mode==='flights'),'an ocean means flying, van or not');
+  const fair=T.estimate(s,p),high=T.estimate(s,{...p,price:'premium'});assert.ok(high.sold<fair.sold);
+});
+
+test('launching: enough draw, a float for the road, no booked show in the way; three dates a week, the biggest is yours',()=>{
+  const s=touring(),p=T.plan(s,'national');
+  assert.match(T.launchBlocked(touring(100),p),/draw/);
+  const poor=touring();poor.cash=0;assert.match(T.launchBlocked(poor,p),/up front/);
+  const t=T.launch(s,p);assert.equal(t.status,'road');assert.equal(t.start,C.weekIndex(s)+1);
+  assert.ok(t.dates.every((d,i)=>d.week===t.start+Math.floor(i/3)));
+  for(let w=t.start;w<t.start+t.weeks;w++){const wk=t.dates.filter(d=>d.week===w),f=wk.find(d=>d.featured);assert.ok(f&&wk.every(d=>d.gross<=f.gross));}
+  assert.equal(C.blocked(s,'record'),null,'not on the road until next week');
+  C.endWeek(s);s.actionsLeft=7;s.energy=100;assert.match(C.blocked(s,'record'),/tour/);assert.match(C.blocked(s,'perform'),/tour/);assert.equal(C.blocked(s,'write'),null,'you can write on the bus');
+  assert.ok(T.launchBlocked(s,p),'one tour at a time');
+});
+
+test('on the road: you play the featured date, the week\'s others settle from your form, the stamina goes down',()=>{
+  const s=touring(),t=T.launch(s,T.plan(s,'national'));C.endWeek(s);T.refresh(s);
+  const cash=s.cash,fans=s.fans,st=t.stamina,f=T.featured(s);assert.ok(f);
+  const out=playDate(s,.9);assert.equal(out.date.n,f.n);assert.equal(out.date.status,'played');assert.equal(out.rest.length,2);
+  assert.ok(out.rest.every(d=>d.simulated&&d.grade&&d.net===d.gross-d.share-d.travel-d.lodging));
+  assert.ok(s.fans>fans);assert.ok(t.stamina<st);assert.equal(T.featured(s),null);assert.ok(s.cash!==cash);
+  assert.ok(T.ensure(s).cities[f.city]>0,'the city remembers');
+});
+
+test('weeks you skip play out without you; the last date settles the tour, the log and the press',()=>{
+  const s=touring(),t=T.launch(s,T.plan(s,'local'));
+  for(let i=0;i<=t.weeks;i++){C.endWeek(s);T.refresh(s);}
+  assert.equal(t.status,'done');assert.ok(t.dates.every(d=>d.status==='played'));
+  assert.ok(s.log.some(e=>/phoned in/.test(e.text)));const sum=T.summary(s);assert.ok(sum&&sum.dates===t.dates.length);
+  assert.ok(Md.ensure(s).events.some(e=>e.kind==='tour'));assert.equal(T.ensure(s).history.length,1);
+  T.seen(s);assert.equal(T.summary(s),null);assert.equal(C.blocked(s,'record'),null,'home again');
+});

@@ -2757,6 +2757,23 @@ A new source of money and a career milestone.
 
 **Scenes**: the tour bus interior, the luxury dressing room at big venues, and the touring icon atlas for costs and logistics.
 
+**How slice 8 plays (`tour.js`).** Under the venue's tonight block there is now **Plan a tour**. The planner has five tabs, and each opens once you draw enough people: a **local mini-tour** (a draw of 120, three to five dates within 1,000 km), a **regional tour** (400, four to eight dates within 2,500 km), a **national tour** (1,500, six to twelve dates across North America), an **international tour** (4,000, six to twelve dates in North America and Europe) and a **world tour** (12,000, eight to sixteen dates, Asia included). Seventeen cities are on the map, each with its region, its taste in styles, and art from the destinations sheet (the eight painted cities; the rest borrow the nearest look).
+
+Picking a type fills a route from your home city. Each city row shows the room it would get, the ticket price, how many people want in and a demand meter: demand comes from the share of your fans who live there (most at home, fewer in the region, fewer again across the country and overseas, plus the fans earlier tours won in that city), how well your styles fit its taste and the year's ticket prices. The room is the biggest one demand can nearly fill. Rows move up and down or come off, cities can be added from a list, and **Shortest route** reorders them by nearest neighbour.
+
+- **Ticket prices**: cheap, fair, high or premium (0.75× to 1.8× the era's ticket). Higher prices sell fewer tickets, so the meter and the sold count move together; the right price depends on how much demand is spare.
+- **Transport**: a van is cheap but tiring and can't do legs over 1,500 km, the tour bus costs more and rests you on the way, flights cost the most and are the only way across an ocean. A leg the van or bus can't cover flies.
+- **Lodging**: cheap motels cost stamina, good hotels give some back.
+- **The summary** shows dates and weeks, tickets, gross, the promoters' 25%, travel, lodging, net and your lowest stamina on the road. Every date settles the same way: tickets times price, minus the promoter, minus that leg's travel and that night's room. A long drive to a small club can lose money, and the row shows it.
+
+**Hit the road** needs the draw, the minimum number of dates and a quarter of the travel and lodging in cash; it won't overlap a booked show. The tour starts next week and plays three dates a week. While you're on the road you can't record, release, mix, rehearse or play at home: the studio, the Mic and the nights board say so.
+
+**On the road**, the planner becomes the tour: the bus interior (the dressing room once the rooms are big), your stamina, **Play** for this week's featured date (the biggest gross of the week) and tables for this week, the settlements so far and the dates still to come. The featured date is a full show in that city's room, events included (tours raise the chance of one), and its settlement is the night's fee. When it ends, the week's other dates resolve from how you've been playing and how tired you are, and the dialog lists each settlement and the stamina left. Skip the week and all three dates are phoned in from your form. Every date drains stamina (more on long legs, less on a bus or in a hotel); a week off the stage between tour weeks gives 25 back. Low stamina means worse grades.
+
+When the last date is done, the tour is summed up: dates, tickets, net, fans won, sell-outs and the best night, kept in the planner as **Last tour**, written up in the press (a loss gets the business pages) and saved so the next tour knows which cities you've won. Your energy comes home no higher than your stamina.
+
+Not in yet: support acts and crew, rehearsals, rest days, merch, and album and anniversary tours (slice 9). Writing on the bus has no scene of its own. The end-of-tour summary pops up only if you play the last date yourself; otherwise it waits in the planner.
+
 ### 18I. Festivals
 
 Six fictional annual festivals, each in its month on the calendar, with lineups announced in advance:
@@ -2818,7 +2835,7 @@ The journeys (slice 12) check each of these:
 5. **Built.** **The underground scene.** The seven nights with their rewards, changing attendance, competition and taste, and the event illustrations.
 6. **Built.** **Things that happen at shows.** The good and bad events, their choices, and the links to press, relationships and beef.
 7. **Built.** **Booking.** The six kinds of offer, invitations shaped by relationships, Vega and Curtis on the ladder, and era posters.
-8. **Touring, part one.** Tour types, cities and their demand, ticket prices, routing, transport and accommodation, and weeks on the road with settlements.
+8. **Touring, part one.** **Built.** Tour types, cities and their demand, ticket prices, routing, transport and accommodation, and weeks on the road with settlements.
 9. **Touring, part two.** Support acts and crew, rehearsals and rest days, merchandise, and the album and anniversary tours.
 10. **Festivals.** The six festivals on the calendar, lineups, placement from the emerging stage to headliner, and the compound.
 11. **Eras and achievements.** The era rules of 18J, the sixteen badges, and the live career on the profile.
