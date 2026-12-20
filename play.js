@@ -36,6 +36,7 @@ import * as Ind from './industry.js';
 import * as Net from './network.js';
 import * as Moves from './moves.js';
 import * as Biz from './business.js';
+import * as Live from './live.js';
 import * as Lev from './leverage.js';
 import * as Money from './money.js';
 import * as Pol from './politics.js';
@@ -162,7 +163,7 @@ async function perform(){
 }
 function goToShow(){
   document.body.classList.add('show-mode');document.activeElement?.blur();render();
-  switchTo('freestyle',{build:state.build,once:true,venueLine:`LIVE AT THE UNDERGROUND · ${C.dateLabel(state).toUpperCase()}`,
+  switchTo('freestyle',{build:state.build,once:true,venueLine:`LIVE AT ${Live.tonight(state).name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
     onResult:r=>{if(!state?.pendingShow)return;const {crowd}=C.finishShow(state,r);R.afterShow(state,crowd);save();render();},
     onDone:backHome});
 }
@@ -1179,12 +1180,13 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
-const PANEL_NAMES={business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network'};
+const PANEL_NAMES={business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground'};
 const PANELS={
+  venue:()=>venuePanel(),
   business:()=>{
     const list=Biz.open(state);
     const goTo=x=>()=>{if(x.go.thread){hubTab='messages';hubThread=x.go.thread;Box.read(state,x.go.thread);save();sub('phone');}else if(x.go.panel==='meeting')enterMeeting();else sub(x.go.panel);};
@@ -1272,7 +1274,7 @@ const PANELS={
     el('div',{class:'city'},...A.PLACES.map(pl=>{const x=PLACE_DO[pl.id],lock=pl.locked?.(state)??null,open=!!x&&!lock,why=open?x.blocked?.()??null:null,text=open?why||x.detail():lock??pl.later;
       return el('button',{type:'button',class:`pin ${open?'open':''}`,style:{left:`${pl.x}%`,top:`${pl.y}%`},disabled:!open||busy||!!why,title:`${pl.label}: ${text}`,'aria-label':`${pl.label}: ${text}`,onclick:x?.go},
         el('img',{src:`assets/ui/pins/${pl.pin}.webp`,alt:'','aria-hidden':'true'}),el('strong',{text:pl.label}),el('span',{text}));})),
-    choice('Play a show at the Underground',`Freestyle for about ${C.expectedCrowd(state)} people${state.showsThisMonth?` (you've played ${state.showsThisMonth===1?'once':`${state.showsThisMonth} times`} this month, so fewer come)`:''}. ${cost('perform')}`,C.blocked(state,'perform'),perform,'hot')),
+    choice(`Play a show at ${Live.tonight(state).name}`,`Freestyle for about ${C.expectedCrowd(state)} people${state.showsThisMonth?` (you've played ${state.showsThisMonth===1?'once':`${state.showsThisMonth} times`} this month, so fewer come)`:''}. ${cost('perform')}`,C.blocked(state,'perform'),perform,'hot')),
   radio:()=>{
     const o=A.objects(state).find(x=>x.id==='radio'),news=state.rivals?.news?.slice(0,6)??[];
     if(state.chart?.note&&!state.chart.note.seen){state.chart.note.seen=true;queueMicrotask(()=>{save();render();});}
@@ -2040,13 +2042,56 @@ function showReactions(view){rv=view;sub('reactions');}
 // Places on the city map, by position on the art. Only the Underground is open in this version.
 // What each place on the map does (apartment.js says where it is).
 const PLACE_DO={
-  underground:{detail:()=>`Shows · about ${C.expectedCrowd(state)} people`,blocked:()=>C.blocked(state,'perform'),go:()=>perform()},
+  underground:{detail:()=>`${Live.tonight(state).label} · about ${C.expectedCrowd(state)} people`,go:()=>{venueRoom='outside';Live.visit(state);save();sub('venue');}},
   media:{detail:()=>{const n=I.OUTLETS.filter(o=>!I.outletBlocked(state,o.id)).length;return n?`Interviews · ${n} open`:'Interviews · none open';},go:()=>sub('media')},
   studio:{detail:()=>C.labelStudio(state)?'Your label books it':`Sessions · ${money(C.proSessionCost(state))} a song`,go:()=>sub('mic')},
   beats:{detail:()=>`Beats · ${B.unused(state).length} in your stash`,go:()=>openBeats({back:'exit'})},
   electronics:{detail:()=>{const n=Tech.unseen(state).length;return n?`Phones and computers · ${n} new`:'Phones and computers';},go:()=>sub('shop')},
   labels:{detail:()=>{const c=L.cards(state),n=c.filter(x=>x.stage!=='unknown').length,o=c.filter(x=>x.offer).length;return o?`Labels · ${o} offer${o>1?'s':''} waiting`:n?`Labels · ${n} watching`:'Labels · nobody watching yet';},go:()=>sub('labels')}
 };
+// The Underground (live.js): four rooms, its people, the month's nights and the ladder of rooms above it.
+let venueRoom='outside';
+function venuePanel(){
+  const v=Live.tonight(state),crowd=C.expectedCrowd(state),room=Live.ROOMS.find(r=>r.id===venueRoom)??Live.ROOMS[0];
+  const who=id=>Ind.person(id),met=id=>Ind.known(state).some(p=>p.id===id);
+  const tab=r=>el('button',{type:'button',class:`hub-tab${r.id===room.id?' on':''}`,'aria-pressed':String(r.id===room.id),onclick:()=>{venueRoom=r.id;renderPanel();}},document.createTextNode(r.label));
+  const person=(id,line,mood='neutral')=>{const p=who(id);return el('article',{class:'message from-npc venue-person'},
+    el('header',{},face(p.portraits,mood,'message-face'),el('strong',{text:`${p.name} · ${p.role}`})),
+    el('p',{text:line}),met(id)?el('small',{class:'muted',text:Ind.standing(state,id).label}):null);};
+  const tonight=el('div',{class:'venue-tonight'},
+    el('div',{},el('span',{class:'eyebrow',text:`TONIGHT · TIER ${v.tier}`}),el('strong',{text:v.label}),el('small',{class:'muted',text:`About ${crowd.toLocaleString('en-US')} people · booked by ${(n=>n?(n.name.includes('"')?n.short:n.name):v.books)(who(Live.booker(state,v)))}`})),
+    choice(`Play the show at ${v.name}`,`${state.showsThisMonth?`You've played ${state.showsThisMonth===1?'once':`${state.showsThisMonth} times`} this month, so fewer come. `:''}${cost('perform')}`,C.blocked(state,'perform'),perform,'hot small'));
+  let body;
+  if(room.id==='outside'){
+    const step=Live.nextStep(state);
+    body=[person('reggie-knox',Live.reggieLine(state),Live.ensure(state).regulars>=5?'pleased':'neutral'),
+      el('h3',{class:'phone-h',text:'The rooms'}),
+      el('ol',{class:'venue-ladder'},...Live.ladder(state).map(x=>el('li',{class:`${x.current?'on':''} ${x.played?'played':''}`},
+        el('img',{src:x.art,alt:'',loading:'lazy'}),
+        el('div',{},el('strong',{text:`${x.tier}. ${x.label}`}),el('small',{text:`${x.min.toLocaleString('en-US')}–${x.max.toLocaleString('en-US')} · ${x.books}`}),
+          el('small',{class:'muted',text:x.current?'Tonight\'s room.':x.played?`Played · best crowd ${x.best.toLocaleString('en-US')}`:x.blurb}))))),
+      step?el('p',{class:'muted',text:`Next: ${step.text}`}):null];
+  }else if(room.id==='lounge'){
+    const echo=Live.ensure(state).regulars?'You\'re on the list tonight. Send me what you want to come out to and I\'ll have it cued.':'New face. Bring me an instrumental you trust. I don\'t play anything I haven\'t heard.';
+    const host=Live.ensure(state).regulars>=10?'Give it up! You know who it is. Every week, people!':Live.ensure(state).regulars?'Back again! Crowd remembers you. Don\'t make me lie about you on the mic.':'I\'ll bring you up. Say your name like you mean it, because I\'m only saying it once.';
+    body=[person('dj-echo',echo,'pleased'),person('mc-showtime',host,'pleased'),
+      met('marcus-vega')?person('marcus-vega','When this room gets too small, call me. I book the Velvet Room and the Majestic, and I pay on the night.','neutral')
+        :el('p',{class:'muted',text:'Promoters drink here on show nights. Outgrow this room and one of them will find you.'})];
+  }else if(room.id==='office'){
+    const nights=Live.nights(state);
+    body=[el('div',{class:'venue-staff'},el('span',{class:'staff-face',role:'img','aria-label':Live.STAFF[1],style:{backgroundImage:`url("${Live.STAFF_ART}")`,backgroundPosition:Live.staffPosition(1)}}),
+        el('p',{},el('b',{text:'Ticket office: '}),document.createTextNode(v.tier>2?`Your nights moved up to ${v.name}. They still ask about you here.`:`About ${crowd} tickets for your night. Cash at the door.`))),
+      el('h3',{class:'phone-h',text:`Upcoming at the Underground · ${C.dateLabel(state)}`}),
+      el('div',{class:'venue-posters'},...nights.map(n=>el('div',{class:'venue-poster'},el('small',{text:`WEEK ${n.week}`}),el('strong',{text:n.act}),el('span',{text:n.kind}))))];
+  }else{
+    body=[el('p',{text:v.tier>2?`Tonight's room is ${v.name}, but your things are still in Reggie's green room.`:'Sofas, flight cases and a mirror with half its bulbs. The setlist board is blank for now.'}),
+      el('p',{class:'muted',text:'Choosing and ordering your songs here comes next.'})];
+  }
+  return frame('The Underground',`${E.year(state)} · ${Live.HOUSE.map(id=>who(id).short).join(', ')}`,
+    el('nav',{class:'hub-tabs','aria-label':'Rooms'},...Live.ROOMS.map(tab)),
+    el('img',{class:'venue-room',src:room.art,alt:room.label}),
+    tonight,...body);
+}
 // The electronics store: a phone and a computer, the year's models. Each one replaces the last.
 function shopPanel(){
   if(Tech.unseen(state).length)queueMicrotask(()=>{Tech.markSeen(state);save();render();});

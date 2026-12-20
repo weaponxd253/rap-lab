@@ -18,6 +18,7 @@ import * as Print from './print.js';
 import {label as LabelsOf,execOf as execOfLabel} from './labels.js';
 import * as Money from './money.js';
 import * as Pol from './politics.js';
+import * as Live from './live.js';
 
 // Time moves in weeks, four to a month (docs/career-mode.md 16K). Money, streams and reports stay monthly.
 export const WEEKS_PER_MONTH=4;
@@ -33,7 +34,7 @@ export const HOME_RECORDING_COST=75;
 export const PAYOUT_PER_STREAM=.0035;  // independent, after the distributor's cut
 export const GROSS_PER_STREAM=.004;    // what a stream earns before anyone's cut; a deal's royalty is a share of this
 export const MASTERS_VALUE_PER_STREAM=.003;  // catalogue value of a stream on a master you own, for the legacy
-export const VENUE_CAPACITY=400;
+export const VENUE_CAPACITY=400;      // the most you draw on your own (live.js OWN_CEILING: Vega's early nights)
 export const BOOKED_CAPACITY=1200;    // the rooms a manager can book
 export const PRO_SESSION_COST=1000;    // a day in the pro studio, before Business IQ
 export const ELITE_SESSION_COST=3000;  // a day in the elite studio
@@ -413,11 +414,11 @@ export function endDeal(state,reason){
   Money.onEnd(state,d);
   state.deal=null;
 }
-// How many people come to a show at the underground venue right now.
-// A manager books bigger rooms, and fills them.
+// How many people come to a show right now. Whoever books for you sets how big a room you get (live.js ceiling):
+// a manager books bigger rooms, and fills them.
 // The same town only turns out so often: each show already played this month draws 35% fewer.
 export const REPEAT_CROWD=.65;
-export function expectedCrowd(state){const m=manager(state);return Math.round(Math.min(m?m.capacity:VENUE_CAPACITY,(30+state.fans*.03+state.hype*2)*(m?m.fill:1))*REPEAT_CROWD**(state.showsThisMonth??0));}
+export function expectedCrowd(state){const m=manager(state);return Math.round(Math.min(Live.ceiling(state),(30+state.fans*.03+state.hype*2)*(m?m.fill:1))*REPEAT_CROWD**(state.showsThisMonth??0));}
 // How strong the artist is at a recipe, 0–100, before the dice. The average of what a roll gives.
 export function strength(build,recipe){return Math.round(100*Math.max(0,Math.min(1,Object.entries(recipe).reduce((n,[id,w])=>n+w*skill(rating(build,id)),0))));}
 // A show is two steps: start it (spends the action), then apply the freestyle result from the minigame.
@@ -439,8 +440,9 @@ export function finishShow(state,result,random=Math.random){
   const rank=g=>GRADES.findIndex(x=>x.grade===g);
   if(!state.stats.bestGrade||rank(result.grade)<rank(state.stats.bestGrade))state.stats.bestGrade=result.grade;
   state.showsThisMonth=(state.showsThisMonth??0)+1;
-  addLog(state,`Show at the underground: ${crowd} people, grade ${result.grade}. +${newFans} fans, $${fee}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
-  return {crowd,fee:fee-cut,cut,newFans};
+  const {venue,met}=Live.onShow(state,crowd,result.grade);   // the room, and who remembers it (live.js)
+  addLog(state,`Show at ${venue.name}: ${crowd} people, grade ${result.grade}. +${newFans} fans, $${fee}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
+  return {crowd,fee:fee-cut,cut,newFans,venue:venue.id,met};
 }
 export function cancelShow(state){if(state.pendingShow){state.pendingShow=false;addLog(state,'You left before the show. The slot is gone.','bad');}}
 export function rest(state){spend(state,'rest');addLog(state,'Took time to rest and reset.','info');}

@@ -1506,3 +1506,22 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .statement>.doc-icon,.masters-block>.doc-icon,.offer>.doc-icon{position:absolute;top:8px;right:10px;width:44px;height:44px}
 .deal-card header .doc-icon{width:36px;height:36px;margin-left:auto;order:2}
 .biz-scene-wrap .biz-scene{aspect-ratio:21/9}
+
+/* ---------- the Underground and the venue ladder (phase 7.7 slice 1) ---------- */
+.p-venue .venue-room{display:block;width:100%;aspect-ratio:21/9;max-height:30vh;object-fit:cover;border-radius:8px;margin:.5rem 0}
+.p-venue .venue-tonight{display:flex;gap:.75rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.6rem .75rem;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:rgba(0,0,0,.25);margin-bottom:.6rem}
+.p-venue .venue-tonight>div{display:flex;flex-direction:column;gap:.1rem}
+.p-venue .venue-tonight .choice{flex:0 1 auto}
+.p-venue .venue-person{margin:.4rem 0}
+.p-venue .venue-ladder{list-style:none;margin:.3rem 0;padding:0;display:grid;gap:.35rem}
+.p-venue .venue-ladder li{display:flex;gap:.6rem;align-items:center;padding:.3rem;border-radius:6px;opacity:.7}
+.p-venue .venue-ladder li.played{opacity:.9}
+.p-venue .venue-ladder li.on{opacity:1;background:rgba(255,190,80,.12);outline:1px solid rgba(255,190,80,.5)}
+.p-venue .venue-ladder img{width:84px;aspect-ratio:16/9;object-fit:cover;border-radius:4px;flex:none}
+.p-venue .venue-ladder div{display:flex;flex-direction:column;gap:.05rem;min-width:0}
+.p-venue .venue-staff{display:flex;gap:.6rem;align-items:center}
+.p-venue .staff-face{width:64px;height:64px;flex:none;border-radius:50%;background-size:400% 200%;background-color:rgba(255,255,255,.06)}
+.p-venue .venue-posters{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.5rem}
+.p-venue .venue-poster{display:flex;flex-direction:column;gap:.15rem;padding:.6rem;border-radius:4px;background:#2a1420;border:1px solid rgba(255,200,140,.25);text-align:center}
+.p-venue .venue-poster small{color:#e0a060;letter-spacing:.08em}
+.p-venue .venue-poster strong{font-size:1.05rem}

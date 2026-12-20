@@ -95,6 +95,10 @@ export const PROFILES={
   'ray-voss':P({role:'manager',style:'business',gen:-14,home:'Los Angeles',formality:50,directness:45,humor:65,confidence:90,expressiveness:80,professionalism:65,profanity:1,adaptability:80}),
   'curtis-walker':P({role:'promoter',style:'business',gen:-12,formality:15,directness:75,humor:80,confidence:95,expressiveness:95,professionalism:35,profanity:2,adaptability:60}),
   'naomi-cross':P({role:'A&R',style:'scout',gen:-4,formality:60,directness:75,humor:35,confidence:80,expressiveness:55,professionalism:90,profanity:0,adaptability:85}),
+  'reggie-knox':P({role:'venue owner',style:'veteran',gen:-22,formality:40,directness:80,humor:35,confidence:80,expressiveness:40,professionalism:70,profanity:1,adaptability:35}),
+  'dj-echo':P({role:'DJ',style:'producer',gen:-1,formality:20,directness:65,humor:60,confidence:80,expressiveness:70,professionalism:70,profanity:1,adaptability:85}),
+  'mc-showtime':P({role:'host',style:'host',gen:-3,formality:10,directness:80,humor:85,confidence:95,expressiveness:100,professionalism:50,profanity:1,adaptability:70}),
+  'marcus-vega':P({role:'promoter',style:'business',gen:-10,formality:55,directness:70,humor:55,confidence:80,expressiveness:70,professionalism:85,profanity:0,adaptability:65}),
   fan:P({role:'fan',style:'fan',gen:0,formality:5,adaptability:100,profanity:1}),
   critic:P({role:'critic',style:'critic',gen:-10,formality:80,directness:70,humor:30,professionalism:85,profanity:0,adaptability:50})
 };

@@ -2516,6 +2516,20 @@ Seven tiers. The room you can book depends on your draw (fans, hype and recent t
 - **The rooms replace the caps.** `VENUE_CAPACITY` and the managers' capacities become the tiers above. The first slice keeps the old numbers' effect so the balance simulation doesn't move, then the balance pass (slice 12) tunes them.
 - **The repeat rule** stays: a town only turns out so often. On tour, each city has its own count.
 
+**How slice 1 plays (`live.js`).** Shows now happen in a room on a ladder, and the Underground is a place you can walk into.
+
+- **The map's Underground pin** opens the Underground instead of starting a show. The pin says tonight's room and the crowd ("The Velvet Room · about 380 people"). The city screen's show button still plays at once.
+- **Four rooms**, one tab each, with the room's picture:
+  - **Outside**: Reggie Knox's word on the way in (first night, a regular, the room's draw, or "you've outgrown my room"), and the ladder of seven rooms: each one's size, who books it, tonight's room marked, and where you've played with your best crowd. Under it, what the next room takes.
+  - **The lounge**: DJ Echo and MC Showtime, with lines that change as you become a regular, and Marcus Vega once you've met him.
+  - **Ticket office**: the ticket attendant from the staff atlas, and the month's four posters (Kode Dialect, The Bronze Poets, Lady Cypher, Static Crown) with the week and the kind of night.
+  - **Green room**: a placeholder until the setlist arrives in slice 2.
+  - Every tab shows **tonight**: the room, its tier, the crowd, who booked it, and the button to play.
+- **Which room**: the crowd you'd draw picks the smallest room from the Underground up that holds it. On your own you draw at most 400, as before, so past 300 Vega's early nights at the Velvet Room take you. Julian (1,200) and Voss (2,500) get you the Majestic Theater. The numbers behind the crowd haven't changed, and the balance simulation gives the same results.
+- **The people**: walking in or playing your first show means meeting Reggie, Echo and Showtime; playing past the Underground means meeting Vega. They join the network with ties to each other, and Reggie (or Vega above him) remembers an S or A night (more trust and respect) and a D (less respect).
+- **The log and the stage** name the room: "Show at the Velvet Room: 380 people, grade A." and "LIVE AT THE VELVET ROOM".
+- **Fixed on the way**: the network's news said "On the blogs" in 2000–2002, before the game allows the word. It now says "In the magazines" until 1997, "On the forums" until 2002, then "On the blogs".
+
 ### 18C. Setlists
 
 Before a show you pick songs from your recorded catalogue on the setlist clipboard: up to 10 slots, fewer for short sets (an opening slot gets 3 to 4 songs, a headline set 8 to 10). You can drag songs to reorder them.
@@ -2670,7 +2684,7 @@ The journeys (slice 12) check each of these:
 
 ### 18M. Build slices
 
-1. **Venues and the Underground.** `live.js` with the seven tiers, the Underground's four rooms, Reggie, DJ Echo, Vega and MC Showtime in `industry.js`, the staff faces, and the caps moved onto tiers with the balance unchanged.
+1. **Built.** **Venues and the Underground.** `live.js` with the seven tiers, the Underground's four rooms, Reggie, DJ Echo, Vega and MC Showtime in `industry.js`, the staff faces, and the caps moved onto tiers with the balance unchanged.
 2. **Setlists.** The catalogue's live numbers (song familiarity, crowd familiarity, energy), the clipboard with reordering and the energy line, and the Rehearse action.
 3. **The show.** The song sequences on the freestyle engine, the freestyle break and encore, stamina, confidence and crowd energy, the new grade, and quick play.
 4. **The stage.** The venue backgrounds in the Phaser stage, the performer and DJ animations, the audience and its reactions, the effects and the rhythm interface pieces.

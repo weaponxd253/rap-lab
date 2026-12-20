@@ -55,7 +55,12 @@ export const TIES=[
   T('andrea-wells','julian-hale','ally',.5,true),
   T('marcellus-graves','darius-baptiste','rival',.7,true),
   T('celeste-moreau','victoria-sterling','rival',.4,true),
-  T('bishop','marcellus-graves','rival',.5,true)
+  T('bishop','marcellus-graves','rival',.5,true),
+  // The Underground's house, and the promoter who takes its artists up a rung (phase 7.7).
+  T('dj-echo','reggie-knox','works-for',.7,true),
+  T('mc-showtime','reggie-knox','works-for',.7,true),
+  T('dj-echo','mc-showtime','friend',.5,true),
+  T('marcus-vega','reggie-knox','friend',.6,true)
 ];
 export const key=(a,b)=>a<b?`${a}|${b}`:`${b}|${a}`;
 
@@ -159,7 +164,7 @@ export function weekly(state){
 // ---------- the industry's own relationships ----------
 // How the year carries industry news.
 export function channel(y){
-  return y<1990?'Word around town':y<2000?'In the magazines':y<2010?'On the blogs':y<2020?'Online':'On the feed';
+  return y<1990?'Word around town':y<1998?'In the magazines':y<2003?'On the forums':y<2010?'On the blogs':y<2020?'Online':'On the feed';
 }
 function headline(state,t,kind){
   const a=node(t.a).short,b=node(t.b).short,c=channel(E.year(state));
