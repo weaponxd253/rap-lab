@@ -46,7 +46,7 @@ test('achievements: earned once, with the month, and seen once the wall is opene
   assert.equal(s.achievements['first-song'].month,0);
   assert.equal(A.attention(s).plaques,3);
   A.markSeen(s);assert.equal(A.attention(s).plaques,undefined);
-  const wall=A.wall(s);assert.equal(wall.achievements.length,16);assert.equal(wall.achievements.filter(a=>a.earned!=null).length,3);
+  const wall=A.wall(s);assert.equal(wall.achievements.length,A.ACHIEVEMENTS.length);assert.equal(wall.achievements.filter(a=>a.earned!=null).length,3);
   // A battle win counts from the rivalry's rounds.
   s.rivals.rel[Object.keys(s.rivals.rel)[0]].rounds=[{by:'battle',winner:'you'}];
   assert.ok(A.check(s).some(a=>a.id==='battle-win'));

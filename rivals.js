@@ -8,6 +8,9 @@ import {skill,RECIPE as FREESTYLE_RECIPE,PLAY_WEIGHT,RATING_WEIGHT,GRADES} from 
 import {label as labelInfo} from './labels.js';
 import * as V from './voice.js';
 import * as Img from './image.js';
+import * as Music from './music-world.js';
+import * as Production from './production.js';
+import {attachAssistedLyrics} from './song-drafts.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=n=>Math.round(n);
@@ -350,6 +353,11 @@ function addSong(state,r,c){
   const n=c.releases,kind=dropKind(r.id,n),sr=V.seeded(`song:${r.id}:${n}`);
   const song={id:`${r.id}:${n}`,by:r.id,n,title:songTitle(r.id,n),kind,month:state.month,week:weekIndex(state),
     critic:round(clamp(overall(r)-8+sr()*16,30,98)),launch:round(c.fans*(.55+.3*sr())*(kind==='album'?1.6:1)),cover:Math.floor(sr()*16)};
+  const actorRegion=r.region??Music.artistRegion(state,r.id)??state.build.scene,preferences=Music.npcPreferences(state,{artistId:r.id,region:actorRegion,personality:r.personality});
+  const genres=[...new Set(preferences.slice(0,4).map(p=>p.style))];song.musicIntent={genre:preferences[0].genre};song.region=actorRegion;
+  Production.npcRelease(state,song,{artistId:r.id,fans:c.fans,preferredGenres:genres});
+  attachAssistedLyrics(state,song,{artistId:r.id,attributes:r.ratings,personality:r.personality,npc:true,genre:song.beat?.genre,region:actorRegion});
+  const reception=Music.onRelease(state,song,{artistId:r.id,artistName:r.name,actorRegion,actorAttributes:r.ratings,npc:true});song.launch=round(song.launch*reception.commercialMultiplier);
   const list=(state.rivals.songs??=[]);list.unshift(song);if(list.length>SONG_KEEP)list.length=SONG_KEEP;
   return song;
 }

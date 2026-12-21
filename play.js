@@ -14,7 +14,13 @@ import * as X from './roster.js';
 import * as N from './indie.js';
 import * as P from './imprint.js';
 import * as WR from './songwriting.js';
+import {renderLyricNotebook,writingArt} from './lyric-notebook.js';
 import * as B from './beats.js';
+import * as Production from './production.js';
+import * as Music from './music-world.js';
+import {renderMusicHistory} from './music-history.js';
+import {musicArt} from './music-art.js';
+import {renderMarketplace} from './beat-marketplace.js';
 import * as T from './takes.js';
 import * as M from './mixing.js';
 import * as Rel from './release.js';
@@ -48,9 +54,10 @@ import * as Display from './display.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {audioEngine} from './audio-engine.js';
 import {playInstrumental} from './audio-playback.js';
-import {catalogueReady,queryInstrumentals} from './audio-catalogue.js';
+import {catalogueReady} from './audio-catalogue.js';
 import {HomeScene,HOTSPOTS,PLAQUES,W,H} from './home-scene.js';
 import {FreestyleScene} from './stage-scene.js';
+import {performanceStage} from './performance-visuals.js';
 import {SetScene} from './set-scene.js';
 import * as Sh from './show.js';
 import * as Nights from './nights.js';
@@ -60,7 +67,7 @@ import * as Tour from './tour.js';
 import * as Fest from './festivals.js';
 import * as LC from './livecareer.js';
 import {$,el,fmt,money,signed,artistName,toast,reducedMotion,fadeThrough,EXPRESSION_X} from './ui.js';
-import {careers,touch} from './storage.js';
+import {careers,touch,withProductionLock} from './storage.js';
 import {openLegacy} from './game.js';
 
 let dissTarget=null;
@@ -73,6 +80,7 @@ function save(){if(!touch(state))toast('Could not save. Browser storage may be f
 export async function openPlay(id){
   state=careers[id];active=true;
   void B.loadCatalogue().catch(()=>{});
+  void WR.loadLyricLibrary().catch(()=>{});
   if(!state.ended&&(!state.rivals||!state.labels||L.LABELS.some(l=>!state.labels.rel[l.id]))){R.ensure(state);L.ensure(state);save();}
   if(C.ensureWeeks(state))save();
   const intro=introNext;introNext=false;
@@ -132,6 +140,8 @@ function keepCanvasFresh(g){
 }
 export function closePlay(){
   active=false;Snd.home(false);
+  marketFocus?.release();marketFocus=null;
+  stopWritingAudio();writingFocus?.release();writingFocus=null;wrView=null;wrOpening=false;writingOpenRequest++;
   if(game)for(const k of ['home','freestyle','show'])if(game.scene.isActive(k))game.scene.stop(k);
   document.body.classList.remove('show-mode','interview-mode');closePanel();
   if($('report').open)$('report').close();
@@ -187,10 +197,13 @@ function goToShow(){
 function launchShow(set,show,ev){
   let incident=null,booked=null,toured=null,fested=null;
   const b=Book.current(state),td=Tour.current(state),fe=Fest.current(state),v=b?Book.stageVenue(state):td?Tour.stageVenue(state):fe?Fest.stageVenue(state,fe):Live.tonight(state);
+  const stage=performanceStage({venueId:v.id,touring:!!td,festivalStage:fe?Fest.stageFor(fe):null,
+    attendance:td?.sold??b?.attendance??b?.crowd??b?.expected??(fe?Fest.crowd(fe):C.expectedCrowd(state)),capacity:v.max,
+    seed:`${state.artistId}:${state.month}:${td?.city??state.build.scene}:${td?.n??state.showsThisMonth}`});
   switchTo(set?'show':'freestyle',{build:state.build,once:true,practice:Nights.practice(state),
     freestyleAudio:{context:'underground'},
     venueLine:fe?`${Fest.title(state,fe).toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`:td?`${state.tour.label.toUpperCase()} · ${Tour.title(state,td).toUpperCase()} · DATE ${td.n} OF ${state.tour.dates.length}`:b?`${Book.KINDS[b.kind].label.toUpperCase()} · ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`:`LIVE AT ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
-    show,stage:set?(fe?Fest.stageFor(fe):Live.stageFor(state,v)):null,
+    show,stage,
     onResult:r=>{if(!state?.pendingShow)return;const fin=C.finishShow(state,r,Math.random,Book.terms(state)??Tour.terms(state)??Fest.terms(state,show?.songs??[]));R.afterShow(state,fin.crowd);
       booked=Book.afterShow(state,r,fin);toured=Tour.afterShow(state,r,fin);fested=Fest.afterShow(state,r,fin);incident=Inc.after(state,ev,r,fin);save();render();},
     onDone:()=>{const out=incident,bk=booked,tr=toured,fs=fested;incident=null;booked=null;toured=null;fested=null;
@@ -661,31 +674,63 @@ $('ng-leave').onclick=()=>exitNegotiation();
 // ---------- the notebook (songwriting.js) ----------
 // A writing session at the desk. Every kind of song is the same flow: maybe a subject, then slots filled from offered
 // options, then a breakdown. Keeping the song spends the write.
-let wr=null;
+let wr=null,wrView=null,wrOpening=false,writingPreview=null,writingRequest=0,writingFocus=null,writingOpenRequest=0,notebookLimit=40;
 const TYPE_LABEL={lyrical:'Lyrical',commercial:'Commercial',experimental:'Experimental',storytelling:'Storytelling',diss:'Diss track'};
-function openWriting(type,ctx={}){
-  if(busy)return;
-  try{wr=WR.start(state,type,ctx);}catch(e){toast(e.message);return;}
+async function openWriting(type,ctx={}){
+  if(busy||wrOpening)return;wrOpening=true;const career=state,request=++writingOpenRequest;
+  try{
+    if(ctx.legacyId){wr=WR.drafts.ensure(state).legacySessions.find(s=>s.id===ctx.legacyId);if(!wr)throw new Error('Unknown saved diss draft.');}
+    else if(type==='diss'&&!ctx.draftId)wr=await withProductionLock(career,persist=>Production.atomic(career,copy=>{const session=WR.start(copy,type,ctx),data=WR.drafts.ensure(copy);session.persistentId=`legacy-writing:${copy.artistId}:${data.nextId++}`;session.id=session.persistentId;session.status='draft';session.title=`Diss at ${R.rival(ctx.target).name}`;data.legacySessions.push(session);return session;},{persist}));
+    else{
+      try{await WR.loadLyricLibrary();}catch{toast('Extra lyric packs are unavailable. The released library is still available.');}
+      if(!active||state!==career||request!==writingOpenRequest)return;
+      if(ctx.draftId){wr=WR.drafts.find(state,ctx.draftId);if(!wr)throw new Error('Unknown songwriting draft.');}
+      else wr=await withProductionLock(career,persist=>{if(!active||state!==career||request!==writingOpenRequest)throw new Error('The notebook was closed.');return WR.drafts.createDraft(career,{type,ctx},{persist});});
+    }
+    wrView={sectionId:(type==='commercial'?wr.sections?.find(s=>s.kind==='hook'):null)?.id??wr.sections?.[0]?.id,pending:false};
+    try{writingFocus=audioEngine.focusMusic();}catch{}
+  }catch(e){toast(e.message);return;}finally{if(request===writingOpenRequest)wrOpening=false;}
   closePanel();
-  fadeThrough(()=>{if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
+  fadeThrough(()=>{if(!active||state!==career||request!==writingOpenRequest||!wr)return;if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
     document.body.classList.add('interview-mode');
-    $('writing').hidden=false;$('wr-room').style.backgroundImage=`url("assets/backgrounds/${state.imprint||state.cash>=250000?'writing-desk-lux':'writing-desk'}.webp")`;
+    $('writing').hidden=false;$('wr-room').style.backgroundImage=`url("${wr.version===2?`assets/songwriting/${state.imprint||state.cash>=250000?'suite':'workstation'}.png`:`assets/backgrounds/${state.imprint||state.cash>=250000?'writing-desk-lux':'writing-desk'}.webp`}")`;
     renderWriting();render();},150);
 }
+async function writingAction(operation){
+  const view=wrView,career=state;if(!view||view.pending)return null;view.pending=true;renderWriting();
+  try{return await withProductionLock(career,persist=>{if(wrView!==view||state!==career||!active)throw new Error('The notebook was closed. No change was made.');return operation({persist});});}
+  catch(e){toast(e.message);return null;}
+  finally{if(wrView===view){view.pending=false;renderWriting();}if(active)render();}
+}
+function stopWritingAudio(){writingRequest++;audioEngine.stopScene('songwriting-preview');writingPreview?.stop?.();writingPreview=null;}
+async function previewWritingBeat(beat){
+  stopWritingAudio();const request=writingRequest;
+  if(writingFocus){const fade=Math.max(0,writingFocus.readyAt-audioEngine.context().currentTime);if(fade)await wait(fade*1000);}
+  if(request!==writingRequest)return;
+  const track=await playInstrumental(beat,{scope:'songwriting-preview',preview:true,onended:()=>{if(request===writingRequest){writingPreview=null;renderWriting();}}});
+  if(request!==writingRequest){track?.stop();return;}writingPreview=track;
+  if(!track)toast('This instrumental is unavailable. Your saved lyrics are safe.');if(wr)renderWriting();
+}
 async function exitWriting(then){
-  wr=null;
+  writingOpenRequest++;wrOpening=false;stopWritingAudio();writingFocus?.release();writingFocus=null;wr=null;wrView=null;
   await fadeThrough(()=>{$('writing').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('notebook'));render();}},150);
   if(then&&active){await whenHome();then();}
 }
-$('wr-leave').onclick=()=>{if(wr&&wr.picks.length&&!confirm('Close the notebook? This draft is lost, but nothing is spent.'))return;exitWriting();};
+$('wr-leave').onclick=()=>{if(wr?.version!==2&&!wr?.persistentId&&wr?.picks.length&&!confirm('Close the notebook? This draft is lost, but nothing is spent.'))return;exitWriting();};
 addEventListener('keydown',e=>{
   if(!wr||$('writing').hidden||e.target.closest?.('input,textarea'))return;
+  if(wr.version===2){if(e.target.closest?.('select,button'))return;const pick=$('wr-right').querySelector(`[data-lyric-option="${e.key}"]`);if(pick&&!pick.disabled){e.preventDefault();pick.click();}if(e.key==='Escape')exitWriting();return;}
   const n=Number(e.key);if(n>=1&&n<=9){const b=$('wr-right').querySelectorAll('.wr-option')[n-1];if(b&&!b.disabled){e.preventDefault();b.click();}}
-  else if(e.key==='Backspace'&&(wr.picks.length||wr.subject)){e.preventDefault();WR.back(wr);renderWriting();}
+  else if(e.key==='Backspace'&&(wr.picks.length||wr.subject)){e.preventDefault();void wrDo(session=>WR.back(session));}
 });
-const wrDo=f=>{try{f();}catch(e){toast(e.message);}renderWriting();};
+const wrDo=async f=>{
+  if(wr?.persistentId){if(wr.savedSongId!=null||wr.status==='archived'){toast('This draft is kept or archived; its saved lyrics are preserved.');return;}const id=wr.persistentId;return writingAction(options=>Production.atomic(state,copy=>{const session=WR.drafts.ensure(copy).legacySessions.find(s=>s.id===id);f(session,copy);return session;},options));}
+  try{f(wr,state);}catch(e){toast(e.message);}renderWriting();
+};
 function renderWriting(){
   if(!wr)return;
+  if(wr.version===2){renderLyricNotebook({state,draft:wr,view:wrView,preview:writingPreview,onAction:writingAction,onRender:renderWriting,onPreview:previewWritingBeat,onStop:()=>{stopWritingAudio();renderWriting();},onFinish:()=>exitWriting(),onExit:()=>exitWriting()});return;}
+  $('wr-book').classList.remove('lyric-notebook');
   const b=state.build,g=WR.game(wr),sub=WR.subjectInfo(wr),sl=WR.slots(wr),i=wr.picks.length,target=wr.ctx.target&&R.rival(wr.ctx.target);
   $('wr-title').textContent=`${artistName(b).toUpperCase()} · ${g.label.toUpperCase()}`;
   $('wr-meta').textContent=target?`${TYPE_LABEL.diss} at ${target.name} · ${R.STRATEGIES[wr.ctx.strategy].label}`:sub?`${TYPE_LABEL[wr.type]} · ${sub.label}`:`${TYPE_LABEL[wr.type]} · ${g.blurb}`;
@@ -701,22 +746,22 @@ function renderWriting(){
     el('div',{class:'wr-meter'},el('span',{text:`Draft quality ${draft}/100`}),el('div',{class:'track'},el('i',{style:`width:${draft}%`})),el('span',{class:'wr-small',text:`${i}/${sl.length} done`})));
   // Right page: the next choice.
   const right=[],tools=(...kids)=>el('div',{class:'wr-tools'},...kids.filter(Boolean));
-  const backButton=()=>el('button',{class:'ghost-button',type:'button',onclick:()=>wrDo(()=>WR.back(wr)),text:i?'Cross out the last one':wr.subjects?'Change the subject':'Start over'});
+  const backButton=()=>el('button',{class:'ghost-button',type:'button',onclick:()=>wrDo(session=>WR.back(session)),text:i?'Cross out the last one':wr.subjects?'Change the subject':'Start over'});
   if(wr.step==='subject'){
     const gt=WR.gates(b),career=wr.subjects.filter(x=>x.career);
     right.push(el('h3',{text:'What\'s it about?'}),
-      ...wr.subjects.filter(x=>!x.career).map(x=>el('button',{class:'wr-option',type:'button',onclick:()=>wrDo(()=>WR.chooseSubject(wr,b,x.id))},el('strong',{text:x.label}),el('span',{text:x.theme}))),
+      ...wr.subjects.filter(x=>!x.career).map(x=>el('button',{class:'wr-option',type:'button',onclick:()=>wrDo(session=>WR.chooseSubject(session,b,x.id))},el('strong',{text:x.label}),el('span',{text:x.theme}))),
       career.length?el('span',{class:'wr-label',text:'From your career'}):null,
-      ...career.map(x=>el('button',{class:'wr-option career',type:'button',onclick:()=>wrDo(()=>WR.chooseSubject(wr,b,x.id))},el('strong',{text:x.label}),el('span',{text:`${x.theme}.${state.month-x.month<=6?' Recent: critics will hear that it\'s real.':''}`}))),
+      ...career.map(x=>el('button',{class:'wr-option career',type:'button',onclick:()=>wrDo(session=>WR.chooseSubject(session,b,x.id))},el('strong',{text:x.label}),el('span',{text:`${x.theme}.${state.month-x.month<=6?' Recent: critics will hear that it\'s real.':''}`}))),
       el('p',{class:'wr-small',text:wr.type==='lyrical'?`Your ratings open ${WR.openCount(b)} of the notebook's ${WR.openCount({picks:Object.fromEntries(ATTRIBUTES.map(a=>[a.id,1]))})} lines. You see ${gt.candidates} options at a time and can tear out ${gt.freeRevisions} pages for free.`:`${g.blurb} You see ${gt.candidates} options at a time and can tear out ${gt.freeRevisions} pages for free.`}));
   }else if(wr.step==='slots'){
     const cost=WR.revisionCost(wr,b),why=WR.reviseBlocked(state,wr),note=sl[i].note??g.prompt?.(wr,b);
     right.push(el('h3',{text:sl[i].label}),note?el('p',{class:'wr-small',text:note}):null,
       ...wr.offers.map((id,k)=>{const it=WR.item(wr,id),hs=wr.type==='experimental'?WR.hints(wr,b,id):[];
-        return el('button',{class:`wr-option${hs.some(h=>h.chem>0)?' clicks':''}`,type:'button',onclick:()=>wrDo(()=>WR.pick(wr,b,id))},
+        return el('button',{class:`wr-option${hs.some(h=>h.chem>0)?' clicks':''}`,type:'button',onclick:()=>wrDo(session=>WR.pick(session,b,id))},
           el('strong',{text:`${k+1}. ${it.text}`}),
           it.notes.length||hs.length?el('span',{text:[...it.notes,...hs.map(h=>`${h.chem>0?'✦ clicks':'✕ clashes'} with "${h.with}"`)].join(' · ')}):null);}),
-      tools(backButton(),el('button',{class:'ghost-button',type:'button',disabled:!!why,title:why??'',onclick:()=>wrDo(()=>WR.revise(state,wr)),text:`Tear out the page (${cost?`−${cost} energy`:'free'})`})));
+      tools(backButton(),el('button',{class:'ghost-button',type:'button',disabled:!!why,title:why??'',onclick:()=>wrDo((session,career)=>WR.revise(career,session)),text:`Tear out the page (${cost?`−${cost} energy`:'free'})`})));
   }else{
     const o=WR.outcome(wr,b),keepWhy=C.blocked(state,'write')??(state.energy<C.ENERGY.write+wr.extraEnergy?'Too tired to finish it today.':null),auth=WR.authenticity(state,wr);
     const fabricated=wr.type==='diss'?wr.picks.filter(id=>!WR.item(wr,id).notes.every(n=>!n.startsWith('rumour'))).length:0;
@@ -724,23 +769,26 @@ function renderWriting(){
       el('div',{class:'wr-scores'},...o.sections.map(x=>el('div',{},el('span',{class:'wr-label',text:`${x.label} · ${Math.round(100*x.total)}`}),
         ...Object.entries(x.parts).filter(([,v])=>v!=null).map(([k,val])=>el('div',{class:'bar-row'},el('span',{text:WR.PART_LABEL[k]??k}),el('div',{class:'track'},el('i',{style:`width:${Math.round(100*val)}%`})),el('span',{text:Math.round(100*val)})))))),
       el('p',{class:'wr-small',text:`Expect a draft around ${Math.round(100*o.pen)} (lyrics ${o.lyrics}, hook ${o.hook}). Quick write would land about ${o.quick}.${auth?` It's about something real: critics +${auth}.`:''}${fabricated?` ${fabricated===1?'One line is a rumour':`${fabricated} lines are rumours`}: if they have receipts, it backfires.`:''}`}),
-      tools(el('button',{class:'cta',type:'button',disabled:!!keepWhy||busy,title:keepWhy??'',onclick:()=>{const s=wr;exitWriting(()=>act('write',()=>WR.finish(state,s),x=>`"${x.title.toUpperCase()}"`));},text:`Keep it · ${cost('write',wr.extraEnergy?`−${wr.extraEnergy} more`:'')}`}),backButton()));
+      tools(el('button',{class:'cta',type:'button',disabled:!!keepWhy||busy||wr.savedSongId!=null||wr.status==='archived',title:keepWhy??'',onclick:()=>{const s=wr;if(s.persistentId){void writingAction(options=>Production.atomic(state,copy=>WR.finish(copy,WR.drafts.ensure(copy).legacySessions.find(x=>x.id===s.persistentId)),options)).then(song=>{if(song)exitWriting();});}else exitWriting(()=>act('write',()=>WR.finish(state,s),x=>`"${x.title.toUpperCase()}"`));},text:`Keep it · ${cost('write',wr.extraEnergy?`−${wr.extraEnergy} more`:'')}`}),backButton()));
   }
   $('wr-right').replaceChildren(...right.filter(Boolean));
+  if(wr.persistentId)$('wr-right').append(el('div',{class:'wr-tools'},el('button',{type:'button',class:'ghost-button',text:'Save and return later',onclick:()=>exitWriting()}),
+    el('button',{type:'button',class:'ghost-button',text:wr.status==='archived'?'Restore draft':'Archive draft',onclick:()=>{const id=wr.persistentId;void writingAction(options=>(wr.status==='archived'?WR.drafts.restoreDraft:WR.drafts.archiveDraft)(state,id,options)).then(result=>{if(result&&result.status==='archived')exitWriting();});}})));
 }
 
 // ---------- label meetings ----------
 // The executive calls you in. Comply, negotiate (a Business IQ roll), refuse, or push back.
 // ---------- the Beat Library (beats.js) ----------
 // bl: what the library shows. tab: a producer id or 'stash'; type: the song type production is shown for; back: the panel to return to.
-let bl=null,audio=null,preview=null,previewRequest=0;
+let bl=null,audio=null,preview=null,previewRequest=0,marketFocus=null;
 const beatPick={};
 const DIFFICULTY=d=>d<.4?'Easy':d<.65?'Medium':'Hard';
 const termsLabel={lease:'Lease',exclusive:'Exclusive',label:'From the label',free:'Free'};
 function openBeats({type=null,back=null,producer=null}={}){
   if(busy)return;
   const written=state.songs.find(s=>s.status==='written');
-  bl={tab:producer??'tez',type:type??written?.type??'commercial',selected:null,back,filters:{era:'',genre:'',mood:'',sort:'quality'},loading:!catalogueReady()};
+  marketFocus??=audioEngine.focusMusic();
+  bl={tab:producer??'all',type:type??written?.type??'commercial',selected:null,back,licenseType:'nonexclusive',filters:{search:'',era:'',genre:'',mood:'',sort:'quality'},loading:!catalogueReady()};
   const view=bl;
   void B.loadCatalogue().then(()=>{if(bl===view){bl.loading=false;renderBeats();}}).catch(e=>{if(bl===view){bl.loading=false;bl.error=e.message;renderBeats();}});
   closePanel();
@@ -751,6 +799,7 @@ function openBeats({type=null,back=null,producer=null}={}){
 }
 async function exitBeats(){
   stopPreview();const back=bl?.back;bl=null;
+  marketFocus?.release();marketFocus=null;
   await fadeThrough(()=>{$('beats').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData(back??'laptop'));render();}},150);
   if(back&&active){await whenHome();openPanel(back);}
 }
@@ -761,6 +810,9 @@ function stopPreview(){previewRequest++;audioEngine.stopScene('beat-preview');pr
 async function playPreview(beat){
   if(preview?.id===beat.id){stopPreview();return;}
   stopPreview();const request=previewRequest;preview={id:beat.id,loading:true};renderBeats();
+  const fade=marketFocus?Math.max(0,marketFocus.readyAt-audioEngine.context().currentTime):0;
+  if(fade)await wait(fade*1000);
+  if(request!==previewRequest)return;
   const p=await playInstrumental(beat,{preview:true,onended:()=>{if(request===previewRequest){preview=null;if(bl)renderBeats();}}});
   if(request!==previewRequest){p?.stop();return;}
   if(!p){preview=null;toast('This audio file is unavailable. Try another beat.');if(bl)renderBeats();return;}
@@ -768,73 +820,32 @@ async function playPreview(beat){
   if(!beat.file)preview.timer=setTimeout(()=>{if(request===previewRequest)stopPreview();},p.length*1000);
   renderBeats();
 }
-const btDo=f=>{try{f();save();}catch(e){toast(e.message);}renderBeats();render();};
-function beatRows(){
-  if(bl.tab==='stash')return B.available(state,bl.type).filter(b=>!bl.filters.genre||b.genre===bl.filters.genre).filter(b=>!bl.filters.mood||b.mood?.includes(bl.filters.mood))
-    .filter(b=>!bl.filters.era||Math.floor((b.eraFrom??1984)/10)*10===Number(bl.filters.era))
-    .sort(bl.filters.sort==='price-asc'?(a,b)=>(a.cost??0)-(b.cost??0):bl.filters.sort==='price-desc'?(a,b)=>(b.cost??0)-(a.cost??0):(a,b)=>b.quality-a.quality).map(b=>({beat:b,owned:true}));
-  return B.library(state,bl.tab,bl.filters).map(b=>({beat:b,owned:false}));
+async function btDo(operation,{audio:beat}={}){
+  const view=bl,career=state;if(!view||view.pending)return;
+  view.pending=true;renderBeats();
+  try{
+    if(beat?.file)await audioEngine.load(`assets/${beat.file}`);
+    await withProductionLock(career,persist=>{
+      if(bl!==view||state!==career||!active)throw new Error('The marketplace was closed. No transaction was made.');
+      return operation({persist});
+    });
+  }catch(e){toast(e.message);}
+  finally{if(bl===view){view.pending=false;renderBeats();}if(active)render();}
+}
+function retryBeats(){
+  const view=bl;if(!view)return;view.error=null;view.loading=true;renderBeats();
+  void B.loadCatalogue().then(()=>{if(bl===view){view.loading=false;renderBeats();}}).catch(e=>{if(bl===view){view.loading=false;view.error=e.message;renderBeats();}});
 }
 function renderBeats(){
-  if(!bl)return;
-  const b=state.build,rows=beatRows(),p=B.producer(bl.tab),locked=p?B.access(state,p.id):null;
-  if(!rows.some(r=>r.beat.id===bl.selected))bl.selected=rows.find(r=>!r.beat.sold&&!r.beat.locked)?.beat.id??rows[0]?.beat.id??null;
-  const sel=rows.find(r=>r.beat.id===bl.selected)?.beat??null,stash=B.unused(state).length;
-  $('bt-meta').textContent=`${money(state.cash)} · ${stash} of ${B.STASH} beats in your stash`;
-  $('bt-progress').textContent=dateLabelShort();
-  $('bt-title').replaceChildren(el('strong',{text:p?p.name:'Your beats'}),el('span',{text:p?`Relationship ${B.relationship(state,p.id)}/100 · ${B.invited(state,p.id)?'Studio session: leases at half price until the end of next week. ':''}${p.blurb}`:'What you can record on. The house loop is always there; Tez flips it to suit whatever you\'re writing.'}));
-  $('bt-info').replaceChildren(el('span',{text:'Production for'}),
-    ...Object.keys(B.PRODUCTION_WEIGHT).map(t=>el('button',{type:'button',class:'bt-type','aria-pressed':String(bl.type===t),text:TYPE_LABEL[t],onclick:()=>{bl.type=t;renderBeats();}})),
-    el('span',{class:'bt-cash',text:money(state.cash)}));
-  const unlocked=queryInstrumentals(E.year(state)),select=(key,label,options)=>el('label',{},document.createTextNode(label),
-    el('select',{'aria-label':label,value:bl.filters[key],onchange:e=>{stopPreview();bl.filters[key]=e.target.value;bl.selected=null;renderBeats();}},
-      ...options.map(([value,text])=>el('option',{value,text,selected:bl.filters[key]===value}))));
-  $('bt-filters').replaceChildren(
-    select('era','Origin era',[['','All available eras'],...[...new Set(unlocked.map(b=>Math.floor(b.eraFrom/10)*10))].sort().map(y=>[String(y),`${y}s`])]),
-    select('genre','Genre',[['','All genres'],...[...new Set(unlocked.map(b=>b.genre))].sort().map(g=>[g,g.replaceAll('-',' ')])]),
-    select('mood','Mood',[['','All moods'],...[...new Set(unlocked.flatMap(b=>b.mood))].sort().map(m=>[m,m])]),
-    select('sort','Sort',[['quality','Production quality'],['price-asc','Price: low to high'],['price-desc','Price: high to low']]));
-  const tabs=[...B.PRODUCERS.map(x=>({id:x.id,name:x.short.split(' ')[0],face:x.portraits,sub:B.access(state,x.id)?'Locked':`${B.relationship(state,x.id)} / 100`,locked:!!B.access(state,x.id)})),
-    {id:'stash',name:'Stash',face:lookFor(state.build).portraits,sub:`${stash} unused`}];
-  $('bt-tabs').replaceChildren(...tabs.map(t=>el('button',{type:'button',role:'tab',class:`bt-tab${t.locked?' locked':''}`,'aria-selected':String(bl.tab===t.id),onclick:()=>{stopPreview();bl.tab=t.id;bl.selected=null;renderBeats();}},
-      face(t.face,t.locked?'skeptical':B.relationship(state,t.id)>=B.REL.bonus?'pleased':'neutral','message-face'),el('span',{},el('strong',{text:t.name}),el('small',{text:t.sub})))));
-  const list=$('bt-list');
-  if(bl.loading||bl.error||locked||!rows.length)list.replaceChildren(el('p',{class:'bt-empty',role:'status',text:bl.loading?'Loading instrumentals…':bl.error??locked??'No beats match these filters.'}),bl.error?el('button',{type:'button',text:'Retry catalogue',onclick:()=>{bl.error=null;bl.loading=true;renderBeats();const view=bl;void B.loadCatalogue().then(()=>{if(bl===view){bl.loading=false;renderBeats();}}).catch(e=>{if(bl===view){bl.loading=false;bl.error=e.message;renderBeats();}});}}):null);
-  else list.replaceChildren(...rows.map(({beat,owned})=>{
-    const st=B.STYLES[beat.style],compat=Math.round(100*B.compatibility(b,beat)),prod=B.production(b,beat,bl.type),fits=B.suits(beat,bl.type);
-    const status=owned?el('span',{},el('strong',{text:termsLabel[beat.terms]??beat.terms}),el('small',{text:beat.id==='house'?'Never runs out':beat.gift?'A gift':beat.cost?`Paid ${money(beat.cost)}`:''}))
-      :beat.sold?el('span',{},el('strong',{text:'Owned'}),el('small',{text:B.ensure(state).owned.find(x=>x.id===beat.id)?.songId!=null?'Used on a song':'In your stash'}))
-      :beat.locked?el('span',{},el('strong',{text:'Locked'}),el('small',{text:`Relationship ${beat.need}`}))
-      :el('span',{},el('strong',{text:`Lease ${money(beat.lease)}`}),el('small',{text:`Exclusive ${money(beat.exclusive)}`}));
-    return el('button',{type:'button',role:'option',class:`bt-row${beat.sold?' sold':''}${beat.locked?' locked':''}${preview?.id===beat.id?' playing':''}`,'aria-selected':String(beat.id===bl.selected),
-        onclick:()=>{bl.selected=beat.id;renderBeats();},ondblclick:()=>playPreview(beat)},
-      el('span',{},el('strong',{text:beat.name}),el('small',{text:`${beat.genre?.replaceAll('-',' ')??st.label} · ${beat.bpm} BPM · ${B.producerName(beat)}`})),
-      el('span',{},el('small',{text:'Quality'}),el('b',{text:String(beat.quality)})),
-      el('span',{},el('small',{text:'Difficulty'}),el('b',{text:DIFFICULTY(beat.difficulty)})),
-      el('span',{},el('small',{text:'Fit'}),el('b',{class:compat>=80?'good':compat<60?'bad':'',text:`${compat}%`})),
-      el('span',{},el('small',{text:fits?'Production':'Off-style'}),el('b',{class:fits?'':'bad',text:String(prod)})),status);
-  }));
-  const canBuy=sel&&!locked&&bl.tab!=='stash';
-  const why=t=>canBuy?B.buyBlocked(state,sel,t):'Pick a beat';
-  const detail=!sel?'Pick a beat.':locked?locked:bl.tab==='stash'?`${sel.name}: production ${B.production(b,sel,bl.type)} on a ${TYPE_LABEL[bl.type].toLowerCase()} song. Pick it at the mic when you record.`
-    :why('lease')&&!sel.sold?why('lease'):sel.sold?'It\'s yours. Record on it at the mic.'
-    :`${B.STYLES[sel.style].blurb} Lease: cheap, but a rival might use it too. Exclusive: yours alone.${why('exclusive')&&why('exclusive')!==why('lease')?` ${why('exclusive')}`:''}`;
-  $('bt-actions').replaceChildren(
-    el('button',{type:'button',disabled:!sel||!!locked,text:preview&&preview.id===sel?.id?(preview.loading?'Cancel loading':'■ Stop'):'▶ Preview',onclick:()=>sel&&playPreview(sel)}),
-    el('button',{type:'button',disabled:!preview?.track?.pause,text:preview?.track?.state==='paused'?'Resume':'Pause',onclick:()=>{const p=preview?.track;if(p?.state==='paused')p.resume();else p?.pause();renderBeats();}}),
-    el('button',{type:'button',disabled:!preview?.track?.restart,text:'Restart',onclick:()=>{preview?.track?.restart();renderBeats();}}),
-    el('button',{type:'button',class:'buy',disabled:!canBuy||!!why('lease'),text:canBuy&&!sel.sold?`Lease ${money(sel.lease)} · 1 action`:'Lease',onclick:()=>btDo(()=>B.buy(state,sel.id,'lease'))}),
-    el('button',{type:'button',class:'buy',disabled:!canBuy||!!why('exclusive'),text:canBuy&&!sel.sold?`Exclusive ${money(sel.exclusive)} · 1 action`:'Exclusive',onclick:()=>btDo(()=>B.buy(state,sel.id,'exclusive'))}),
-    el('p',{text:detail}));
+  if(bl)renderMarketplace({state,view:bl,preview,onPreview:playPreview,onStop:stopPreview,onAction:btDo,onRender:renderBeats,onRetry:retryBeats});
 }
-const dateLabelShort=()=>`${C.dateLabel(state)} · older beats stay available`;
 addEventListener('keydown',e=>{
   if(!bl||$('beats').hidden||e.target.closest?.('input,textarea,select,button,a')||document.querySelector('dialog[open]'))return;
   if(e.key==='Escape'){e.preventDefault();exitBeats();}
-  else if(e.key===' '){const sel=beatRows().find(r=>r.beat.id===bl.selected)?.beat;if(sel){e.preventDefault();playPreview(sel);}}
+  else if(e.key===' '){const sel=bl.selected==='house'?B.house(bl.type,state):B.ensure(state).owned.find(b=>b.id===bl.selected)??Production.offer(state,bl.selected);if(sel){e.preventDefault();playPreview(sel);}}
 });
 // The beat a written song will be recorded on: your pick, or the best one you have.
-function songBeat(song){const id=beatPick[song.id];return B.find(state,id,song.type)&&id!=null?id:B.bestFor(state,song).id;}
+function songBeat(song){const id=beatPick[song.id]??song.instrumental?.id;return B.find(state,id,song.type)&&id!=null?id:B.bestFor(state,song).id;}
 
 // ---------- the booth: The Perfect Take (takes.js) ----------
 // bo: the live take, if one is running. {i, take, startAt, end, raf, stop, result}
@@ -962,15 +973,15 @@ function renderBooth(){
     $('bo-pad').dataset.state='5';
     const first=t.sections.findIndex(s=>s.best==null);
     $('bo-lyrics').replaceChildren(el('span',{class:'label',text:'The Perfect Take'}),el('div',{class:'line',text:boResult?`${t.sections[boResult.i].label}: take ${Math.round(100*boResult.play)}${boResult.kept?', kept':`, best is still ${Math.round(100*boResult.best)}`}.`:'Hit each word on the pad as it arrives.'}));
-    const d=T.delivery(state.build,beat,Object.fromEntries(t.sections.map(s=>[s.id,s.best??T.parFor(state.build,beat)])));
-    $('bo-panel').replaceChildren(
+    const d=T.sessionDelivery(state);
+    $('bo-panel').replaceChildren(...[
       boResult?el('div',{class:'bo-wave','data-w':String(boResult.waveform),role:'img','aria-label':'How the take came out'}):null,
       boResult?el('div',{class:'bo-stats'},...[['Perfect',boResult.perfect],['Good',boResult.good],['Missed',boResult.miss],['Off beat',boResult.strays],['Clipped',boResult.clips],['Out of breath',boResult.outOfBreath],['Best streak',boResult.maxCombo]].map(([k,v])=>el('span',{},document.createTextNode(`${k} `),el('b',{text:String(v)})))):null,
       el('p',{text:boResult?(boResult.clips>1?'The levels went into the red. Cleaner hits keep the meter down.':boResult.play>=.85?'That\'s the one. Clean, on the beat, every punchline landed.':boResult.play>=.6?'Solid take. A retake could tighten it.':'Rough. The engineer is looking at you through the glass.')
         :'Space, Enter, a click or a tap hits a word. Hold the blue words until they end, and let go before the breath mark or you run out of air. Orange words are rhymes and punchlines: they pay in full only dead on. Sloppy hits push the level meter into the red.'}),
       el('p',{class:'muted',text:`Expected delivery ${Math.round(100*d.take)} with ${t.sections.every(s=>s.best!=null)?'these takes':'these takes, and quick takes for the rest'} (Quick record would be about ${C.strength(state.build,C.RECORD_RECIPE)}). Each section includes ${T.FREE_TAKES} takes; the best one is kept.`}),
       el('div',{class:'bo-actions'},first>=0?el('button',{type:'button',class:'cta',text:boLoading?'Loading instrumental…':`Record ${t.sections[first].label}`,disabled:boLoading||!!T.takeBlocked(state,first),onclick:()=>recordTake(first)}):null,
-        el('button',{type:'button',class:first>=0?'ghost-button':'cta',text:'Keep these takes',disabled:boLoading,onclick:()=>$('bo-leave').click()})));
+        el('button',{type:'button',class:first>=0?'ghost-button':'cta',text:'Keep these takes',disabled:boLoading,onclick:()=>$('bo-leave').click()}))].filter(Boolean));
   }else{
     $('bo-panel').replaceChildren(el('p',{class:'muted',text:`Recording ${t.sections[bo.i].label}… ${bo.take.settings.bpm>0?`±${bo.take.settings.goodMs} ms window.`:''}`}));
   }
@@ -1389,7 +1400,7 @@ function render(){
   $('hud-name').textContent=artistName(b);
   const now=E.current(state);
   const st=Nx.status(state);
-  $('hud-meta').textContent=`${st.word} · ${b.scene} · ${now.label}${now.id!==b.era?` (from the ${era?.label??''})`:''} · age ${C.age(state)}`;
+  $('hud-meta').textContent=`${st.word} · ${b.scene} · ${Music.profile(state).label} · age ${C.age(state)}`;
   $('hud-date').textContent=C.dateLabel(state);
   const fresh=Tech.unseen(state);$('hud-new').hidden=!fresh.length||showing;if(fresh.length){$('hud-new').textContent=`New: ${fresh[0].device.short.toLowerCase()}${fresh.length>1?` +${fresh.length-1}`:''}`;$('hud-new').title=Tech.noticeText(fresh[0].device);}
   // Open business (17H): what's waiting on you in the business, on the HUD.
@@ -1450,7 +1461,7 @@ function badge(){
   const waiting=A.phoneCount(state);
   $('phone-badge').hidden=!waiting;$('phone-badge').textContent=String(waiting);
 }
-const SPOT_ACTION={notebook:'write',mic:'record',bed:'rest'};
+const SPOT_ACTION={mic:'record',bed:'rest'};
 // From the objectives card: an apartment object, the phone, or the end of the month.
 // Quick repeats (section 16I): once you've recorded a song, "Record" from the objectives or the week's plan goes
 // straight into the booth with the song's beat and the room you used last. The mic still has every choice.
@@ -1464,7 +1475,7 @@ function quickRecord(x){
   if(state.pendingTake)toast(`Straight to the booth: "${song.title}", ${C.ROOMS[room].label.toLowerCase()}. The mic has the other choices.`);
   return true;
 }
-function goDo(x){if(busy)return;if(!quickRecord(x))go(x.spot);}
+function goDo(x){if(busy)return;if(x.spot==='laptop'&&x.action==='release')laptopTab='music';if(!quickRecord(x))go(x.spot);}
 function go(spot){
   if(busy)return;
   if(spot==='end'){endWeek();return;}
@@ -1546,9 +1557,12 @@ const PANELS={
   },
   notebook:()=>{
     const why=WR.startBlocked(state,'lyrical'),games=[['lyrical','Lyrical'],['commercial','Commercial'],['storytelling','Storytelling'],['experimental','Experimental']];
-    return frame('Notebook','Write a song. Each kind is its own game; what you\'re offered depends on your skills.',
-      el('div',{class:'choices'},...games.map(([id,name])=>choice(`${name}: ${WR.GAMES[id].label}`,`${WR.GAMES[id].blurb} Your strength: ${C.strength(state.build,C.SONG_TYPES[id].recipe)}. ${cost('write')}`,why,()=>openWriting(id),'hot')),
+    const saved=WR.drafts.drafts(state).sort((a,b)=>b.updatedWeek-a.updatedWeek);
+    return frame('Notebook','Choose a concept, write with your artist, and keep drafts between sessions.',
+      el('div',{class:'choices'},...games.map(([id,name])=>choice(`${name}: ${WR.GAMES[id].label}`,`Open the songwriting desk. ${cost('write')} when you keep a new song.`,state.ended?'This career has ended.':null,()=>openWriting(id),'hot')),
         choice('Diss track: The Counterattack','Aimed at a rival. Pick who, and how you go at them.',C.blocked(state,'write'),()=>openDiss(null),'diss-choice')),
+      saved.length?el('div',{class:'saved-lyric-drafts'},el('h3',{text:'Saved songwriting drafts'}),...saved.slice(0,notebookLimit).map(d=>el('button',{type:'button',class:'saved-draft',onclick:()=>openWriting(d.type,{draftId:d.id})},writingArt('draft',d.status==='recorded'?13:d.status==='archived'?15:d.status==='ready'?3:6),el('span',{},el('strong',{text:d.title}),el('small',{text:`${d.status} · ${d.concept.replaceAll('-',' ')} · revision ${d.revision}`})))),saved.length>notebookLimit?el('button',{type:'button',class:'ghost-button',text:'Show more drafts',onclick:()=>{notebookLimit+=40;renderPanel();}}):null):null,
+      WR.drafts.ensure(state).legacySessions.length?el('div',{class:'saved-lyric-drafts'},el('h3',{text:'Saved diss writing'}),...WR.drafts.ensure(state).legacySessions.map(d=>el('button',{type:'button',class:'saved-draft',text:`${d.title} · ${d.status} · ${d.picks.length} bars`,onclick:()=>openWriting(d.type,{legacyId:d.id})}))):null,
       el('div',{class:'quick-row'},el('span',{text:'Quick write (one click, the pen roll decides):'}),
         ...Object.entries(C.SONG_TYPES).map(([id,t])=>el('button',{class:'ghost-button',type:'button',disabled:busy||!!C.blocked(state,'write'),onclick:()=>writeSong(id),text:t.label}))));
   },
@@ -1586,7 +1600,7 @@ const PANELS={
         el('button',{class:'ghost-button',type:'button',disabled:busy,onclick:()=>openBeats({type:written[0]?.type,back:'mic'}),text:'Open the Beat Library'})));
   },
   laptop:()=>{
-    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['gear','Studio'],['stats','Career'],['press','Press'],['charts',Charts.form(state).name.replace(/^The /,'')],Tech.computer(state)?['web',Tech.computer(state).id.startsWith('laptop')?'Browser':'Desktop']:null,['log','Log']].filter(Boolean).map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
+    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['history','Music history'],['gear','Studio'],['stats','Career'],['press','Press'],['charts',Charts.form(state).name.replace(/^The /,'')],Tech.computer(state)?['web',Tech.computer(state).id.startsWith('laptop')?'Browser':'Desktop']:null,['log','Log']].filter(Boolean).map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
     const d=Tech.desk(state);if(laptopTab==='web'&&!Tech.computer(state))laptopTab='music';
     queueMicrotask(()=>{const on=$('panel').querySelector('.tabs [aria-selected=true]');if(on)on.parentElement.scrollLeft=Math.max(0,on.offsetLeft-on.parentElement.offsetLeft-40);});
     return frame(d.label,Tech.computer(state)?'Release your music and keep an eye on the numbers.':'No computer yet: your tapes, a notebook of numbers and the log. Releasing works the same.',tabs,LAPTOP[laptopTab]());
@@ -2621,7 +2635,7 @@ function plaquesPanel(){
       el('figcaption',{},el('strong',{text:`"${p.title}"`}),el('span',{text:`${p.label} ${p.kind}`}),el('small',{text:`${fmt(p.units)} ${p.word} · ${monthName(p.month)}`}))))):null,
     el('h3',{class:'phone-h',text:`ACHIEVEMENTS · ${w.achievements.filter(a=>a.earned!=null).length} OF ${w.achievements.length}`}),
     el('ul',{class:'badge-grid'},...w.achievements.map(a=>el('li',{class:`${a.earned!=null?'earned':'locked'}${a.fresh?' fresh':''} ${a.tier}`,title:a.detail},
-      el('img',{src:`assets/ui/badges/${a.id}.webp`,alt:''}),el('strong',{text:a.label}),el('small',{text:a.earned!=null?monthName(a.earned):a.detail})))),
+      a.musicArt!=null?musicArt('achievements',a.musicArt):a.writingArt!=null?writingArt('achievement',a.writingArt):el('img',{src:a.art??`assets/ui/badges/${a.id}.webp`,alt:''}),el('strong',{text:a.label}),el('small',{text:a.earned!=null?monthName(a.earned):a.detail})))),
     liveShelf());
 }
 // The live badges (18K): sixteen, from a first show to the Underground hall of fame, a tier a row.
@@ -2668,7 +2682,17 @@ function eraBlock(){
     recent.length?el('p',{class:'muted',text:`Out now: ${recent.map(t=>`${t.label} (${t.from})`).join(', ')}.`}):null,
     next.length?el('p',{class:'muted',text:`Coming: ${next.map(t=>`${t.label} (${t.from})`).join(', ')}.`}):null);
 }
+let musicViewState=null,musicView=null;
+function musicHistoryView(){if(musicViewState!==state){musicViewState=state;musicView={};}return musicView;}
+async function musicHistoryAction(operation){
+  const career=state,view=musicHistoryView();if(view.pending)return;view.pending=true;renderPanel();
+  try{await withProductionLock(career,persist=>{
+    if(state!==career||!active||panel!=='laptop'||laptopTab!=='history')throw new Error('The music history page was closed. No career decision was made.');
+    return Production.atomic(career,copy=>{const result=operation(copy);A.check(copy);return result;},{persist});
+  });}catch(e){toast(e.message);}finally{view.pending=false;if(state===career&&active){render();if(panel==='laptop')renderPanel();}}
+}
 const LAPTOP={
+  history:()=>renderMusicHistory({state,view:musicHistoryView(),onRender:()=>renderPanel(),onAction:musicHistoryAction,onProducer:id=>openBeats({producer:id,back:'laptop'}),onTour:()=>sub('tour'),onCollaboration:()=>{laptopTab='music';renderPanel();}}),
   gear:()=>{
     const have=state.gear??[],ceiling=C.homeCeiling(state);
     return el('div',{},el('p',{class:'muted',text:`Your bedroom recordings top out around ${ceiling} (85 with everything). Paid rooms: Otis's studio ${C.ROOMS.local.ceiling} for ${money(C.roomCost(state,'local'))}, the pro studio ${C.ROOMS.pro.ceiling} for ${money(C.proSessionCost(state))}, the elite studio ${C.ROOMS.elite.ceiling} for ${money(C.eliteSessionCost(state))}.`}),

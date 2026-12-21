@@ -1,0 +1,24 @@
+import * as Ind from './industry.js';
+import {producerDefinition} from './producer-data.js';
+const clamp=n=>Math.max(0,Math.min(100,n));
+const EFFECTS={payment:{trust:2,business:5},collaboration:{respect:3,chemistry:7,loyalty:2},success:{respect:4,chemistry:4,loyalty:3},
+  commitment:{trust:-4,loyalty:-2,business:-4},disagreement:{respect:-1,chemistry:-4,business:-2},achievement:{respect:3,loyalty:2},partnership:{trust:3,loyalty:5,chemistry:3}};
+export function ensure(state,id){
+  const industry=Ind.ensure(state);industry.producers??={};
+  return industry.producers[id]??={chemistry:35,business:50,history:[],seen:{},collaborations:0};
+}
+export function relationship(state,id){const s=ensure(state,id),r=Ind.rel(state,id)??{trust:0,respect:0,loyalty:0};return {...r,chemistry:s.chemistry,business:s.business,collaborations:s.collaborations,history:[...s.history]};}
+export function event(state,id,kind,key,note){
+  if(!producerDefinition(id)||!EFFECTS[kind])return false;
+  const s=ensure(state,id),eventId=`${kind}:${key}`;if(s.seen[eventId])return false;
+  // Transactions alone can improve a relationship only once per producer per month.
+  if(kind==='payment'&&s.lastPaymentMonth===state.month)return false;
+  s.seen[eventId]=true;if(kind==='payment')s.lastPaymentMonth=state.month;
+  const e=EFFECTS[kind];s.chemistry=clamp(s.chemistry+(e.chemistry??0));s.business=clamp(s.business+(e.business??0));
+  if(kind==='collaboration')s.collaborations++;
+  Ind.change(state,id,{trust:e.trust??0,respect:e.respect??0,loyalty:e.loyalty??0},note??`Producer collaboration: ${kind}.`);
+  s.history.unshift({id:eventId,kind,month:state.month,note:note??kind});s.history.length=Math.min(50,s.history.length);return true;
+}
+export function unlocks(state,id){const r=relationship(state,id);return {discount:r.trust>=40&&r.business>=50,
+  custom:r.trust>=30&&r.chemistry>=35,partnership:r.trust>=55&&r.chemistry>=55&&r.collaborations>=2,
+  signature:r.trust>=70&&r.chemistry>=70&&r.loyalty>=25&&r.collaborations>=4};}

@@ -110,7 +110,7 @@ export function mixBlocked(state,song){
 export function hireBlocked(state,song,id){
   const why=mixBlocked(state,song);if(why)return why;
   if(!engineers(state,song).includes(id))return id==='ken'?'Ken mixes at the pro and elite studios.':'They only mix their own beats.';
-  if(B.access(state,id))return B.access(state,id);
+  if(B.producer(id)&&B.access(state,id))return B.access(state,id);
   const f=fee(state,id);return state.cash<f?`It costs $${f.toLocaleString('en-US')}.`:C.blocked(state,'mix');
 }
 function apply(state,song,mix,by,play=null){

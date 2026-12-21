@@ -33,7 +33,17 @@
       "analyzedSeconds": 60.86,
       "detectedPulses": 67,
       "gridStrength": 1.686
-    }
+    },
+    "artwork": "assets/covers/art/0.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership",
+      "promo"
+    ],
+    "promo": true
   },
   {
     "id": "beat_electric_avenue",
@@ -69,7 +79,15 @@
       "analyzedSeconds": 52.72,
       "detectedPulses": 79,
       "gridStrength": 1.98
-    }
+    },
+    "artwork": "assets/covers/art/1.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_tape_deck",
@@ -105,7 +123,15 @@
       "analyzedSeconds": 63.36,
       "detectedPulses": 70,
       "gridStrength": 1.847
-    }
+    },
+    "artwork": "assets/covers/art/2.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_concrete_dreams",
@@ -141,14 +167,22 @@
       "analyzedSeconds": 90.0,
       "detectedPulses": 134,
       "gridStrength": 1.577
-    }
+    },
+    "artwork": "assets/covers/art/3.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_midnight_cypher",
     "title": "Midnight Cypher",
     "file": "audio/instrumentals/boom-bap/midnight-cypher.mp3",
     "sourceFilename": "90s_2.mp3",
-    "producerId": "otis",
+    "producerId": "damon-daylight",
     "genre": "west-coast",
     "bpm": 74.0,
     "key": null,
@@ -177,14 +211,22 @@
       "analyzedSeconds": 60.38,
       "detectedPulses": 62,
       "gridStrength": 2.024
-    }
+    },
+    "artwork": "assets/covers/art/4.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_jazz_on_the_corner",
     "title": "Jazz on the Corner",
     "file": "audio/instrumentals/boom-bap/jazz-on-the-corner.mp3",
     "sourceFilename": "90s_3.mp3",
-    "producerId": "otis",
+    "producerId": "leon-mercer",
     "genre": "jazz-rap",
     "bpm": 95.0,
     "key": null,
@@ -213,14 +255,22 @@
       "analyzedSeconds": 61.46,
       "detectedPulses": 97,
       "gridStrength": 2.134
-    }
+    },
+    "artwork": "assets/covers/art/5.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_southern_breeze",
     "title": "Southern Breeze",
     "file": "audio/instrumentals/southern/southern-breeze.mp3",
     "sourceFilename": "2000_chilll.mp3",
-    "producerId": "tez",
+    "producerId": "jules-low-tide",
     "genre": "southern",
     "bpm": 81.0,
     "key": null,
@@ -249,7 +299,15 @@
       "analyzedSeconds": 90.0,
       "detectedPulses": 110,
       "gridStrength": 2.261
-    }
+    },
+    "artwork": "assets/covers/art/6.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_cash_money",
@@ -285,7 +343,15 @@
       "analyzedSeconds": 87.92,
       "detectedPulses": 95,
       "gridStrength": 1.891
-    }
+    },
+    "artwork": "assets/covers/art/7.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_radio_days",
@@ -321,7 +387,15 @@
       "analyzedSeconds": 90.0,
       "detectedPulses": 96,
       "gridStrength": 1.984
-    }
+    },
+    "artwork": "assets/covers/art/8.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_after_hours",
@@ -357,7 +431,15 @@
       "analyzedSeconds": 74.24,
       "detectedPulses": 114,
       "gridStrength": 1.533
-    }
+    },
+    "artwork": "assets/covers/art/9.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_new_decade",
@@ -393,7 +475,15 @@
       "analyzedSeconds": 80.3,
       "detectedPulses": 185,
       "gridStrength": 1.352
-    }
+    },
+    "artwork": "assets/covers/art/10.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_future_district",
@@ -429,7 +519,15 @@
       "analyzedSeconds": 75.36,
       "detectedPulses": 131,
       "gridStrength": 1.828
-    }
+    },
+    "artwork": "assets/covers/art/11.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_quiet_city",
@@ -465,7 +563,15 @@
       "analyzedSeconds": 69.8,
       "detectedPulses": 111,
       "gridStrength": 1.697
-    }
+    },
+    "artwork": "assets/covers/art/12.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_cross_traffic",
@@ -501,14 +607,22 @@
       "analyzedSeconds": 81.74,
       "detectedPulses": 122,
       "gridStrength": 1.39
-    }
+    },
+    "artwork": "assets/covers/art/13.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_neon_circuit",
     "title": "Neon Circuit",
     "file": "audio/instrumentals/old-school/neon-circuit.mp3",
     "sourceFilename": "rap_synth.mp3",
-    "producerId": "tez",
+    "producerId": "dj-echo",
     "genre": "electro",
     "bpm": 133.0,
     "key": null,
@@ -537,7 +651,15 @@
       "analyzedSeconds": 86.1,
       "detectedPulses": 177,
       "gridStrength": 1.157
-    }
+    },
+    "artwork": "assets/covers/art/14.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_cold_pavement",
@@ -573,7 +695,15 @@
       "analyzedSeconds": 70.24,
       "detectedPulses": 84,
       "gridStrength": 1.47
-    }
+    },
+    "artwork": "assets/covers/art/15.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_night_shift",
@@ -609,7 +739,15 @@
       "analyzedSeconds": 90.0,
       "detectedPulses": 104,
       "gridStrength": 2.118
-    }
+    },
+    "artwork": "assets/covers/art/0.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_window_seat",
@@ -645,14 +783,22 @@
       "analyzedSeconds": 78.84,
       "detectedPulses": 146,
       "gridStrength": 1.721
-    }
+    },
+    "artwork": "assets/covers/art/1.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_slow_sunday",
     "title": "Slow Sunday",
     "file": "audio/instrumentals/boom-bap/slow-sunday.mp3",
     "sourceFilename": "chill_beats.mp3",
-    "producerId": "otis",
+    "producerId": "leon-mercer",
     "genre": "jazz-rap",
     "bpm": 110.0,
     "key": null,
@@ -681,14 +827,22 @@
       "analyzedSeconds": 75.26,
       "detectedPulses": 127,
       "gridStrength": 2.213
-    }
+    },
+    "artwork": "assets/covers/art/2.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_below_street_level",
     "title": "Below Street Level",
     "file": "audio/instrumentals/boom-bap/below-street-level.mp3",
     "sourceFilename": "underground_beat.mp3",
-    "producerId": "otis",
+    "producerId": "imani-offgrid",
     "genre": "boom-bap",
     "bpm": 94.0,
     "key": null,
@@ -717,14 +871,22 @@
       "analyzedSeconds": 90.0,
       "detectedPulses": 136,
       "gridStrength": 2.163
-    }
+    },
+    "artwork": "assets/covers/art/3.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_late_session",
     "title": "Late Session",
     "file": "audio/instrumentals/trap/late-session.mp3",
     "sourceFilename": "Untitled_Dec_19_2026_2256.mp3",
-    "producerId": "metro",
+    "producerId": "malik-redline",
     "genre": "early-trap",
     "bpm": 96.0,
     "key": null,
@@ -753,7 +915,15 @@
       "analyzedSeconds": 69.02,
       "detectedPulses": 98,
       "gridStrength": 1.874
-    }
+    },
+    "artwork": "assets/covers/art/4.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_open_floor",
@@ -789,7 +959,15 @@
       "analyzedSeconds": 90.0,
       "detectedPulses": 146,
       "gridStrength": 1.691
-    }
+    },
+    "artwork": "assets/covers/art/5.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_on_air",
@@ -825,7 +1003,15 @@
       "analyzedSeconds": 82.59,
       "detectedPulses": 117,
       "gridStrength": 1.697
-    }
+    },
+    "artwork": "assets/covers/art/6.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_no_written_bars",
@@ -861,7 +1047,15 @@
       "analyzedSeconds": 90.0,
       "detectedPulses": 130,
       "gridStrength": 2.052
-    }
+    },
+    "artwork": "assets/covers/art/7.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_unmarked_tape",
@@ -897,14 +1091,22 @@
       "analyzedSeconds": 48.49,
       "detectedPulses": 76,
       "gridStrength": 1.916
-    }
+    },
+    "artwork": "assets/covers/art/8.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_revenge_of_synth",
     "title": "Revenge of Synth",
     "file": "audio/instrumentals/old-school/revenge-of-synth.mp3",
     "sourceFilename": "revenge_of_syth.mp3",
-    "producerId": "otis",
+    "producerId": "mara-vale",
     "genre": "electro",
     "bpm": 125.0,
     "key": null,
@@ -933,14 +1135,22 @@
       "analyzedSeconds": 89.2,
       "detectedPulses": 178,
       "gridStrength": 1.572
-    }
+    },
+    "artwork": "assets/covers/art/9.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_night_drive",
     "title": "Night Drive",
     "file": "audio/instrumentals/old-school/night-drive.mp3",
     "sourceFilename": "synthwave_1.mp3",
-    "producerId": "otis",
+    "producerId": "mara-vale",
     "genre": "electro",
     "bpm": 125.0,
     "key": null,
@@ -969,7 +1179,15 @@
       "analyzedSeconds": 84.69,
       "detectedPulses": 176,
       "gridStrength": 1.91
-    }
+    },
+    "artwork": "assets/covers/art/10.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   },
   {
     "id": "beat_rain_on_glass",
@@ -1005,6 +1223,14 @@
       "analyzedSeconds": 77.06,
       "detectedPulses": 192,
       "gridStrength": 1.742
-    }
+    },
+    "artwork": "assets/covers/art/11.webp",
+    "acquisitionTypes": [
+      "nonexclusive",
+      "exclusive",
+      "custom",
+      "label",
+      "partnership"
+    ]
   }
 ]

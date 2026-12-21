@@ -1,3 +1,4 @@
+import {syllables} from './lyric-language.js';
 // The notebook: writing songs as small games (docs/career-mode.md section 14, slices 1 and 2).
 // Pure rules. A session is a plain object the UI holds until you keep the song; nothing is saved mid-session.
 // Every game works the same way: an optional subject, then a fixed run of slots, each filled from a few offered options.
@@ -10,6 +11,8 @@ import {label as labelInfo} from './labels.js';
 import {LINES,HOOKS,SUBJECTS} from './lyrics-data.js';
 import {GROOVES,PHRASES,CONTOURS,CARDS,CARD_KINDS,CLICKS,CLASHES,STORY_CARDS,STORY_ROLES,ARCS,STRATEGY_KIND,KIND_RATING,KIND_LABEL,JABS,REPUTATION} from './writing-data.js';
 import {moments,careerSubjects,AUTHENTIC_MONTHS} from './story.js';
+export * as drafts from './song-drafts.js';
+export {loadLyricLibrary} from './lyric-library.js';
 
 export {SUBJECTS};
 export const BARS=4,VERSES=2;
@@ -28,14 +31,8 @@ export const line=id=>LINES[id];
 export const hookLine=id=>HOOKS.find(h=>h.id===id);
 
 // ---------- words ----------
-export function syllables(text){
-  return text.toLowerCase().replace(/[^a-z' -]/g,' ').split(/[\s-]+/).filter(Boolean).reduce((n,w)=>{
-    w=w.replace(/'/g,'');if(!w)return n;
-    const stem=w.replace(/(?<![cszxg]|sh|ch)es$/,'').replace(/(?<![td])ed$/,'').replace(/(?<![^aeiouy]l)e$/,'').replace(/^y/,'');
-    const s=(stem.match(/[aeiouy]+/g)??[]).length;
-    return n+Math.max(1,s);
-  },0);
-}
+export {syllables} from './lyric-language.js';
+
 const lastWord=l=>l.text.toLowerCase().replace(/[^a-z' ]/g,'').trim().split(' ').at(-1);
 const shares=(a,b)=>a.motifs.some(m=>b.motifs.includes(m));
 // 1 for a true rhyme, .5 for rhyming a word with itself, 0 for none. A 'free' line rhymes only with a line that shares a motif.
@@ -448,6 +445,8 @@ export function authenticity(state,session){
 }
 // Keep the song: spends the write action (and any extra revision energy) and puts it in your catalogue.
 export function finish(state,session,random=Math.random){
+  if(session.savedSongId!=null){const saved=state.songs.find(s=>s.id===session.savedSongId);if(saved)return saved;throw new Error('The saved song is unavailable.');}
+  if(session.status==='archived')throw new Error('Restore this draft before keeping it.');
   if(session.step!=='done')throw new Error('Finish the song first.');
   if(state.energy<C.ENERGY.write+session.extraEnergy)throw new Error('Too tired to finish it today.');
   const g=game(session);
@@ -461,6 +460,11 @@ export function finish(state,session,random=Math.random){
   const auth=authenticity(state,session);if(auth)extra.authentic=auth;
   if(g.title)extra.title=g.title(session,random);
   const song=C.draft(state,g.draftType??session.type,g.recipe(session),random,extra);song.pen=pen;
+  if(session.persistentId){
+    const entries=lines.map((line,i)=>({id:session.picks[i]?.startsWith('j')?`legacy-jabs-${session.picks[i].slice(1)}`:session.picks[i]?.startsWith('rep')?`legacy-reputation-${session.ctx.target}-${session.picks[i].slice(3)}`:`career:${session.persistentId}:${i}`,packId:'legacy-001',type:'diss',lines:[line.text],status:'approved',explicit:false,devices:line.punch?['punch']:[]}));
+    song.lyricDraft={version:1,id:session.persistentId,revision:session.history.length,completed:true,concept:'rivalry',style:'battle-rap',sections:[{id:`${session.persistentId}:verse`,kind:'verse',target:entries.length,entries}],collaborators:[],instrumental:null};
+    session.savedSongId=song.id;session.status='ready';session.title=song.title;
+  }
   const sub=subjectInfo(session);
   C.addLog(state,g.log?.(state,song,session)??`Wrote "${song.title}" in the notebook${sub?`: ${sub.label.toLowerCase()}`:''}. Lyrics ${song.parts.lyrics}, hook ${song.parts.hook}.${auth?' It\'s real, and it shows.':''}`,pen>.75?'good':'info');
   return song;

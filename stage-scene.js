@@ -7,6 +7,7 @@ import {audioEngine} from './audio-engine.js';
 import {FreestyleAudio} from './freestyle-audio.js';
 import {lookFor,expressionForGrade} from './looks.js';
 import {preloadLook,prepareLook,spriteKey,portraitKey,frameIndex,walkKey,feetOrigin} from './look-art.js';
+import {performanceStage,stageRoom,audienceLayout,STAGE_ART,STAGE_FX as FX} from './performance-visuals.js';
 
 // Logical size matches the background art, so rooms and characters draw at 1:1.
 export const W=1672,H=941;
@@ -24,20 +25,25 @@ export class FreestyleScene extends Phaser.Scene{
     this.audioSession=new FreestyleAudio();this.startSerial=0;this.playback=null;this.currentInstrumental=null;this.pendingRound=null;
     this.freestyleAudio=data.freestyleAudio??{context:'underground'};this.onInstrumental=data.onInstrumental??(()=>{});
     this.onAudioError=data.onAudioError??(()=>{});this.onLoading=data.onLoading??(()=>{});
+    this.onReady=data.onReady??(()=>{});
     this.build=data.build;this.look=lookFor(this.build);this.onResult=data.onResult||(()=>{});this.onStart=data.onStart||(()=>{});
     this.once=!!data.once;this.practice=data.practice??0;this.onDone=data.onDone||(()=>{});this.venueLine=data.venueLine||'LIVE AT THE UNDERGROUND';this.doneLine=data.doneLine||null;this.hideRewards=!!data.hideRewards;
     // room: freestyle somewhere other than the venue, e.g. on air at a radio station. {key, url, feetY, micX}
-    this.room=data.room??null;this.bgKey=this.room?.key??'bg-venue';
+    this.stage=data.room?null:data.stage??performanceStage();
+    this.room=data.room??(this.stage?stageRoom(this.stage):null);this.bgKey=this.room?.key??'bg-venue';
     this.artistScale=this.room?.scale??1;this.feetY=this.room?.feetY??FEET_Y;this.micX=this.room?.micX??MIC_X;this.walkFrom=this.room?.walkFrom??WALK_FROM;
     this.state='entering';this.noteObjects=[];this.energy=.3;
   }
   preload(){
     const where=this.room?.loading??(this.room?'THE STUDIO':'THE VENUE');
     const loading=this.add.text(W/2,H/2,`LOADING ${where}…`,{fontFamily:FONT,fontSize:'32px',fontStyle:'700',color:css(C.muted)}).setOrigin(.5).setLetterSpacing(3);
-    this.load.on('progress',p=>loading.setText(`LOADING ${where}… ${Math.round(p*100)}%`));
-    this.load.on('complete',()=>loading.destroy());
-    if(this.room)this.load.image(this.room.key,this.room.url);
-    else{this.load.image('bg-venue','assets/backgrounds/venue.webp');this.load.image('venue-mic','assets/backgrounds/venue-mic.webp');}
+    const progress=p=>loading.setText(`LOADING ${where}… ${Math.round(p*100)}%`);
+    const loaded=()=>{this.load.off('progress',progress);this.load.off('complete',loaded);if(loading.scene)loading.destroy();};
+    this.load.on('progress',progress);this.load.once('complete',loaded);this.events.once('shutdown',loaded);
+    if(this.room){if(!this.textures.exists(this.room.key))this.load.image(this.room.key,this.room.url);}
+    else{if(!this.textures.exists('bg-venue'))this.load.image('bg-venue','assets/backgrounds/venue.webp');
+      if(!this.textures.exists('venue-mic'))this.load.image('venue-mic','assets/backgrounds/venue-mic.webp');}
+    if(this.stage)for(const [key,url,w,h] of STAGE_ART)if(!this.textures.exists(key))this.load.spritesheet(key,url,{frameWidth:w,frameHeight:h});
     preloadLook(this,this.look);
   }
   spriteKey(){return spriteKey(this.look);}
@@ -53,14 +59,12 @@ export class FreestyleScene extends Phaser.Scene{
     window.addEventListener('keydown',this.keyHandler);
     this.input.on('pointerdown',pointer=>this.hit(pointer.event?.timeStamp??performance.now()));
     this.events.once('shutdown',()=>{this.startSerial++;this.state='shutdown';this.stopBeat?.();this.audioSession.dispose();window.removeEventListener('keydown',this.keyHandler);});
+    this.onReady();
   }
 
   // ---------- art ----------
   makeTextures(){
     const draw=(key,w,h,paint)=>{if(this.textures.exists(key))return;const g=this.add.graphics();paint(g);g.generateTexture(key,w,h);g.destroy();};
-    const person=(g,top)=>{g.fillStyle(C.dark);g.fillCircle(70,top+46,34);g.fillRoundedRect(10,top+86,120,74,{tl:52,tr:52,bl:0,br:0});g.lineStyle(3,0x3a2f45);g.strokeCircle(70,top+46,34);};
-    draw('crowd',140,160,g=>person(g,0));
-    draw('crowd-hands',140,220,g=>{g.lineStyle(20,C.dark);g.lineBetween(32,150,16,40);g.lineBetween(108,150,124,40);g.fillStyle(C.dark);g.fillCircle(16,36,13);g.fillCircle(124,36,13);person(g,60);});
     draw('note',76,76,g=>{g.fillStyle(0x111311);g.fillCircle(38,38,32);g.lineStyle(5,C.lime);g.strokeCircle(38,38,32);});
     draw('note-rhyme',76,76,g=>{g.fillStyle(C.orange);g.fillCircle(38,38,32);g.lineStyle(5,0xffd2b5);g.strokeCircle(38,38,32);});
     draw('note-crowd',96,96,g=>{g.fillStyle(C.lime);g.fillCircle(48,48,42);g.lineStyle(6,C.text);g.strokeCircle(48,48,42);});
@@ -72,15 +76,44 @@ export class FreestyleScene extends Phaser.Scene{
   }
   makeLookFrames(){prepareLook(this,this.look);}
   drawVenue(){
+    if(this.stage)this.drawPerformanceStage();else this.drawInterior();
+    this.drawLane();
+  }
+  drawInterior(){
     this.add.image(0,0,this.bgKey).setOrigin(0);
     this.pool=this.add.image(this.micX,this.feetY+8,'glow').setDisplaySize(560,110).setBlendMode(Phaser.BlendModes.ADD).setAlpha(.25);
     this.artist=this.add.sprite(this.walkFrom,this.feetY,this.spriteKey(),this.frame('right')).setOrigin(.5,feetOrigin(this.look)).setScale(this.artistScale);
-    if(!this.room)this.add.image(800,300,'venue-mic').setOrigin(0); // mic stand cut from the background, drawn in front of the artist
-    this.crowd=[];
-    for(let i=0;i<(this.room?0:14);i++){
-      const x=50+i*122+Phaser.Math.Between(-24,24),y=866+Phaser.Math.Between(0,22);
-      this.crowd.push(this.add.image(x,y,'crowd').setOrigin(.5,1).setScale(Phaser.Math.FloatBetween(.78,.98)).setData('baseY',y));
+    this.crowd=[];this.dj=null;
+  }
+  drawPerformanceStage(){
+    const st=this.stage,ADD=Phaser.BlendModes.ADD,still=reducedMotion();
+    this.add.image(0,0,this.bgKey).setOrigin(0);
+    const n=st.lights.length;
+    this.lights=st.lights.map((c,i)=>{
+      const x=W*(.16+.68*(n>1?i/(n-1):.5)),aim=(x-this.micX)/W*55;
+      const l=this.add.image(x,-30,'fx',FX[c]).setOrigin(.5,.06).setScale(1.25,1.9).setBlendMode(ADD).setAlpha(.32).setAngle(aim);
+      if(!still)this.tweens.add({targets:l,angle:{from:aim-7,to:aim+7},duration:2400+i*370,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+      return l;
+    });
+    if(st.smoke)for(const [x,frame] of [[this.micX-360*st.scale-120,FX.cloud],[this.micX+380*st.scale+120,FX.wisp]]){
+      const smoke=this.add.image(x,this.feetY-120*st.scale,'fx',frame).setScale(1.4).setBlendMode(ADD).setAlpha(.16);
+      if(!still)this.tweens.add({targets:smoke,x:x+60,alpha:.24,duration:5200,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
     }
+    this.pool=this.add.image(this.micX,this.feetY+4,'fx',FX.floor).setDisplaySize(620*this.artistScale,120*this.artistScale).setBlendMode(ADD).setAlpha(.25);
+    if(!this.anims.exists('dj-loop')){
+      this.anims.create({key:'dj-loop',frames:this.anims.generateFrameNumbers('dj-echo',{start:0,end:11}),frameRate:7,repeat:-1});
+      this.anims.create({key:'dj-pump',frames:this.anims.generateFrameNumbers('dj-echo',{start:12,end:15}),frameRate:7});
+    }
+    // Cut Echo's own decks off where she meets the venue's painted turntables.
+    const cut=205;
+    this.dj=this.add.sprite(st.dj.x,st.dj.y,'dj-echo',0).setOrigin(.5,cut/256).setCrop(0,0,384,cut).setScale(st.dj.scale);
+    if(!still)this.dj.play('dj-loop');
+    this.dj.on('animationcomplete-dj-pump',()=>{if(!reducedMotion())this.dj.play('dj-loop');});
+    this.artist=this.add.sprite(this.walkFrom,this.feetY,this.spriteKey(),this.frame('right')).setOrigin(.5,feetOrigin(this.look)).setScale(this.artistScale);
+    if(!this.room)this.add.image(800,300,'venue-mic').setOrigin(0);
+    this.crowd=audienceLayout(st).map(p=>this.add.image(p.x,p.y,'audience',p.col).setOrigin(.5,1).setScale(p.scale).setTint(p.tint).setData('baseY',p.y).setData('col',p.col));
+  }
+  drawLane(){
     const lane=this.add.graphics();lane.fillStyle(C.dark,.94);lane.fillRoundedRect(30,852,W-60,80,14);lane.lineStyle(2,C.line);lane.strokeRoundedRect(30,852,W-60,80,14);
     this.ring=this.add.image(HIT_X,LANE_Y,'ring');
     this.sparks=this.add.particles(0,0,'spark',{speed:{min:140,max:420},lifespan:480,scale:{start:1,end:0},emitting:false,blendMode:'ADD'}).setDepth(20);
@@ -218,9 +251,13 @@ export class FreestyleScene extends Phaser.Scene{
       this.crowdPose(person);
       this.tweens.add({targets:person,y:person.getData('baseY')-lift*Phaser.Math.FloatBetween(.6,1),duration:120,yoyo:true,ease:'Quad.easeOut'});
     }
+    if(this.dj&&this.energy>.7&&beat%8===0&&!reducedMotion())this.dj.play('dj-pump');
   }
   // How one person in the crowd moves on a beat: hands up when the room is hot.
-  crowdPose(person){person.setTexture(this.energy>.7&&Math.random()<this.energy-.45?'crowd-hands':'crowd');}
+  crowdPose(person,force=null){
+    const e=this.energy,roll=Math.random(),row=force??(e>.75&&roll<e-.35?3:e>.5&&roll<e?2:this.lastBeat%2);
+    person.setFrame(Math.max(0,row)*6+person.getData('col'));
+  }
   addWord(note){
     if(this.wordsBar!==note.bar){this.wordsBar=note.bar;this.words=[];}
     this.words.push(note.result==='miss'?'…':note.word);this.caption.setText(this.words.join(' '));

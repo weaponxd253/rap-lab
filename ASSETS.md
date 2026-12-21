@@ -1,6 +1,6 @@
 # Assets
 
-All art lives in `assets/` as WebP. Sources: provided by the project owner. Before any public or commercial release, confirm the license or terms of the tool used to make each file, and that no character reads as a specific real person.
+Art lives in `assets/`, primarily as WebP. The supplied Phase 9.3 PNG artwork is preserved unchanged in `assets/songwriting/`. Sources: provided by the project owner. Before any public or commercial release, confirm the license or terms of the tool used to make each file, and that no character reads as a specific real person.
 
 ## Backgrounds
 
@@ -230,6 +230,17 @@ Portrait strips in the label heads' format (2000×667: neutral, pleased, skeptic
 
 The brief's alternate audience atlas wasn't among the sheets received.
 
+The pre-9.2 performance fix shares the stage renderer between freestyle and setlist
+shows. Tour dates and bookings always pass their actual venue profile, including
+when the artist has no setlist. Small tour clubs use the existing nightclub image
+with a smaller audience/lighting setup; the Underground keeps its own stage.
+Festival freestyles use the summer or headline stage just like full sets. Both
+paths use the illustrated audience and DJ atlases above, with attendance-based
+density and deterministic variations by date/destination. Radio and office rooms
+remain interiors without a concert audience. `performance-visuals.js` holds the
+shared asset list and audience layout. Practice's location selector previews every
+venue and both festival stages. No new image assets were needed.
+
 ## Press and social
 
 Planned in docs/career-mode.md section 15. Portrait strips (neutral, pleased, skeptical) in `assets/press/<id>/portraits.webp`. Names and roles are working names.
@@ -353,3 +364,15 @@ Every character needs two transparent WebP files:
 - **`portraits.webp`**: 2000×667, three head-and-shoulders portraits side by side: neutral, pleased, skeptical. Leave a transparent gap at the 1/3 and 2/3 marks.
 
 To add a player look: put both files in `assets/looks/<id>/`, add an entry with its `feetY` to `LOOKS` in `looks.js`, and run `npm test`. It then appears in the builder's look picker.
+
+## Phase 9.2 producer marketplace asset audit
+
+Producer portraits/expressions, 16 cover artworks, studio/industry icons, relationship icons, document props, producer environments and existing achievement badges are available. The marketplace reuses this content and a responsive CSS frame. Mara Vale currently has an explicitly marked producer-icon portrait fallback; her portrait strip, six licensing badges, dedicated chemistry icons, production clipboard and producer-collaboration badge are scheduled for the next art pass. No missing asset is silently requested by the runtime. See the [complete inventory, fallback paths and next art specifications](docs/phase-9.2.md#art-inventory-and-next-art-pass).
+
+## Phase 9.3 songwriting artwork
+
+The supplied workstation/suite, open notebook, six-stage notebook, accessories, lyric/verse/narrative frames, concept/style/tone/activity/structure/rhyme/attribute/draft/achievement atlases and feedback effects are inventoried in `assets/songwriting/inventory.json`. The renderer uses dynamic text and clipped normalized atlas cells. Actual dimensions and alpha/grid-boundary observations are documented in the [Phase 9.3 art audit](docs/phase-9.3.md#artwork-audit). A supplied mentor portrait strip is retained for future character content. No artwork was generated or silently substituted.
+
+## Phase 9.4 supplied musical history artwork
+
+Four producer expression sheets, twelve cities in two 3×2 atlases, six era illustrations, dashboard frames, timeline markers, regional/identity/trend/lifecycle icons and twelve achievement badges are copied unchanged under `assets/music-history/`. Their dimensions, alpha formats, atlas layouts and runtime uses are documented in the [Phase 9.4 art inventory](docs/phase-9.4.md#supplied-artwork). Producer profiles and regional cards use their own supplied illustrations. No image generation or external audio generation is involved.

@@ -10,16 +10,10 @@ import {requestIntro} from './play.js';
 import * as G from './guide.js';
 import * as R from './rivals.js';
 import * as L from './labels.js';
+import * as Music from './music-world.js';
+import * as E from './era.js';
+import {cityIllustration} from './music-art.js';
 
-// Plain-language summary of each era's rules in career.js (reach, virality and market size).
-const ERA_NOTES={
-  '1980s':'A small market and almost nothing goes viral. Shows carry you.',
-  '1990s':'Radio and mixtapes. Steady growth, rare explosions.',
-  '2000s':'Bigger budgets and a bigger audience. Hits travel further.',
-  '2010s':'Blogs and early streaming. Songs can go viral.',
-  '2020s':'Streaming. A huge market and the most viral era so far.',
-  future:'The biggest market and the fastest virality of all.'
-};
 const rating=(b,id)=>ATTRIBUTES.find(a=>a.id===id).options[b.picks[id]].rating;
 const groupAverage=(b,g)=>Math.round(g.attributes.reduce((n,id)=>n+rating(b,id),0)/3);
 const samePicks=(a,b)=>ATTRIBUTES.every(x=>a[x.id]===b[x.id]);
@@ -108,13 +102,15 @@ function renderIdentity(){
   const name=el('input',{id:'stage-name',maxlength:'28',autocomplete:'off',spellcheck:'false',placeholder:'Your stage name',value:b.name,
     oninput:e=>{b.name=e.target.value;save();renderCharacter();hint('');},onkeydown:e=>{if(e.key==='Enter')goStep(d.step+1);}});
   const choose=(key,value)=>{b[key]=value;save();renderCharacter();for(const x of document.querySelectorAll(`[data-${key}]`))x.setAttribute('aria-checked',String(x.dataset[key]===value));};
+  const firstYear=b.startYear??ERAS.find(e=>e.id===b.era).year,current=Music.profile({startYear:firstYear,month:0});
   return [...heading('Make a name for yourself','This is the name on the posters. You can\'t change it once your career starts.'),
     el('label',{class:'field'},el('span',{text:'STAGE NAME'}),name),
     el('div',{class:'field'},el('span',{id:'scene-label',text:'HOMETOWN'}),el('div',{class:'chip-row',role:'radiogroup','aria-labelledby':'scene-label'},
-      ...SCENES.map(s=>el('button',{type:'button',class:'chip',role:'radio','data-scene':s,'aria-checked':String(b.scene===s),text:s,onclick:()=>choose('scene',s)})))),
+      ...SCENES.map(s=>el('button',{type:'button',class:'chip hometown-choice',role:'radio','data-scene':s,'aria-checked':String(b.scene===s),onclick:()=>choose('scene',s)},cityIllustration(s),el('span',{text:s}))))),
     el('div',{class:'field'},el('span',{id:'era-label',text:'ERA · WHEN YOUR STORY STARTS'}),el('div',{class:'era-grid',role:'radiogroup','aria-labelledby':'era-label'},
-      ...ERAS.map(e=>el('button',{type:'button',class:'era-card',role:'radio','data-era':e.id,'aria-checked':String(b.era===e.id),onclick:()=>choose('era',e.id)},
-        el('strong',{text:e.label}),el('span',{text:`${e.name} · starts ${e.year}`}),el('small',{text:ERA_NOTES[e.id]})))))];
+      ...Music.MUSICAL_ERAS.map(e=>el('button',{type:'button',class:'era-card',role:'radio','data-era':e.id,'aria-checked':String(current.id===e.id),onclick:()=>{b.startYear=({pioneers:1984,golden:1992,expansion:2004,digital:2013,streaming:2018,independent:2026})[e.id];b.era=E.eraOf(b.startYear);save();renderAll(0);}},
+        el('strong',{text:e.label}),el('span',{text:`${e.from}–${e.to??'onward'}`}),el('small',{text:e.emphasis}))))),
+    el('label',{class:'field'},el('span',{text:'EXACT STARTING YEAR'}),el('input',{type:'number',min:1984,max:2099,value:firstYear,'aria-label':'Starting year',onchange:e=>{const y=Number(e.target.value);if(!Number.isInteger(y)||y<1984||y>2099){e.target.value=String(firstYear);hint('Choose a year from 1984 to 2099.',true);return;}b.startYear=y;b.era=E.eraOf(y);save();renderAll(0);}}))];
 }
 
 // ---------- 03 direction ----------
@@ -175,11 +171,11 @@ function renderPreview(){
     el('div',{class:'final-card'},
       el('div',{class:'fc-art',style:{backgroundImage:`url("${look.portraits}")`,backgroundPosition:`${EXPRESSION_X.pleased} 0`},role:'img','aria-label':look.name}),
       el('div',{class:'fc-body'},
-        el('div',{class:'fc-top'},el('div',{},el('span',{class:'fc-kicker',text:`${b.scene.toUpperCase()} · CLASS OF ${era.year}`}),el('strong',{class:'fc-name',text:artistName(b)}),el('span',{class:'fc-type',text:type.name})),
+        el('div',{class:'fc-top'},el('div',{},el('span',{class:'fc-kicker',text:`${b.scene.toUpperCase()} · CLASS OF ${b.startYear??era.year}`}),el('strong',{class:'fc-name',text:artistName(b)}),el('span',{class:'fc-type',text:type.name})),
           el('div',{class:'fc-ovr'},el('strong',{text:String(overall(b))}),el('span',{text:'OVR'}))),
         el('div',{class:'fc-groups'},...GROUPS.map(g=>el('div',{},el('span',{class:'fc-group',text:g.label}),
           ...g.attributes.map(id=>{const a=ATTRIBUTES.find(a=>a.id===id);return el('div',{class:'fc-stat'},el('b',{text:String(rating(b,id))}),el('span',{text:a.short}));})))))),
-    el('p',{class:'start-line',text:`You start at 18 in ${era.year}, in a bedroom studio in ${b.scene}, with $${C.START_CASH.toLocaleString('en-US')} and no fans.`}),
+    el('p',{class:'start-line',text:`You start at 18 in ${b.startYear??era.year}, in a bedroom studio in ${b.scene}, with $${C.START_CASH.toLocaleString('en-US')} and no fans.`}),
     el('div',{class:'field'},el('span',{id:'ambition-label',text:'YOUR AMBITION · HOW YOUR LEGACY IS SCORED'}),
       el('div',{class:'ambition-grid',role:'radiogroup','aria-labelledby':'ambition-label'},...Object.entries(C.AMBITIONS).map(([id,a])=>el('button',{type:'button',class:'chip ambition',role:'radio','data-ambition':id,'aria-checked':String(d.ambition===id),
         onclick:()=>{d.ambition=id;save();for(const x of document.querySelectorAll('[data-ambition]'))x.setAttribute('aria-checked',String(x.dataset.ambition===id));}},

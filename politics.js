@@ -15,6 +15,7 @@ import * as Press from './media.js';
 import * as V from './voice.js';
 import * as Money from './money.js';
 import * as B from './beats.js';
+import * as ProducerRelations from './producer-relations.js';
 import {message as rivalMessage} from './rivals.js';
 import * as Moves from './moves.js';
 
@@ -126,7 +127,7 @@ export const EVENTS={
     choices:{
       producer:{label:'Back your producer',detail:'Loyalty, and a cooler label.',go:(s,e)=>{change(s,e.from,{loyalty:6,trust:4},'Backed them against the label.');change(s,e.exec,{trust:-4},'Backed their producer.');sat(s,-4,'You backed your producer over the label');
         return {line:'That\'s why I work with you.',note:`${short(e.from)} is in your corner. ${short(e.exec)} less so.`};}},
-      label:{label:'Side with the label',detail:'Your producer won\'t forget it.',go:(s,e)=>{change(s,e.exec,{trust:3});change(s,e.from,{trust:-8,resentment:6},'Sided with the label.');
+      label:{label:'Side with the label',detail:'Your producer won\'t forget it.',go:(s,e)=>{change(s,e.exec,{trust:3});change(s,e.from,{trust:-8,resentment:6},'Sided with the label.');ProducerRelations.event(s,e.from,'disagreement',`label:${s.month}`,'Sided with the label in a dispute about the producer’s creative direction.');
         return {line:'Okay. I see how it is.',note:`${short(e.from)} is hurt.`};}},
       peace:{label:'Broker the peace',detail:'A Business IQ check.',odds:(s,e)=>odds(s,e.exec),go:(s,e,won)=>{for(const id of [e.from,e.exec])change(s,id,won?{respect:3}:{trust:-2});
         return won?{line:'Alright. We\'ll make it work.',note:'Both sides respect how you handled it.'}:{line:'Nobody\'s happy.',note:'Both sides are a little sore.'};}}

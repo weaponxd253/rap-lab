@@ -9,6 +9,7 @@ import * as Co from './comms.js';
 import * as Book from './booking.js';
 import * as Fest from './festivals.js';
 import * as Print from './print.js';
+import * as Music from './music-world.js';
 
 // Every object, in the order of the object bar. `icon` is a cut of ui/activities.webp (or a plaque or a pin).
 // Where it stands in the room is home-scene.js's business.
@@ -90,7 +91,12 @@ export const ACHIEVEMENTS=[
   {id:'chart-top',label:'Top of the chart',detail:'Number one on the trending chart.',tier:'gold',test:s=>s.chart?.best===1},
   {id:'battle-king',label:'Battle king',detail:'Win five battles.',tier:'gold',test:s=>battleWins(s)>=5},
   {id:'first-plaque',label:'Gold',detail:'A record goes gold.',tier:'gold',test:s=>(s.plaques??[]).length>0},
-  {id:'award',label:'Award winner',detail:'Win a Static Award.',tier:'gold',test:s=>(s.stats.awards??0)>0}
+  {id:'award',label:'Award winner',detail:'Win a Static Award.',tier:'gold',test:s=>(s.stats.awards??0)>0},
+  {id:'producer-collaborator',label:'In good company',detail:'Complete three producer collaborations and release a record.',tier:'silver',art:'assets/ui/badges/first-recording.webp',test:s=>!!s.production?.achievement},
+  {id:'notebook-song',label:'The first page',detail:'Keep a completed song from a persistent notebook.',tier:'bronze',writingArt:0,test:s=>s.songs.some(song=>song.lyricDraft?.id?.startsWith('lyrics:')&&song.lyricDraft.completed)},
+  {id:'lyric-revision',label:'Second thoughts',detail:'Save a completed song after revising a passage.',tier:'silver',writingArt:1,test:s=>(s.songwriting?.drafts??[]).some(d=>d.songId!=null&&d.history.some(h=>h.kind==='passage-revised'))},
+  {id:'notebook-story',label:'A story to tell',detail:'Release a completed storytelling notebook song.',tier:'gold',writingArt:4,test:s=>s.songs.some(song=>song.status==='released'&&song.type==='storytelling'&&song.lyricDraft?.id?.startsWith('lyrics:'))},
+  ...Music.ACHIEVEMENTS.map((a,i)=>({...a,tier:i<4?'bronze':i<8?'silver':i<11?'gold':'platinum'}))
 ];
 // New achievements since the last look, recorded with the month they came. Returns them.
 export function check(state){

@@ -1,0 +1,307 @@
+[
+  {
+    "id": "workstation",
+    "file": "assets/songwriting/workstation.png",
+    "width": 1672,
+    "height": 941,
+    "bitDepth": 8,
+    "colorType": 2,
+    "alphaChannel": false,
+    "bytes": 2908179,
+    "cornerAlpha": 255
+  },
+  {
+    "id": "suite",
+    "file": "assets/songwriting/suite.png",
+    "width": 1672,
+    "height": 941,
+    "bitDepth": 8,
+    "colorType": 2,
+    "alphaChannel": false,
+    "bytes": 2814303,
+    "cornerAlpha": 255
+  },
+  {
+    "id": "mentor",
+    "file": "assets/songwriting/mentor.png",
+    "width": 2172,
+    "height": 724,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 2145703,
+    "cornerAlpha": 0,
+    "grid": [
+      3,
+      1
+    ],
+    "opaqueBoundarySamples": 0,
+    "boundarySamples": 182
+  },
+  {
+    "id": "notebook",
+    "file": "assets/songwriting/notebook.png",
+    "width": 1536,
+    "height": 1024,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 2966990,
+    "cornerAlpha": 0
+  },
+  {
+    "id": "notebook-progress",
+    "file": "assets/songwriting/notebook-progress.png",
+    "width": 1536,
+    "height": 1024,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 1664213,
+    "cornerAlpha": 0,
+    "grid": [
+      3,
+      2
+    ],
+    "opaqueBoundarySamples": 0,
+    "boundarySamples": 448
+  },
+  {
+    "id": "accessories",
+    "file": "assets/songwriting/accessories.png",
+    "width": 1254,
+    "height": 1254,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 1922292,
+    "cornerAlpha": 0,
+    "grid": [
+      4,
+      4
+    ],
+    "opaqueBoundarySamples": 0,
+    "boundarySamples": 942
+  },
+  {
+    "id": "lyric-cards",
+    "file": "assets/songwriting/lyric-cards.png",
+    "width": 1536,
+    "height": 1024,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 1437219,
+    "cornerAlpha": 0,
+    "grid": [
+      2,
+      4
+    ],
+    "opaqueBoundarySamples": 0,
+    "boundarySamples": 704
+  },
+  {
+    "id": "verse-cards",
+    "file": "assets/songwriting/verse-cards.png",
+    "width": 1536,
+    "height": 1024,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 1931712,
+    "cornerAlpha": 0,
+    "grid": [
+      3,
+      4
+    ],
+    "opaqueBoundarySamples": 0,
+    "boundarySamples": 832
+  },
+  {
+    "id": "structure-icons",
+    "file": "assets/songwriting/structure-icons.png",
+    "width": 1254,
+    "height": 1254,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 1729015,
+    "cornerAlpha": 0,
+    "grid": [
+      4,
+      4
+    ],
+    "opaqueBoundarySamples": 15,
+    "boundarySamples": 942
+  },
+  {
+    "id": "concept-icons",
+    "file": "assets/songwriting/concept-icons.png",
+    "width": 1254,
+    "height": 1254,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 2444064,
+    "cornerAlpha": 0,
+    "grid": [
+      5,
+      5
+    ],
+    "opaqueBoundarySamples": 90,
+    "boundarySamples": 1256
+  },
+  {
+    "id": "style-icons",
+    "file": "assets/songwriting/style-icons.png",
+    "width": 1254,
+    "height": 1254,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 2602350,
+    "cornerAlpha": 0,
+    "grid": [
+      4,
+      4
+    ],
+    "opaqueBoundarySamples": 0,
+    "boundarySamples": 942
+  },
+  {
+    "id": "emotion-icons",
+    "file": "assets/songwriting/emotion-icons.png",
+    "width": 1254,
+    "height": 1254,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 1929592,
+    "cornerAlpha": 0,
+    "grid": [
+      4,
+      4
+    ],
+    "opaqueBoundarySamples": 0,
+    "boundarySamples": 942
+  },
+  {
+    "id": "activity-icons",
+    "file": "assets/songwriting/activity-icons.png",
+    "width": 1536,
+    "height": 1024,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 2299952,
+    "cornerAlpha": 0,
+    "grid": [
+      3,
+      2
+    ],
+    "opaqueBoundarySamples": 5,
+    "boundarySamples": 448
+  },
+  {
+    "id": "rhyme-icons",
+    "file": "assets/songwriting/rhyme-icons.png",
+    "width": 1254,
+    "height": 1254,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 1543220,
+    "cornerAlpha": 0,
+    "grid": [
+      4,
+      4
+    ],
+    "opaqueBoundarySamples": 5,
+    "boundarySamples": 942
+  },
+  {
+    "id": "narrative-cards",
+    "file": "assets/songwriting/narrative-cards.png",
+    "width": 1774,
+    "height": 887,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 2498930,
+    "cornerAlpha": 0,
+    "grid": [
+      3,
+      2
+    ],
+    "opaqueBoundarySamples": 2,
+    "boundarySamples": 444
+  },
+  {
+    "id": "attribute-icons",
+    "file": "assets/songwriting/attribute-icons.png",
+    "width": 1448,
+    "height": 1086,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 2164754,
+    "cornerAlpha": 0,
+    "grid": [
+      4,
+      3
+    ],
+    "opaqueBoundarySamples": 0,
+    "boundarySamples": 770
+  },
+  {
+    "id": "feedback",
+    "file": "assets/songwriting/feedback.png",
+    "width": 1774,
+    "height": 887,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 1748914,
+    "cornerAlpha": 1,
+    "grid": [
+      4,
+      2
+    ],
+    "opaqueBoundarySamples": 0,
+    "boundarySamples": 555
+  },
+  {
+    "id": "draft-icons",
+    "file": "assets/songwriting/draft-icons.png",
+    "width": 1254,
+    "height": 1254,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 2037374,
+    "cornerAlpha": 0,
+    "grid": [
+      4,
+      4
+    ],
+    "opaqueBoundarySamples": 2,
+    "boundarySamples": 942
+  },
+  {
+    "id": "achievement-icons",
+    "file": "assets/songwriting/achievement-icons.png",
+    "width": 1448,
+    "height": 1086,
+    "bitDepth": 8,
+    "colorType": 6,
+    "alphaChannel": true,
+    "bytes": 3218900,
+    "cornerAlpha": 1,
+    "grid": [
+      4,
+      3
+    ],
+    "opaqueBoundarySamples": 5,
+    "boundarySamples": 770
+  }
+]

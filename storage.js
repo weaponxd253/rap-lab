@@ -23,7 +23,27 @@ export const careers=(()=>{
   return all;
 })();
 export function saveCareers(){return write(KEYS.careers,careers);}
-export function touch(state){state.updatedAt=Date.now();return saveCareers();}
+export function touch(state){
+  const saved=read(KEYS.careers,{}),previous=saved[state.artistId];
+  // A stale calendar/scene save must never overwrite a purchase committed in another tab.
+  if((previous?.production?.revision??0)>(state.production?.revision??0))return false;
+  state.updatedAt=Math.max(Date.now(),(state.updatedAt??0)+1);
+  return write(KEYS.careers,{...saved,[state.artistId]:state});
+}
+// One localStorage write is the commit point. Called under a Web Lock by marketplace mutations.
+// Reject stale tabs and failed writes before production.js publishes any in-memory changes.
+export function persistProductionDraft(state,draft,{storage=globalThis.localStorage,now=Date.now()}={}){
+  try{
+    const all=JSON.parse(storage.getItem(KEYS.careers)??'{}'),saved=all[state.artistId];
+    if(saved&&((saved.updatedAt??0)!==(state.updatedAt??0)||(saved.production?.revision??0)!==(state.production?.revision??0)))throw new Error('This career changed in another tab. Reload before making a producer transaction.');
+    if(!saved)throw new Error('Save this career before acquiring production.');
+    draft.updatedAt=Math.max(now,(state.updatedAt??0)+1);storage.setItem(KEYS.careers,JSON.stringify({...all,[state.artistId]:draft}));return true;
+  }catch(e){throw new Error(`Transaction not committed: ${e.message}`);}
+}
+export async function withProductionLock(state,operation){
+  if(!globalThis.navigator?.locks?.request)throw new Error('This browser cannot lock producer transactions safely. Open the game in a browser with Web Locks support.');
+  return navigator.locks.request(`raplab-production:${state.artistId}`,()=>operation(draft=>persistProductionDraft(state,draft)));
+}
 export const byRecent=()=>Object.values(careers).sort((a,b)=>(b.updatedAt??0)-(a.updatedAt??0));
 export const latestActive=()=>byRecent().find(c=>!c.ended)??null;
 export function deleteCareer(id){delete careers[id];return saveCareers();}

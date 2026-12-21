@@ -131,6 +131,7 @@ function release(state,kind,id,n){
     const s=state.songs.find(x=>String(x.id)===String(id)&&x.status==='released');if(!s)return null;
     const units=Charts.unitsOf(state,s),cert=Charts.certFor(units),reviews=Press.published(state).filter(x=>storyRelease(state,x)===`release/song/${s.id}`&&site(state,`news/${x.outlet}`));
     return {url:`release/song/${s.id}`,site:site(state,'stream')??site(state,'me'),title:s.title,blocks:[{h:s.title},{p:`A single by ${you(state)}`},
+      ...(s.producerCredits?.length?[{p:`Produced by ${s.producerCredits.map(c=>c.name).join(', ')}`}]:[]),
       {rows:[['Critics',s.critic??'—'],[V.term(state,'Plays'),s.totalStreams??0],[unit[0].toUpperCase()+unit.slice(1),units],...(cert?[['Certified',cert.label]]:[])]},
       {links:[{label:you(state),url:'artist/you',sub:'Artist profile'},...reviews.map(x=>({label:x.headline,url:`article/${x.id}`,sub:Press.OUTLETS[x.outlet].name}))]}]};
   }
@@ -145,6 +146,7 @@ function release(state,kind,id,n){
     const r=R.rival(id),x=rivalReleases(state,id).find(v=>String(v.n)===String(n));if(!r||!x)return null;
     const best=Charts.CHARTS.map(c=>({c,e:state.chart?.entries?.[c.id]?.[x.song?.id]})).filter(v=>v.e);
     return {url:`release/rival/${id}/${n}`,site:site(state,'heatcheck')??site(state,'cipher'),title:x.title,blocks:[{h:x.title},
+      ...(x.song?.producerCredits?.length?[{p:`Produced by ${x.song.producerCredits.map(c=>c.name).join(', ')}`}]:[]),
       x.cover!=null?{img:`assets/covers/art/${x.cover}.webp`,cover:true}:null,{p:`${x.kind==='album'?'An album':'A single'} by ${r.name}`},
       x.song?{rows:[['Critics',x.critic],[`${V.term(state,'Plays')} this week`,Charts.rivalPlays(state,x.song)],...best.map(v=>[`Peak, ${v.c.name.toLowerCase()} chart`,`No. ${v.e.peak} · ${v.e.weeks} wk`])]}:null,
       {links:[{label:r.name,url:`artist/${id}`,sub:'Artist profile'}]}].filter(Boolean)};

@@ -5,8 +5,7 @@
 // Slice 6: a night's event (incidents.js) can stop the show between songs with a card and a choice.
 import * as Phaser from 'phaser';
 import {FreestyleScene,W,H,C,FONT,css,reducedMotion,HIT_X,LANE_Y} from './stage-scene.js';
-import {STAGES} from './live.js';
-import {feetOrigin} from './look-art.js';
+import {STAGE_FX as FX} from './performance-visuals.js';
 import {expressionForGrade} from './looks.js';
 import * as S from './show.js';
 import * as Inc from './incidents.js';
@@ -14,11 +13,8 @@ import * as Inc from './incidents.js';
 const METERS=[['stamina','STAMINA',0x86c5f0],['confidence','CONFIDENCE',C.orange],['crowd','CROWD',C.lime]];
 const sign=n=>(n>=0?'+':'−')+Math.abs(n);
 // Atlases (ASSETS.md). fx-add.webp is fx.webp keyed onto black, drawn additively.
-const SHEETS=[['audience','assets/live/audience.webp',256,256],['reactions','assets/live/reactions.webp',384,341],
-  ['dj-echo','assets/live/dj-echo-set.webp',384,256],['fx','assets/live/fx-add.webp',313,313],['rhythm','assets/live/rhythm-ui.webp',313,313],
+const SHEETS=[['reactions','assets/live/reactions.webp',384,341],['rhythm','assets/live/rhythm-ui.webp',313,313],
   ['situations','assets/live/situations.webp',443,443]];
-const FX={amber:0,red:1,blue:2,purple:3,green:4,white:5,wisp:6,cloud:7,sparkle:8,flare:9,confetti:12,floor:13,starburst:14};
-const DJ_CUT=205;   // dj-echo-set.webp: the line just above her hands and her own controller
 const RHYTHM={tap:0,burst:1,call:5,perfect:6,ring:7,miss:8,chevron:3,hand:14};
 // The crowd's faces on the card after a song, by how far the crowd moved (reactions.webp, 4×3).
 const REACTIONS=[[10,[3,10,11,0]],[4,[5,4,9]],[0,[9,1]],[-6,[6,7]],[-Infinity,[8]]];
@@ -27,61 +23,18 @@ export const reactionFor=(d,random=Math.random)=>{const list=REACTIONS.find(([mi
 export class SetScene extends FreestyleScene{
   constructor(){super('show');}
   init(data){
-    const st=this.stage=data.stage??{id:'underground',...STAGES.underground};
-    const room=st.bg?{key:`stage-${st.id}`,url:st.bg,feetY:st.feetY,micX:st.micX,scale:st.scale,walkFrom:st.micX-420*st.scale,loading:'THE STAGE'}:null;
-    super.init({...data,room});this.show=data.show;this.kind=null;this.quietUntil=0;
+    super.init(data);this.show=data.show;this.kind=null;this.quietUntil=0;
   }
   preload(){
     super.preload();
     for(const [key,url,w,h] of SHEETS)if(!this.textures.exists(key))this.load.spritesheet(key,url,{frameWidth:w,frameHeight:h});
   }
 
-  // ---------- the room ----------
-  drawVenue(){
-    const st=this.stage,ADD=Phaser.BlendModes.ADD,still=reducedMotion();
-    this.add.image(0,0,this.bgKey).setOrigin(0);
-    // Spotlights from the rig, swaying toward the mic.
-    const n=st.lights.length;
-    this.lights=st.lights.map((c,i)=>{
-      const x=W*(.16+.68*(n>1?i/(n-1):.5)),aim=(x-this.micX)/W*55;
-      const l=this.add.image(x,-30,'fx',FX[c]).setOrigin(.5,.06).setScale(1.25,1.9).setBlendMode(ADD).setAlpha(.32).setAngle(aim);
-      if(!still)this.tweens.add({targets:l,angle:{from:aim-7,to:aim+7},duration:2400+i*370,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
-      return l;
-    });
-    if(st.smoke)for(const [x,frame] of [[this.micX-360*st.scale-120,FX.cloud],[this.micX+380*st.scale+120,FX.wisp]]){
-      const s=this.add.image(x,this.feetY-120*st.scale,'fx',frame).setScale(1.4).setBlendMode(ADD).setAlpha(.16);
-      if(!still)this.tweens.add({targets:s,x:x+60,alpha:.24,duration:5200,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
-    }
-    this.pool=this.add.image(this.micX,this.feetY+4,'fx',FX.floor).setDisplaySize(620*this.artistScale,120*this.artistScale).setBlendMode(ADD).setAlpha(.25);
-    // DJ Echo at the room's decks, behind you; a fist pump when the room pops.
-    if(!this.anims.exists('dj-loop')){
-      this.anims.create({key:'dj-loop',frames:this.anims.generateFrameNumbers('dj-echo',{start:0,end:11}),frameRate:7,repeat:-1});
-      this.anims.create({key:'dj-pump',frames:this.anims.generateFrameNumbers('dj-echo',{start:12,end:15}),frameRate:7});
-    }
-    // Her own decks are cut off at DJ_CUT, and she stands behind the room's booth with the cut on its turntables.
-    this.dj=this.add.sprite(st.dj.x,st.dj.y,'dj-echo',0).setOrigin(.5,DJ_CUT/256).setCrop(0,0,384,DJ_CUT).setScale(st.dj.scale);
-    if(!still)this.dj.play('dj-loop');
-    this.dj.on('animationcomplete-dj-pump',()=>this.dj.play('dj-loop'));
-    this.artist=this.add.sprite(this.walkFrom,this.feetY,this.spriteKey(),this.frame('right')).setOrigin(.5,feetOrigin(this.look)).setScale(this.artistScale);
-    if(!this.room)this.add.image(800,300,'venue-mic').setOrigin(0);
-    // The crowd from behind (audience.webp): rows deep in bigger rooms, the back rows smaller and darker.
-    this.crowd=[];
-    for(let r=st.rows-1;r>=0;r--){
-      const count=st.crowd+r*2,y0=872-r*46,scale=.57-r*.06,tint=[0xffffff,0x9a9a9a,0x6a6a6a][r];
-      for(let i=0;i<count;i++){
-        const x=(i+.5)*W/count+Phaser.Math.Between(-18,18)+(r%2)*W/count/2,y=y0+Phaser.Math.Between(0,16),col=Phaser.Math.Between(0,5);
-        this.crowd.push(this.add.image(x,y,'audience',col).setOrigin(.5,1).setScale(scale*Phaser.Math.FloatBetween(.92,1.04)).setTint(tint).setData('baseY',y).setData('col',col));
-      }
-    }
-    const lane=this.add.graphics();lane.fillStyle(C.dark,.94);lane.fillRoundedRect(30,852,W-60,80,14);lane.lineStyle(2,C.line);lane.strokeRoundedRect(30,852,W-60,80,14);
+  // The room, DJ, audience and lighting are inherited from FreestyleScene.
+  // Keep this show's existing illustrated rhythm ring and performance prompts.
+  drawLane(){
+    super.drawLane();this.ring.destroy();
     this.ring=this.add.container(HIT_X,LANE_Y,[this.add.image(0,0,'rhythm',RHYTHM.ring).setScale(.42)]);
-    this.sparks=this.add.particles(0,0,'spark',{speed:{min:140,max:420},lifespan:480,scale:{start:1,end:0},emitting:false,blendMode:'ADD'}).setDepth(20);
-  }
-  // The crowd's pose on a beat: idle and swaying, one fist, both fists, by the room's energy.
-  crowdPose(person,force=null){
-    const e=this.energy,roll=Math.random();
-    const row=force??(e>.75&&roll<e-.35?3:e>.5&&roll<e?2:(this.lastBeat%2));
-    person.setFrame(row*6+person.getData('col'));
   }
   noteImage(n){
     if(n.kind==='crowd')return this.add.image(0,0,'rhythm',RHYTHM.hand).setScale(.34);

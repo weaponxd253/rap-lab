@@ -1,0 +1,86 @@
+[
+  {
+    "file": "identity-icons.png",
+    "width": 1254,
+    "height": 1254,
+    "pixelFormat": "Format32bppArgb"
+  },
+  {
+    "file": "malik-redline.png",
+    "width": 2172,
+    "height": 724,
+    "pixelFormat": "Format32bppArgb"
+  },
+  {
+    "file": "cities-a.png",
+    "width": 1536,
+    "height": 1024,
+    "pixelFormat": "Format24bppRgb"
+  },
+  {
+    "file": "damon-daylight.png",
+    "width": 2172,
+    "height": 724,
+    "pixelFormat": "Format32bppArgb"
+  },
+  {
+    "file": "cities-b.png",
+    "width": 1536,
+    "height": 1024,
+    "pixelFormat": "Format24bppRgb"
+  },
+  {
+    "file": "lifecycle-icons.png",
+    "width": 1774,
+    "height": 887,
+    "pixelFormat": "Format32bppArgb"
+  },
+  {
+    "file": "era-illustrations.png",
+    "width": 1536,
+    "height": 1024,
+    "pixelFormat": "Format24bppRgb"
+  },
+  {
+    "file": "jules-low-tide.png",
+    "width": 2172,
+    "height": 724,
+    "pixelFormat": "Format32bppArgb"
+  },
+  {
+    "file": "dashboard-frames.png",
+    "width": 1774,
+    "height": 887,
+    "pixelFormat": "Format32bppArgb"
+  },
+  {
+    "file": "trend-icons.png",
+    "width": 1254,
+    "height": 1254,
+    "pixelFormat": "Format32bppArgb"
+  },
+  {
+    "file": "timeline-markers.png",
+    "width": 1448,
+    "height": 1086,
+    "pixelFormat": "Format32bppArgb"
+  },
+  {
+    "file": "regional-icons.png",
+    "width": 1448,
+    "height": 1086,
+    "pixelFormat": "Format32bppArgb"
+  },
+  {
+    "file": "achievements.png",
+    "width": 1448,
+    "height": 1086,
+    "pixelFormat": "Format32bppArgb"
+  },
+  {
+    "file": "imani-offgrid.png",
+    "width": 2172,
+    "height": 724,
+    "pixelFormat": "Format32bppArgb"
+  }
+]

@@ -512,6 +512,7 @@ test('posters follow the era: six templates from the photocopy eighties to black
 
 // ---------- slice 8: touring, part one ----------
 import * as T from './tour.js';
+import * as MusicalMarkets from './music-world.js';
 const touring=(fans=60000,scene='Chicago')=>{const s=setCareer();s.build.scene=scene;s.fans=fans;s.hype=50;s.cash=50000;s.energy=90;return s;};
 const playDate=(s,acc=.85)=>{s.actionsLeft=7;s.energy=100;T.start(s);const res=C.simulatedFreestyle(s.build,acc);const fin=C.finishShow(s,res,V.seeded('t'),T.terms(s));return T.afterShow(s,res,fin);};
 
@@ -527,7 +528,7 @@ test('tour types unlock with your draw; a local tour stays near home; cities sha
 test('demand: home is biggest, a city you toured remembers, and the songs that fit its taste help',()=>{
   const s=touring();const d=id=>T.demand(s,T.city(id));
   assert.ok(d('chicago')>d('detroit')&&d('detroit')>d('los-angeles')&&d('los-angeles')>d('tokyo'));
-  const before=d('los-angeles');T.ensure(s).cities['los-angeles']=20000;assert.ok(d('los-angeles')>before);
+  const before=d('los-angeles');MusicalMarkets.onShow(s,'los-angeles',20000,'A');assert.ok(d('los-angeles')>before,'actual local audiences now drive the city’s demand');
   for(const x of s.songs)x.type='commercial';const party=T.demand(s,T.city('miami'));for(const x of s.songs)x.type='lyrical';assert.ok(T.demand(s,T.city('miami'))<party);
 });
 

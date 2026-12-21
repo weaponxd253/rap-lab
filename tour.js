@@ -21,6 +21,7 @@ import * as E from './era.js';
 import * as Media from './media.js';
 import {GRADES} from './freestyle.js';
 import * as LC from './livecareer.js';
+import * as Music from './music-world.js';
 
 const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n));
 const round50=n=>Math.round(n/50)*50;
@@ -39,6 +40,8 @@ export const CITIES=[
   {id:'miami',name:'Miami',region:'South',area:'na',lat:25.8,lon:-80.2,art:2,taste:'party'},
   {id:'chicago',name:'Chicago',region:'Midwest',area:'na',lat:41.9,lon:-87.6,art:3,taste:'lyrical'},
   {id:'detroit',name:'Detroit',region:'Midwest',area:'na',lat:42.3,lon:-83,art:3,taste:'street'},
+  {id:'memphis',name:'Memphis',region:'South',area:'na',lat:35.15,lon:-90.05,art:4,taste:'street'},
+  {id:'seattle',name:'Seattle',region:'Northwest',area:'na',lat:47.6,lon:-122.3,art:1,taste:'lyrical'},
   {id:'toronto',name:'Toronto',region:'Canada',area:'na',lat:43.7,lon:-79.4,art:3,taste:'trend'},
   {id:'houston',name:'Houston',region:'South',area:'na',lat:29.8,lon:-95.4,art:4,taste:'street'},
   {id:'new-orleans',name:'New Orleans',region:'South',area:'na',lat:29.95,lon:-90.1,art:4,taste:'party'},
@@ -78,13 +81,14 @@ export function albumFor(state,type){
   if(type==='anniversary')return list.filter(a=>state.month-a.month>=ANNIVERSARY_MONTHS&&(a.critic??0)>=CLASSIC).sort((a,b)=>b.critic-a.critic)[0]??null;
   return null;
 }
-export const unlocked=(state,type)=>LC.tourAllowed(state,type)&&draw(state)>=TYPES[type].draw&&(!TYPES[type].needs||!!albumFor(state,type));
+const regionalAccess=(state,type)=>type==='regional'&&Music.opportunities(state,Music.hometown(state).id).includes('touring')||type==='national'&&draw(state)>=800&&Music.opportunities(state,Music.hometown(state).id).includes('national');
+export const unlocked=(state,type)=>LC.tourAllowed(state,type)&&(draw(state)>=TYPES[type].draw||regionalAccess(state,type))&&(!TYPES[type].needs||!!albumFor(state,type));
 export function lockedWhy(state,type){
   const t=TYPES[type];
   if(!LC.tourAllowed(state,type))return LC.tourEraWhy(state,type);
   if(t.needs==='album'&&!albumFor(state,type))return 'Release an album first: the tour runs for a year after it.';
   if(t.needs==='anniversary'&&!albumFor(state,type))return 'Needs a classic (critics 75 or more) ten years old.';
-  return draw(state)<t.draw?`Draw about ${t.draw.toLocaleString('en-US')} people to unlock`:null;
+  return draw(state)<t.draw&&!regionalAccess(state,type)?`Draw about ${t.draw.toLocaleString('en-US')} people to unlock, or build a strong regional following.`:null;
 }
 export const DATES_PER_WEEK=3;
 
@@ -98,6 +102,7 @@ export const PROMOTER_SHARE=.25;
 // Where your fans are: a big share at home, some in your region, less across the country, and abroad once
 // the music travels (more in the streaming years). Fans earlier tours won in a city add to it.
 export function cityFans(state,c){
+  const local=Music.regionalFans(state,c.id);if(local!=null)return local;
   const h=home(state),y=E.year(state);
   let w=c.id===h.id?.3:c.region===h.region?.12:c.area==='na'&&h.area==='na'?.06:c.area==='eu'?(y>=2008?.05:.025):(y>=2010?.03:.012);
   if(h.area!=='na'&&c.area===h.area&&c.id!==h.id)w=.12;
@@ -106,6 +111,7 @@ export function cityFans(state,c){
 // How well your songs fit the city's taste, 0–1.
 export function tasteFit(state,c){
   const out=state.songs.filter(s=>s.status==='released');if(!out.length)return .5;
+  if(Music.region(c.id))return out.reduce((n,s)=>n+(s.musicReception?.regions?.[c.id]??Music.evaluate(state,s).regions[c.id])/100,0)/out.length;
   const fit={lyrical:s=>['lyrical','storytelling'].includes(s.type),party:s=>s.type==='commercial',street:s=>s.type==='diss'||s.type==='experimental',trend:s=>(s.monthlyStreams??0)>=1e5||s.breakout};
   return out.filter(fit[c.taste]).length/out.length;
 }
@@ -346,7 +352,7 @@ export function resolveWeek(state,week=weekIndex(state)){
   for(const d of state.tour.dates.filter(x=>x.week===week&&x.status==='pending')){
     const p=form(state)-(d.featured?.08:0);
     settle(state,d,p,true);
-    state.cash+=d.total;state.stats.earnings+=Math.max(0,d.total);state.fans+=d.fans;state.stats.shows++;
+    state.cash+=d.total;state.stats.earnings+=Math.max(0,d.total);Music.onShow(state,d.city,d.fans,d.grade);state.stats.shows++;
     out.push(d);
   }
   return out;

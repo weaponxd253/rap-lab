@@ -1,4 +1,5 @@
 import {LOOKS,DEFAULT_LOOK} from './looks.js';
+import {REGIONAL_MARKETS} from './music-data.js';
 export const BUDGET = 36;
 export const ERAS = [
   {id:'1980s',label:'1980s',name:'Pioneers',year:1984,range:'1980—89'},
@@ -8,7 +9,7 @@ export const ERAS = [
   {id:'2020s',label:'2020s',name:'Streaming',year:2026,range:'2020—29'},
   {id:'future',label:'Future',name:'Next wave',year:2036,range:'2030—∞'}
 ];
-export const SCENES=['New York','Los Angeles','Atlanta','Chicago','Houston','Detroit','London','Toronto','Global / Other'];
+export const SCENES=[...REGIONAL_MARKETS.map(r=>r.name),'London','Toronto','Global / Other'];
 export const ATTRIBUTES = [
   ['lyricism','Lyricism','LYR','✎','Meaning, imagery, and the weight of every bar.',['Nas',98],['Black Thought',97],['Kendrick Lamar',94]],
   ['flow','Flow','FLW','≋','Rhythm, pocket, and the way your words ride a beat.',['André 3000',98],['The Notorious B.I.G.',96],['Rakim',94]],

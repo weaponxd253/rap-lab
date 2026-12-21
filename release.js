@@ -9,6 +9,7 @@ import * as V from './voice.js';
 import * as E from './era.js';
 import * as M from './media.js';
 import * as Img from './image.js';
+import * as Music from './music-world.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -78,7 +79,7 @@ export function featureOptions(state,song){
     const rel=state.rivals.rel[id],status=rel?.status??'rival',mate=mates.includes(id);
     const close=['friend','mentor','artist'].includes(status);
     const fans=state.rivals.cast[id].fans;
-    if(!close&&!mate&&!(rel&&rel.mutual>=50))continue;
+    if(!close&&!mate&&!(rel&&rel.mutual>=50)&&!Music.localCollaboration(state,id))continue;
     out.push({id,name:r.name,portraits:r.portraits,fans,respect:r.respect,status,labelmate:mate,fee:fee(state,id),blocked:featureBlocked(state,song,id)});
   }
   return out.sort((a,b)=>!!a.blocked-!!b.blocked||b.fans-a.fans);
@@ -95,7 +96,7 @@ export function featureBlocked(state,song,id){
   if(rel&&(level(rel).n>=2||rel.incoming||rel.open||rel.pending))return 'You\'re beefing.';
   if(song.target===id)return 'It\'s about them.';
   const close=['friend','mentor','artist'].includes(rel?.status)||labelmates(state).includes(id);
-  if(!close&&state.rivals.cast[id].fans>(state.fans+200)*30)return `${r.name} doesn't know you yet.`;
+  if(!close&&!Music.localCollaboration(state,id)&&state.rivals.cast[id].fans>(state.fans+200)*30)return `${r.name} doesn't know you yet.`;
   const f=fee(state,id);if(f>state.cash)return `${r.name} wants $${f.toLocaleString('en-US')}.`;
   return null;
 }

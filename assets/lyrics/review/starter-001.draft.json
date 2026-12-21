@@ -1,0 +1,1379 @@
+{
+  "version": 1,
+  "id": "starter-001",
+  "status": "draft",
+  "entries": [
+    {
+      "id": "RC2-L0001",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "The corner lights blink when the speakers come alive",
+        "We dance past midnight, keep the whole block in stride"
+      ],
+      "styles": [
+        "old-school"
+      ],
+      "concepts": [
+        "celebration"
+      ],
+      "tones": [
+        "energetic"
+      ],
+      "eraFrom": 1984,
+      "eraTo": 1994,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 1,
+      "requirements": {
+        "flow": 15
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 8
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0002",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "Your rhymes take the stairs while mine ride the lift",
+        "I turn a little pocket of silence into a gift"
+      ],
+      "styles": [
+        "old-school"
+      ],
+      "concepts": [
+        "competition"
+      ],
+      "tones": [
+        "confident"
+      ],
+      "eraFrom": 1984,
+      "eraTo": 1995,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "wordplay": 25
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 9
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0003",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "Two turntables humming where the neighbors meet",
+        "Kids chalk their names to the rhythm of the street"
+      ],
+      "styles": [
+        "old-school"
+      ],
+      "concepts": [
+        "community"
+      ],
+      "tones": [
+        "energetic"
+      ],
+      "eraFrom": 1984,
+      "eraTo": 2000,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 1,
+      "requirements": {
+        "delivery": 15
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 10
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0004",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "Coffee-stained pages, plans folded in my coat",
+        "Every little setback put another line in what I wrote"
+      ],
+      "styles": [
+        "boom-bap"
+      ],
+      "concepts": [
+        "ambition"
+      ],
+      "tones": [
+        "focused"
+      ],
+      "eraFrom": 1990,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "lyricism": 35
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 11
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0005",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "You bought a new chain but your chain of thought broke",
+        "I carry weight in every word that I spoke"
+      ],
+      "styles": [
+        "boom-bap"
+      ],
+      "concepts": [
+        "competition"
+      ],
+      "tones": [
+        "confident"
+      ],
+      "eraFrom": 1990,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 3,
+      "requirements": {
+        "wordplay": 45
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 12
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0006",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "They offered me the keys with my name on the lease",
+        "I kept my own masters and negotiated peace"
+      ],
+      "styles": [
+        "boom-bap"
+      ],
+      "concepts": [
+        "independence"
+      ],
+      "tones": [
+        "defiant"
+      ],
+      "eraFrom": 1990,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "lyricism": 30
+      },
+      "careerTriggers": [
+        "left-label"
+      ],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 13
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0007",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "Mom counted the quarters by the kitchen light",
+        "I practiced my verse while the trains rolled through the night"
+      ],
+      "styles": [
+        "storytelling"
+      ],
+      "concepts": [
+        "financial-struggle"
+      ],
+      "tones": [
+        "reflective"
+      ],
+      "eraFrom": 1984,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "storytelling": 30
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 14
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0008",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "My sister drew a stage on the back of a receipt",
+        "Said save me a front row when your future finds its feet"
+      ],
+      "styles": [
+        "storytelling"
+      ],
+      "concepts": [
+        "family"
+      ],
+      "tones": [
+        "hopeful"
+      ],
+      "eraFrom": 1984,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "storytelling": 35
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 15
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0009",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "The address stayed the same but the locks got changed",
+        "I held a folded letter with a future rearranged"
+      ],
+      "styles": [
+        "storytelling"
+      ],
+      "concepts": [
+        "regret"
+      ],
+      "tones": [
+        "melancholy"
+      ],
+      "eraFrom": 1984,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 3,
+      "requirements": {
+        "storytelling": 45
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 16
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0010",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "New towers cast shadows where the old stores stood",
+        "A brighter skyline never promised the neighborhood good"
+      ],
+      "styles": [
+        "conscious-rap"
+      ],
+      "concepts": [
+        "community"
+      ],
+      "tones": [
+        "reflective"
+      ],
+      "eraFrom": 1984,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 3,
+      "requirements": {
+        "lyricism": 40
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 17
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0011",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "They measure worth in numbers printed under glass",
+        "I measure mine in lessons I can hand down when I pass"
+      ],
+      "styles": [
+        "conscious-rap"
+      ],
+      "concepts": [
+        "identity"
+      ],
+      "tones": [
+        "focused"
+      ],
+      "eraFrom": 1984,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "creativity": 30
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 18
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0012",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "The headline skips the hallway where the hard days start",
+        "The smallest voice can still expose the biggest missing part"
+      ],
+      "styles": [
+        "conscious-rap"
+      ],
+      "concepts": [
+        "social-commentary"
+      ],
+      "tones": [
+        "defiant"
+      ],
+      "eraFrom": 1990,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 3,
+      "requirements": {
+        "lyricism": 45
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 19
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0013",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "One little spark had the whole crowd on its feet",
+        "Now every town we land in wants the same repeat"
+      ],
+      "styles": [
+        "commercial-rap"
+      ],
+      "concepts": [
+        "success"
+      ],
+      "tones": [
+        "celebratory"
+      ],
+      "eraFrom": 1998,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 1,
+      "requirements": {
+        "hitmaking": 20
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 20
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0014",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "I kept my first receipt from the night I caught a break",
+        "Now the whole room moves with every step I take"
+      ],
+      "styles": [
+        "commercial-rap"
+      ],
+      "concepts": [
+        "ambition"
+      ],
+      "tones": [
+        "confident"
+      ],
+      "eraFrom": 1998,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 1,
+      "requirements": {
+        "hitmaking": 20
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 21
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0015",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "Slow ride, sun low, let the dashboard glow",
+        "Built a little home for every dream I used to owe"
+      ],
+      "styles": [
+        "southern-rap"
+      ],
+      "concepts": [
+        "ambition"
+      ],
+      "tones": [
+        "confident"
+      ],
+      "eraFrom": 1995,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "flow": 25
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 22
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0016",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "Porch light flickers when the bass shakes the lane",
+        "We made a little sunshine out of years of rain"
+      ],
+      "styles": [
+        "southern-rap"
+      ],
+      "concepts": [
+        "success"
+      ],
+      "tones": [
+        "celebratory"
+      ],
+      "eraFrom": 1995,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "delivery": 25
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 23
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0017",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "Phone on silent, got a deadline on the screen",
+        "Chasing down a number that I used to call a dream"
+      ],
+      "styles": [
+        "trap"
+      ],
+      "concepts": [
+        "ambition"
+      ],
+      "tones": [
+        "focused"
+      ],
+      "eraFrom": 2005,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 1,
+      "requirements": {
+        "flow": 20
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 24
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0018",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "Calls keep coming, everybody wants a say",
+        "I lock in with the beat and let the noise fade away"
+      ],
+      "styles": [
+        "trap"
+      ],
+      "concepts": [
+        "pressure"
+      ],
+      "tones": [
+        "tense"
+      ],
+      "eraFrom": 2005,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "delivery": 30
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 25
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0019",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "Your echo in the hallway never learned to leave",
+        "I tune another chorus to the air I cannot breathe"
+      ],
+      "styles": [
+        "melodic-rap"
+      ],
+      "concepts": [
+        "heartbreak"
+      ],
+      "tones": [
+        "melancholy"
+      ],
+      "eraFrom": 2010,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 1,
+      "requirements": {
+        "hitmaking": 20
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 26
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0020",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "I used to hide my feelings under layers of sound",
+        "Now every cracked note is a piece of me I found"
+      ],
+      "styles": [
+        "melodic-rap"
+      ],
+      "concepts": [
+        "identity"
+      ],
+      "tones": [
+        "hopeful"
+      ],
+      "eraFrom": 2010,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "versatility": 30
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 27
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0021",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "Same faces turn quiet when the pressure gets real",
+        "I let the work speak for the promises I seal"
+      ],
+      "styles": [
+        "drill"
+      ],
+      "concepts": [
+        "loyalty"
+      ],
+      "tones": [
+        "tense"
+      ],
+      "eraFrom": 2012,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "flow": 35
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 28
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0022",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "Big talk online, but the numbers do not align",
+        "I keep my circle small and let the records mark the time"
+      ],
+      "styles": [
+        "drill"
+      ],
+      "concepts": [
+        "rivalry"
+      ],
+      "tones": [
+        "defiant"
+      ],
+      "eraFrom": 2012,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "delivery": 35
+      },
+      "careerTriggers": [
+        "active-rivalry"
+      ],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 29
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0023",
+      "packId": "starter-001",
+      "type": "four-bars",
+      "lines": [
+        "Packed my notebook in a case beneath the bed",
+        "Let the city make its own guesses instead",
+        "Came back with a song that had nothing to prove",
+        "Left the door unlocked for the dreams I had to move"
+      ],
+      "styles": [
+        "storytelling"
+      ],
+      "concepts": [
+        "comeback"
+      ],
+      "tones": [
+        "reflective"
+      ],
+      "eraFrom": 1984,
+      "eraTo": 2035,
+      "rhymeScheme": "AABB",
+      "rhymeGroups": [],
+      "difficulty": 3,
+      "requirements": {
+        "storytelling": 45
+      },
+      "careerTriggers": [
+        "returned-from-hiatus"
+      ],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 30
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0024",
+      "packId": "starter-001",
+      "type": "four-bars",
+      "lines": [
+        "Every closed door taught my knuckles how to knock",
+        "Kept a steady tempo when I could not beat the clock",
+        "Built a plan from scraps on the basement floor",
+        "Now the same old dream has a key to something more"
+      ],
+      "styles": [
+        "boom-bap"
+      ],
+      "concepts": [
+        "ambition"
+      ],
+      "tones": [
+        "focused"
+      ],
+      "eraFrom": 1990,
+      "eraTo": 2035,
+      "rhymeScheme": "AABB",
+      "rhymeGroups": [],
+      "difficulty": 3,
+      "requirements": {
+        "lyricism": 45
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 31
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0025",
+      "packId": "starter-001",
+      "type": "four-bars",
+      "lines": [
+        "The lights got brighter, but the quiet cost me sleep",
+        "Watched the crowd cheer for the promises I keep",
+        "I sign a stack of sleeves, then call my folks at home",
+        "A thousand people chanting still cannot make me less alone"
+      ],
+      "styles": [
+        "conscious-rap"
+      ],
+      "concepts": [
+        "fame"
+      ],
+      "tones": [
+        "reflective"
+      ],
+      "eraFrom": 1990,
+      "eraTo": 2035,
+      "rhymeScheme": "AABB",
+      "rhymeGroups": [],
+      "difficulty": 3,
+      "requirements": {
+        "lyricism": 45
+      },
+      "careerTriggers": [
+        "first-sold-out-show"
+      ],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 32
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0026",
+      "packId": "starter-001",
+      "type": "four-bars",
+      "lines": [
+        "Front porch conversations stretch into the night",
+        "The neighbors bring a chair when the weather feels right",
+        "A secondhand speaker makes the pavement shake",
+        "We put the whole town in every record that we make"
+      ],
+      "styles": [
+        "southern-rap"
+      ],
+      "concepts": [
+        "community"
+      ],
+      "tones": [
+        "energetic"
+      ],
+      "eraFrom": 1995,
+      "eraTo": 2035,
+      "rhymeScheme": "AABB",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "flow": 30
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 33
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0027",
+      "packId": "starter-001",
+      "type": "hook",
+      "lines": [
+        "Bring that beat around, let the whole room ride",
+        "From the front to the back, everybody side by side",
+        "Keep the rhythm going till the morning light",
+        "We got one more dance in us tonight"
+      ],
+      "styles": [
+        "old-school"
+      ],
+      "concepts": [
+        "celebration"
+      ],
+      "tones": [
+        "energetic"
+      ],
+      "eraFrom": 1984,
+      "eraTo": 1999,
+      "rhymeScheme": "AABB",
+      "rhymeGroups": [],
+      "difficulty": 1,
+      "requirements": {
+        "hitmaking": 15
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 34
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0028",
+      "packId": "starter-001",
+      "type": "hook",
+      "lines": [
+        "Look at us now, look how far we came",
+        "Every little town remembers our name",
+        "Hands in the air, let the whole room glow",
+        "This is the moment we waited to know"
+      ],
+      "styles": [
+        "commercial-rap"
+      ],
+      "concepts": [
+        "success"
+      ],
+      "tones": [
+        "celebratory"
+      ],
+      "eraFrom": 1998,
+      "eraTo": 2035,
+      "rhymeScheme": "AABB",
+      "rhymeGroups": [],
+      "difficulty": 1,
+      "requirements": {
+        "hitmaking": 20
+      },
+      "careerTriggers": [
+        "first-sold-out-show"
+      ],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 35
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0029",
+      "packId": "starter-001",
+      "type": "hook",
+      "lines": [
+        "Tell me where the good days go",
+        "I still hear your voice on the radio",
+        "Slow down, let the memories pass",
+        "Some things shine but never last"
+      ],
+      "styles": [
+        "melodic-rap"
+      ],
+      "concepts": [
+        "heartbreak"
+      ],
+      "tones": [
+        "melancholy"
+      ],
+      "eraFrom": 2010,
+      "eraTo": 2035,
+      "rhymeScheme": "AABB",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "hitmaking": 25
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 36
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0030",
+      "packId": "starter-001",
+      "type": "hook",
+      "lines": [
+        "One more night, one more take",
+        "One more chance that I will not forsake",
+        "Eyes on the clock, feet on the ground",
+        "Keep on moving till the dream comes around"
+      ],
+      "styles": [
+        "trap"
+      ],
+      "concepts": [
+        "ambition"
+      ],
+      "tones": [
+        "focused"
+      ],
+      "eraFrom": 2005,
+      "eraTo": 2035,
+      "rhymeScheme": "AABB",
+      "rhymeGroups": [],
+      "difficulty": 1,
+      "requirements": {
+        "hitmaking": 20
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 37
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0031",
+      "packId": "starter-001",
+      "type": "hook",
+      "lines": [
+        "I got a name that the numbers cannot buy",
+        "I got a voice that can reach past the sky",
+        "When the room goes dark and the lights all fall",
+        "I still know myself through it all"
+      ],
+      "styles": [
+        "conscious-rap"
+      ],
+      "concepts": [
+        "identity"
+      ],
+      "tones": [
+        "hopeful"
+      ],
+      "eraFrom": 1990,
+      "eraTo": 2035,
+      "rhymeScheme": "AABB",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "hitmaking": 25
+      },
+      "careerTriggers": [],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 38
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0032",
+      "packId": "starter-001",
+      "type": "diss",
+      "lines": [
+        "Your whole campaign is a borrowed microphone",
+        "Take away the noise and the silence is your own"
+      ],
+      "styles": [
+        "battle-rap"
+      ],
+      "concepts": [
+        "rivalry"
+      ],
+      "tones": [
+        "defiant"
+      ],
+      "eraFrom": 1984,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "wordplay": 35
+      },
+      "careerTriggers": [
+        "active-rivalry"
+      ],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 39
+      },
+      "notes": "Direct"
+    },
+    {
+      "id": "RC2-L0033",
+      "packId": "starter-001",
+      "type": "diss",
+      "lines": [
+        "You changed the credits when the spotlight turned gold",
+        "Funny how the fine print tells the story you sold"
+      ],
+      "styles": [
+        "boom-bap"
+      ],
+      "concepts": [
+        "betrayal"
+      ],
+      "tones": [
+        "defiant"
+      ],
+      "eraFrom": 1990,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 3,
+      "requirements": {
+        "wordplay": 45
+      },
+      "careerTriggers": [
+        "betrayed"
+      ],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 40
+      },
+      "notes": "Subliminal"
+    },
+    {
+      "id": "RC2-L0034",
+      "packId": "starter-001",
+      "type": "diss",
+      "lines": [
+        "You won the first round while I studied the score",
+        "Now the pen does the talking when I walk through the door"
+      ],
+      "styles": [
+        "battle-rap"
+      ],
+      "concepts": [
+        "competition"
+      ],
+      "tones": [
+        "confident"
+      ],
+      "eraFrom": 1984,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 3,
+      "requirements": {
+        "wordplay": 45
+      },
+      "careerTriggers": [
+        "lost-rap-battle"
+      ],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 41
+      },
+      "notes": "Response"
+    },
+    {
+      "id": "RC2-L0035",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "Signed with a handshake, left with a lesson learned",
+        "Kept the pages of the contract where the bridges burned"
+      ],
+      "styles": [
+        "storytelling"
+      ],
+      "concepts": [
+        "independence"
+      ],
+      "tones": [
+        "hopeful"
+      ],
+      "eraFrom": 1984,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "storytelling": 30
+      },
+      "careerTriggers": [
+        "left-label"
+      ],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 42
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0036",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "The feed went quiet but the studio stayed warm",
+        "I found a little shelter in the middle of the storm"
+      ],
+      "styles": [
+        "melodic-rap"
+      ],
+      "concepts": [
+        "comeback"
+      ],
+      "tones": [
+        "hopeful"
+      ],
+      "eraFrom": 2010,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "delivery": 30
+      },
+      "careerTriggers": [
+        "returned-from-hiatus"
+      ],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 43
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0037",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "The crowd knew the chorus before I got to the stage",
+        "I saved the ticket stub like the first line on a page"
+      ],
+      "styles": [
+        "commercial-rap"
+      ],
+      "concepts": [
+        "fame"
+      ],
+      "tones": [
+        "celebratory"
+      ],
+      "eraFrom": 1998,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "hitmaking": 25
+      },
+      "careerTriggers": [
+        "first-sold-out-show"
+      ],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 44
+      },
+      "notes": ""
+    },
+    {
+      "id": "RC2-L0038",
+      "packId": "starter-001",
+      "type": "couplet",
+      "lines": [
+        "We split the last meal when the money came slow",
+        "Then you split the whole deal without letting me know"
+      ],
+      "styles": [
+        "storytelling"
+      ],
+      "concepts": [
+        "betrayal"
+      ],
+      "tones": [
+        "melancholy"
+      ],
+      "eraFrom": 1984,
+      "eraTo": 2035,
+      "rhymeScheme": "AA",
+      "rhymeGroups": [],
+      "difficulty": 2,
+      "requirements": {
+        "storytelling": 35
+      },
+      "careerTriggers": [
+        "betrayed"
+      ],
+      "explicit": false,
+      "status": "draft",
+      "source": {
+        "workbook": "Rap City 2 - Lyric Library.xlsx",
+        "sheet": "Lyric Library",
+        "row": 45
+      },
+      "notes": ""
+    }
+  ]
+}

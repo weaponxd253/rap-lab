@@ -8,6 +8,7 @@
     "start": "node server.mjs",
     "test": "node --test",
     "stamp": "node scripts/stamp.mjs",
+    "build": "node scripts/build.mjs",
     "journeys": "node scripts/journeys.mjs",
     "live-journeys": "node scripts/live-journeys.mjs"
   }

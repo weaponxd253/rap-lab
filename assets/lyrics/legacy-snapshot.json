@@ -1,0 +1,2208 @@
+{
+  "LINES": [
+    {
+      "id": 0,
+      "text": "They never saw the work, they only saw the pay",
+      "end": "ay",
+      "subject": "ambition",
+      "tier": 0,
+      "motifs": [
+        "money"
+      ],
+      "devices": []
+    },
+    {
+      "id": 1,
+      "text": "Every door they shut just taught me a new way",
+      "end": "ay",
+      "subject": "ambition",
+      "tier": 0,
+      "motifs": [
+        "road"
+      ],
+      "devices": []
+    },
+    {
+      "id": 2,
+      "text": "I was eating off of dreams back when the dreams didn't pay",
+      "end": "ay",
+      "subject": "ambition",
+      "tier": 1,
+      "motifs": [
+        "money"
+      ],
+      "devices": [
+        "internal"
+      ]
+    },
+    {
+      "id": 3,
+      "text": "Built it from the ground, every step along the climb",
+      "end": "ime",
+      "subject": "ambition",
+      "tier": 0,
+      "motifs": [
+        "climb"
+      ],
+      "devices": []
+    },
+    {
+      "id": 4,
+      "text": "I was racing every clock until I owned my own time",
+      "end": "ime",
+      "subject": "ambition",
+      "tier": 1,
+      "motifs": [
+        "time"
+      ],
+      "devices": [
+        "double"
+      ]
+    },
+    {
+      "id": 5,
+      "text": "Started in the basement, now I'm reaching for the throne",
+      "end": "own",
+      "subject": "ambition",
+      "tier": 1,
+      "motifs": [
+        "crown",
+        "climb"
+      ],
+      "devices": [
+        "metaphor"
+      ]
+    },
+    {
+      "id": 6,
+      "text": "Every brick I laid, I laid it on my own",
+      "end": "own",
+      "subject": "ambition",
+      "tier": 0,
+      "motifs": [
+        "climb"
+      ],
+      "devices": []
+    },
+    {
+      "id": 7,
+      "text": "They called it just a phase, now the phase is set in stone",
+      "end": "own",
+      "subject": "ambition",
+      "tier": 2,
+      "motifs": [
+        "climb"
+      ],
+      "devices": [
+        "double"
+      ]
+    },
+    {
+      "id": 8,
+      "text": "I turned every setback into fuel for the fight",
+      "end": "ight",
+      "subject": "ambition",
+      "tier": 0,
+      "motifs": [
+        "fire"
+      ],
+      "devices": []
+    },
+    {
+      "id": 9,
+      "text": "They said I chase the spotlight, but I'm the one who brings the light",
+      "end": "ight",
+      "subject": "ambition",
+      "tier": 2,
+      "motifs": [
+        "fire"
+      ],
+      "devices": [
+        "metaphor",
+        "punch"
+      ]
+    },
+    {
+      "id": 10,
+      "text": "Up before the sun and still writing through the night",
+      "end": "ight",
+      "subject": "ambition",
+      "tier": 0,
+      "motifs": [
+        "night",
+        "words"
+      ],
+      "devices": []
+    },
+    {
+      "id": 11,
+      "text": "Now the city knows the reason they remember my name",
+      "end": "ame",
+      "subject": "ambition",
+      "tier": 0,
+      "motifs": [
+        "city"
+      ],
+      "devices": []
+    },
+    {
+      "id": 12,
+      "text": "Struck a match in the dark, now the whole block's watching the flame",
+      "end": "ame",
+      "subject": "ambition",
+      "tier": 2,
+      "motifs": [
+        "fire",
+        "city"
+      ],
+      "devices": [
+        "metaphor",
+        "image"
+      ]
+    },
+    {
+      "id": 13,
+      "text": "They was playing by the rules, I was never in the same game",
+      "end": "ame",
+      "subject": "ambition",
+      "tier": 1,
+      "motifs": [
+        "climb"
+      ],
+      "devices": [
+        "punch"
+      ]
+    },
+    {
+      "id": 14,
+      "text": "Ladder had no rungs, so I carved them in the concrete",
+      "end": "eet",
+      "subject": "ambition",
+      "tier": 2,
+      "motifs": [
+        "climb",
+        "city"
+      ],
+      "devices": [
+        "metaphor",
+        "image"
+      ]
+    },
+    {
+      "id": 15,
+      "text": "Every no I ever heard was a step beneath my feet",
+      "end": "eet",
+      "subject": "ambition",
+      "tier": 1,
+      "motifs": [
+        "climb"
+      ],
+      "devices": [
+        "metaphor"
+      ]
+    },
+    {
+      "id": 16,
+      "text": "Came up off the bottom with my eyes on the gold",
+      "end": "old",
+      "subject": "ambition",
+      "tier": 0,
+      "motifs": [
+        "money",
+        "crown"
+      ],
+      "devices": []
+    },
+    {
+      "id": 17,
+      "text": "Pressure made the diamond, and the diamond doesn't fold",
+      "end": "old",
+      "subject": "ambition",
+      "tier": 3,
+      "motifs": [
+        "fire",
+        "crown"
+      ],
+      "devices": [
+        "metaphor",
+        "double",
+        "punch"
+      ]
+    },
+    {
+      "id": 18,
+      "text": "Built a whole empire out of patience and dust",
+      "end": "ust",
+      "subject": "ambition",
+      "tier": 1,
+      "motifs": [
+        "climb"
+      ],
+      "devices": [
+        "image"
+      ]
+    },
+    {
+      "id": 19,
+      "text": "Every dream I had was sitting in the dust",
+      "end": "ust",
+      "subject": "ambition",
+      "tier": 0,
+      "motifs": [
+        "climb"
+      ],
+      "devices": []
+    },
+    {
+      "id": 20,
+      "text": "Doubt was in the air, so I learned to breathe through the dust",
+      "end": "ust",
+      "subject": "ambition",
+      "tier": 2,
+      "motifs": [
+        "climb"
+      ],
+      "devices": [
+        "metaphor",
+        "image"
+      ]
+    },
+    {
+      "id": 21,
+      "text": "Corner store lights flicker on the same old street",
+      "end": "eet",
+      "subject": "block",
+      "tier": 0,
+      "motifs": [
+        "city",
+        "night"
+      ],
+      "devices": [
+        "image"
+      ]
+    },
+    {
+      "id": 22,
+      "text": "Sneakers on the power line where the avenues meet",
+      "end": "eet",
+      "subject": "block",
+      "tier": 1,
+      "motifs": [
+        "city"
+      ],
+      "devices": [
+        "image"
+      ]
+    },
+    {
+      "id": 23,
+      "text": "Mama worked a double so the kids could eat",
+      "end": "eet",
+      "subject": "block",
+      "tier": 0,
+      "motifs": [
+        "family"
+      ],
+      "devices": []
+    },
+    {
+      "id": 24,
+      "text": "Sirens for a lullaby, we slept right through the night",
+      "end": "ight",
+      "subject": "block",
+      "tier": 1,
+      "motifs": [
+        "night",
+        "city"
+      ],
+      "devices": [
+        "image"
+      ]
+    },
+    {
+      "id": 25,
+      "text": "Same block, same faces, same fight",
+      "end": "ight",
+      "subject": "block",
+      "tier": 0,
+      "motifs": [
+        "city"
+      ],
+      "devices": []
+    },
+    {
+      "id": 26,
+      "text": "Hallway full of echoes where the stories all got told",
+      "end": "old",
+      "subject": "block",
+      "tier": 1,
+      "motifs": [
+        "city",
+        "words"
+      ],
+      "devices": [
+        "image"
+      ]
+    },
+    {
+      "id": 27,
+      "text": "Grew up where the summers burned and the winters ran cold",
+      "end": "old",
+      "subject": "block",
+      "tier": 0,
+      "motifs": [
+        "city"
+      ],
+      "devices": [
+        "image"
+      ]
+    },
+    {
+      "id": 28,
+      "text": "Fire escape balcony, the only view I'd known",
+      "end": "own",
+      "subject": "block",
+      "tier": 1,
+      "motifs": [
+        "city"
+      ],
+      "devices": [
+        "image"
+      ]
+    },
+    {
+      "id": 29,
+      "text": "Project walls were paper thin, but we never felt alone",
+      "end": "own",
+      "subject": "block",
+      "tier": 0,
+      "motifs": [
+        "family",
+        "city"
+      ],
+      "devices": []
+    },
+    {
+      "id": 30,
+      "text": "Big homie said the block don't love you, it just keeps you in the game",
+      "end": "ame",
+      "subject": "block",
+      "tier": 1,
+      "motifs": [
+        "city"
+      ],
+      "devices": [
+        "punch"
+      ]
+    },
+    {
+      "id": 31,
+      "text": "Every wall around the way is wearing somebody's name",
+      "end": "ame",
+      "subject": "block",
+      "tier": 0,
+      "motifs": [
+        "city",
+        "words"
+      ],
+      "devices": [
+        "image"
+      ]
+    },
+    {
+      "id": 32,
+      "text": "Bus pass and a notebook, I was rich in a different way",
+      "end": "ay",
+      "subject": "block",
+      "tier": 1,
+      "motifs": [
+        "money",
+        "words"
+      ],
+      "devices": [
+        "metaphor"
+      ]
+    },
+    {
+      "id": 33,
+      "text": "Dice on the corner, we were gambling with the day",
+      "end": "ay",
+      "subject": "block",
+      "tier": 2,
+      "motifs": [
+        "time",
+        "city"
+      ],
+      "devices": [
+        "metaphor",
+        "double"
+      ]
+    },
+    {
+      "id": 34,
+      "text": "Pay phone on the corner, still remember every dime",
+      "end": "ime",
+      "subject": "block",
+      "tier": 1,
+      "motifs": [
+        "money",
+        "city"
+      ],
+      "devices": [
+        "image"
+      ]
+    },
+    {
+      "id": 35,
+      "text": "The corner taught me patience, it was serving hard time",
+      "end": "ime",
+      "subject": "block",
+      "tier": 2,
+      "motifs": [
+        "time",
+        "city"
+      ],
+      "devices": [
+        "double",
+        "punch"
+      ]
+    },
+    {
+      "id": 36,
+      "text": "Chain link fences and the playground turned to rust",
+      "end": "ust",
+      "subject": "block",
+      "tier": 1,
+      "motifs": [
+        "city"
+      ],
+      "devices": [
+        "image"
+      ]
+    },
+    {
+      "id": 37,
+      "text": "Everybody had a hustle, nobody had trust",
+      "end": "ust",
+      "subject": "block",
+      "tier": 0,
+      "motifs": [
+        "money",
+        "city"
+      ],
+      "devices": []
+    },
+    {
+      "id": 38,
+      "text": "Same ones from the start, I would never trade away",
+      "end": "ay",
+      "subject": "loyalty",
+      "tier": 0,
+      "motifs": [
+        "family"
+      ],
+      "devices": []
+    },
+    {
+      "id": 39,
+      "text": "Real ones never asked, they just showed up every day",
+      "end": "ay",
+      "subject": "loyalty",
+      "tier": 0,
+      "motifs": [
+        "family",
+        "time"
+      ],
+      "devices": []
+    },
+    {
+      "id": 40,
+      "text": "Kept my circle small, now the circle's airtight",
+      "end": "ight",
+      "subject": "loyalty",
+      "tier": 1,
+      "motifs": [
+        "family"
+      ],
+      "devices": [
+        "double"
+      ]
+    },
+    {
+      "id": 41,
+      "text": "Fair-weather friends disappear when it rains at night",
+      "end": "ight",
+      "subject": "loyalty",
+      "tier": 2,
+      "motifs": [
+        "night"
+      ],
+      "devices": [
+        "metaphor",
+        "image"
+      ]
+    },
+    {
+      "id": 42,
+      "text": "Everybody showed up once they heard about the fame",
+      "end": "ame",
+      "subject": "loyalty",
+      "tier": 0,
+      "motifs": [
+        "money"
+      ],
+      "devices": []
+    },
+    {
+      "id": 43,
+      "text": "Nowhere at the bottom, now they're trying to fit the frame",
+      "end": "ame",
+      "subject": "loyalty",
+      "tier": 2,
+      "motifs": [
+        "family"
+      ],
+      "devices": [
+        "double",
+        "punch"
+      ]
+    },
+    {
+      "id": 44,
+      "text": "Same crew, same corner, nothing changed except the game",
+      "end": "ame",
+      "subject": "loyalty",
+      "tier": 1,
+      "motifs": [
+        "family",
+        "city"
+      ],
+      "devices": []
+    },
+    {
+      "id": 45,
+      "text": "We were splitting one meal on the steps out on the street",
+      "end": "eet",
+      "subject": "loyalty",
+      "tier": 1,
+      "motifs": [
+        "family",
+        "city"
+      ],
+      "devices": [
+        "image"
+      ]
+    },
+    {
+      "id": 46,
+      "text": "Loyalty don't show up on a balance sheet",
+      "end": "eet",
+      "subject": "loyalty",
+      "tier": 2,
+      "motifs": [
+        "money"
+      ],
+      "devices": [
+        "metaphor",
+        "punch"
+      ]
+    },
+    {
+      "id": 47,
+      "text": "Brothers since the sandbox, never let me walk alone",
+      "end": "own",
+      "subject": "loyalty",
+      "tier": 0,
+      "motifs": [
+        "family"
+      ],
+      "devices": []
+    },
+    {
+      "id": 48,
+      "text": "Seeds we planted early, look at how the tree has grown",
+      "end": "own",
+      "subject": "loyalty",
+      "tier": 2,
+      "motifs": [
+        "family",
+        "time"
+      ],
+      "devices": [
+        "metaphor"
+      ]
+    },
+    {
+      "id": 49,
+      "text": "Funny how they disappear, then reappear for the gold",
+      "end": "old",
+      "subject": "loyalty",
+      "tier": 1,
+      "motifs": [
+        "money"
+      ],
+      "devices": []
+    },
+    {
+      "id": 50,
+      "text": "My word is my bond, and that bond was never sold",
+      "end": "old",
+      "subject": "loyalty",
+      "tier": 2,
+      "motifs": [
+        "money"
+      ],
+      "devices": [
+        "double"
+      ]
+    },
+    {
+      "id": 51,
+      "text": "Every one that stayed, I'll remember till I'm old",
+      "end": "old",
+      "subject": "loyalty",
+      "tier": 0,
+      "motifs": [
+        "family",
+        "time"
+      ],
+      "devices": []
+    },
+    {
+      "id": 52,
+      "text": "Back when real was all I had, they kept it real, that's trust",
+      "end": "ust",
+      "subject": "loyalty",
+      "tier": 1,
+      "motifs": [
+        "family"
+      ],
+      "devices": []
+    },
+    {
+      "id": 53,
+      "text": "Handshake deals, no paper, only trust",
+      "end": "ust",
+      "subject": "loyalty",
+      "tier": 0,
+      "motifs": [
+        "paper",
+        "family"
+      ],
+      "devices": []
+    },
+    {
+      "id": 54,
+      "text": "Waited on my turn, they were with me the whole time",
+      "end": "ime",
+      "subject": "loyalty",
+      "tier": 0,
+      "motifs": [
+        "family",
+        "time"
+      ],
+      "devices": []
+    },
+    {
+      "id": 55,
+      "text": "Stood right next to me when standing next to me was a crime",
+      "end": "ime",
+      "subject": "loyalty",
+      "tier": 2,
+      "motifs": [
+        "family"
+      ],
+      "devices": [
+        "punch"
+      ]
+    },
+    {
+      "id": 56,
+      "text": "Paper chasing, every check another rung on the climb",
+      "end": "ime",
+      "subject": "money",
+      "tier": 0,
+      "motifs": [
+        "money",
+        "climb"
+      ],
+      "devices": []
+    },
+    {
+      "id": 57,
+      "text": "Money talks, but money never had the words to rhyme",
+      "end": "ime",
+      "subject": "money",
+      "tier": 2,
+      "motifs": [
+        "money",
+        "words"
+      ],
+      "devices": [
+        "double",
+        "punch"
+      ]
+    },
+    {
+      "id": 58,
+      "text": "Counting up my blessings, then I'm counting up the pay",
+      "end": "ay",
+      "subject": "money",
+      "tier": 0,
+      "motifs": [
+        "money"
+      ],
+      "devices": [
+        "internal"
+      ]
+    },
+    {
+      "id": 59,
+      "text": "Spent it like it's water, now I'm thirsty every day",
+      "end": "ay",
+      "subject": "money",
+      "tier": 2,
+      "motifs": [
+        "money"
+      ],
+      "devices": [
+        "metaphor",
+        "punch"
+      ]
+    },
+    {
+      "id": 60,
+      "text": "Got a little money, now they love me overnight",
+      "end": "ight",
+      "subject": "money",
+      "tier": 0,
+      "motifs": [
+        "money",
+        "night"
+      ],
+      "devices": []
+    },
+    {
+      "id": 61,
+      "text": "Cash rules, but the rules ain't written in plain sight",
+      "end": "ight",
+      "subject": "money",
+      "tier": 1,
+      "motifs": [
+        "money"
+      ],
+      "devices": [
+        "double"
+      ]
+    },
+    {
+      "id": 62,
+      "text": "Diamonds on the chain, but the chain is heavy as the name",
+      "end": "ame",
+      "subject": "money",
+      "tier": 2,
+      "motifs": [
+        "money",
+        "crown"
+      ],
+      "devices": [
+        "metaphor"
+      ]
+    },
+    {
+      "id": 63,
+      "text": "Fame came with the money, then the money bought the fame",
+      "end": "ame",
+      "subject": "money",
+      "tier": 1,
+      "motifs": [
+        "money"
+      ],
+      "devices": [
+        "internal"
+      ]
+    },
+    {
+      "id": 64,
+      "text": "Grandma said that money never made a man complete",
+      "end": "eet",
+      "subject": "money",
+      "tier": 1,
+      "motifs": [
+        "family",
+        "money"
+      ],
+      "devices": []
+    },
+    {
+      "id": 65,
+      "text": "Took my mama out to dinner, finally let her take a seat",
+      "end": "eet",
+      "subject": "money",
+      "tier": 0,
+      "motifs": [
+        "family",
+        "money"
+      ],
+      "devices": []
+    },
+    {
+      "id": 66,
+      "text": "Turned a dollar into ten, then the ten into a throne",
+      "end": "own",
+      "subject": "money",
+      "tier": 2,
+      "motifs": [
+        "money",
+        "crown",
+        "climb"
+      ],
+      "devices": [
+        "metaphor"
+      ]
+    },
+    {
+      "id": 67,
+      "text": "Every dollar that I made, I made it on my own",
+      "end": "own",
+      "subject": "money",
+      "tier": 0,
+      "motifs": [
+        "money"
+      ],
+      "devices": []
+    },
+    {
+      "id": 68,
+      "text": "Everything that glitters isn't gold, that's what I was told",
+      "end": "old",
+      "subject": "money",
+      "tier": 1,
+      "motifs": [
+        "money",
+        "words"
+      ],
+      "devices": []
+    },
+    {
+      "id": 69,
+      "text": "Cashed out on a dream that the industry sold",
+      "end": "old",
+      "subject": "money",
+      "tier": 2,
+      "motifs": [
+        "money"
+      ],
+      "devices": [
+        "double"
+      ]
+    },
+    {
+      "id": 70,
+      "text": "Money in the mattress, cause the banks I couldn't trust",
+      "end": "ust",
+      "subject": "money",
+      "tier": 0,
+      "motifs": [
+        "money",
+        "paper"
+      ],
+      "devices": []
+    },
+    {
+      "id": 71,
+      "text": "Paper's only paper, and it all turns to dust",
+      "end": "ust",
+      "subject": "money",
+      "tier": 1,
+      "motifs": [
+        "paper",
+        "money"
+      ],
+      "devices": [
+        "metaphor"
+      ]
+    },
+    {
+      "id": 72,
+      "text": "Pen to the paper till the paper turns to gold",
+      "end": "old",
+      "subject": "",
+      "tier": 1,
+      "motifs": [
+        "words",
+        "paper"
+      ],
+      "devices": [
+        "metaphor"
+      ]
+    },
+    {
+      "id": 73,
+      "text": "Midnight in the kitchen, every bar I wrote was cold",
+      "end": "old",
+      "subject": "",
+      "tier": 0,
+      "motifs": [
+        "night",
+        "words"
+      ],
+      "devices": []
+    },
+    {
+      "id": 74,
+      "text": "Notebook in my hand and I'm already on my way",
+      "end": "ay",
+      "subject": "",
+      "tier": 0,
+      "motifs": [
+        "words",
+        "road"
+      ],
+      "devices": []
+    },
+    {
+      "id": 75,
+      "text": "Slow the beat down, let the verse have its say",
+      "end": "ay",
+      "subject": "",
+      "tier": 1,
+      "motifs": [
+        "words"
+      ],
+      "devices": []
+    },
+    {
+      "id": 76,
+      "text": "Every word's a weapon and every verse is a fight",
+      "end": "ight",
+      "subject": "",
+      "tier": 1,
+      "motifs": [
+        "words",
+        "fire"
+      ],
+      "devices": [
+        "metaphor"
+      ]
+    },
+    {
+      "id": 77,
+      "text": "Pen bleeding through the page in the middle of the night",
+      "end": "ight",
+      "subject": "",
+      "tier": 0,
+      "motifs": [
+        "words",
+        "night"
+      ],
+      "devices": [
+        "image"
+      ]
+    },
+    {
+      "id": 78,
+      "text": "One shot, one verse, one chance at the game",
+      "end": "ame",
+      "subject": "",
+      "tier": 0,
+      "motifs": [
+        "words"
+      ],
+      "devices": []
+    },
+    {
+      "id": 79,
+      "text": "Burning through the pages like a candle with a flame",
+      "end": "ame",
+      "subject": "",
+      "tier": 1,
+      "motifs": [
+        "fire",
+        "words"
+      ],
+      "devices": [
+        "metaphor"
+      ]
+    },
+    {
+      "id": 80,
+      "text": "Eight bars deep and I'm still keeping time",
+      "end": "ime",
+      "subject": "",
+      "tier": 0,
+      "motifs": [
+        "words",
+        "time"
+      ],
+      "devices": []
+    },
+    {
+      "id": 81,
+      "text": "Metronome heart and every beat is a rhyme",
+      "end": "ime",
+      "subject": "",
+      "tier": 2,
+      "motifs": [
+        "words",
+        "time"
+      ],
+      "devices": [
+        "metaphor"
+      ]
+    },
+    {
+      "id": 82,
+      "text": "Kick drum, snare, I'm in step with the beat",
+      "end": "eet",
+      "subject": "",
+      "tier": 0,
+      "motifs": [
+        "words"
+      ],
+      "devices": []
+    },
+    {
+      "id": 83,
+      "text": "Bars so hot you gotta step back from the heat",
+      "end": "eet",
+      "subject": "",
+      "tier": 1,
+      "motifs": [
+        "fire"
+      ],
+      "devices": [
+        "punch"
+      ]
+    },
+    {
+      "id": 84,
+      "text": "Writing in the dark, but I'm writing on my own",
+      "end": "own",
+      "subject": "",
+      "tier": 0,
+      "motifs": [
+        "words",
+        "night"
+      ],
+      "devices": []
+    },
+    {
+      "id": 85,
+      "text": "Every verse I ever wrote was a brick in my throne",
+      "end": "own",
+      "subject": "",
+      "tier": 2,
+      "motifs": [
+        "crown",
+        "words"
+      ],
+      "devices": [
+        "metaphor"
+      ]
+    },
+    {
+      "id": 86,
+      "text": "Keep the pen moving, never let the ink rust",
+      "end": "ust",
+      "subject": "",
+      "tier": 1,
+      "motifs": [
+        "words"
+      ],
+      "devices": [
+        "metaphor"
+      ]
+    },
+    {
+      "id": 87,
+      "text": "Old notebook on the shelf, every page collecting dust",
+      "end": "ust",
+      "subject": "",
+      "tier": 0,
+      "motifs": [
+        "words"
+      ],
+      "devices": [
+        "image"
+      ]
+    },
+    {
+      "id": 88,
+      "text": "Static on the radio, I'm talking to the moon",
+      "end": "free",
+      "subject": "",
+      "tier": 1,
+      "motifs": [
+        "night"
+      ],
+      "devices": [
+        "odd"
+      ]
+    },
+    {
+      "id": 89,
+      "text": "Painted the whole sky with a borrowed shade of blue",
+      "end": "free",
+      "subject": "",
+      "tier": 2,
+      "motifs": [
+        "city"
+      ],
+      "devices": [
+        "odd",
+        "image"
+      ]
+    },
+    {
+      "id": 90,
+      "text": "Clock hands melting while the city learns to swim",
+      "end": "free",
+      "subject": "",
+      "tier": 2,
+      "motifs": [
+        "time",
+        "city"
+      ],
+      "devices": [
+        "odd"
+      ]
+    },
+    {
+      "id": 91,
+      "text": "Wrote my name in fog on the window of a train",
+      "end": "free",
+      "subject": "",
+      "tier": 1,
+      "motifs": [
+        "city",
+        "words"
+      ],
+      "devices": [
+        "odd"
+      ]
+    },
+    {
+      "id": 92,
+      "text": "Climbing out the speaker like a vine up the wall",
+      "end": "free",
+      "subject": "",
+      "tier": 2,
+      "motifs": [
+        "climb"
+      ],
+      "devices": [
+        "odd",
+        "image"
+      ]
+    },
+    {
+      "id": 93,
+      "text": "Counting all my money in a language made of rain",
+      "end": "free",
+      "subject": "",
+      "tier": 3,
+      "motifs": [
+        "money"
+      ],
+      "devices": [
+        "odd",
+        "metaphor"
+      ]
+    }
+  ],
+  "HOOKS": [
+    {
+      "id": "h0",
+      "text": "From the ground up, from the ground up",
+      "subject": "ambition",
+      "tier": 0
+    },
+    {
+      "id": "h1",
+      "text": "They never saw the work, now they all see the shine",
+      "subject": "ambition",
+      "tier": 1
+    },
+    {
+      "id": "h2",
+      "text": "Every step I took, they said I couldn't take it, now look",
+      "subject": "ambition",
+      "tier": 2
+    },
+    {
+      "id": "h3",
+      "text": "This is where I'm from, this is where I'm from",
+      "subject": "block",
+      "tier": 0
+    },
+    {
+      "id": "h4",
+      "text": "Streetlights on, everybody knows my name",
+      "subject": "block",
+      "tier": 1
+    },
+    {
+      "id": "h5",
+      "text": "Same block, new day, still home",
+      "subject": "block",
+      "tier": 2
+    },
+    {
+      "id": "h6",
+      "text": "Day ones, day ones, still here",
+      "subject": "loyalty",
+      "tier": 0
+    },
+    {
+      "id": "h7",
+      "text": "Who was there when it was nothing? Only you",
+      "subject": "loyalty",
+      "tier": 1
+    },
+    {
+      "id": "h8",
+      "text": "Hold me down and I'll hold you up",
+      "subject": "loyalty",
+      "tier": 2
+    },
+    {
+      "id": "h9",
+      "text": "Paper, paper, all I ever see is paper",
+      "subject": "money",
+      "tier": 0
+    },
+    {
+      "id": "h10",
+      "text": "Money comes and money goes, but I stay",
+      "subject": "money",
+      "tier": 1
+    },
+    {
+      "id": "h11",
+      "text": "Count it twice, it still don't buy the time",
+      "subject": "money",
+      "tier": 2
+    },
+    {
+      "id": "h12",
+      "text": "Turn it up, turn it up, let it ride",
+      "subject": "",
+      "tier": 0
+    },
+    {
+      "id": "h13",
+      "text": "Nothing to lose, everything to say",
+      "subject": "",
+      "tier": 1
+    },
+    {
+      "id": "h14",
+      "text": "All night, all night, we don't stop",
+      "subject": "",
+      "tier": 0
+    }
+  ],
+  "SUBJECTS": {
+    "ambition": {
+      "label": "From the Ground Up",
+      "theme": "Ambition and overcoming the odds"
+    },
+    "block": {
+      "label": "Corner Stories",
+      "theme": "Where you come from"
+    },
+    "loyalty": {
+      "label": "Day Ones",
+      "theme": "Loyalty, and who stayed"
+    },
+    "money": {
+      "label": "Paper Chase",
+      "theme": "Money, and what it costs"
+    }
+  },
+  "PHRASES": [
+    {
+      "id": "p0",
+      "text": "From the bottom to the top",
+      "subject": "ambition",
+      "tier": 0,
+      "title": true
+    },
+    {
+      "id": "p1",
+      "text": "Watch me rise",
+      "subject": "ambition",
+      "tier": 0,
+      "title": true
+    },
+    {
+      "id": "p2",
+      "text": "Never looking back again",
+      "subject": "ambition",
+      "tier": 0,
+      "title": false
+    },
+    {
+      "id": "p3",
+      "text": "Every day I climb a little higher",
+      "subject": "ambition",
+      "tier": 0,
+      "title": false
+    },
+    {
+      "id": "p4",
+      "text": "Nobody gave me nothing, so I took it",
+      "subject": "ambition",
+      "tier": 0,
+      "title": false
+    },
+    {
+      "id": "p5",
+      "text": "Can't stop, won't stop now",
+      "subject": "ambition",
+      "tier": 1,
+      "title": false
+    },
+    {
+      "id": "p6",
+      "text": "All the way up",
+      "subject": "ambition",
+      "tier": 1,
+      "title": true
+    },
+    {
+      "id": "p7",
+      "text": "They see me now",
+      "subject": "ambition",
+      "tier": 1,
+      "title": true
+    },
+    {
+      "id": "p8",
+      "text": "Built this from the ground",
+      "subject": "ambition",
+      "tier": 2,
+      "title": true
+    },
+    {
+      "id": "p9",
+      "text": "Higher, higher, higher",
+      "subject": "ambition",
+      "tier": 2,
+      "title": false
+    },
+    {
+      "id": "p10",
+      "text": "This is where I'm from",
+      "subject": "block",
+      "tier": 0,
+      "title": true
+    },
+    {
+      "id": "p11",
+      "text": "Same old block",
+      "subject": "block",
+      "tier": 0,
+      "title": false
+    },
+    {
+      "id": "p12",
+      "text": "Ride around my city with the windows down",
+      "subject": "block",
+      "tier": 0,
+      "title": false
+    },
+    {
+      "id": "p13",
+      "text": "I remember every corner like a name",
+      "subject": "block",
+      "tier": 0,
+      "title": false
+    },
+    {
+      "id": "p14",
+      "text": "Everybody knows me round here",
+      "subject": "block",
+      "tier": 1,
+      "title": false
+    },
+    {
+      "id": "p15",
+      "text": "Corner lights, corner nights",
+      "subject": "block",
+      "tier": 1,
+      "title": true
+    },
+    {
+      "id": "p16",
+      "text": "Streetlights on",
+      "subject": "block",
+      "tier": 1,
+      "title": true
+    },
+    {
+      "id": "p17",
+      "text": "Hometown, hometown",
+      "subject": "block",
+      "tier": 2,
+      "title": true
+    },
+    {
+      "id": "p18",
+      "text": "Raised right here",
+      "subject": "block",
+      "tier": 2,
+      "title": true
+    },
+    {
+      "id": "p19",
+      "text": "Day ones only",
+      "subject": "loyalty",
+      "tier": 0,
+      "title": true
+    },
+    {
+      "id": "p20",
+      "text": "Ride for me, I ride for you",
+      "subject": "loyalty",
+      "tier": 0,
+      "title": false
+    },
+    {
+      "id": "p21",
+      "text": "You were there when it was nothing",
+      "subject": "loyalty",
+      "tier": 0,
+      "title": false
+    },
+    {
+      "id": "p22",
+      "text": "Everybody wants to be my friend now, where were you",
+      "subject": "loyalty",
+      "tier": 0,
+      "title": false
+    },
+    {
+      "id": "p23",
+      "text": "Hold me down",
+      "subject": "loyalty",
+      "tier": 1,
+      "title": true
+    },
+    {
+      "id": "p24",
+      "text": "Never switch, never fold",
+      "subject": "loyalty",
+      "tier": 1,
+      "title": false
+    },
+    {
+      "id": "p25",
+      "text": "Same team, same dream",
+      "subject": "loyalty",
+      "tier": 2,
+      "title": true
+    },
+    {
+      "id": "p26",
+      "text": "Real ones stay",
+      "subject": "loyalty",
+      "tier": 2,
+      "title": true
+    },
+    {
+      "id": "p27",
+      "text": "Paper, paper",
+      "subject": "money",
+      "tier": 0,
+      "title": true
+    },
+    {
+      "id": "p28",
+      "text": "Get the money, get the money",
+      "subject": "money",
+      "tier": 0,
+      "title": false
+    },
+    {
+      "id": "p29",
+      "text": "Money on my mind all the time",
+      "subject": "money",
+      "tier": 0,
+      "title": false
+    },
+    {
+      "id": "p30",
+      "text": "I just want my mama never worried about rent",
+      "subject": "money",
+      "tier": 0,
+      "title": false
+    },
+    {
+      "id": "p31",
+      "text": "Count it up, count it up",
+      "subject": "money",
+      "tier": 1,
+      "title": false
+    },
+    {
+      "id": "p32",
+      "text": "Big bag",
+      "subject": "money",
+      "tier": 1,
+      "title": true
+    },
+    {
+      "id": "p33",
+      "text": "Cash rules, cash moves",
+      "subject": "money",
+      "tier": 2,
+      "title": true
+    },
+    {
+      "id": "p34",
+      "text": "Run it up",
+      "subject": "money",
+      "tier": 2,
+      "title": true
+    },
+    {
+      "id": "p35",
+      "text": "Turn it up",
+      "subject": "",
+      "tier": 0,
+      "title": true
+    },
+    {
+      "id": "p36",
+      "text": "Hands up",
+      "subject": "",
+      "tier": 0,
+      "title": false
+    },
+    {
+      "id": "p37",
+      "text": "Oh, oh, oh",
+      "subject": "",
+      "tier": 0,
+      "title": false
+    },
+    {
+      "id": "p38",
+      "text": "Let's go",
+      "subject": "",
+      "tier": 0,
+      "title": false
+    },
+    {
+      "id": "p39",
+      "text": "Everybody singing with me now",
+      "subject": "",
+      "tier": 0,
+      "title": false
+    },
+    {
+      "id": "p40",
+      "text": "All night long",
+      "subject": "",
+      "tier": 1,
+      "title": true
+    },
+    {
+      "id": "p41",
+      "text": "Feel it in your chest",
+      "subject": "",
+      "tier": 1,
+      "title": false
+    },
+    {
+      "id": "p42",
+      "text": "Say it louder for the back",
+      "subject": "",
+      "tier": 1,
+      "title": false
+    },
+    {
+      "id": "p43",
+      "text": "We don't stop",
+      "subject": "",
+      "tier": 2,
+      "title": true
+    },
+    {
+      "id": "p44",
+      "text": "This one's for the ones who stayed up late",
+      "subject": "",
+      "tier": 2,
+      "title": false
+    }
+  ],
+  "CARDS": [
+    {
+      "id": "t0",
+      "kind": "theme",
+      "text": "A city that only exists at 3 a.m.",
+      "tier": 0,
+      "tags": [
+        "dream",
+        "night"
+      ]
+    },
+    {
+      "id": "t1",
+      "kind": "theme",
+      "text": "Rush hour in slow motion",
+      "tier": 0,
+      "tags": [
+        "street",
+        "slow"
+      ]
+    },
+    {
+      "id": "t2",
+      "kind": "theme",
+      "text": "Winter in a city with no heat",
+      "tier": 0,
+      "tags": [
+        "cold",
+        "street"
+      ]
+    },
+    {
+      "id": "t3",
+      "kind": "theme",
+      "text": "A love letter to a vending machine",
+      "tier": 1,
+      "tags": [
+        "machine",
+        "warm"
+      ]
+    },
+    {
+      "id": "t4",
+      "kind": "theme",
+      "text": "My reflection files a complaint",
+      "tier": 1,
+      "tags": [
+        "self",
+        "dream"
+      ]
+    },
+    {
+      "id": "t5",
+      "kind": "theme",
+      "text": "The block as a living animal",
+      "tier": 1,
+      "tags": [
+        "organic",
+        "street"
+      ]
+    },
+    {
+      "id": "t6",
+      "kind": "theme",
+      "text": "Grandma's recipes told as war stories",
+      "tier": 2,
+      "tags": [
+        "organic",
+        "warm"
+      ]
+    },
+    {
+      "id": "t7",
+      "kind": "theme",
+      "text": "Calling my future self from a pay phone",
+      "tier": 2,
+      "tags": [
+        "time",
+        "dream"
+      ]
+    },
+    {
+      "id": "t8",
+      "kind": "theme",
+      "text": "Money as a ghost that follows me home",
+      "tier": 3,
+      "tags": [
+        "dream",
+        "cold"
+      ]
+    },
+    {
+      "id": "r0",
+      "kind": "rhythm",
+      "text": "Half-time crawl",
+      "tier": 0,
+      "tags": [
+        "slow"
+      ]
+    },
+    {
+      "id": "r1",
+      "kind": "rhythm",
+      "text": "Double-time sprint",
+      "tier": 0,
+      "tags": [
+        "fast",
+        "dense"
+      ]
+    },
+    {
+      "id": "r2",
+      "kind": "rhythm",
+      "text": "A steady machine march",
+      "tier": 0,
+      "tags": [
+        "machine",
+        "cold"
+      ]
+    },
+    {
+      "id": "r3",
+      "kind": "rhythm",
+      "text": "Off-beat stumble",
+      "tier": 1,
+      "tags": [
+        "broken"
+      ]
+    },
+    {
+      "id": "r4",
+      "kind": "rhythm",
+      "text": "Spoken word, no meter",
+      "tier": 1,
+      "tags": [
+        "sparse",
+        "organic"
+      ]
+    },
+    {
+      "id": "r5",
+      "kind": "rhythm",
+      "text": "Triplet waltz",
+      "tier": 2,
+      "tags": [
+        "warm",
+        "time"
+      ]
+    },
+    {
+      "id": "r6",
+      "kind": "rhythm",
+      "text": "Call and response with myself",
+      "tier": 2,
+      "tags": [
+        "self",
+        "dense"
+      ]
+    },
+    {
+      "id": "r7",
+      "kind": "rhythm",
+      "text": "Stop-start, with silence as the drum",
+      "tier": 3,
+      "tags": [
+        "sparse",
+        "broken"
+      ]
+    },
+    {
+      "id": "t0",
+      "kind": "texture",
+      "text": "Detuned piano and rain",
+      "tier": 0,
+      "tags": [
+        "organic",
+        "slow",
+        "warm"
+      ]
+    },
+    {
+      "id": "t1",
+      "kind": "texture",
+      "text": "Just a bassline and a heartbeat",
+      "tier": 0,
+      "tags": [
+        "sparse",
+        "warm"
+      ]
+    },
+    {
+      "id": "t2",
+      "kind": "texture",
+      "text": "Glitching drum machine",
+      "tier": 1,
+      "tags": [
+        "machine",
+        "broken"
+      ]
+    },
+    {
+      "id": "t3",
+      "kind": "texture",
+      "text": "A choir chopped into syllables",
+      "tier": 1,
+      "tags": [
+        "dense",
+        "organic"
+      ]
+    },
+    {
+      "id": "t4",
+      "kind": "texture",
+      "text": "Subway field recordings",
+      "tier": 1,
+      "tags": [
+        "street",
+        "dense"
+      ]
+    },
+    {
+      "id": "t5",
+      "kind": "texture",
+      "text": "Blown-out 808s through a dead radio",
+      "tier": 2,
+      "tags": [
+        "machine",
+        "dense",
+        "cold"
+      ]
+    },
+    {
+      "id": "t6",
+      "kind": "texture",
+      "text": "A music box played backwards",
+      "tier": 2,
+      "tags": [
+        "dream",
+        "time"
+      ]
+    },
+    {
+      "id": "t7",
+      "kind": "texture",
+      "text": "Tape hiss and one synth note held for a minute",
+      "tier": 3,
+      "tags": [
+        "sparse",
+        "cold",
+        "dream"
+      ]
+    }
+  ],
+  "STORY_CARDS": [
+    {
+      "id": "g0",
+      "text": "Grew up with a radio and a hand-me-down dream",
+      "role": "setup",
+      "mood": 0,
+      "tier": 0,
+      "month": null,
+      "real": false
+    },
+    {
+      "id": "g1",
+      "text": "Nobody in my family ever made it out",
+      "role": "setup",
+      "mood": -1,
+      "tier": 0,
+      "month": null,
+      "real": false
+    },
+    {
+      "id": "g2",
+      "text": "Mama sang in the kitchen, that's where I learned",
+      "role": "setup",
+      "mood": 0,
+      "tier": 1,
+      "month": null,
+      "real": false
+    },
+    {
+      "id": "g3",
+      "text": "Wrote my first verse on the back of a bus pass",
+      "role": "setup",
+      "mood": 0,
+      "tier": 2,
+      "month": null,
+      "real": false
+    },
+    {
+      "id": "g4",
+      "text": "Everybody doubted, even me some nights",
+      "role": "conflict",
+      "mood": -1,
+      "tier": 0,
+      "month": null,
+      "real": false
+    },
+    {
+      "id": "g5",
+      "text": "The rent came due and the music didn't pay",
+      "role": "conflict",
+      "mood": -1,
+      "tier": 0,
+      "month": null,
+      "real": false
+    },
+    {
+      "id": "g6",
+      "text": "Lost more than I won for a long, long time",
+      "role": "conflict",
+      "mood": -1,
+      "tier": 1,
+      "month": null,
+      "real": false
+    },
+    {
+      "id": "g7",
+      "text": "Watched my friends get ahead while I stood still",
+      "role": "conflict",
+      "mood": -1,
+      "tier": 2,
+      "month": null,
+      "real": false
+    },
+    {
+      "id": "g8",
+      "text": "Then one night the words just came",
+      "role": "turn",
+      "mood": 1,
+      "tier": 0,
+      "month": null,
+      "real": false
+    },
+    {
+      "id": "g9",
+      "text": "One verse changed the way they looked at me",
+      "role": "turn",
+      "mood": 1,
+      "tier": 1,
+      "month": null,
+      "real": false
+    },
+    {
+      "id": "g10",
+      "text": "I stopped waiting for a door and built one",
+      "role": "turn",
+      "mood": 1,
+      "tier": 2,
+      "month": null,
+      "real": false
+    },
+    {
+      "id": "g11",
+      "text": "Now I tell it so somebody else can make it",
+      "role": "resolution",
+      "mood": 1,
+      "tier": 0,
+      "month": null,
+      "real": false
+    },
+    {
+      "id": "g12",
+      "text": "Still here, still writing, still hungry",
+      "role": "resolution",
+      "mood": 0,
+      "tier": 1,
+      "month": null,
+      "real": false
+    },
+    {
+      "id": "g13",
+      "text": "The kid with the notebook would be proud of me",
+      "role": "resolution",
+      "mood": 1,
+      "tier": 2,
+      "month": null,
+      "real": false
+    },
+    {
+      "id": "g14",
+      "text": "Some wounds close, and some turn into songs",
+      "role": "resolution",
+      "mood": 0,
+      "tier": 3,
+      "month": null,
+      "real": false
+    }
+  ],
+  "JABS": [
+    [
+      "I heard your pen comes with a babysitter",
+      "bars",
+      2,
+      false
+    ],
+    [
+      "You rap about the streets from a gated cul-de-sac",
+      "secret",
+      2,
+      false
+    ],
+    [
+      "Half your streams are bots in a warehouse",
+      "hook",
+      2,
+      false
+    ],
+    [
+      "Your chain's a rental and the lease is up",
+      "bars",
+      1,
+      false
+    ],
+    [
+      "Your last single came and went like a weather report",
+      "bars",
+      1,
+      true
+    ],
+    [
+      "Your hook's the only part anybody remembers",
+      "hook",
+      1,
+      true
+    ],
+    [
+      "I've heard more feeling from a GPS",
+      "odd",
+      1,
+      true
+    ],
+    [
+      "Name one line of yours the city can quote",
+      "bars",
+      1,
+      true
+    ],
+    [
+      "Na-na-na, nobody knows your name",
+      "hook",
+      1,
+      true
+    ]
+  ],
+  "REPUTATION": {
+    "king-dre": [
+      [
+        "Eleven years and still the king of one zip code",
+        "bars",
+        3
+      ],
+      [
+        "You preach loyalty like you never left a friend behind",
+        "secret",
+        2
+      ],
+      [
+        "Your crown's so old it's in a museum",
+        "odd",
+        2
+      ]
+    ],
+    "saint": [
+      [
+        "Too busy being deep to ever write a song",
+        "hook",
+        2
+      ],
+      [
+        "You treat a rhyming dictionary like a Bible",
+        "bars",
+        2
+      ],
+      [
+        "Purist? You're just scared of a chorus",
+        "secret",
+        3
+      ]
+    ],
+    "rico-v": [
+      [
+        "Plaques on the wall and not one line on the page",
+        "bars",
+        3
+      ],
+      [
+        "Your writers should be getting the royalties",
+        "secret",
+        2
+      ],
+      [
+        "Your hooks are borrowed and your swagger's on loan",
+        "hook",
+        2
+      ]
+    ],
+    "young-kade": [
+      [
+        "You held the camera, now you hold a grudge",
+        "secret",
+        3
+      ],
+      [
+        "Still filming me because your own life's boring",
+        "odd",
+        2
+      ],
+      [
+        "Day one? You missed day two through ninety",
+        "hook",
+        2
+      ]
+    ],
+    "nyx": [
+      [
+        "Battle bars don't pay a single bill",
+        "bars",
+        2
+      ],
+      [
+        "Off the top is all you've got, there's no album underneath",
+        "secret",
+        3
+      ],
+      [
+        "You win in a parking lot and lose on a playlist",
+        "hook",
+        2
+      ]
+    ],
+    "crash": [
+      [
+        "Controversy is the only instrument you play",
+        "bars",
+        2
+      ],
+      [
+        "Every scandal's a press release for a flop",
+        "secret",
+        3
+      ],
+      [
+        "Delete your posts, they're better than your songs",
+        "odd",
+        2
+      ]
+    ],
+    "bishop": [
+      [
+        "You own everybody, and nobody likes you",
+        "secret",
+        3
+      ],
+      [
+        "Signing checks isn't writing verses",
+        "bars",
+        2
+      ],
+      [
+        "The industry's landlord, raising rent on talent",
+        "odd",
+        2
+      ]
+    ]
+  }
+}

@@ -8,8 +8,8 @@ export const walkKey=(look,direction)=>`${look.id}-walk-${direction}`;
 export const feetOrigin=look=>(look.feetY??SPRITE.feetY)/SPRITE.frameHeight;
 
 export function preloadLook(scene,look){
-  scene.load.spritesheet(spriteKey(look),look.sprite,{frameWidth:SPRITE.frameWidth,frameHeight:SPRITE.frameHeight});
-  scene.load.image(portraitKey(look),look.portraits);
+  if(!scene.textures.exists(spriteKey(look)))scene.load.spritesheet(spriteKey(look),look.sprite,{frameWidth:SPRITE.frameWidth,frameHeight:SPRITE.frameHeight});
+  if(!scene.textures.exists(portraitKey(look)))scene.load.image(portraitKey(look),look.portraits);
 }
 // Name the three portrait frames and create the walk animations, once per look.
 export function prepareLook(scene,look){

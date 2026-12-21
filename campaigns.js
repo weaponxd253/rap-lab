@@ -2,6 +2,7 @@
 // docs/career-mode.md section 15G. Campaigns boost what the song already does; they never buy streams.
 // An independent (or distributed) artist books channels for the next release; a label runs its own and you see what it chose.
 import * as E from './era.js';
+import * as Music from './music-world.js';
 import * as Img from './image.js';
 import * as Feed from './feed.js';
 import {discounted,stature,changeRespect,addLog} from './career.js';
@@ -79,7 +80,7 @@ export function cancel(state){
 
 // ---------- what a campaign does to a song ----------
 // How well a channel suits this song this year: the song type's fit times the era's weight for that kind of channel.
-export const fit=(state,id,song)=>(CHANNELS[id].fit[song?.type]??1)*E.weight(state,CHANNELS[id].key);
+export const fit=(state,id,song)=>(CHANNELS[id].fit[song?.type]??1)*E.weight(state,CHANNELS[id].key)*Music.marketingFactor(state,id);
 // Better songs get more from the same money; bigger artists get less.
 const quality=song=>.4+.9*(song?.quality??60)/100;
 const size=state=>1/Math.sqrt(1+state.fans/3e6);

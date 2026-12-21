@@ -1,0 +1,539 @@
+{
+  "version": 1,
+  "types": [
+    "bar",
+    "couplet",
+    "four-bars",
+    "verse",
+    "hook",
+    "chorus",
+    "intro",
+    "outro",
+    "bridge",
+    "ad-lib",
+    "diss",
+    "response",
+    "story",
+    "career"
+  ],
+  "sections": [
+    "intro",
+    "verse",
+    "hook",
+    "pre-chorus",
+    "bridge",
+    "outro",
+    "guest-verse",
+    "instrumental-break",
+    "ad-libs"
+  ],
+  "attributes": [
+    "lyricism",
+    "wordplay",
+    "storytelling",
+    "creativity",
+    "hitmaking",
+    "versatility",
+    "flow",
+    "delivery",
+    "technical",
+    "freestyle"
+  ],
+  "statuses": [
+    "draft",
+    "approved",
+    "retired"
+  ],
+  "triggers": [
+    "success",
+    "financial-struggle",
+    "betrayed",
+    "active-rivalry",
+    "diss-received",
+    "label-disagreement",
+    "left-label",
+    "independent",
+    "returned-from-hiatus",
+    "achievement",
+    "first-sold-out-show",
+    "lost-rap-battle"
+  ],
+  "narrativeStages": [
+    "setup",
+    "development",
+    "conflict",
+    "tension",
+    "climax",
+    "turn",
+    "resolution",
+    "reflection"
+  ],
+  "concepts": [
+    {
+      "id": "ambition",
+      "label": "Ambition",
+      "icon": 0
+    },
+    {
+      "id": "financial-struggle",
+      "label": "Financial struggle",
+      "icon": 1
+    },
+    {
+      "id": "success",
+      "label": "Success",
+      "icon": 2
+    },
+    {
+      "id": "fame",
+      "label": "Fame",
+      "icon": 3
+    },
+    {
+      "id": "heartbreak",
+      "label": "Heartbreak",
+      "icon": 4
+    },
+    {
+      "id": "loyalty",
+      "label": "Loyalty",
+      "icon": 5
+    },
+    {
+      "id": "betrayal",
+      "label": "Betrayal",
+      "icon": 6
+    },
+    {
+      "id": "friendship",
+      "label": "Friendship",
+      "icon": 7
+    },
+    {
+      "id": "family",
+      "label": "Family",
+      "icon": 8
+    },
+    {
+      "id": "identity",
+      "label": "Identity",
+      "icon": 9
+    },
+    {
+      "id": "social-commentary",
+      "label": "Social commentary",
+      "icon": 10
+    },
+    {
+      "id": "community",
+      "label": "Community",
+      "icon": 11
+    },
+    {
+      "id": "competition",
+      "label": "Competition",
+      "icon": 12
+    },
+    {
+      "id": "rivalry",
+      "label": "Rivalry",
+      "icon": 13
+    },
+    {
+      "id": "independence",
+      "label": "Independence",
+      "icon": 14
+    },
+    {
+      "id": "celebration",
+      "label": "Celebration",
+      "icon": 15
+    },
+    {
+      "id": "regret",
+      "label": "Regret",
+      "icon": 16
+    },
+    {
+      "id": "redemption",
+      "label": "Redemption",
+      "icon": 17
+    },
+    {
+      "id": "pressure",
+      "label": "Pressure",
+      "icon": 18
+    },
+    {
+      "id": "artistic-freedom",
+      "label": "Artistic freedom",
+      "icon": 19
+    },
+    {
+      "id": "personal-growth",
+      "label": "Personal growth",
+      "icon": 20
+    },
+    {
+      "id": "legacy",
+      "label": "Legacy",
+      "icon": 21
+    },
+    {
+      "id": "comeback",
+      "label": "Comeback",
+      "icon": 22
+    },
+    {
+      "id": "nostalgia",
+      "label": "Nostalgia",
+      "icon": 23
+    },
+    {
+      "id": "survival",
+      "label": "Survival and resilience",
+      "icon": 24
+    }
+  ],
+  "styles": [
+    {
+      "id": "old-school",
+      "label": "Old school",
+      "icon": 0,
+      "genres": [
+        "old-school",
+        "electro",
+        "funk",
+        "breakbeats"
+      ]
+    },
+    {
+      "id": "technical-lyricism",
+      "label": "Technical lyricism",
+      "icon": 1,
+      "genres": [
+        "boom-bap"
+      ]
+    },
+    {
+      "id": "boom-bap",
+      "label": "Boom bap",
+      "icon": 2,
+      "genres": [
+        "boom-bap",
+        "jazz-rap"
+      ]
+    },
+    {
+      "id": "storytelling",
+      "label": "Storytelling",
+      "icon": 3,
+      "genres": [
+        "boom-bap",
+        "jazz-rap",
+        "southern"
+      ]
+    },
+    {
+      "id": "conscious-rap",
+      "label": "Conscious rap",
+      "icon": 4,
+      "genres": [
+        "boom-bap",
+        "jazz-rap"
+      ]
+    },
+    {
+      "id": "battle-rap",
+      "label": "Battle rap",
+      "icon": 5,
+      "genres": [
+        "boom-bap",
+        "drill"
+      ]
+    },
+    {
+      "id": "commercial-rap",
+      "label": "Commercial rap",
+      "icon": 6,
+      "genres": [
+        "commercial",
+        "melodic"
+      ]
+    },
+    {
+      "id": "southern-rap",
+      "label": "Southern rap",
+      "icon": 7,
+      "genres": [
+        "southern",
+        "crunk"
+      ]
+    },
+    {
+      "id": "west-coast-rap",
+      "label": "West Coast rap",
+      "icon": 8,
+      "genres": [
+        "west-coast",
+        "funk"
+      ]
+    },
+    {
+      "id": "trap",
+      "label": "Trap",
+      "icon": 9,
+      "genres": [
+        "trap",
+        "early-trap",
+        "modern-trap"
+      ]
+    },
+    {
+      "id": "drill",
+      "label": "Drill",
+      "icon": 10,
+      "genres": [
+        "drill"
+      ]
+    },
+    {
+      "id": "melodic-rap",
+      "label": "Melodic rap",
+      "icon": 11,
+      "genres": [
+        "melodic",
+        "trap"
+      ]
+    },
+    {
+      "id": "introspective-rap",
+      "label": "Introspective rap",
+      "icon": 12,
+      "genres": [
+        "jazz-rap",
+        "melodic"
+      ]
+    },
+    {
+      "id": "experimental-rap",
+      "label": "Experimental rap",
+      "icon": 13,
+      "genres": [
+        "experimental",
+        "electro"
+      ]
+    },
+    {
+      "id": "crossover",
+      "label": "Crossover writing",
+      "icon": 14,
+      "genres": [
+        "commercial",
+        "melodic",
+        "cross-genre"
+      ]
+    }
+  ],
+  "tones": [
+    {
+      "id": "confident",
+      "label": "Confident",
+      "icon": 0
+    },
+    {
+      "id": "energetic",
+      "label": "Energetic",
+      "icon": 1
+    },
+    {
+      "id": "reflective",
+      "label": "Reflective",
+      "icon": 2
+    },
+    {
+      "id": "melancholy",
+      "label": "Melancholy",
+      "icon": 3
+    },
+    {
+      "id": "hopeful",
+      "label": "Hopeful",
+      "icon": 4
+    },
+    {
+      "id": "celebratory",
+      "label": "Celebratory",
+      "icon": 5
+    },
+    {
+      "id": "romantic",
+      "label": "Romantic",
+      "icon": 6
+    },
+    {
+      "id": "regretful",
+      "label": "Regretful",
+      "icon": 7
+    },
+    {
+      "id": "defiant",
+      "label": "Defiant",
+      "icon": 8
+    },
+    {
+      "id": "focused",
+      "label": "Focused",
+      "icon": 9
+    },
+    {
+      "id": "empathetic",
+      "label": "Empathetic",
+      "icon": 10
+    },
+    {
+      "id": "humorous",
+      "label": "Humorous",
+      "icon": 11
+    },
+    {
+      "id": "tense",
+      "label": "Tense",
+      "icon": 12
+    },
+    {
+      "id": "triumphant",
+      "label": "Triumphant",
+      "icon": 13
+    },
+    {
+      "id": "nostalgic",
+      "label": "Nostalgic",
+      "icon": 14
+    },
+    {
+      "id": "calm",
+      "label": "Calm",
+      "icon": 15
+    }
+  ],
+  "aliases": {
+    "types": {
+      "four bars": "four-bars",
+      "ad libs": "ad-lib",
+      "ad lib": "ad-lib",
+      "storytelling": "story",
+      "career-inspired": "career",
+      "response lyrics": "response"
+    },
+    "styles": {
+      "technical": "technical-lyricism",
+      "technical lyricism": "technical-lyricism",
+      "boom bap": "boom-bap",
+      "boombap": "boom-bap",
+      "conscious": "conscious-rap",
+      "conscious rap": "conscious-rap",
+      "battle": "battle-rap",
+      "battle rap": "battle-rap",
+      "commercial": "commercial-rap",
+      "commercial rap": "commercial-rap",
+      "southern": "southern-rap",
+      "southern rap": "southern-rap",
+      "west coast": "west-coast-rap",
+      "west coast rap": "west-coast-rap",
+      "melodic": "melodic-rap",
+      "melodic rap": "melodic-rap",
+      "introspective": "introspective-rap",
+      "experimental": "experimental-rap",
+      "crossover writing": "crossover"
+    },
+    "concepts": {
+      "party": "celebration",
+      "struggle": "financial-struggle",
+      "money": "financial-struggle",
+      "hustle": "ambition",
+      "block": "community",
+      "survival and resilience": "survival",
+      "growth": "personal-growth",
+      "artistic freedom": "artistic-freedom",
+      "social commentary": "social-commentary"
+    },
+    "tones": {
+      "upbeat": "energetic",
+      "sad": "melancholy",
+      "melancholic": "melancholy"
+    },
+    "triggers": {
+      "none": "",
+      "left label": "left-label",
+      "active rivalry": "active-rivalry",
+      "returned from hiatus": "returned-from-hiatus",
+      "first sold-out show": "first-sold-out-show",
+      "lost rap battle": "lost-rap-battle",
+      "label disagreements": "label-disagreement",
+      "financial struggle": "financial-struggle"
+    }
+  },
+  "structures": [
+    {
+      "id": "single",
+      "label": "Verse / hook / verse",
+      "sections": [
+        [
+          "verse",
+          4
+        ],
+        [
+          "hook",
+          4
+        ],
+        [
+          "verse",
+          4
+        ]
+      ]
+    },
+    {
+      "id": "cypher",
+      "label": "One verse, no chorus",
+      "sections": [
+        [
+          "verse",
+          8
+        ]
+      ]
+    },
+    {
+      "id": "narrative",
+      "label": "A story in chapters",
+      "sections": [
+        [
+          "verse",
+          4
+        ],
+        [
+          "verse",
+          4
+        ]
+      ]
+    },
+    {
+      "id": "experimental",
+      "label": "Verse / bridge / outro",
+      "sections": [
+        [
+          "verse",
+          4
+        ],
+        [
+          "bridge",
+          2
+        ],
+        [
+          "outro",
+          2
+        ]
+      ]
+    }
+  ]
+}

@@ -731,7 +731,7 @@ html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{an
 .wr-option.career{border-color:#a8854f;background:#fff3d6cc}
 .wr-option.clicks{border-color:#5e8a3a}
 
-/* the Beat Library (beats.js), laid out on studio/panel.webp */
+/* Legacy studio frame dimensions; the producer marketplace overrides its interior below. */
 .beats .iv-room{filter:brightness(.45) saturate(.9)}
 .bt-panel{position:relative;margin:auto;width:min(1180px,calc(100% - 24px),calc((100% - 74px)*1.777));aspect-ratio:1672/941;background:url("assets/studio/panel.webp") center/100% 100% no-repeat;filter:drop-shadow(0 24px 50px #000c);animation:panel-in-plain .3s ease-out;font-size:clamp(10px,1.05vw,13px);container-type:inline-size}
 .bt-title,.bt-info,.bt-tabs,.bt-list,.bt-actions{position:absolute;display:flex;min-width:0}
@@ -1675,3 +1675,80 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .bt-actions button{flex:1 1 auto;padding:10px;border:1px solid #414b44;background:#ffffff06}
 .bt-actions p{flex:1 0 100%;margin:0;padding:4px;min-height:40px;overflow:visible}
 @media(max-width:760px){.bt-panel{padding:12px;margin:0 8px 8px;width:auto;min-height:0;height:auto}.bt-title span{font-size:12px}.bt-tab{flex:0 0 auto}.bt-filters label{flex:1 1 40%}.bt-filters select{max-width:100%}.bt-row{min-height:110px}.bt-list{min-height:160px;overflow:auto}}
+/* Phase 9.2: shared producer marketplace, using the existing studio frame and cover library. */
+.beats .bt-panel{display:flex;flex-direction:column;gap:12px;width:min(1240px,calc(100% - 32px));height:calc(100% - 92px);max-height:900px;aspect-ratio:auto;margin:8px auto 16px;padding:20px;background:#11151bf5;border:1px solid #84704e;border-radius:14px;box-shadow:inset 0 0 0 4px #24231f,0 24px 50px #000b;min-height:0;font-size:14px;overflow:hidden}
+.market-tabs{display:flex;flex-wrap:wrap;gap:5px;flex-shrink:0;padding-bottom:10px;border-bottom:1px solid #ffffff20}
+.market-tabs button[aria-selected="true"]{color:#101610;background:var(--lime);border-color:var(--lime)}
+.market-filters{display:flex;flex-wrap:wrap;gap:10px;flex-shrink:0}
+.market-filters label,.market-actions label,.commission-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.market-filters label:first-child{flex:1;min-width:180px}
+.market-filters select,.market-filters input,.market-actions select,.commission-form input,.commission-form select{background:#202630;color:var(--text);border:1px solid #ffffff30;border-radius:5px;font:inherit;padding:8px;max-width:100%}
+.market-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:4px 6px}
+.market-row,.commission-card{position:relative;display:flex;gap:16px;align-items:center;padding:12px;margin-bottom:8px;border:1px solid #ffffff1f;border-radius:8px;background:#1e232bd9}
+.market-row.selected{border-color:var(--lime);background:#273129}
+.market-row.owned .market-description>p:last-child{color:var(--lime)}
+.market-row h3,.commission-card h3{margin:0 0 6px;font-size:17px}
+.market-row p,.commission-card p{margin:4px 0;color:var(--muted);font-size:13px;line-height:1.4}
+.market-description{flex:1;min-width:0;pointer-events:none;position:relative}
+.market-cover{width:80px;height:80px;object-fit:cover;border-radius:5px;flex-shrink:0}
+.market-select{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;border-radius:8px;cursor:pointer}
+.market-select:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.market-row-buttons{position:relative;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.market-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:12px;border-top:1px solid #ffffff26;flex-shrink:0}
+.market-actions input[type="range"]{width:125px;accent-color:var(--lime)}
+.market-license-note{width:100%;margin:0;font-size:12px;color:var(--muted);line-height:1.45}
+.producer-profile{display:flex;gap:20px;padding:16px;margin-bottom:16px;background:#1c232c;border-radius:10px;border:1px solid #a08a5b66}
+.producer-profile h2{margin:0 0 6px}.producer-profile p{font-size:13px;line-height:1.5;margin:7px 0;color:var(--muted)}
+.market-portrait{display:block;width:140px;height:140px;flex-shrink:0;background-size:300% 100%;background-position:0 0;background-repeat:no-repeat;border:1px solid #ffffff25;border-radius:8px}
+.market-portrait.generic{object-fit:contain;padding:20px;background:#11171c}
+.producer-stats{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 0;max-width:800px}.producer-stats span{font-size:12px;color:var(--muted)}.producer-stats b{color:var(--lime)}
+.commission-form{display:flex;flex-wrap:wrap;gap:12px;padding:16px;border:1px solid #ffffff30;border-radius:8px;margin-bottom:16px;background:#151d26}.commission-form h3,.commission-form p{width:100%;margin:0}.commission-form p{font-size:13px;color:var(--muted)}.commission-form button{align-self:flex-end}
+.market-transaction{font-size:12px;padding:10px;background:#1c222b;border-radius:5px;overflow-wrap:anywhere}
+@media(max-width:720px){.beats .bt-panel{padding:12px;width:calc(100% - 16px);height:calc(100% - 80px);gap:8px}.market-tabs{flex-wrap:nowrap;overflow-x:auto}.market-tabs button{white-space:nowrap;flex-shrink:0}.market-row{gap:10px;flex-wrap:wrap}.market-cover{width:60px;height:60px}.market-row-buttons{flex-direction:row;width:100%;justify-content:flex-end}.market-portrait{width:80px;height:80px}.producer-profile{gap:12px;padding:12px}.market-actions{gap:8px}.market-actions button{font-size:12px;padding:8px}.market-filters{gap:6px}.market-filters label{max-width:48%}.market-filters label:first-child{max-width:100%;min-width:100%}}
+.market-filter-group{flex-shrink:0}.market-filter-group summary{cursor:pointer;color:var(--muted);padding:4px 0 8px;font-size:12px}
+@media(max-width:720px),(max-height:650px){.beats .bt-panel{overflow-y:auto}.market-content{flex:0 0 auto;overflow:visible;min-height:150px}.market-tabs{min-height:50px}.market-actions{padding-bottom:8px}.market-filter-group[open]{margin-bottom:8px}}
+@media(max-width:720px),(max-height:650px){.market-tabs{order:0}.market-filter-group{order:1}.market-actions{order:2;margin-bottom:12px}.market-content{order:3}}
+/* Phase 9.3: authored text stays live over the supplied notebook artwork. */
+.writing .iv-room{filter:brightness(.6) saturate(.9)}
+.wr-book.lyric-notebook{width:min(1400px,calc(100% - 24px));height:calc(100% - 78px);max-height:940px;aspect-ratio:auto;margin:6px auto 12px;padding:3.5% 5% 4%;gap:7%;background-image:url('assets/songwriting/notebook.png');font-family:system-ui,sans-serif}
+.lyric-notebook .wr-page{font:15px/1.5 system-ui,sans-serif;gap:12px;overflow-x:hidden;padding:0 5px;scrollbar-color:#806442 #e6d5b7}
+.lyric-notebook h2{font-size:23px;margin:0}.lyric-notebook h3{display:flex;align-items:center;gap:8px;font:700 20px/1.3 system-ui,sans-serif;margin:0 0 8px}
+.writing-art{display:inline-block;width:32px;height:32px;flex:0 0 32px;vertical-align:middle;background-repeat:no-repeat;object-fit:contain}
+.notebook-heading{display:flex;align-items:flex-start;gap:10px}.notebook-heading .physical-notebook{width:54px;height:54px;flex-basis:54px}.direction-icons{display:flex;gap:6px;margin-top:6px}
+.notebook-note{font:13px/1.5 system-ui,sans-serif;color:#604a31;margin:4px 0}.notebook-warning{padding:10px;background:#fae7c9;color:#6e3212;font-size:13px;border-left:3px solid #aa4b1c}
+.notebook-button,.notebook-section-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#fff8e7;border:1px solid #a98c62;border-radius:5px;padding:7px 10px;color:#3c2a17;font:600 13px/1.4 system-ui,sans-serif;cursor:pointer}
+.notebook-button:disabled,.notebook-section-button:disabled{opacity:.5;cursor:default}.notebook-button:hover:not(:disabled){background:#ead7ae}.notebook-button:focus-visible,.lyric-choice:focus-visible{outline:3px solid #715a2a;outline-offset:2px}
+.notebook-brief{padding:10px;background:#fff6e3b8;border:1px solid #c7b38b;border-radius:6px}.notebook-brief summary,.notebook-arrange summary{cursor:pointer;font-weight:700;list-style-position:inside;margin-bottom:6px}.notebook-brief[open]{display:grid;grid-template-columns:1fr 1fr;gap:10px}.notebook-brief>summary,.notebook-brief>.notebook-note,.notebook-checkbox{grid-column:1/-1}
+.notebook-field{display:flex;flex-direction:column;gap:3px;font:600 12px/1.4 system-ui,sans-serif;color:#60472c;min-width:0}.notebook-field input,.notebook-field select{width:100%;min-width:0;border:1px solid #af9775;border-radius:4px;background:#fffaf0;color:#302217;padding:7px;font:14px system-ui,sans-serif}.notebook-checkbox{display:flex;align-items:center;gap:7px;font-size:13px}
+.notebook-sections{display:flex;flex-wrap:wrap;gap:5px}.notebook-section-button[aria-pressed='true']{background:#614c2d;color:#fff8e6}.notebook-arrange[open]{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border:1px dashed #a48b69}.notebook-arrange>summary{width:100%}
+.notebook-written{padding:8px 0}.written-passage{margin-bottom:12px;padding:10px 12px;border-left:2px solid #9b8055;background:#fff9eb70;border-radius:4px}.written-passage p{font:16px/1.65 'Segoe Print','Bradley Hand',system-ui,sans-serif;margin:2px 0}.written-passage.revising{background:#e6eed1;border-left-color:#567132}.passage-tools{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.passage-tools button{font-size:12px;padding:4px 7px}.notebook-blank{border-bottom:1px dashed #b8a27d;color:#80684a;font-style:italic;padding:14px 0}
+.notebook-player,.notebook-tools{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.notebook-player{padding-bottom:10px;border-bottom:1px solid #ad957054}.notebook-player>.writing-art{width:36px;height:36px;flex-basis:36px}
+.lyric-offer{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}.lyric-choice{width:100%;text-align:left;white-space:pre-line;min-height:112px;padding:16px 24px;border:0;background:url('assets/songwriting/lyric-cards.png') 0 0/200% 400% no-repeat;color:#f8eddb;font:16px/1.5 system-ui,sans-serif;cursor:pointer}.lyric-choice:hover{background-position:100% 0}.lyric-choice:disabled{opacity:.5}.lyric-feedback{display:flex;align-items:center;gap:6px;font:12px/1.5 system-ui,sans-serif;color:#644e32;margin:0 4px}.lyric-feedback .writing-art{width:23px;height:23px;flex-basis:23px}
+.notebook-feedback{position:relative;padding:10px 12px;border:1px solid #b39b74;border-radius:6px;background:#fff6dfc9;font:13px/1.5 system-ui,sans-serif;overflow:hidden}.notebook-feedback p{margin:5px 0}.notebook-feedback:after{content:'';position:absolute;pointer-events:none;right:0;top:0;width:80px;height:40px;opacity:.13;background:url('assets/songwriting/feedback.png') 100% 0/400% 200% no-repeat}
+.notebook-alternative{padding:7px;background:#fff8e8}.notebook-alternative p{white-space:pre-line}.draft-content-badge,.development-library{font:12px/1.5 system-ui,sans-serif;color:#74471f;background:#eadabb;border-radius:4px;padding:3px 6px}.development-library{font-size:12px}
+.lyric-notebook[data-activity='storytelling'] .lyric-choice{background-image:url('assets/songwriting/narrative-cards.png');background-size:300% 200%;padding-left:30%;color:#302418;min-height:150px}
+.saved-lyric-drafts{margin-top:18px}.saved-draft{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:10px;margin:6px 0;background:#20252b;color:var(--text);border:1px solid #ffffff24;border-radius:6px;cursor:pointer}.saved-draft span:last-child{display:flex;flex-direction:column}.saved-draft small{color:var(--muted)}
+@media(max-width:860px),(max-height:600px){.wr-book.lyric-notebook{display:flex;flex-direction:column;height:calc(100% - 70px);width:calc(100% - 16px);padding:16px;background:#f1e3c7;border:6px solid #65482d;border-radius:10px;overflow-y:auto;gap:18px}.lyric-notebook .wr-page{overflow:visible;flex-shrink:0;padding:0}.lyric-notebook .wr-right{border-top:1px solid #a68d66;padding-top:16px}.lyric-notebook h2{font-size:21px}.notebook-brief[open]{grid-template-columns:1fr 1fr}.lyric-choice{font-size:16px;min-height:115px}.writing .iv-title span{max-width:55vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media(prefers-reduced-motion:reduce){.lyric-choice,.lyric-notebook{animation:none!important;transition:none!important}}
+.written-passage{position:relative;isolation:isolate;padding:16px 20px}.written-passage:before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.12;background:url('assets/songwriting/verse-cards.png') 50% 33.333%/300% 400% no-repeat}.badge-grid .writing-art{width:96px;height:96px;flex-basis:96px}
+
+.notebook-brief[open]{display:block}.notebook-brief-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.notebook-brief-fields>.notebook-note,.notebook-brief-fields>.notebook-checkbox{grid-column:1/-1}.lyric-notebook .cta:disabled{opacity:.45;cursor:default}
+.wr-book.lyric-notebook{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lyric-notebook .wr-page{min-width:0;overflow-wrap:anywhere}.lyric-notebook .wr-page>*{flex-shrink:0}
+/* Phase 9.4: live career musical history and the twelve starting scenes. */
+.music-art{display:inline-block;width:32px;height:32px;flex:0 0 32px;background-repeat:no-repeat;vertical-align:middle}
+.music-city-art{display:block;width:100%;aspect-ratio:1.8;background-repeat:no-repeat;background-size:300% auto!important;border-radius:5px}
+.hometown-choice{display:flex;flex-direction:column;gap:7px;width:128px;padding:7px;white-space:normal}.hometown-choice .music-city-art{aspect-ratio:1.8}.hometown-choice span:last-child{font-size:12px}
+.music-history{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:14px;color:var(--text)}
+.music-history-panel{position:relative;isolation:isolate;min-width:0;padding:24px 20px;background:#10151b;border:1px solid #8d794d;border-radius:8px;overflow:hidden}
+.music-history-panel:before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.28;background:url('assets/music-history/dashboard-frames.png') 0 0/300% 200% no-repeat}
+.music-frame-1:before{background-position:50% 0}.music-frame-2:before{background-position:100% 0}.music-frame-3:before{background-position:0 100%}.music-frame-4:before{background-position:50% 100%}.music-frame-5:before{background-position:100% 100%}
+.music-history-panel h3{display:flex;align-items:center;gap:8px;font-size:19px;margin:0 0 14px}.music-history-panel h4{font-size:16px;margin:10px 0}.music-history-panel p,.music-history-panel li{font-size:13px;line-height:1.6}.music-history-panel p{margin:10px 0}.music-history-panel .muted{color:#bcc2cb}.music-history-wide{grid-column:1/-1}
+.music-era-illustration{float:right;width:130px;height:130px;margin:0 0 12px 12px;border-radius:6px;opacity:.9}.music-trends{padding:0;list-style:none}.music-trends li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #ffffff13}.music-trends li>div{flex:1;min-width:0}.music-trends strong,.music-trends small{display:block;font-size:12px}.music-trends small{color:#b0bac6}.music-trends meter{width:56px;flex:0 0 56px;height:15px}.music-trends b{font-size:12px;min-width:32px;text-align:right}
+.music-city-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.music-city-card{display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px;text-align:left;background:#1c252e;color:var(--text);border:1px solid #59616b;border-radius:6px;cursor:pointer}.music-city-card[aria-pressed='true']{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime)}.music-city-card strong{font-size:14px}.music-city-card span,.music-city-card small{font-size:12px}.music-city-card small{color:#bec6d0}.music-local-detail{padding:16px 0 0}.music-local-detail button{margin:4px 8px 4px 0}.music-local-detail>.music-art{float:left;margin:8px 10px 0 0}
+.music-components{display:grid;gap:8px}.music-components>div{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #ffffff18;padding:6px 0}.music-components dt{font-size:12px}.music-components dd{font-size:16px;font-weight:700}
+.music-achievement-strip{display:flex;flex-wrap:wrap;gap:6px}.music-achievement-strip .music-art{width:45px;height:45px;flex-basis:45px}.music-achievement-strip .locked{filter:grayscale(1);opacity:.45}.badge-grid .music-art{width:96px;height:96px;flex-basis:96px}
+.music-history-field{display:flex;flex-direction:column;gap:5px;font-size:12px;margin:12px 0}.music-history-field select{max-width:100%;padding:9px;background:#222d39;color:var(--text);border:1px solid #68747f;border-radius:5px;font-size:14px}
+.music-timeline{list-style:none;padding:0;margin:0;max-height:480px;overflow-y:auto}.music-timeline li{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff17}.music-timeline time{display:block;color:#d6c187;font-size:12px}.music-timeline span{display:block}.music-history button:focus-visible,.hometown-choice:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+@media(max-width:760px){.music-history{grid-template-columns:minmax(0,1fr)}.music-city-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.music-history-panel{padding:18px 12px}.music-era-illustration{width:100px;height:100px}.hometown-choice{width:105px}.music-trends meter{width:38px;flex-basis:38px}.music-history-panel h3{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.music-history *{animation:none!important;transition:none!important}}
+.music-history-panel:before{display:none}.music-panel-frame{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.5}.music-trends{max-height:430px;overflow-y:auto;padding-right:5px}.music-history-panel>.music-art{max-width:40%}

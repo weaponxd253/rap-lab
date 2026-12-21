@@ -1,6 +1,6 @@
 // Producers, beat styles and the words beat names are made from. Original data, no imports.
 
-// recipe: the ratings a style leans on (its compatibility). pace: how much Flow it asks for, 0–1.
+// recipe: the ratings a style leans on (its compatibility). pace: how much Flow it asks for, 0â€“1.
 // suits: the song types it fits. A beat that suits the song keeps its full production.
 export const STYLES={
   'old-school':{label:'Old school',bpm:[90,112],pace:.3,recipe:{freestyle:.4,flow:.3,stage:.3},suits:['lyrical','commercial','diss','storytelling','experimental'],blurb:'Drum machines and space for the MC.'},
@@ -20,14 +20,7 @@ export const STYLES={
 
 // quality: the range a producer's beats fall in. price: the lease range in dollars; an exclusive costs `exclusive` times more.
 // exclusiveRel: relationship needed before they'll sell you an exclusive.
-export const PRODUCERS=[
-  {id:'tez',name:'Tez Morrow',short:'Tez',portraits:'assets/npcs/producer/portraits.webp',styles:['boombap','boombap','melodic','experimental'],quality:[60,80],price:[100,500],exclusive:3,exclusiveRel:0,startRel:30,
-    blurb:'Two floors down. Boom bap, melodic trap, and whatever he made at 4am.'},
-  {id:'otis',name:'Otis "Unc" Grant',short:'Otis',portraits:'assets/producers/otis-grant/portraits.webp',styles:['soul','soul','boombap','boombap','drill'],quality:[64,86],price:[400,1500],exclusive:3.5,exclusiveRel:10,startRel:0,
-    blurb:'Runs the local studio. Soul samples off records older than you.'},
-  {id:'metro',name:'Metro District',short:'Metro District',person:'Nia Brooks',portraits:'assets/producers/nia-brooks/portraits.webp',styles:['pop','trap','melodic','drill','pop'],quality:[76,95],price:[2500,15000],exclusive:4,exclusiveRel:25,startRel:0,
-    blurb:'Nia Brooks. Polished, expensive, all over the radio.'}
-];
+export {PRODUCERS} from './producer-data.js';
 
 // The beat every artist starts with: Tez's loop, free and never used up.
 export const HOUSE_BEAT={id:'house',name:'The House Loop',producer:'tez',style:'boombap',bpm:92,quality:62,difficulty:.3,pace:.35,terms:'free'};

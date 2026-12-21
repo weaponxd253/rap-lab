@@ -1,10 +1,13 @@
 // Beats: producers, the Beat Library, leases and exclusives, compatibility and the Production part of a song.
 // Pure rules on the career state (state.beats), like the rest of career mode. See docs/career-mode.md, section 14, step 2.
 import {rating,skill} from './freestyle.js';
-import {addLog,discounted,milestone,blocked as actionBlocked,spend,weekIndex,WEEKS_PER_MONTH} from './career.js';
+import {addLog,discounted,milestone,weekIndex,WEEKS_PER_MONTH} from './career.js';
 import {CAST,news} from './rivals.js';
 import {STYLES,PRODUCERS,HOUSE_BEAT,LABEL_BEATS,NAME_A,NAME_B} from './beat-data.js';
 import {STYLE_FROM,queryInstrumentals,instrumentals,loadCatalogue} from './audio-catalogue.js';
+import * as Production from './production.js';
+import * as ProducerRelations from './producer-relations.js';
+import * as Music from './music-world.js';
 export {loadCatalogue};
 export {STYLES,PRODUCERS,HOUSE_BEAT};
 
@@ -28,7 +31,7 @@ export function library(state,id,filters={}){
   const b=ensure(state);
   return queryInstrumentals(year(state),{...filters,producer:id}).map(row=>({...row,name:row.title,producer:row.producerId,
     quality:row.productionQuality,difficulty:row.rhythmicComplexity/100,pace:STYLES[row.style].pace,
-    lease:price(state,id,row.price),exclusive:price(state,id,row.price*producer(id).exclusive),need:0,
+    lease:price(state,id,Math.max(row.price,producer(id).price[0]),filters),exclusive:price(state,id,Math.max(row.price,producer(id).price[0])*producer(id).exclusive,filters),need:0,
     sold:b.bought.includes(row.id)||b.owned.some(x=>x.id===row.id),locked:false}));
 }
 
@@ -46,16 +49,12 @@ export function ensure(state){
   return state.beats;
 }
 export const relationship=(state,id)=>ensure(state).rel[id]??0;
-function bond(state,id,n){const b=ensure(state);if(id in b.rel)b.rel[id]=clamp(b.rel[id]+n,0,100);}
+export function bond(state,id,n){const b=ensure(state);if(id in b.rel)b.rel[id]=clamp(b.rel[id]+n,0,100);}
 
 // Why a producer won't work with you yet, or null.
 export function access(state,id){
-  if(id==='otis'){
-    const strong=state.songs.some(s=>s.status==='released'&&(s.critic??0)>=70);
-    return state.respect>=30||strong?null:'Otis works with people who have something. Reach 30 respect, or put out a song critics score 70+.';
-  }
-  if(id==='metro')return state.fans>=5e4||(state.deal&&state.deal.type!=='distribution')?null:'Metro District doesn\'t take calls from nobodies. 50K fans or a label deal.';
-  return null;
+  return Production.availability(state,id);
+
 }
 
 function beatName(random,taken=new Set()){let name;do name=`${NAME_A[Math.floor(random()*NAME_A.length)]} ${NAME_B[Math.floor(random()*NAME_B.length)]}`;while(taken.has(name));taken.add(name);return name;}
@@ -67,33 +66,34 @@ function makeBeat(random,{id,producer:pid,style,quality,t,taken}){
 }
 
 // This month's beats from one producer, best last. Each has lease and exclusive prices, and the relationship it needs.
-export function catalogue(state,id){
+export function catalogue(state,id,options={}){
   const p=producer(id);if(!p)return [];
-  const b=ensure(state),random=seeded(`${id}:${state.month}:${state.artistId??''}`),rel=b.rel[id]??0,bonus=rel>=REL.bonus?3:0,taken=new Set();
+  const b=ensure(state),random=seeded(`${id}:${state.month}:${state.artistId??''}`),rel=options.npc?0:b.rel[id]??0,bonus=rel>=REL.bonus?3:0,taken=new Set();
   return Array.from({length:PER_PRODUCER},(_,i)=>{
     const t=clamp(i/(PER_PRODUCER-1)+(random()-.5)*.16,0,1),styles=p.styles.filter(s=>year(state)>=(STYLE_FROM[s]??1984)),style=styles.length?styles[Math.floor(random()*styles.length)]:'old-school';
     const beat=makeBeat(random,{id:`${id}-${state.month}-${i}`,producer:id,style,quality:p.quality[0]+(p.quality[1]-p.quality[0])*t+bonus+(random()-.5)*4,t,taken});
     const base=p.price[0]+(p.price[1]-p.price[0])*t;
-    beat.lease=price(state,id,base);beat.exclusive=price(state,id,base*p.exclusive);beat.need=NEED[i];
-    if(invited(state,id))beat.lease=Math.max(50,round(beat.lease*INVITE.discount));   // the studio session's price
+    beat.lease=price(state,id,base,options);beat.exclusive=price(state,id,base*p.exclusive,options);beat.need=NEED[i];
+    if(!options.npc&&invited(state,id))beat.lease=Math.max(50,round(beat.lease*INVITE.discount));   // the studio session's price
     beat.sold=b.bought.includes(beat.id);beat.locked=rel<beat.need;
     return beat;
   });
 }
 // Business IQ (or a manager) and a good relationship both bring the price down.
-function price(state,id,base){
-  const rel=relationship(state,id),n=base*(rel>=REL.discount?.85:1);
+function price(state,id,base,{npc=false}={}){
+  if(npc)return Math.max(50,Math.round(base*Production.priceFactor(state,id)/50)*50);
+  const p=producer(id),rel=Math.max(relationship(state,id),ProducerRelations.relationship(state,id).trust),n=base*(rel>=(p.pricing?.discountAt??REL.discount)?1-(p.pricing?.discount??.15):1)*Production.priceFactor(state,id);
   return Math.max(50,discounted(state,n,n>=2000?250:50));
 }
 
-// How well a beat suits an artist, 0–1: the style against their ratings, its pace against Flow, its difficulty against Delivery.
+// How well a beat suits an artist, 0â€“1: the style against their ratings, its pace against Flow, its difficulty against Delivery.
 export function compatibility(build,beat){
   const st=STYLES[beat.style],fit=clamp(Object.entries(st.recipe).reduce((n,[id,w])=>n+w*skill(rating(build,id)),0),0,1);
   const flow=skill(rating(build,'flow')),delivery=skill(rating(build,'delivery'));
   return +clamp(.6*fit+.2*(1-1.5*Math.max(0,beat.pace-flow))+.2*(1-1.5*Math.max(0,beat.difficulty-delivery)),0,1).toFixed(3);
 }
 export const suits=(beat,type)=>STYLES[beat.style]?.suits.includes(type)??false;
-// The song's Production part, 0–100: beat quality × (0.7 + 0.3 × compatibility), a little less on a beat that doesn't suit the song.
+// The song's Production part, 0â€“100: beat quality Ã— (0.7 + 0.3 Ã— compatibility), a little less on a beat that doesn't suit the song.
 export function production(build,beat,type){
   return round(clamp(beat.quality*(.7+.3*compatibility(build,beat))*(type&&!suits(beat,type)?OFF_STYLE:1),0,100));
 }
@@ -102,30 +102,12 @@ export function blend(type,performance,prod){const w=PRODUCTION_WEIGHT[type]??.1
 
 // Why you can't buy this beat on these terms, or null.
 export function buyBlocked(state,beat,terms){
-  if(!beat)return 'That beat is gone.';
-  if((beat.eraFrom??STYLE_FROM[beat.style]??1984)>year(state))return 'This production is not available in your year.';
-  const p=producer(beat.producer),b=ensure(state);
-  const why=access(state,beat.producer);if(why)return why;
-  if(beat.sold||b.bought.includes(beat.id)||b.owned.some(x=>x.id===beat.id))return 'Already sold.';
-  if(beat.locked||relationship(state,beat.producer)<beat.need)return `${p.short} saves this one for people they know (relationship ${beat.need}).`;
-  if(terms==='exclusive'&&relationship(state,beat.producer)<p.exclusiveRel)return `${p.short} only sells exclusives to artists they trust (relationship ${p.exclusiveRel}).`;
-  if(unused(state).length>=STASH)return `You're sitting on ${STASH} beats. Use one first.`;
-  const cost=beat[terms];if(state.cash<cost)return `It costs ${'$'+cost.toLocaleString('en-US')}.`;
-  return actionBlocked(state,'beat');
+  return Production.purchaseBlocked(state,beat,terms);
+
 }
-export function buy(state,beatId,terms='lease'){
-  if(terms!=='lease'&&terms!=='exclusive')throw new Error('Lease or exclusive?');
-  const beat=PRODUCERS.flatMap(p=>[...library(state,p.id),...catalogue(state,p.id)]).find(x=>x.id===beatId);
-  const why=buyBlocked(state,beat,terms);if(why)throw new Error(why);
-  const b=ensure(state),cost=beat[terms];
-  spend(state,'beat');state.cash-=cost;(state.stats.beats??=0);state.stats.beats+=cost;
-  b.bought.push(beat.id);if(b.bought.length>60)b.bought.splice(0,b.bought.length-60);
-  const {lease,exclusive,need,sold,locked,...kept}=beat;
-  const owned={...kept,terms,cost,boughtMonth:state.month,songId:null};
-  b.owned.push(owned);bond(state,beat.producer,REL[terms]);
-  const v=invite(state);if(v&&v.producer===beat.producer){v.status='went';v.wentWeek=weekIndex(state);bond(state,beat.producer,INVITE.went);}
-  addLog(state,`Bought "${beat.name}" from ${producer(beat.producer).name}: ${terms==='exclusive'?'an exclusive, yours alone':'a lease'} for $${cost.toLocaleString('en-US')}.`,'info');
-  return owned;
+export function buy(state,beatId,terms='lease',options={}){
+  return Production.acquire(state,beatId,terms,options);
+
 }
 
 // Beats you can record on now: the house loop, then what you've bought or been given and not used yet.
@@ -140,7 +122,7 @@ export function house(type,state){
   return recording?{...base,file:recording.file,audioId:recording.id,bpm:recording.bpm,beatOffsetSeconds:recording.beatOffsetSeconds,
     loopStartSeconds:recording.loopStartSeconds,loopEndSeconds:recording.loopEndSeconds,timingStatus:recording.timingStatus,previewDurationSeconds:20}:base;
 }
-export function find(state,id,type){return id==null||id==='house'?house(type,state):unused(state).find(x=>x.id===id)??null;}
+export function find(state,id,type){return id==null||id==='house'?house(type,state):unused(state).find(x=>x.id===id&&Production.rightsFor(state,id).every(r=>r.songs.length<r.maxSongs))??null;}
 // The best beat you have for this song: the highest production.
 export function bestFor(state,song){return available(state,song.type).reduce((best,x)=>production(state.build,x,song.type)>production(state.build,best,song.type)?x:best);}
 // Put a song on a beat at recording time. Returns the snapshot kept on the song.
@@ -148,7 +130,8 @@ export function use(state,song,beatId){
   const beat=find(state,beatId,song.type);if(!beat)throw new Error('You don\'t have that beat.');
   if(beat.id!=='house')beat.songId=song.id;
   const prod=production(state.build,beat,song.type);
-  song.beat={...beat,compat:compatibility(state.build,beat)};
+  song.beat={...beat,producerRegion:producer(beat.producer)?.marketId??Music.region((producer(beat.producer)?.region??'').split(' · ')[0])?.id,compat:compatibility(state.build,beat)};
+  Production.onUse(state,song,beat);
   song.parts={...(song.parts??{}),production:prod};
   return prod;
 }
@@ -156,12 +139,13 @@ export function use(state,song,beatId){
 // After a release: a hit on someone's beat brings you closer, and a lease can turn up on a rival's song too.
 export function afterRelease(state,song,random=Math.random,{clash=true}={}){
   const beat=song.beat;if(!beat)return null;
+  const fresh=Production.onRelease(state,song);
   const p=producer(beat.producer);
-  if(p&&beat.id!=='house'){
+  if(fresh&&p&&beat.id!=='house'){
     const n=(song.quality>=75?REL.hit:0)+(song.breakout?REL.breakout:0);
     if(n){bond(state,p.id,n);addLog(state,`${p.short} heard "${song.title}". ${song.breakout?'Their phone hasn\'t stopped ringing.':'They want to work again.'}`,'good');}
   }
-  if(!clash||beat.terms!=='lease'||random()>=LEASE_CLASH)return null;
+  if(!fresh||!clash||beat.terms!=='lease'||random()>=LEASE_CLASH)return null;
   const names=CAST.map(r=>r.name),who=names[Math.floor(random()*names.length)];
   song.discoveryStreams=round(song.discoveryStreams*.8);song.monthlyStreams=song.fanStreams+song.discoveryStreams;song.leaseClash=who;
   addLog(state,`${who} put out a song on "${beat.name}" too. It was a lease. Fewer new listeners for "${song.title}".`,'bad');
@@ -171,18 +155,23 @@ export function afterRelease(state,song,random=Math.random,{clash=true}={}){
 
 // Each month: a signed artist gets a beat from the label, and producers who like you sometimes send one.
 export function monthly(state){
+  Production.advance(state);
   maybeInvite(state);
   const b=ensure(state),deal=state.deal,lb=deal&&deal.type!=='distribution'?LABEL_BEATS[deal.label]:null;
   const random=seeded(`gift:${state.month}:${state.artistId??''}`);
   if(lb&&b.owned.filter(x=>x.terms==='label'&&x.songId==null).length<2&&unused(state).length<STASH){
-    const beat=makeBeat(random,{id:`label-${state.month}`,producer:'label',style:eraStyle(state,lb.style),quality:lb.quality+(random()-.5)*6,t:.6});
-    b.owned.push({...beat,producerName:lb.producer,terms:'label',cost:0,boughtMonth:state.month,songId:null});
+    const beat=makeBeat(random,{id:`label-${state.month}-${b.nextId++}`,producer:'label',style:eraStyle(state,lb.style),quality:lb.quality+(random()-.5)*6,t:.6});
+    const gift={...beat,producerName:lb.producer,terms:'label',cost:0,boughtMonth:state.month,songId:null};
+    Production.grantGift(state,gift);b.owned.push(gift);
     addLog(state,`A beat from ${lb.producer}: "${beat.name}" (${STYLES[lb.style].label.toLowerCase()}). It's in your stash.`,'info');
   }
   for(const p of PRODUCERS){
     if(b.rel[p.id]<REL.bonus||access(state,p.id)||unused(state).length>=STASH||random()>=.25)continue;
     const beat=catalogue(state,p.id)[2],{lease,exclusive,need,sold,locked,...kept}=beat;
-    b.bought.push(beat.id);b.owned.push({...kept,terms:'lease',cost:0,gift:true,boughtMonth:state.month,songId:null});
+    if(b.owned.some(x=>x.id===beat.id)||Production.ensure(state).ownership[beat.id])continue;
+    const gift={...kept,terms:'lease',cost:0,gift:true,boughtMonth:state.month,songId:null};
+    if(!Production.grantGift(state,gift))continue;
+    b.bought.push(beat.id);b.owned.push(gift);
     addLog(state,`${p.short} sent you a beat for free: "${beat.name}". "Do something with it."`,'good');
     if(!(state.milestones??[]).some(m=>m.kind==='gift'))milestone(state,'gift',{producer:p.id});
   }
@@ -210,6 +199,7 @@ function maybeInvite(state){
 export function closeInvite(state,how){
   const v=invite(state)??ensure(state).invite;if(!v||v.status!=='open')return null;
   v.status=how;bond(state,v.producer,how==='cancelled'?INVITE.cancel:INVITE.lapse);
+  ProducerRelations.event(state,v.producer,'commitment',`invite:${v.producer}:${v.week}`,how==='cancelled'?'Canceled a producer studio appointment.':'Missed a producer studio appointment.');
   if(how==='missed')addLog(state,`You never made it to ${producer(v.producer).name}'s session. ${producer(v.producer).short} noticed.`,'bad');
   return v;
 }

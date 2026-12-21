@@ -9,6 +9,7 @@
 import * as L from './labels.js';
 import * as B from './beats.js';
 import * as V from './voice.js';
+import {PRODUCERS as PRODUCER_CONTENT} from './producer-data.js';
 
 export const TRAITS=['influence','greed','intimidation','integrity','loyalty','ego','competence','risk','vindictiveness','generosity','artistry'];
 export const VALUES=['trust','respect','loyalty','resentment','value','favours'];
@@ -71,6 +72,8 @@ export const PEOPLE=[
   {id:'metro',name:'Metro District',short:'Metro District',role:'Producer · Nia Brooks',org:null,contact:'metro',portraits:'assets/producers/nia-brooks/portraits.webp',
     traits:T(60,70,30,65,40,60,90,45,40,40,55)}
 ];
+for(const p of PRODUCER_CONTENT)if(!PEOPLE.some(x=>x.id===p.id))PEOPLE.push({id:p.id,name:p.name,short:p.short,role:'Independent producer',org:null,contact:p.id,portraits:p.portraits,
+  traits:{...T(p.influence,40,15,80,60,45,p.productionQuality,75,25,55,p.creativity),...p.traits}});
 export const NEW=PEOPLE.filter(p=>p.intro).map(p=>p.id);
 // Who runs a label: the person behind its phone contact, unless someone took over (moves.js: state.moves.heads).
 export const head=(labelId,state)=>state?.moves?.heads?.[labelId]?.id??PEOPLE.find(p=>p.contact===`exec:${labelId}`)?.id??null;

@@ -19,6 +19,9 @@ import {label as LabelsOf,execOf as execOfLabel} from './labels.js';
 import * as Money from './money.js';
 import * as Pol from './politics.js';
 import * as Live from './live.js';
+import * as Production from './production.js';
+import * as SongDrafts from './song-drafts.js';
+import * as Music from './music-world.js';
 
 // Time moves in weeks, four to a month (docs/career-mode.md 16K). Money, streams and reports stay monthly.
 export const WEEKS_PER_MONTH=4;
@@ -84,14 +87,18 @@ const TITLE_A=['Midnight','Concrete','Velvet','Paper','Golden','Northside','Brok
 const TITLE_B=['Ledger','Signals','Prayers','Weather','Gospel','Static','Letters','Crowns','Summer','Promises','Mirrors','Avenue','Chapter','Engines','Season'];
 function title(random){return `${TITLE_A[Math.floor(random()*TITLE_A.length)]} ${TITLE_B[Math.floor(random()*TITLE_B.length)]}`;}
 
-export function startCareer(build,{ambition='balanced',artistId='draft'}={}){
+export function startCareer(build,{ambition='balanced',artistId='draft',startYear=null}={}){
   const era=ERAS.find(e=>e.id===build.era)??ERAS[4];
-  const state={version:1,artistId,build:structuredClone(build),ambition:AMBITIONS[ambition]?ambition:'balanced',startYear:era.year,month:0,
+  const firstYear=startYear??build.startYear??era.year;
+  if(!Number.isInteger(firstYear)||firstYear<1984||firstYear>2099)throw new Error('Choose a starting year from 1984 to 2099.');
+  const state={version:1,artistId,build:structuredClone(build),ambition:AMBITIONS[ambition]?ambition:'balanced',startYear:firstYear,month:0,
     fans:0,hype:5,respect:10,loyalty:40,cash:START_CASH,energy:100,week:0,actionsLeft:ACTIONS_PER_WEEK,showsThisMonth:0,monthsBroke:0,nextSongId:1,
     songs:[],log:[],pendingShow:false,ended:null,legacy:null,
     stats:{peakFans:0,peakRespect:10,lifetimeStreams:0,earnings:0,releases:0,shows:0,breakouts:0,releaseYears:[],bestGrade:null}};
-  addLog(state,`Day one. ${build.name.trim()||'THE UNKNOWN'} sets up in a bedroom studio in ${build.scene}, ${era.year}.`,'info');
+  addLog(state,`Day one. ${build.name.trim()||'THE UNKNOWN'} sets up in a bedroom studio in ${build.scene}, ${firstYear}.`,'info');
   Seasons.ensure(state);Tech.ensure(state);
+  state.build.era=E.eraOf(firstYear);
+  Music.ensure(state);
   return state;
 }
 export const weekOf=state=>state.week??0;
@@ -165,6 +172,7 @@ export function rooms(state){const l=labelRoom(state);return l?[l]:['home','loca
 // Why you can't record this song in this room, or null.
 export function roomBlocked(state,songId,room){
   if(!ROOMS[room])return 'Pick a room.';
+  const lyrics=SongDrafts.recordingBlocked(state,state.songs.find(s=>s.id===songId));if(lyrics)return lyrics;
   const l=labelRoom(state);if(l&&room!==l)return 'Your label books the studio.';
   const why=blocked(state,'record',songId);if(why&&!/^Recording costs/.test(why))return why;
   if(room==='elite'&&!l&&state.fans<1e5&&state.respect<50)return 'The elite studio books stars: 100K fans or 50 respect.';
@@ -205,13 +213,14 @@ export function write(state,type,random=Math.random){
   const t=SONG_TYPES[type];if(!t)throw new Error('Unknown song type');
   spend(state,'write');
   const song=draft(state,type,t.recipe,random,{variance:t.variance}),pen=song.pen;
+  SongDrafts.attachAssistedLyrics(state,song);
   addLog(state,`Wrote "${song.title}" (${t.label.toLowerCase()}). ${pen>.75?'This one feels special.':pen>.5?'Solid draft.':'Rough, but it is a start.'}`,pen>.75?'good':'info');
   return song;
 }
 // A new written song: the pen roll against the recipe. extra fields (a diss track's target...) are kept on the song.
 export function draft(state,type,recipe,random=Math.random,{variance,...extra}={}){
   const pen=roll(state.build,recipe,random,variance);
-  const song={id:state.nextSongId++,title:extra.title??title(random),type,pen,quality:null,critic:null,status:'written',writtenMonth:state.month,monthlyStreams:0,totalStreams:0,decay:0,breakout:false,...extra};
+  const song={id:state.nextSongId++,title:extra.title??title(random),type,pen,quality:null,critic:null,status:'written',writtenMonth:state.month,monthlyStreams:0,totalStreams:0,decay:0,breakout:false,musicIntent:state.musicWorld?.identity?{...state.musicWorld.identity}:null,...extra};
   state.songs.push(song);
   return song;
 }
@@ -222,6 +231,8 @@ export function sessionBlocked(state,songId){return labelStudio(state)?'Your lab
 export function startRecord(state,songId,{booked=false,beat=null,room=null}={}){
   room=labelRoom(state)??(booked?'pro':room??'home');
   const song=state.songs.find(s=>s.id===songId);
+  const draftWhy=SongDrafts.recordingBlocked(state,song);if(draftWhy)throw new Error(draftWhy);
+  if(beat==null&&song?.instrumental)beat=song.instrumental.id;
   if(!B.find(state,beat,song?.type))throw new Error('You don\'t have that beat.');
   const why=roomBlocked(state,songId,room);if(why)throw new Error(why);
   state.actionsLeft-=actionCost('record');state.energy=clamp(state.energy-ENERGY.record,0,100);
@@ -258,7 +269,9 @@ export function finishRecord(state,song,{take,room,beat}){
   const prod=B.use(state,song,beat),delivery=Math.max(0,Math.min(take,takeCeiling(state,beat,song.type))),pen=Math.round(100*song.pen);
   song.parts={lyrics:pen,hook:pen,...(song.parts??{}),delivery:Math.round(100*delivery),mix:Math.round(100*M.roomMix(state,room))};
   song.mix={by:'room'};song.ceiling=roomCeiling(state,room);song.status='recorded';song.room=room;
+  SongDrafts.onRecorded(state,song);
   song.quality=songQuality(song);
+  song.musicReception=Music.evaluate(state,song);
   if(room==='pro'||room==='elite')song.studio=room;
   addLog(state,`Recorded "${song.title}" on "${song.beat.name}" ${labelRoom(state)?'in the label\'s studio':ROOMS[room].short}. Delivery ${song.parts.delivery}, production ${prod}, quality ${song.quality}.`,song.quality>=70?'good':'info');
   return song;
@@ -317,6 +330,7 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
   const deal=state.deal,push=deal?marketingPush(deal,song):0;
   discovery*=Img.reception(state)*Feed.teaser(song)*Live.favourite(song)*Seasons.trendBoost(state,song);   // the quarter's trend   // the public's mood: ±12.5% at the extremes
+  discovery*=Music.evaluate(state,song).commercialMultiplier;
   if(deal){discovery*=1+push+(deal.reviewBoost??0);deal.reviewBoost=0;song.masters=deal.masters;song.label=deal.label;}
   // Independent (or distributed): a campaign you paid for, and a manager pitching playlists.
   if(!deal||deal.type==='distribution'){const cp=Camp.push(state,song);discovery*=1+cp+(state.manager?.05:0);if(cp)song.campaignPush=cp;}
@@ -325,6 +339,7 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   if(random()<breakoutChance){discovery+=1e5*10**random()*era.virality*catchy;song.breakout=true;state.stats.breakouts++;state.hype=clamp(state.hype+20,0,100);}
   song.fanStreams=Math.round(fanStreams);song.discoveryStreams=Math.round(discovery);song.monthlyStreams=song.fanStreams+song.discoveryStreams;song.launchStreams=song.monthlyStreams;
   song.decay=.55+.3*q/100;song.status='released';song.releasedMonth=state.month;
+  Music.onRelease(state,song);
   return push;
 }
 
@@ -388,11 +403,12 @@ export function marketingPush(deal,song){
 // What streams pay you this month: everything after the distributor independent, or your royalty under a deal, which first pays back what you owe.
 export function payout(state,streams){
   const deal=state.deal;
+  const musicalRevenue=Music.revenueFactor(state);
   // A manager takes his cut of independent and distributed money.
   const manage=r=>{if(!state.manager||(deal&&deal.type!=='distribution'))return r;const cut=managerTake(state,r.income);return {...r,income:r.income-cut,cut};};
-  if(!deal)return manage({income:Math.round(streams*PAYOUT_PER_STREAM),recouped:0});
+  if(!deal)return manage({income:Math.round(streams*PAYOUT_PER_STREAM*musicalRevenue),recouped:0});
   // The statement may keep some back (money.js).
-  const share=Money.royalty(deal,streams,streams*GROSS_PER_STREAM),recouped=Math.min(deal.balance,share);
+  const share=Money.royalty(deal,streams,streams*GROSS_PER_STREAM*musicalRevenue),recouped=Math.min(deal.balance,share);
   deal.balance=Math.round(deal.balance-recouped);deal.recouped+=Math.round(recouped);deal.earned+=Math.round(share-recouped);
   Money.paid(deal,Math.round(recouped),Math.round(share-recouped));
   return manage({income:Math.round(share-recouped),recouped:Math.round(recouped)});
@@ -421,7 +437,7 @@ export function endDeal(state,reason){
 // a manager books bigger rooms, and fills them.
 // The same town only turns out so often: each show already played this month draws 35% fewer.
 export const REPEAT_CROWD=.65;
-export function expectedCrowd(state){const m=manager(state);return Math.round(Math.min(Live.ceiling(state),(30+state.fans*.03+state.hype*2)*(m?m.fill:1))*REPEAT_CROWD**(state.showsThisMonth??0));}
+export function expectedCrowd(state){const m=manager(state),local=Music.regionalFans(state,state.build.scene),draw=local==null?state.fans*.03:local*.1;return Math.round(Math.min(Live.ceiling(state),(30+draw+state.hype*2)*(1+Music.regionalRating(state,state.build.scene)*.002)*(m?m.fill:1))*REPEAT_CROWD**(state.showsThisMonth??0));}
 // How strong the artist is at a recipe, 0–100, before the dice. The average of what a roll gives.
 export function strength(build,recipe){return Math.round(100*Math.max(0,Math.min(1,Object.entries(recipe).reduce((n,[id,w])=>n+w*skill(rating(build,id)),0))));}
 // A show is two steps: start it (spends the action), then apply the freestyle result from the minigame.
@@ -442,7 +458,7 @@ export function finishShow(state,result,random=Math.random,terms=null){
   const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show)*Live.setFactor(state)*Live.supportFactor(state)*(terms?.fans??1));
   const cut=fee>0?managerTake(state,fee):0;
   const taken=fee>0?Money.take(state,fee):0;   // a 360 deal's cut
-  state.cash+=fee-cut-taken;state.stats.earnings+=fee-cut-taken;state.fans+=newFans;
+  state.cash+=fee-cut-taken;state.stats.earnings+=fee-cut-taken;Music.onShow(state,state.tour?.dates?.find(d=>d.n===state.pendingTour)?.city??state.build.scene,newFans,result.grade);
   Pol.onShow(state,crowd);   // a date Curtis booked: his crowd, and whether he pays (politics.js)
   state.hype=clamp(state.hype+result.hype,0,100);changeRespect(state,result.respect);
   state.loyalty=clamp(state.loyalty+(result.performance>=.62?2:-1),0,100);
@@ -470,6 +486,11 @@ export function rehearse(state){
   addLog(state,`Rehearsed the set: ${r.songs} song${r.songs===1?'':'s'}, front to back.`,'info');return r;
 }
 export function rest(state){spend(state,'rest');addLog(state,'Took time to rest and reset.','info');}
+export function regionalRadio(state,id){const why=Music.radioBlocked(state,id);if(why)throw new Error(why);spend(state,'interview');const won=Music.radioEffect(state,id);addLog(state,`Local radio in ${Music.region(id).name}: ${won} new listeners stay with you.`,'good');return won;}
+export function reinvent(state,request){
+  if(request.mode==='cross-region'){const producer=B.producer(request.producerId);if(!producer)throw new Error('Choose a known regional producer.');const why=Production.availability(state,producer.id);if(why)throw new Error(why);request={...request,producerRegion:producer.marketId??Music.region(producer.region.split(' · ')[0])?.id};}
+  const why=Music.reinventionBlocked(state,request);if(why)throw new Error(why);spend(state,'write');const result=Music.reinvent(state,request);addLog(state,`A new direction: ${Music.GENRES[request.genre].label}. The first fan response is ${result.net>=0?'+':''}${result.net}; the next releases will tell the longer story.`,'info');return result;
+}
 
 // A session left open when the week ends is finished with quick takes.
 function closeWeek(state){
@@ -487,10 +508,12 @@ function weekTick(state){
     if(s.status!=='released'||s.monthlyStreams<1)continue;
     const d=s.decay??.7,w=weekShare(d),f=d**(1/WEEKS_PER_MONTH),played=Math.round(s.monthlyStreams*w);
     streams+=played;s.totalStreams=(s.totalStreams??0)+played;newListeners+=s.discoveryStreams*w*(.004+.02*s.quality/100);
+    Production.trackPlays(state,s,played);
     s.fanStreams=Math.round(s.fanStreams*f);s.discoveryStreams=Math.round(s.discoveryStreams*f);s.monthlyStreams=s.fanStreams+s.discoveryStreams;
   }
   const market=E.rules(state).market,newFans=newListeners*(1-Math.min(1,state.fans/market))**2;
   state.fans+=Math.round(newFans);state.monthStreams=(state.monthStreams??0)+streams;
+  Music.syncFans(state);
   state.hype=Math.round(state.hype*HYPE_WEEK*10)/10;state.energy=clamp(state.energy+WEEK_RECOVERY,0,100);
   state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);
   return streams;
@@ -514,13 +537,15 @@ export function endMonth(state){
   weekTick(state);closeMonth(state);chartWeek(state);
 }
 // The charts move every week.
-function chartWeek(state){const n=Charts.weekly(state);if(n)addLog(state,`You're number ${n.rank} on ${n.name}'s trending list.`,'good');}
+function chartWeek(state){Production.advance(state);const n=Charts.weekly(state);if(n)addLog(state,`You're number ${n.rank} on ${n.name}'s trending list.`,'good');}
 // The month's money and the turn of the month: pay for the month's streams, rent, and everything monthly.
 function closeMonth(state){
   if(state.ended)return;
   const streams=state.monthStreams??0;state.monthStreams=0;
   const {income,recouped}=payout(state,streams);
+  Music.recordRevenue(state,income,streams);
   state.cash+=income-LIVING_COST;state.stats.earnings+=income;state.stats.lifetimeStreams+=streams;
+  Production.settleRoyalties(state,{period:state.month,artistIncome:income,streams});
   const lastRelease=Math.max(-99,...state.songs.filter(s=>s.status==='released').map(s=>s.releasedMonth));
   if(state.month-lastRelease>3)state.fans=Math.round(state.fans*(.97+.02*state.loyalty/100));
   // Too many commercial releases in a row wears down respect, less so for versatile artists.
@@ -535,6 +560,7 @@ function closeMonth(state){
   // The month's magazine and newspaper go to print with everything above in them (print.js).
   Print.publish(state);
   state.month++;state.week=0;state.actionsLeft=ACTIONS_PER_WEEK;state.showsThisMonth=0;
+  Music.advance(state);
   dealMonth(state);B.monthly(state);
   Img.monthly(state);Feed.monthly(state);
   // New technology and a new era arrive with the new year.

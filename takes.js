@@ -22,6 +22,10 @@ const VERSE=/^(Verse|The verse|Your story)/,HOOK=/^(Hook|Chorus)$/;
 // Verse 1, hook, verse 2, from what was written in the notebook. Anything missing (a quick write, a chorus-only session)
 // is filled with lines from the bank, seeded by the song so it's the same every take.
 export function sections(song){
+  if(song.lyricDraft?.completed&&!song.lyricDraft.legacyAssisted){
+    return song.lyricDraft.sections.filter(s=>s.kind!=='instrumental-break'&&s.entries.length).map((s,i)=>({id:s.id,label:`${i+1}. ${s.kind.replaceAll('-',' ')}`,kind:['verse','guest-verse'].includes(s.kind)?'verse':['hook','pre-chorus'].includes(s.kind)?'hook':s.kind,
+      lines:s.entries.flatMap(e=>e.lines.map(text=>({text,punch:e.devices?.includes('punch')??false})))}));
+  }
   const random=B.seeded(`song:${song.id}:${song.title}`),rows=(song.lines??[]).filter(r=>r.text);
   const verses=rows.filter(r=>VERSE.test(r.section)).map(r=>({text:r.text,punch:!!r.punch}));
   let hook=rows.filter(r=>HOOK.test(r.section)).map(r=>({text:r.text,punch:false}));
@@ -134,13 +138,14 @@ export function parFor(build,beat){
   const par=sum/n;pars.set(key,par);return par;
 }
 // The session's Delivery, 0–1: the best take of each section against par, around your recording strength.
-export function delivery(build,beat,plays){
-  const par=parFor(build,beat),play=(plays.v1*SECTION_WEIGHT.verse+plays.hook*SECTION_WEIGHT.hook+plays.v2*SECTION_WEIGHT.verse);
+export function delivery(build,beat,plays,authoredSections=null){
+  const weights=authoredSections?.map(s=>({id:s.id,weight:SECTION_WEIGHT[s.kind]??.2})),total=weights?.reduce((n,s)=>n+s.weight,0);
+  const par=parFor(build,beat),play=weights?weights.reduce((n,s)=>n+(plays[s.id]??0)*s.weight,0)/total:(plays.v1*SECTION_WEIGHT.verse+plays.hook*SECTION_WEIGHT.hook+plays.v2*SECTION_WEIGHT.verse);
   return {take:clamp(recipeSkill(build)+(play-par)*SWING,0,1),play,par};
 }
 export function simulatedDelivery(build,beat,song,accuracy,random=Math.random){
   const plays={};for(const s of sections(song))plays[s.id]=simulateTake(createTake(build,beat,s),accuracy,random).play;
-  return delivery(build,beat,plays);
+  return delivery(build,beat,plays,song.lyricDraft&&!song.lyricDraft.legacyAssisted?sections(song):null);
 }
 
 // ---------- the session ----------
@@ -153,6 +158,12 @@ export function startSession(state,songId,options={}){
 }
 export const sessionSong=state=>state.pendingTake&&state.songs.find(s=>s.id===state.pendingTake.songId);
 export const sessionBeat=state=>{const t=state.pendingTake,song=sessionSong(state);return t?B.find(state,t.beat,song.type)??B.house(song.type):null;};
+// The booth estimate uses the same authored section weights as the final take.
+export function sessionDelivery(state){
+  const t=state.pendingTake,song=sessionSong(state),beat=sessionBeat(state);
+  if(!t||!song)return null;
+  return delivery(state.build,beat,Object.fromEntries(t.sections.map(s=>[s.id,s.best??parFor(state.build,beat)])),song.lyricDraft&&!song.lyricDraft.legacyAssisted?sections(song):null);
+}
 export function retakeCost(state,i){
   const t=state.pendingTake,s=t?.sections[i];if(!s||s.takes<FREE_TAKES)return {energy:0,cash:0};
   return {energy:RETAKE_ENERGY,cash:t.cost&&!C.labelRoom(state)?Math.round(t.cost*RETAKE_FEE/5)*5:0};
@@ -183,7 +194,7 @@ export function finishSession(state,random=Math.random){
   const t=state.pendingTake;if(!t)throw new Error('No session open.');
   const song=sessionSong(state),beat=sessionBeat(state),plays={},quick=[];
   for(const s of t.sections){if(s.best==null){quick.push(s.label);plays[s.id]=simulateTake(createTake(state.build,beat,sections(song).find(x=>x.id===s.id)),.6,random).play;}else plays[s.id]=s.best;}
-  const d=delivery(state.build,beat,plays);
+  const d=delivery(state.build,beat,plays,song.lyricDraft&&!song.lyricDraft.legacyAssisted?sections(song):null);
   state.pendingTake=null;
   C.finishRecord(state,song,{take:d.take,room:t.room,beat:t.beat});
   song.take={play:Math.round(100*d.play),par:Math.round(100*d.par),takes:t.sections.reduce((n,s)=>n+s.takes,0),quick};
