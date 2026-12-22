@@ -146,3 +146,5 @@ Pages lets browsers cache files for a few minutes, which can mix old and new fil
 All ratings are subjective placeholder game-design values. Google Fonts enhance typography when available, with system font fallbacks.
 
 Phase 9.4 adds six blended musical landscapes, twelve evolving regional markets, dynamic genre trends and regional reception, four fictional producers, career reinvention and twelve cultural achievements. Open **Laptop → Music history**. The configurable balance, migrations, producer catalogs and supplied artwork are documented in [docs/phase-9.4.md](docs/phase-9.4.md).
+
+Artistic identity adds song DNA, creative directions, producer chemistry, studio events, a signature sound that grows from what you release, long-term legacy and an interactive album studio with a cohesion score. Rivals use the same rules. Open **Laptop → Music → Open the album studio** or **Laptop → Identity**. See [docs/artistic-identity.md](docs/artistic-identity.md).

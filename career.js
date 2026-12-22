@@ -22,6 +22,8 @@ import * as Live from './live.js';
 import * as Production from './production.js';
 import * as SongDrafts from './song-drafts.js';
 import * as Music from './music-world.js';
+import * as Art from './artistry.js';
+import {projectType} from './artistry-data.js';
 
 // Time moves in weeks, four to a month (docs/career-mode.md 16K). Money, streams and reports stay monthly.
 export const WEEKS_PER_MONTH=4;
@@ -209,10 +211,11 @@ export function spend(state,action){
   state.actionsLeft-=actionCost(action);state.energy=clamp(state.energy-ENERGY[action],0,100);
 }
 
-export function write(state,type,random=Math.random){
+export function write(state,type,random=Math.random,{direction=null}={}){
   const t=SONG_TYPES[type];if(!t)throw new Error('Unknown song type');
+  if(direction&&!Art.directionsFor(type).some(d=>d.id===direction))throw new Error('Choose a direction that fits this song.');
   spend(state,'write');
-  const song=draft(state,type,t.recipe,random,{variance:t.variance}),pen=song.pen;
+  const song=draft(state,type,t.recipe,random,{variance:t.variance,...(direction?{direction}:{})}),pen=song.pen;
   SongDrafts.attachAssistedLyrics(state,song);
   addLog(state,`Wrote "${song.title}" (${t.label.toLowerCase()}). ${pen>.75?'This one feels special.':pen>.5?'Solid draft.':'Rough, but it is a start.'}`,pen>.75?'good':'info');
   return song;
@@ -265,13 +268,16 @@ export function songQuality(song){
   return Math.round(softCeiling(Object.entries(w).reduce((n,[k,v])=>n+v*p[k],0),song.ceiling??100));
 }
 // Recording, step two: the take (0–1) becomes the song's Delivery part, the room mixes it, and its soft ceiling caps the quality.
-export function finishRecord(state,song,{take,room,beat}){
-  const prod=B.use(state,song,beat),delivery=Math.max(0,Math.min(take,takeCeiling(state,beat,song.type))),pen=Math.round(100*song.pen);
+export function finishRecord(state,song,{take,room,beat,takes=0}){
+  // What you and the producer already have between you is heard on the record; tonight counts toward the next one.
+  const chemistry=Art.chemistryBonus(state,{beat:B.find(state,beat,song.type)}),prod=Math.round(clamp(B.use(state,song,beat)+chemistry,0,100));song.parts.production=prod;
+  const delivery=Math.max(0,Math.min(take,takeCeiling(state,beat,song.type))),pen=Math.round(100*song.pen);
   song.parts={lyrics:pen,hook:pen,...(song.parts??{}),delivery:Math.round(100*delivery),mix:Math.round(100*M.roomMix(state,room))};
   song.mix={by:'room'};song.ceiling=roomCeiling(state,room);song.status='recorded';song.room=room;
   SongDrafts.onRecorded(state,song);
   song.quality=songQuality(song);
   song.musicReception=Music.evaluate(state,song);
+  Art.onRecorded(state,song,{takes});
   if(room==='pro'||room==='elite')song.studio=room;
   addLog(state,`Recorded "${song.title}" on "${song.beat.name}" ${labelRoom(state)?'in the label\'s studio':ROOMS[room].short}. Delivery ${song.parts.delivery}, production ${prod}, quality ${song.quality}.`,song.quality>=70?'good':'info');
   return song;
@@ -291,13 +297,14 @@ export function release(state,songId,random=Math.random,{scheduled=false}={}){
   if(!scheduled)spend(state,'release',songId);
   const song=state.songs.find(s=>s.id===songId),t=songType(song);
   // Critics compare the song with what they now expect from you.
-  song.critic=clamp(criticScore(song,random)+Rel.criticBonus(state,song)+Camp.critic(state),0,100);
+  song.critic=Math.round(clamp(criticScore(song,random)+Rel.criticBonus(state,song)+Camp.critic(state)+Art.launchEffects(state,song).critic,0,100));
   // A release crowded by others gets less of the critics' attention too.
   const att=attention(state),expectation=35+state.respect*.5,respectChange=clamp((song.critic-expectation)/8,-6,8)*att;
   changeRespect(state,respectChange);
   song.releasedWeek=weekIndex(state);
   recoupPush(state,launch(state,song,random,{fans:att,discovery:att,odds:att}));Camp.spend(state,song.title,[song]);B.afterRelease(state,song,random);Rel.onRelease(state,song);
   state.hype=clamp(state.hype+song.quality/100*15*att,0,100);state.loyalty=clamp(state.loyalty+(t.loyalty+loyaltyPull(song))*att,0,100);
+  Art.onReleased(state,song,{share:att});
   if(state.deal?.commit.unit==='single')state.deal.delivered++;
   countRelease(state);
   addLog(state,song.breakout?`"${song.title}" is blowing up. It's everywhere.`:`Released "${song.title}". Critics: ${song.critic}. Respect ${respectChange>=0?'+':''}${respectChange.toFixed(1)}.`,song.breakout||respectChange>2?'good':respectChange<-2?'bad':'info');
@@ -320,7 +327,7 @@ const reach=(song,p)=>.5*song.quality+.3*p.hook+.2*p.production;
 // Loyal fans stay for the words and the way you say them.
 const loyaltyPull=song=>{const p=songParts(song);return clamp(((p.lyrics+p.delivery)/2-60)/20,-1,2);};
 function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakout=true,odds=1}={}){
-  const t=songType(song),era=E.rules(state),q=song.quality,p=songParts(song);
+  const t=songType(song),era=E.rules(state),q=song.quality,p=songParts(song),art=Art.launchEffects(state,song);
   // First-month streams come from two places. Fans stream it, but only new listeners can become new fans.
   // New listeners hear the hook and the production first; fans hear the whole song.
   const quality=(q/70)**2,catchy=(reach(song,p)/70)**2;
@@ -330,7 +337,7 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
   const deal=state.deal,push=deal?marketingPush(deal,song):0;
   discovery*=Img.reception(state)*Feed.teaser(song)*Live.favourite(song)*Seasons.trendBoost(state,song);   // the quarter's trend   // the public's mood: ±12.5% at the extremes
-  discovery*=Music.evaluate(state,song).commercialMultiplier;
+  discovery*=Music.evaluate(state,song).commercialMultiplier*art.reach;   // what the song is, and whether it did what it set out to do
   if(deal){discovery*=1+push+(deal.reviewBoost??0);deal.reviewBoost=0;song.masters=deal.masters;song.label=deal.label;}
   // Independent (or distributed): a campaign you paid for, and a manager pitching playlists.
   if(!deal||deal.type==='distribution'){const cp=Camp.push(state,song);discovery*=1+cp+(state.manager?.05:0);if(cp)song.campaignPush=cp;}
@@ -338,7 +345,7 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   const breakoutChance=breakout?skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(reach(song,p)/80)*Camp.breakout(state,song)*odds:0;
   if(random()<breakoutChance){discovery+=1e5*10**random()*era.virality*catchy;song.breakout=true;state.stats.breakouts++;state.hype=clamp(state.hype+20,0,100);}
   song.fanStreams=Math.round(fanStreams);song.discoveryStreams=Math.round(discovery);song.monthlyStreams=song.fanStreams+song.discoveryStreams;song.launchStreams=song.monthlyStreams;
-  song.decay=.55+.3*q/100;song.status='released';song.releasedMonth=state.month;
+  song.decay=.55+.3*q/100+art.decay;song.status='released';song.releasedMonth=state.month;
   Music.onRelease(state,song);
   return push;
 }
@@ -366,31 +373,55 @@ export function albumPreview(state,songIds){
 // and a label counts it toward what you owe.
 export function releaseAlbum(state,songIds,random=Math.random,title=null){
   const why=albumBlocked(state,songIds);if(why)throw new Error(why);
-  spend(state,'release');
   const songs=songIds.map(id=>state.songs.find(s=>s.id===id)),p=albumPreview(state,songIds);
-  const critic=Math.round(clamp(p.quality+p.cohesion+p.length+normal(random)*5,0,100));
-  const expectation=35+state.respect*.5,respectChange=clamp((critic-expectation)/6,-8,11);
+  Art.ensure(state);
+  return putOut(state,songs,random,{title,critic:p.quality+p.cohesion+p.length,cohesion:Art.Album.evaluateSongs(state,songs),loyalty:3,decay:.06,reach:1,commit:true});
+}
+// Put out a project from the album studio: its order, its singles and how well it holds together all count (album-studio.js).
+export function releaseProject(state,projectId,random=Math.random){
+  Art.ensure(state);const p=Art.Album.project(state,projectId);if(!p||p.status!=='draft')throw new Error('That project is gone.');
+  const why=Art.Album.releaseBlocked(state,p);if(why)throw new Error(why);
+  const type=projectType(p.type),report=Art.Album.evaluate(state,p),order=p.items.filter(i=>i.kind==='song').map(i=>state.songs.find(s=>s.id===i.songId)),q=albumPreview(state,order.map(s=>s.id)),gain=Art.Album.rewards(report,q.quality);
+  const sweet=order.length>=type.sweet[0]&&order.length<=type.sweet[1]?2:0,fresh=order.filter(s=>s.status==='recorded');
+  const album=putOut(state,order,random,{title:p.title||null,critic:q.quality+gain.critic+sweet,cohesion:report,loyalty:gain.loyalty,decay:gain.decay,reach:type.reach,respect:gain.respect,singles:p.singles,
+    // A label counts a full album of mostly new songs. A mixtape, an EP and a compilation are yours to give away.
+    commit:type.commit&&order.length>=ALBUM_MIN&&fresh.length>=order.length/2,compilation:!!type.catalogue,
+    extra:{type:type.id,vision:p.vision,partner:p.partner,sequence:report.tracks.map(t=>t.kind==='interlude'?{interlude:t.interlude,title:t.title}:{songId:t.songId,role:t.role}),singles:[...p.singles],depth:Math.round(report.tracks.filter(t=>t.kind==='song').reduce((n,t)=>n+t.emotion,0)/order.length)}});
+  p.status='released';p.albumId=album.id;state.artistry.projects=state.artistry.projects.filter(x=>x.id!==p.id);
+  // A song can sit on more than one draft. Once it's out, the others let it go.
+  if(!type.catalogue)for(const d of state.artistry.projects){d.items=d.items.filter(i=>i.kind!=='song'||!order.some(s=>s.id===i.songId));d.singles=d.singles.filter(id=>!order.some(s=>s.id===id));}
+  return album;
+}
+function putOut(state,songs,random,{title,critic:base,cohesion,loyalty,decay,reach=1,respect=0,singles=[],commit=false,compilation=false,extra={}}){
+  spend(state,'release');
+  const critic=Math.round(clamp(base+normal(random)*5,0,100));
+  const expectation=35+state.respect*.5,respectChange=clamp((critic-expectation)/6,-8,11)*(compilation?.35:1)+respect;
   changeRespect(state,respectChange);
-  // The strongest commercial track is the single that can break out.
-  const lead=[...songs].sort((a,b)=>(b.type==='commercial')-(a.type==='commercial')||b.quality-a.quality)[0];
-  const id=(state.albums??=[]).length+1;
-  for(const s of songs){
-    s.critic=criticScore(s,random);
+  // The single you chose can break out; without one, it's the strongest commercial track.
+  const fresh=songs.filter(s=>s.status==='recorded'),lead=fresh.find(s=>s.id===singles[0])??[...fresh].sort((a,b)=>(b.type==='commercial')-(a.type==='commercial')||b.quality-a.quality)[0];
+  const id=(state.albums??=[]).length+1,before=songs.reduce((n,s)=>n+(s.monthlyStreams??0),0);
+  // Singles already out bring people to the album.
+  const heard=1+.03*Math.min(2,songs.length-fresh.length);
+  for(const s of fresh){
+    s.critic=Math.round(clamp(criticScore(s,random)+Art.launchEffects(state,s).critic,0,100));
     // Fans play the whole album, and it keeps getting played longer than a single.
-    const push=launch(state,s,random,{fans:.75,discovery:s===lead?1:.6,breakout:s===lead});s.album=id;s.decay=Math.min(.92,s.decay+.06);
+    const push=launch(state,s,random,{fans:.75*reach,discovery:(s===lead?1:singles.includes(s.id)?.8:.6)*reach*heard,breakout:s===lead});s.album=id;s.decay=Math.min(.92,s.decay+decay);
     if(s===lead)recoupPush(state,push);
-    B.afterRelease(state,s,random,{clash:false});
+    B.afterRelease(state,s,random,{clash:false});Art.onReleased(state,s,{share:1.5/fresh.length});
   }
-  state.hype=clamp(state.hype+critic/100*25,0,100);state.loyalty=clamp(state.loyalty+3,0,100);
-  const album={id,title:title??ALBUM_WORDS[Math.floor(random()*ALBUM_WORDS.length)],songIds:[...songIds],month:state.month,critic,tracks:songs.length,label:state.deal?.label??null,
-    streams:songs.reduce((n,s)=>n+s.monthlyStreams,0)};
-  album.cover=Rel.covers({id:`album${id}`,title:album.title})[0];for(const x of songs)x.cover=album.cover;
+  // A collection sends people back to songs they already know. It doesn't launch them again.
+  if(compilation)for(const s of songs){const n=Math.round((s.launchStreams??(s.totalStreams??0)*.3)*.06);s.discoveryStreams=(s.discoveryStreams??0)+n;s.monthlyStreams=(s.fanStreams??0)+s.discoveryStreams;}
+  state.hype=clamp(state.hype+critic/100*(compilation?10:25*Math.min(1,.4+songs.length/10)),0,100);state.loyalty=clamp(state.loyalty+(compilation?Math.min(1.5,loyalty):loyalty),0,100);
+  const album={id,title:title??ALBUM_WORDS[Math.floor(random()*ALBUM_WORDS.length)],songIds:songs.map(s=>s.id),month:state.month,critic,tracks:songs.length,label:state.deal?.label??null,
+    streams:songs.reduce((n,s)=>n+s.monthlyStreams,0)-(compilation?before:0),...extra,...(cohesion?{cohesion:{score:cohesion.score,tier:cohesion.tier,parts:cohesion.parts,arc:cohesion.arc?.label??null,line:cohesion.line}}:{})};
+  album.cover=Rel.covers({id:`album${id}`,title:album.title})[0];for(const x of fresh)x.cover=album.cover;
   album.reactions=Rel.reactAlbum(state,album,songs);
   Press.onAlbum(state,album);
-  state.albums.push(album);Camp.spend(state,album.title,songs);
-  if(state.deal?.commit.unit==='album')state.deal.delivered++;
+  state.albums.push(album);Camp.spend(state,album.title,songs);Art.onAlbum(state,album);
+  if(commit&&state.deal?.commit.unit==='album')state.deal.delivered++;
   countRelease(state);
-  addLog(state,`Released the album "${album.title}" (${album.tracks} tracks). Critics: ${critic}. Respect ${respectChange>=0?'+':''}${respectChange.toFixed(1)}.`,respectChange>2||songs.some(s=>s.breakout)?'good':respectChange<-2?'bad':'info');
+  const kind=album.type&&album.type!=='studio'?projectType(album.type).label.replace(/^[A-Z](?![A-Z])/,c=>c.toLowerCase()):'album';
+  addLog(state,`Released the ${kind} "${album.title}" (${album.tracks} tracks). Critics: ${critic}. Respect ${respectChange>=0?'+':''}${respectChange.toFixed(1)}.`,respectChange>2||songs.some(s=>s.breakout&&fresh.includes(s))?'good':respectChange<-2?'bad':'info');
   return album;
 }
 // How much a label's marketing adds to a release's reach: about +12% on $60K, approaching +50% on a huge budget.
@@ -560,7 +591,7 @@ function closeMonth(state){
   // The month's magazine and newspaper go to print with everything above in them (print.js).
   Print.publish(state);
   state.month++;state.week=0;state.actionsLeft=ACTIONS_PER_WEEK;state.showsThisMonth=0;
-  Music.advance(state);
+  Music.advance(state);Art.monthly(state);
   dealMonth(state);B.monthly(state);
   Img.monthly(state);Feed.monthly(state);
   // New technology and a new era arrive with the new year.
@@ -603,7 +634,7 @@ export function retire(state){if(!canRetire(state))throw new Error(`You can reti
 
 // What the masters you own are worth: streams on songs you own outright, half for shared ones.
 export function catalogue(state){
-  return Math.round(state.songs.filter(s=>s.status==='released'&&s.masters!=='label').reduce((n,s)=>n+s.totalStreams*MASTERS_VALUE_PER_STREAM*(s.masters==='shared'?.5:1),0));
+  return Math.round(state.songs.filter(s=>s.status==='released'&&s.masters!=='label').reduce((n,s)=>n+s.totalStreams*MASTERS_VALUE_PER_STREAM*Art.Legacy.worth(s)*(s.masters==='shared'?.5:1),0));
 }
 // Four pillars, each 0–100 against fixed benchmarks, weighted by the ambition.
 export function legacy(state){

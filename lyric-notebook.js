@@ -5,6 +5,7 @@ import * as B from './beats.js';
 import * as C from './career.js';
 import * as R from './rivals.js';
 import * as Music from './music-world.js';
+import {directionOptions} from './artistry-ui.js';
 const D=W.drafts;
 export const ART={concept:['concept-icons',5,5],style:['style-icons',4,4],tone:['emotion-icons',4,4],activity:['activity-icons',3,2],structure:['structure-icons',4,4],draft:['draft-icons',4,4],rhyme:['rhyme-icons',4,4],attribute:['attribute-icons',4,3],progress:['notebook-progress',3,2],achievement:['achievement-icons',4,3],accessory:['accessories',4,4]};
 export function writingArt(kind,index,{className='',label=''}={}){const [file,cols,rows]=ART[kind];return el('span',{class:`writing-art ${className}`,role:label?'img':null,'aria-label':label||null,'aria-hidden':label?null:'true',style:{backgroundImage:`url("assets/songwriting/${file}.png")`,backgroundSize:`${cols*100}% ${rows*100}%`,backgroundPosition:`${cols===1?0:index%cols/(cols-1)*100}% ${rows===1?0:Math.floor(index/cols)/(rows-1)*100}%`}});}
@@ -25,6 +26,7 @@ export function renderLyricNotebook({state,draft,view,preview,onAction,onRender,
     el('summary',{},writingArt('draft',1),document.createTextNode('Song concept and direction')),
     el('div',{class:'notebook-brief-fields'},
     el('label',{class:'notebook-field'},'Title',el('input',{type:'text',value:draft.title,maxlength:100,'aria-label':'Song title',disabled:pending||locked,onchange:e=>update({title:e.target.value})})),
+    select('Creative direction',draft.direction??'',directionOptions(draft.type),value=>update({direction:value||null})),
     select('Primary concept',draft.concept,Library.CONCEPTS,value=>update({concept:value})),
     select('Secondary concept',draft.secondaryConcept,[{id:'',label:'No second concept'},...Library.CONCEPTS],value=>update({secondaryConcept:value})),
     select('Writing style',draft.style,Library.WRITING_STYLES,value=>update({style:value})),

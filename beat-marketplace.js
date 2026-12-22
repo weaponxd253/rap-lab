@@ -1,3 +1,8 @@
+import * as Artistry from './artistry.js';
+import * as Chem from './producer-chemistry.js';
+import {producerFit} from './song-dna.js';
+import {artistryArt} from './artistry-art.js';
+import {PRODUCER_AIMS,directionOf} from './artistry-data.js';
 import {el,money} from './ui.js';
 import * as B from './beats.js';
 import * as P from './production.js';
@@ -42,6 +47,9 @@ export function renderMarketplace({state,view,preview,onPreview,onStop,onAction,
     select('mood','Mood',[['','All moods'],...[...new Set(all.flatMap(b=>b.mood??[]))].sort().map(m=>[m,m])]),
     select('sort','Sort',[['quality','Production quality'],['price-asc','Price: low to high'],['price-desc','Price: high to low']]));
   const content=el('div',{class:'market-content'});
+  // Where the two of you stand, and whether you hear the same records.
+  const chemistryLine=()=>{const s=Chem.stage(state,profile.id),fit=producerFit(state,profile.id,{traits:Artistry.coreTraits(state)}),aims=PRODUCER_AIMS[profile.tier],names=ids=>ids.map(id=>directionOf(id).label.toLowerCase()).join(', '),bonus=Chem.bonus(state,profile.id);
+    return el('div',{class:'producer-chemistry'},artistryArt('chemistry',s.art),el('div',{},el('strong',{text:`${s.label} · ${fit.label.toLowerCase()} for you (${fit.score})`}),el('small',{text:`${fit.reasons.slice(0,3).join('. ')}.${bonus?` Chemistry is worth ${bonus>0?'+':'−'}${Math.abs(bonus)} production.`:''}`}),aims?el('small',{text:`Drawn to: ${names(aims.likes)}.${aims.dislikes.length?` Not interested in: ${names(aims.dislikes)}.`:''}`}):null));};
   if(profile){
     const relation=R.relationship(state,profile.id),career=P.producerCareer(state,profile.id),unlocks=R.unlocks(state,profile.id),why=P.availability(state,profile.id);
     content.append(el('section',{class:'producer-profile','aria-label':`${profile.name} producer profile`},portrait(profile,relation.trust),el('div',{},
@@ -49,6 +57,7 @@ export function renderMarketplace({state,view,preview,onPreview,onStop,onAction,
       el('p',{text:`Specialties: ${[...new Set(profile.styles)].map(s=>B.STYLES[s].label).join(', ')}`}),el('p',{text:`Signature: ${profile.signature.join(' · ')}`}),
       el('div',{class:'producer-stats'},...[['Production',profile.productionQuality],['Creativity',profile.creativity],['Hitmaking',profile.hitmaking],['Versatility',profile.versatility],['Reputation',career.reputation],['Influence',career.influence],
         ['Trust',relation.trust],['Respect',relation.respect],['Chemistry',relation.chemistry],['Loyalty',relation.loyalty],['Business satisfaction',relation.business]].map(([label,value])=>el('span',{},document.createTextNode(`${label} `),el('b',{text:String(Math.round(value))})))),
+      chemistryLine(),
       el('p',{text:`${relation.collaborations} completed collaborations · ${career.placements} player/NPC placements · ${money(career.earned)} producer earnings · demand ×${P.priceFactor(state,profile.id).toFixed(2)} · current focus: ${career.specialization}`}),
       el('p',{text:`Pricing: ${money(profile.price[0])}–${money(profile.price[1])} base licenses; ${profile.exclusive}× exclusives. Relationship discount up to ${Math.round(profile.pricing.discount*100)}%.`}),
       el('p',{text:why??(unlocks.signature?'Signature partnership available.':'Complete collaborations and successful releases to unlock better terms.')}),

@@ -376,3 +376,7 @@ The supplied workstation/suite, open notebook, six-stage notebook, accessories, 
 ## Phase 9.4 supplied musical history artwork
 
 Four producer expression sheets, twelve cities in two 3×2 atlases, six era illustrations, dashboard frames, timeline markers, regional/identity/trend/lifecycle icons and twelve achievement badges are copied unchanged under `assets/music-history/`. Their dimensions, alpha formats, atlas layouts and runtime uses are documented in the [Phase 9.4 art inventory](docs/phase-9.4.md#supplied-artwork). Producer profiles and regional cards use their own supplied illustrations. No image generation or external audio generation is involved.
+
+## Artistic identity and album production artwork
+
+Ten supplied sheets are copied unchanged under `assets/artistry/`: the album workstation, eight track-role plates, and the achievement, legacy, sound, cohesion, direction, chemistry and attribute icons, plus eight studio-event illustrations. Sizes and grids are in `assets/artistry/inventory.json`; which cell means what is in `artistry-data.js`, and the crops are in `artistry-art.js`. See [docs/artistic-identity.md](docs/artistic-identity.md).

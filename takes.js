@@ -196,7 +196,7 @@ export function finishSession(state,random=Math.random){
   for(const s of t.sections){if(s.best==null){quick.push(s.label);plays[s.id]=simulateTake(createTake(state.build,beat,sections(song).find(x=>x.id===s.id)),.6,random).play;}else plays[s.id]=s.best;}
   const d=delivery(state.build,beat,plays,song.lyricDraft&&!song.lyricDraft.legacyAssisted?sections(song):null);
   state.pendingTake=null;
-  C.finishRecord(state,song,{take:d.take,room:t.room,beat:t.beat});
+  C.finishRecord(state,song,{take:d.take,room:t.room,beat:t.beat,takes:Math.max(...t.sections.map(s=>s.takes??0))});
   song.take={play:Math.round(100*d.play),par:Math.round(100*d.par),takes:t.sections.reduce((n,s)=>n+s.takes,0),quick};
   return song;
 }

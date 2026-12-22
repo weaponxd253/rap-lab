@@ -1,3 +1,5 @@
+import {artistryArt} from './artistry-art.js';
+import {LEGACY_STATUSES} from './artistry-data.js';
 import {el,fmt,money} from './ui.js';
 import * as Music from './music-world.js';
 import * as C from './career.js';
@@ -53,7 +55,7 @@ export function renderMusicHistory({state,view,onAction,onRender,onProducer,onTo
     el('p',{class:'muted',text:`Estimated initial fan response: ${preview.net>=0?'+':''}${fmt(preview.net)}. Existing audiences can leave; other cities can discover you. Future songs need suitable licensed instrumentals. Revisit after six months.`}),
     preview.why?el('p',{class:'muted',text:preview.why}):null,btn('Begin reinvention · 1 action · 20 energy',()=>onAction(copy=>C.reinvent(copy,request)),preview.why??C.blocked(state,'write'))));
   const timeline=panel('Your fictional music history',0,el('p',{class:'muted',text:'Events are generated from this career. Cultural milestones require creative contributions over multiple years, not just sales.'}),
-    el('ol',{class:'music-timeline'},...w.history.slice(0,view.historyLimit??30).map(h=>el('li',{},musicArt('markers',{innovation:3,producer:8,breakout:4,trend:4,era:2,career:7,radio:11,release:0,reinvention:6}[h.kind]??0),el('div',{},el('time',{text:C.dateLabel({startYear:state.startYear,month:h.month})}),el('span',{text:h.text}))))),
+    el('ol',{class:'music-timeline'},...w.history.slice(0,view.historyLimit??30).map(h=>el('li',{},h.status?artistryArt('legacy',LEGACY_STATUSES.findIndex(s=>s.id===h.status),{className:'timeline-badge'}):musicArt('markers',{innovation:3,producer:8,breakout:4,trend:4,era:2,career:7,radio:11,release:0,reinvention:6,identity:3,influence:3,legacy:0,rediscovery:4}[h.kind]??0),el('div',{},el('time',{text:C.dateLabel({startYear:state.startYear,month:h.month})}),el('span',{text:h.text}))))),
     w.history.length>(view.historyLimit??30)?btn('Show earlier history',()=>{view.historyLimit=(view.historyLimit??30)+30;onRender();}):null);
   timeline.classList.add('music-history-wide');section.append(timeline);return section;
 }

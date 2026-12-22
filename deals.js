@@ -1,5 +1,6 @@
 // Life on a label: obligations, the executive's satisfaction, meetings, buyouts and getting dropped.
 // Pure rules on state.deal, which contracts.js creates when you sign. docs/career-mode.md section 5 has the plan.
+import * as Art from './artistry.js';
 import {addLog,changeRespect,endDeal,marketingPush,songQuality} from './career.js';
 import {skill,rating} from './freestyle.js';
 import {label,marketValue,execOf} from './labels.js';
@@ -287,7 +288,7 @@ export function attend(state,choice,random=Math.random){
     case 'revision':{
       const song=state.songs.find(s=>s.id===mt.song),live=song&&song.status==='recorded';
       if(choice==='comply'||(choice==='negotiate'&&!won)){
-        if(live){const p=song.parts??={};const q=C_parts(song);p.hook=Math.min(100,q.hook+6);p.lyrics=Math.max(0,q.lyrics-5);song.quality=songQuality(song);song.revised=true;}
+        if(live){const p=song.parts??={};const q=C_parts(song);p.hook=Math.min(100,q.hook+6);p.lyrics=Math.max(0,q.lyrics-5);song.quality=songQuality(song);song.revised=true;Art.onMixed(state,song);}
         sat(choice==='comply'?5:-2,'You revised a record for the label');line='Better. Now it sounds like a single.';face='pleased';note=live?`"${mt.title}" has a bigger hook and less of what you wanted to say.`:`"${mt.title}" was already out.`;}
       else if(choice==='negotiate'){if(song)song.revised=true;sat(2,'You won the argument about a record');line='Alright. I hear it now.';face='pleased';note=`"${mt.title}" stays as it is.`;}
       else{

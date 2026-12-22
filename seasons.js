@@ -17,7 +17,8 @@ export const AWARD_RESPECT=2,AWARD_HYPE=6;
 export const CATEGORIES=[
   {id:'new',label:'Best New Artist'},
   {id:'single',label:'Single of the Year'},
-  {id:'lyricist',label:'Lyricist of the Year'}
+  {id:'lyricist',label:'Lyricist of the Year'},
+  {id:'album',label:'Album of the Year'}
 ];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 
@@ -89,15 +90,19 @@ const score=song=>(song.critic??0)+10*Math.log10(1+(song.totalStreams??0))+(song
 export function awards(state,year){
   const s=ensure(state),out=[],career=state.month/12;
   const best=year.best?state.songs.find(x=>x.title===year.best.title&&x.status==='released'):null;
+  // Voters want a body of work: a good score, and an album that holds together. The best rival album is in the running too.
+  const from=state.month-12,album=(state.albums??[]).filter(a=>a.month>=from&&a.type!=='compilation'&&a.type!=='ep'&&(a.critic>=74||a.critic>=68&&a.cohesion?.score>=78)).sort((a,b)=>b.critic+(b.cohesion?.score??0)/5-a.critic-(a.cohesion?.score??0)/5)[0];
+  const rival=(state.rivals?.songs??[]).filter(s=>s.kind==='album'&&s.month>=from&&s.cohesion).sort((a,b)=>b.critic+b.cohesion.score/6-a.critic-a.cohesion.score/6)[0];
   const chances={
     new:career<=2&&year.releases>0&&year.fansTo>=2000?clamp(.15+(year.fansTo-year.fansFrom)/Math.max(5000,year.fansTo)*.6,.1,.7):null,
     single:best&&(best.critic>=70||best.breakout)?clamp((best.critic-65)/40+(best.breakout?.2:0)+state.respect/400,.05,.8):null,
-    lyricist:state.respect>=60&&year.releases>0?clamp((state.respect-58)/80,.05,.5):null
+    lyricist:state.respect>=60&&year.releases>0?clamp((state.respect-58)/80,.05,.5):null,
+    album:album?clamp((album.critic-72)/40+((album.cohesion?.score??62)-62)/90+state.respect/500-(rival?Math.max(0,rival.critic+(rival.cohesion.score-62)/6-album.critic)/40:0),.04,.75):null
   };
   for(const c of CATEGORIES){
     const p=chances[c.id];if(p==null)continue;
     const win=V.seeded(`award:${state.build?.name??''}:${year.year}:${c.id}`)()<p;
-    const a={year:year.year,category:c.id,label:c.label,win,song:c.id==='single'?best.title:null};
+    const a={year:year.year,category:c.id,label:c.label,win,song:c.id==='single'?best.title:c.id==='album'?album.title:null};
     out.push(a);s.awards.unshift(a);
     if(win){state.respect=clamp(state.respect+AWARD_RESPECT,0,100);state.hype=clamp(state.hype+AWARD_HYPE,0,100);state.stats.awards=(state.stats.awards??0)+1;}
   }

@@ -20,6 +20,11 @@ import * as Production from './production.js';
 import * as Music from './music-world.js';
 import {renderMusicHistory} from './music-history.js';
 import {musicArt} from './music-art.js';
+import * as Art from './artistry.js';
+import {artistryArt} from './artistry-art.js';
+import {renderAlbumStudio,cohesionBlock} from './album-studio-ui.js';
+import {renderIdentity,renderSongDna,renderStudioEvent,directionPicker} from './artistry-ui.js';
+import {directionOf,projectType} from './artistry-data.js';
 import {renderMarketplace} from './beat-marketplace.js';
 import * as T from './takes.js';
 import * as M from './mixing.js';
@@ -83,6 +88,7 @@ export async function openPlay(id){
   void WR.loadLyricLibrary().catch(()=>{});
   if(!state.ended&&(!state.rivals||!state.labels||L.LABELS.some(l=>!state.labels.rel[l.id]))){R.ensure(state);L.ensure(state);save();}
   if(C.ensureWeeks(state))save();
+  Art.ensure(state);
   const intro=introNext;introNext=false;
   closePanel();render();
   const introDone=intro?playIntro():null;
@@ -145,7 +151,7 @@ export function closePlay(){
   if(game)for(const k of ['home','freestyle','show'])if(game.scene.isActive(k))game.scene.stop(k);
   document.body.classList.remove('show-mode','interview-mode');closePanel();
   if($('report').open)$('report').close();
-  $('intro').hidden=true;endTalk('closed');$('interview').hidden=true;$('negotiate').hidden=true;$('writing').hidden=true;wr=null;$('beats').hidden=true;bl=null;stopPreview();$('booth').hidden=true;stopTake();$('mix').hidden=true;stopMixAudio();mx=null;ngOffer=null;ngSigned=null;ivFreestyle=false;
+  $('intro').hidden=true;endTalk('closed');$('interview').hidden=true;$('negotiate').hidden=true;$('writing').hidden=true;wr=null;$('album-studio').hidden=true;asView=null;$('beats').hidden=true;bl=null;stopPreview();$('booth').hidden=true;stopTake();$('mix').hidden=true;stopMixAudio();mx=null;ngOffer=null;ngSigned=null;ivFreestyle=false;
 }
 function switchTo(key,data){
   for(const k of ['home','freestyle','show'])if(game.scene.isActive(k))game.scene.stop(k);
@@ -169,10 +175,10 @@ async function act(action,run,popText,after=null){
     // Tez's guide message comes first; the reactions wait in the laptop.
     if(after&&result&&!(state.guide&&G.unread(state))&&!busy){await whenHome();if(!panel&&!busy)after(result);}}
 }
-const writeSong=type=>act('write',()=>C.write(state,type),s=>`"${s.title.toUpperCase()}"`);
-const recordSong=(id,beat,room)=>(state.lastRoom=room,act('record',()=>C.record(state,id,Math.random,{beat,room}),s=>`QUALITY ${s.quality}`));
+const writeSong=type=>act('write',()=>C.write(state,type,Math.random,{direction:directionFor(type)}),s=>`"${s.title.toUpperCase()}"`);
+const recordSong=(id,beat,room)=>(state.lastRoom=room,act('record',()=>C.record(state,id,Math.random,{beat,room}),s=>`QUALITY ${s.quality}`,()=>showStudioEvent()));
 const releaseSong=(id,plan={})=>act('release',()=>{Rel.prepare(state,id,plan);return R.releaseDiss(state,id);},s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} ${V.term(state,'unit').toUpperCase()}`,s=>showReactions({songId:s.id}));
-const releaseAlbum=(ids,title)=>act('release',()=>C.releaseAlbum(state,ids,Math.random,title),a=>`"${a.title.toUpperCase()}" IS OUT`,a=>showReactions({album:a.id}));
+const releaseProject=id=>act('release',()=>C.releaseProject(state,id),a=>`"${a.title.toUpperCase()}" IS OUT`,a=>showReactions({album:a.id}));
 const writeDiss=(id,strategy)=>act('write',()=>R.writeDiss(state,id,strategy),s=>`"${s.title.toUpperCase()}"`);
 const rest=()=>act('rest',()=>{const before=state.energy;C.rest(state);return state.energy-before;},n=>`+${n} ENERGY`);
 async function perform(){
@@ -505,7 +511,7 @@ function showBattle(out){
 
 // ---------- label showcases ----------
 // The executive's invite, the freestyle in their office, then how the room took it.
-let showcaseResult=null,offerView=null,albumPick=null;
+let showcaseResult=null,offerView=null;
 async function startShowcase(id){
   if(busy)return;
   try{L.startShowcase(state,id);}catch(e){toast(e.message);return;}
@@ -685,7 +691,7 @@ async function openWriting(type,ctx={}){
       try{await WR.loadLyricLibrary();}catch{toast('Extra lyric packs are unavailable. The released library is still available.');}
       if(!active||state!==career||request!==writingOpenRequest)return;
       if(ctx.draftId){wr=WR.drafts.find(state,ctx.draftId);if(!wr)throw new Error('Unknown songwriting draft.');}
-      else wr=await withProductionLock(career,persist=>{if(!active||state!==career||request!==writingOpenRequest)throw new Error('The notebook was closed.');return WR.drafts.createDraft(career,{type,ctx},{persist});});
+      else wr=await withProductionLock(career,persist=>{if(!active||state!==career||request!==writingOpenRequest)throw new Error('The notebook was closed.');return WR.drafts.createDraft(career,{type,ctx,direction:type==='diss'?null:directionFor(type)},{persist});});
     }
     wrView={sectionId:(type==='commercial'?wr.sections?.find(s=>s.kind==='hook'):null)?.id??wr.sections?.[0]?.id,pending:false};
     try{writingFocus=audioEngine.focusMusic();}catch{}
@@ -875,7 +881,7 @@ async function exitBooth(){
   if(!active)return;
   const h=await whenHome();
   if(h){busy=true;render();h.setControls(false);await h.act('record');if(home())h.pop(`QUALITY ${song.quality}`);h.setControls(true);busy=false;}
-  if(active){render();checkGuide();}
+  if(active){render();checkGuide();if(!panel&&!(state.guide&&G.unread(state)))showStudioEvent();}
 }
 $('bo-leave').onclick=()=>{
   const t=state?.pendingTake;if(!t)return;
@@ -1504,7 +1510,7 @@ function closePanel(){
 addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('dialog[open]')){e.preventDefault();panelBack.length?back():closePanel();}});
 // One back-and-close rule everywhere (section 16I): Esc does what the visible leave button does, with the same
 // confirmations: close the notebook or the console, finish the session, leave the office, walk out, leave the venue.
-const LEAVES=['wr-leave','mx-leave','bo-leave','ng-leave','iv-walk','leave-show'];
+const LEAVES=['wr-leave','as-leave','mx-leave','bo-leave','ng-leave','iv-walk','leave-show'];
 addEventListener('keydown',e=>{
   if(e.key!=='Escape'||e.defaultPrevented||panel||document.querySelector('dialog[open]')||!active)return;
   if(e.target.closest?.('input,textarea,select'))return;
@@ -1531,11 +1537,11 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='album'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='dna'||panel==='studio'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
-const PANEL_NAMES={business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
+const PANEL_NAMES={dna:'song DNA',studio:'the studio',business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
 const PANELS={
   venue:()=>venuePanel(),
   tour:()=>tourPanel(),
@@ -1558,7 +1564,10 @@ const PANELS={
   notebook:()=>{
     const why=WR.startBlocked(state,'lyrical'),games=[['lyrical','Lyrical'],['commercial','Commercial'],['storytelling','Storytelling'],['experimental','Experimental']];
     const saved=WR.drafts.drafts(state).sort((a,b)=>b.updatedWeek-a.updatedWeek);
+    const aim=directionOf(notebookDirection);
     return frame('Notebook','Choose a concept, write with your artist, and keep drafts between sessions.',
+      el('details',{class:'direction-details',open:directionOpen,ontoggle:e=>{directionOpen=e.target.open;}},el('summary',{},aim?artistryArt('direction',aim.art):null,el('span',{},el('strong',{text:`Creative direction: ${aim?.label??'none set'}`}),el('small',{text:aim?aim.blurb:'Decide what the next song is for. Not every song has to be a hit.'}))),
+        directionPicker({type:'lyrical',value:notebookDirection,compact:true,onPick:id=>{notebookDirection=id;directionOpen=false;renderPanel();$('panel').querySelector('.direction-details summary')?.focus();}})),
       el('div',{class:'choices'},...games.map(([id,name])=>choice(`${name}: ${WR.GAMES[id].label}`,`Open the songwriting desk. ${cost('write')} when you keep a new song.`,state.ended?'This career has ended.':null,()=>openWriting(id),'hot')),
         choice('Diss track: The Counterattack','Aimed at a rival. Pick who, and how you go at them.',C.blocked(state,'write'),()=>openDiss(null),'diss-choice')),
       saved.length?el('div',{class:'saved-lyric-drafts'},el('h3',{text:'Saved songwriting drafts'}),...saved.slice(0,notebookLimit).map(d=>el('button',{type:'button',class:'saved-draft',onclick:()=>openWriting(d.type,{draftId:d.id})},writingArt('draft',d.status==='recorded'?13:d.status==='archived'?15:d.status==='ready'?3:6),el('span',{},el('strong',{text:d.title}),el('small',{text:`${d.status} · ${d.concept.replaceAll('-',' ')} · revision ${d.revision}`})))),saved.length>notebookLimit?el('button',{type:'button',class:'ghost-button',text:'Show more drafts',onclick:()=>{notebookLimit+=40;renderPanel();}}):null):null,
@@ -1600,7 +1609,7 @@ const PANELS={
         el('button',{class:'ghost-button',type:'button',disabled:busy,onclick:()=>openBeats({type:written[0]?.type,back:'mic'}),text:'Open the Beat Library'})));
   },
   laptop:()=>{
-    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['history','Music history'],['gear','Studio'],['stats','Career'],['press','Press'],['charts',Charts.form(state).name.replace(/^The /,'')],Tech.computer(state)?['web',Tech.computer(state).id.startsWith('laptop')?'Browser':'Desktop']:null,['log','Log']].filter(Boolean).map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
+    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['identity','Identity'],['history','Music history'],['gear','Studio'],['stats','Career'],['press','Press'],['charts',Charts.form(state).name.replace(/^The /,'')],Tech.computer(state)?['web',Tech.computer(state).id.startsWith('laptop')?'Browser':'Desktop']:null,['log','Log']].filter(Boolean).map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
     const d=Tech.desk(state);if(laptopTab==='web'&&!Tech.computer(state))laptopTab='music';
     queueMicrotask(()=>{const on=$('panel').querySelector('.tabs [aria-selected=true]');if(on)on.parentElement.scrollLeft=Math.max(0,on.offsetLeft-on.parentElement.offsetLeft-40);});
     return frame(d.label,Tech.computer(state)?'Release your music and keep an eye on the numbers.':'No computer yet: your tapes, a notebook of numbers and the log. Releasing works the same.',tabs,LAPTOP[laptopTab]());
@@ -1670,20 +1679,8 @@ const PANELS={
   },
   release:()=>releasePanel(),
   reactions:()=>reactionsPanel(),
-  album:()=>{
-    const recorded=state.songs.filter(s=>s.status==='recorded');
-    albumPick??=recorded.slice().sort((a,b)=>b.quality-a.quality).slice(0,Math.min(C.ALBUM_MAX,Math.max(C.ALBUM_MIN,Math.min(10,recorded.length)))).map(s=>s.id);
-    albumPick=albumPick.filter(id=>recorded.some(s=>s.id===id));
-    const pv=C.albumPreview(state,albumPick),why=C.albumBlocked(state,albumPick);
-    const toggle=id=>{albumPick=albumPick.includes(id)?albumPick.filter(x=>x!==id):[...albumPick,id];renderPanel();};
-    return frame('Album','Pick the tracks. The best songs carry an album, a clear sound helps, and 8 to 10 tracks is the sweet spot.',
-      el('ul',{class:'album-tracks'},...recorded.map(s=>el('li',{},el('label',{},el('input',{type:'checkbox',checked:albumPick.includes(s.id),onchange:()=>toggle(s.id)}),
-        el('strong',{text:s.title}),el('span',{text:`${C.songType(s).label} · quality ${s.quality}`}))))),
-      pv?el('p',{class:'album-preview'},el('span',{text:`${pv.tracks} tracks`}),el('span',{text:`Quality ${pv.quality}`}),el('span',{text:pv.cohesion>0?'A clear sound':pv.cohesion<0?'All over the place':'A mixed bag'}),pv.length?el('span',{text:'Good length'}):null):null,
-      el('label',{class:'album-title'},el('span',{text:'Title (optional)'}),el('input',{type:'text',maxlength:'40',id:'album-title',placeholder:'Leave blank and the label names it'})),
-      choice('Release the album',why||`${pv.tracks} tracks out at once. ${cost('release')}`,why,()=>releaseAlbum([...albumPick],$('album-title').value.trim()||null),'hot'),
-      el('button',{type:'button',class:'link-button',text:'Back to the laptop',onclick:()=>goTo('laptop')}));
-  },
+  dna:()=>dnaPanel(),
+  studio:()=>studioPanel(),
   labels:()=>{
     const list=L.cards(state);
     const out=frame('Record labels','Five labels, five ideas of what an artist should be. The biggest deal isn\'t always the best one.',
@@ -2382,9 +2379,9 @@ function reactionsPanel(){
   const r=album?.reactions??song?.reactions;if(!r){rv=null;panel='laptop';return PANELS.laptop();}
   const title=album?.title??song.title,cover=album?.cover??song.cover;
   const streams=album?album.streams:song.monthlyStreams;
-  return frame(album?`"${title}" · the album`:`"${title}"`,`Out ${monthName(album?.month??song.releasedMonth)} · ${fmt(streams)} ${V.term(state,'unit')} the first month${song?.feature?` · featuring ${song.feature.name}`:''}${song?.dropClash?` · dropped against ${song.dropClash.join(' and ')}`:''}`,
+  return frame(album?`"${title}" · ${album.type&&album.type!=='studio'?projectType(album.type).label:'the album'}`:`"${title}"`,`Out ${monthName(album?.month??song.releasedMonth)} · ${fmt(streams)} ${V.term(state,'unit')} the first month${song?.feature?` · featuring ${song.feature.name}`:''}${song?.dropClash?` · dropped against ${song.dropClash.join(' and ')}`:''}`,
     el('div',{class:'rx'},
-      el('div',{class:'rx-left'},coverArt(cover,title,'large'),
+      el('div',{class:'rx-left'},coverArt(cover,title,'large'),album?.cohesion?cohesionBlock(album.cohesion,{open:false}):null,song?.dna?el('button',{type:'button',class:'link-button',text:'Song DNA',onclick:()=>showDna(song.id)}):null,
         el('article',{class:`rx-review ${r.review.band}`},el('header',{},el('strong',{text:r.review.outlet}),el('b',{text:r.review.score.toFixed(1)})),el('p',{text:r.review.text}))),
       el('div',{class:'rx-right'},
         el('h3',{class:'phone-h',text:(r.feedLabel??'The feed').toUpperCase()}),
@@ -2635,7 +2632,7 @@ function plaquesPanel(){
       el('figcaption',{},el('strong',{text:`"${p.title}"`}),el('span',{text:`${p.label} ${p.kind}`}),el('small',{text:`${fmt(p.units)} ${p.word} · ${monthName(p.month)}`}))))):null,
     el('h3',{class:'phone-h',text:`ACHIEVEMENTS · ${w.achievements.filter(a=>a.earned!=null).length} OF ${w.achievements.length}`}),
     el('ul',{class:'badge-grid'},...w.achievements.map(a=>el('li',{class:`${a.earned!=null?'earned':'locked'}${a.fresh?' fresh':''} ${a.tier}`,title:a.detail},
-      a.musicArt!=null?musicArt('achievements',a.musicArt):a.writingArt!=null?writingArt('achievement',a.writingArt):el('img',{src:a.art??`assets/ui/badges/${a.id}.webp`,alt:''}),el('strong',{text:a.label}),el('small',{text:a.earned!=null?monthName(a.earned):a.detail})))),
+      a.artistryArt!=null?artistryArt('achievement',a.artistryArt):a.musicArt!=null?musicArt('achievements',a.musicArt):a.writingArt!=null?writingArt('achievement',a.writingArt):el('img',{src:a.art??`assets/ui/badges/${a.id}.webp`,alt:''}),el('strong',{text:a.label}),el('small',{text:a.earned!=null?monthName(a.earned):a.detail})))),
     liveShelf());
 }
 // The live badges (18K): sixteen, from a first show to the Underground hall of fame, a tier a row.
@@ -2691,7 +2688,50 @@ async function musicHistoryAction(operation){
     return Production.atomic(career,copy=>{const result=operation(copy);A.check(copy);return result;},{persist});
   });}catch(e){toast(e.message);}finally{view.pending=false;if(state===career&&active){render();if(panel==='laptop')renderPanel();}}
 }
+// ---------- artistic identity (artistry.js) ----------
+let notebookDirection=null,directionOpen=false,identityView={},dnaSong=null,studioOutcome=null,asView=null,asOpening=false;
+// The direction chosen at the notebook goes with the next song, if it fits that kind of song.
+const directionFor=type=>Art.directionsFor(type).some(d=>d.id===notebookDirection)?notebookDirection:null;
+function showDna(id){dnaSong=id;sub('dna');}
+async function artistryChange(run,done){
+  const career=state;if(busy)return;
+  try{const r=await withProductionLock(career,persist=>{if(state!==career||!active)throw new Error('That page was closed. Nothing changed.');return Production.atomic(career,run,{persist});});if(state===career&&active){done?.(r);render();if(panel)renderPanel();}}
+  catch(e){toast(e.message);}
+}
+function dnaPanel(){
+  const song=state.songs.find(s=>s.id===dnaSong);if(!song){panel='laptop';return PANELS.laptop();}
+  return frame(`Song DNA · "${song.title}"`,`${C.songType(song).label}${song.quality!=null?` · quality ${song.quality}`:' · not recorded yet'}${song.critic!=null?` · critics ${song.critic}`:''}`,
+    renderSongDna({state,song,monthName,onDirection:id=>artistryChange(copy=>Art.setDirection(copy,song.id,id)),onVersion:kind=>artistryChange(copy=>Art.Dna.newVersion(copy,song.id,kind),made=>{toast(`"${made.title}" is ready to record.`);dnaSong=made.id;})}));
+}
+function showStudioEvent(){const e=Art.Studio.pending(state);if(!e||busy)return;studioOutcome=null;state.artistry.studio.pending.seen=true;save();sub('studio');}
+function studioPanel(){
+  const event=Art.Studio.pending(state);if(!event&&!studioOutcome){panel='laptop';return PANELS.laptop();}
+  const shown=studioOutcome?{...Art.Studio.definition(studioOutcome.event)}:event;
+  return frame(shown.label,null,renderStudioEvent({event:shown,outcome:studioOutcome,onChoose:id=>artistryChange(copy=>Art.Studio.choose(copy,id),r=>{studioOutcome=r;}),onDone:()=>{studioOutcome=null;if(panelBack.length)back();else closePanel();}}));
+}
+// The album studio is a room of its own: the workstation, with the running order on the desk (album-studio-ui.js).
+function openAlbumStudio(){
+  if(busy||asOpening)return;asOpening=true;const career=state,drafts=Art.Album.drafts(state);asView={id:drafts.length===1?drafts[0].id:null,pending:false};closePanel();
+  fadeThrough(()=>{asOpening=false;if(!active||state!==career){asView=null;return;}if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
+    document.body.classList.add('interview-mode');$('album-studio').hidden=false;renderStudioRoom();render();},150);
+}
+function renderStudioRoom(){
+  const view=asView;if(!view)return;const p=view.id!=null?Art.Album.project(state,view.id):null;
+  $('as-title').textContent=p?p.title||'Untitled project':'The album studio';$('as-meta').textContent=p?projectType(p.type).label:'Every record is a set of decisions';$('as-progress').textContent=view.pending?'Saving…':p?'Draft saved':'';
+  renderAlbumStudio({state,view,root:$('as-body'),onAction:studioChange,onRender:renderStudioRoom,onRelease:id=>exitAlbumStudio(()=>releaseProject(id)),onSong:id=>exitAlbumStudio(()=>showDna(id))});
+}
+async function studioChange(run,done){
+  const view=asView,career=state;if(!view||view.pending)return;view.pending=true;$('as-progress').textContent='Saving…';
+  try{const r=await withProductionLock(career,persist=>{if(asView!==view||state!==career||!active)throw new Error('The studio was closed. No change was made.');return Production.atomic(career,run,{persist});});if(asView===view)done?.(r);}
+  catch(e){toast(e.message);}finally{view.pending=false;if(asView===view)renderStudioRoom();}
+}
+async function exitAlbumStudio(then){
+  asView=null;await fadeThrough(()=>{$('album-studio').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('laptop'));render();}},150);
+  if(active){await whenHome();if(then)then();else if(!panel){laptopTab='music';openPanel('laptop');}}
+}
+$('as-leave').onclick=()=>exitAlbumStudio();
 const LAPTOP={
+  identity:()=>renderIdentity({state,view:identityView,onRender:()=>renderPanel(),monthName,onSong:showDna,onProducer:id=>openBeats({producer:id,back:'laptop'})}),
   history:()=>renderMusicHistory({state,view:musicHistoryView(),onRender:()=>renderPanel(),onAction:musicHistoryAction,onProducer:id=>openBeats({producer:id,back:'laptop'}),onTour:()=>sub('tour'),onCollaboration:()=>{laptopTab='music';renderPanel();}}),
   gear:()=>{
     const have=state.gear??[],ceiling=C.homeCeiling(state);
@@ -2705,10 +2745,11 @@ const LAPTOP={
       choice('Browse beats','Free to look. Preview before you buy.',null,()=>openBeats({back:'laptop'}),'small'));
     if(!songs.length)return el('div',{},beats,el('p',{class:'muted',text:'No songs yet. Write one at the notebook, record it at the mic, then release it here.'}));
     const owed=state.deal?.commit.unit==='album'?D.life(state).open.find(o=>o.kind==='album'):null;
-    const album=el('div',{class:'album-cta'},el('div',{},el('strong',{text:'Put out an album'}),
-      el('span',{text:ready>=C.ALBUM_MIN?`${ready} recorded songs ready. Pick ${C.ALBUM_MIN}–${C.ALBUM_MAX}.${owed?` ${L.label(state.deal.label).short} wants one in ${owed.left} month${owed.left===1?'':'s'}.`:''}`:`You need ${C.ALBUM_MIN} recorded, unreleased songs. You have ${ready}.${owed?` ${L.label(state.deal.label).short} wants one in ${owed.left} month${owed.left===1?'':'s'}.`:''}`})),
-      choice('Build the album',cost('release'),ready<C.ALBUM_MIN?`Record ${C.ALBUM_MIN-ready} more`:C.blocked(state,'release'),()=>{albumPick=null;sub('album');},'hot small'));
-    return el('div',{},album,beats,campaignBlock(),el('ul',{class:'songs'},...songs.map(s=>{
+    const album=el('div',{class:'album-cta'},el('div',{},el('strong',{text:'The album studio'}),
+      el('span',{text:ready>=C.ALBUM_MIN?`${ready} recorded songs ready.${Art.Album.drafts(state).length?` ${Art.Album.drafts(state).length} unfinished project${Art.Album.drafts(state).length===1?'':'s'}.`:' Albums, mixtapes, EPs and more.'}${owed?` ${L.label(state.deal.label).short} wants one in ${owed.left} month${owed.left===1?'':'s'}.`:''}`:`An EP takes 3 recorded songs, an album ${C.ALBUM_MIN}. You have ${ready}.${Art.Album.drafts(state).length?` ${Art.Album.drafts(state).length} unfinished.`:''}${owed?` ${L.label(state.deal.label).short} wants one in ${owed.left} month${owed.left===1?'':'s'}.`:''}`})),
+      choice('Open the album studio','Order the tracks and save as you go. Free until you release.',state.ended?'This career has ended.':null,()=>openAlbumStudio(),'hot small'));
+    const moment=Art.Studio.pending(state);
+    return el('div',{},moment?el('div',{class:'album-cta'},el('div',{},el('strong',{text:moment.label}),el('span',{text:`From the session for "${moment.song.title}". It's still your call.`})),choice('Go back in','Decide before the song comes out.',null,()=>showStudioEvent(),'hot small')):null,album,beats,campaignBlock(),el('ul',{class:'songs'},...songs.map(s=>{
       const type=C.songType(s);
       const action=s.status==='recorded'?el('div',{class:'song-actions'},M.mixBlocked(state,s)?null:choice('Mix','Free · console or engineer',null,()=>openMix(s.id),'small'),choice('Release','Cover, date, feature',C.blocked(state,'release',s.id),()=>openRelease(s.id),'hot small'))
         :s.status==='written'?el('span',{class:'song-tag',text:'Record it at the mic'})
@@ -2717,7 +2758,8 @@ const LAPTOP={
       const numbers=[['Draft',Math.round(s.pen*100)],['Quality',s.quality],['Critics',s.critic],[V.term(state,'Plays'),s.status==='released'?fmt(s.totalStreams+s.monthlyStreams):null],['This month',s.status==='released'?fmt(s.monthlyStreams):null]].filter(([,v])=>v!=null);
       return el('li',{class:`song ${s.status}`},
         el('div',{class:'song-head'},s.cover?coverArt(s.cover,s.title,'thumb'):null,el('div',{class:'song-title'},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${partsText(s)}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${Camp.describe(s.campaign)}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?(s.held?'held by the label until it\'s changed':s.vault&&state.deal?.label!==s.vault?`in ${L.label(s.vault).short}'s vault`:'shelved by the label'):s.status==='scheduled'?`announced${s.prep?.feature?` · featuring ${R.rival(s.prep.feature).name}`:''}`:s.status}${s.feature?` · featuring ${s.feature.name}`:''}`})),action),
-        el('dl',{},...numbers.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:String(v)})))));
+        el('dl',{},...numbers.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:String(v)})))),
+        el('button',{type:'button',class:'link-button song-dna-link',text:`Song DNA${s.direction?` · ${directionOf(s.direction).label}`:''}`,onclick:()=>showDna(s.id)}));
     })));
   },
   stats:()=>{
