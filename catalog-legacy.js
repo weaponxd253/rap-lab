@@ -1,6 +1,7 @@
 // The legacy engine: what the years do to a record. Every release, yours or a rival's, is looked at again
 // once a year is out and every six months after. Reviews at release never change; how people feel about them does.
 import * as C from './career.js';
+import * as Arc from './career-arc.js';
 import * as B from './beats.js';
 import * as E from './era.js';
 import * as Charts from './charts.js';
@@ -110,7 +111,7 @@ export function rediscover(state,s,cause){
   s.discoveryStreams=(s.discoveryStreams??0)+n;s.monthlyStreams=(s.fanStreams??0)+s.discoveryStreams;s.decay=Math.max(s.decay??.7,.72);
   if(rec.rough===undefined&&['forgotten','underrated',null].includes(rec.status))rec.rough=rec.status;
   rec.revived=state.month;rec.cause=cause.id;rec.resonance+=6;rec.comebacks=(rec.comebacks??0)+1;
-  state.hype=clamp(state.hype+3);C.addLog(state,cause.text,'good');
+  state.hype=clamp(state.hype+3);C.addLog(state,cause.text,'good');Arc.onRediscovery(state);
   Music.record(state,`rediscovery:${s.id}:${state.month}`,'rediscovery',`${state.build.name} · ${cause.text}`,{songId:s.id,cause:cause.id});
   if(state.rivals)news(state,cause.text,{song:s.title,kind:'rediscovery'});
   if(!PRESTIGE.has(rec.status)){rec.status='rediscovered';rec.since=state.month;rec.history.push({month:state.month,status:'rediscovered'});}

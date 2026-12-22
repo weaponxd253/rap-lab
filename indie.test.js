@@ -119,11 +119,11 @@ test('your artists grow with your co-sign and make the label money, and their ma
   const s=career({fans:2e6,cash:900000});P.found(s,'X',seeded(4));
   const p=s.imprint.prospects.find(p=>p.kind==='new');p.talent=85;p.fans=5000;
   P.offer(s,p.id,'fair',()=>.01);
-  const a=s.imprint.roster[0],start=a.fans,wealth=C.legacy(s).pillars.wealth;
+  const a=s.imprint.roster[0],start=a.fans,wealth=C.legacy(s).dimensions.financial;
   const random=seeded(9);for(let i=0;i<24;i++){P.monthly(s,random);s.month++;}
   assert.ok(a.fans>start*3);assert.ok(a.streams>0);assert.ok(s.imprint.value>0);
   assert.ok(a.balance<a.advance);
-  assert.ok(C.legacy(s).pillars.wealth>=wealth);
+  assert.ok(C.legacy(s).dimensions.financial>=wealth);
 });
 
 test('a contract ends: a growing, fairly paid artist re-signs; dropping your day one turns him',()=>{

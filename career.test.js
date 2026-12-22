@@ -91,7 +91,7 @@ test('retiring is possible after three years and produces a legacy',()=>{
   const s=C.startCareer(freshBuild());assert.equal(C.canRetire(s),false);assert.throws(()=>C.retire(s));
   autoplay(s,seeded(9),{months:C.RETIRE_AFTER_MONTHS});
   const l=C.retire(s);assert.equal(s.ended,'retired');assert.ok(l.score>=0&&l.score<=100);
-  for(const v of Object.values(l.pillars))assert.ok(v>=0&&v<=100);
+  for(const v of Object.values(l.dimensions))assert.ok(v>=0&&v<=100);
   assert.ok(C.TIERS.some(([,name])=>name===l.tier));
 });
 test('a career survives a save and reload',()=>{

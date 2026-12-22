@@ -1,6 +1,7 @@
 // Artistic identity: the one place the career, the rivals and the page meet the creative engines.
 // song-dna.js, producer-chemistry.js, studio-events.js, album-studio.js, signature-sound.js and catalog-legacy.js do the work.
 import * as C from './career.js';
+import * as Arc from './career-arc.js';
 import * as B from './beats.js';
 import * as Dna from './song-dna.js';
 import * as Chem from './producer-chemistry.js';
@@ -52,7 +53,7 @@ export function launchEffects(state,song){ensure(state);if(!song.dna?.locked)Dna
 export function onReleased(state,song,{share=1,announced=null}={}){
   const a=ensure(state),e=Dna.effects(song,song.dna.attributes),result=Sound.absorb(soundOf(state),inputs(state,song)),reinvented=state.musicWorld?.reinventions?.at(-1);
   const told=announced??(['comeback','experimental-record'].includes(song.direction)||reinvented&&state.month-reinvented.month<=12),fans=Sound.fanResponse(result,{quality:song.quality,announced:told,versatility:versatility(state)});
-  state.loyalty=clamp(state.loyalty+(e.loyalty+fans.loyalty)*share);if(e.respect)C.changeRespect(state,e.respect*share);
+  state.loyalty=clamp(state.loyalty+Arc.bond(state,(e.loyalty+fans.loyalty)*share));if(e.respect)C.changeRespect(state,e.respect*share);
   if(e.regional){const m=state.musicWorld?.markets?.[Music.hometown(state).id];if(m)m.rating=Math.round(clamp(m.rating+e.regional*share)*100)/100;}
   if(fans.streams!==1){song.fanStreams=Math.round(song.fanStreams*fans.streams);song.monthlyStreams=song.fanStreams+song.discoveryStreams;}
   song.soundNote=fans.note;song.soundTraits=result.traits;

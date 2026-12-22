@@ -3,6 +3,7 @@
 //   #new         create an artist (resumes an unfinished one)
 //   #new/draft   create, starting from the sandbox builder's draft
 //   #career/<id> play that career, or see its legacy if it has ended
+import {DIMENSIONS} from './legacy-profile.js';
 import * as C from './career.js';
 import {lookFor} from './looks.js';
 import {$,el,toast,fmt,money,artistName,cap,fadeThrough,EXPRESSION_X} from './ui.js';
@@ -51,14 +52,14 @@ function openCareers(){openSaves({onOpen:id=>go(`#career/${id}`),onChange:openMe
 // ---------- legacy ----------
 export function openLegacy(state){
   show('legacy');
-  const L=state.legacy??C.legacy(state),weights=C.AMBITIONS[state.ambition].weights;
+  const L=state.legacy??C.legacy(state),old=!L.dimensions,s=state.stats;   // careers that ended before the six kinds of greatness keep the score they were given
   $('legacy-eyebrow').textContent=state.ended==='broke'?'CAREER OVER · WENT BROKE':state.ended?`RETIRED AT ${C.age(state)}`:'IF YOU RETIRED TODAY';
-  $('legacy-title').textContent=L.tier;
-  $('legacy-summary').textContent=`${artistName(state.build)} · ${C.dateLabel({startYear:state.startYear,month:0})} to ${C.dateLabel(state)} · scored as ${C.AMBITIONS[state.ambition].label.toLowerCase()}`;
-  $('legacy-score').textContent=L.score;
-  $('legacy-pillars').replaceChildren(...Object.entries(L.pillars).map(([k,v])=>el('div',{class:'bar-row'},
-    el('span',{text:`${cap(k)} · ${Math.round(weights[k]*100)}%`}),el('div',{class:'track'},el('i',{style:{width:`${v}%`}})),el('b',{text:String(v)}))));
-  const s=state.stats;
+  $('legacy-title').textContent=old?L.tier:`${L.greatness}`;
+  $('legacy-summary').textContent=`${artistName(state.build)} · ${C.dateLabel({startYear:state.startYear,month:0})} to ${C.dateLabel(state)}${old?'':` · remembered as ${/^[aeiou]/i.test(L.title)?'an':'a'} ${L.title.toLowerCase()}. ${L.line}`}`;
+  $('legacy-score').textContent=L.score;$('legacy-score').nextElementSibling.textContent=old?'LEGACY':`YOUR AMBITION: ${C.AMBITIONS[state.ambition].label.toUpperCase()}`;
+  $('legacy-pillars').replaceChildren(...(old?Object.entries(L.pillars).map(([k,v])=>({label:cap(k),v})):DIMENSIONS.map(x=>({label:x.label,v:L.dimensions[x.id],title:x.blurb}))).map(x=>el('div',{class:'bar-row',title:x.title??null},
+    el('span',{text:x.label}),el('div',{class:'track'},el('i',{style:{width:`${x.v}%`}})),el('b',{text:String(x.v)}))),
+    ...(old?[]:[el('p',{class:'legacy-paths',text:`Other ways to tell it: ${L.paths.slice(1,4).map(p=>`${p.label} ${p.score}`).join(' · ')}.`}),L.resurgences?el('p',{class:'legacy-paths',text:L.resurgences===1?'You were written off once, and came back.':`You were written off ${L.resurgences} times, and came back.`}):null].filter(Boolean)));
   $('legacy-stats').replaceChildren(...[['Peak fans',fmt(s.peakFans)],['Lifetime streams',fmt(s.lifetimeStreams)],['Earned',money(s.earnings)],['Releases',String(s.releases)],
     ['Breakouts',String(s.breakouts)],['Shows',String(s.shows)],['Best show',s.bestGrade??'—'],['Peak respect',String(Math.round(s.peakRespect))]]
     .map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v}))));

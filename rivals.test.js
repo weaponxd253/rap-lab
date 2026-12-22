@@ -171,10 +171,10 @@ test('losing to someone much smaller is a national embarrassment',()=>{
 test('rivalries end, and the ending counts in your legacy',()=>{
   const s=career('pen');s.fans=5000;
   const rel=R.relation(s,'nyx');rel.rounds=[{winner:'you'},{winner:'you'},{winner:'you'}];rel.lastRound=0;rel.swing=40;rel.intensity=30;
-  const before=C.legacy(s).pillars.respect;
+  const before=C.legacy(s).dimensions.influence;
   s.month=4;R.monthly(s,()=>.99);
   assert.equal(rel.status,'settled');assert.equal(rel.ending.label,'Lyrical victory');assert.equal(R.card(s,'nyx').levelLabel,'Lyrical victory');
-  const L=C.legacy(s);assert.ok(L.pillars.respect>=before);assert.deepEqual(L.rivalries,[{name:'Nyx',label:'Lyrical victory',record:'3–0'}]);
+  const L=C.legacy(s);assert.ok(L.dimensions.influence>=before);assert.deepEqual(L.rivalries,[{name:'Nyx',label:'Lyrical victory',record:'3–0'}]);
   spark(s,'challenge');R.monthly(s,()=>0);assert.equal(rel.status,'rival','it can start again');
 });
 test('reaching out after a real beef ends in reconciliation',()=>{

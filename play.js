@@ -30,6 +30,9 @@ import * as T from './takes.js';
 import * as M from './mixing.js';
 import * as Rel from './release.js';
 import * as Audience from './audience.js';
+import * as Arc from './career-arc.js';
+import * as Profile from './legacy-profile.js';
+import {level as difficultyOf} from './difficulty.js';
 import * as E from './era.js';
 import * as Box from './inbox.js';
 import * as V from './voice.js';
@@ -181,6 +184,7 @@ const recordSong=(id,beat,room)=>(state.lastRoom=room,act('record',()=>C.record(
 const releaseSong=(id,plan={})=>act('release',()=>{Rel.prepare(state,id,plan);return R.releaseDiss(state,id);},s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} ${V.term(state,'unit').toUpperCase()}`,s=>showReactions({songId:s.id}));
 const releaseProject=id=>act('release',()=>C.releaseProject(state,id),a=>`"${a.title.toUpperCase()}" IS OUT`,a=>showReactions({album:a.id}));
 const writeDiss=(id,strategy)=>act('write',()=>R.writeDiss(state,id,strategy),s=>`"${s.title.toUpperCase()}"`);
+const takeBreak=()=>act('rest',()=>{const before=state.arc.strain;Arc.takeBreak(state);return Math.round(before-state.arc.strain);},n=>n>0?'A REAL BREAK':'A QUIET WEEK');
 const rest=()=>act('rest',()=>{const before=state.energy;C.rest(state);return state.energy-before;},n=>`+${n} ENERGY`);
 async function perform(){
   if(busy)return;
@@ -1419,7 +1423,7 @@ function render(){
   const icon=id=>el('img',{class:'hud-icon',src:`assets/ui/stats/${id}.webp`,alt:'','aria-hidden':'true'});
   const meter=(label,v,id,tip)=>el('div',{class:'hud-meter',title:tip},el('dt',{},icon(id),label),el('dd',{},el('div',{class:'track',role:'meter','aria-label':label,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(v))},el('i',{style:{width:`${Math.max(0,Math.min(100,v))}%`}})),el('b',{text:String(Math.round(v))})));
   $('hud-stats').replaceChildren(
-    el('div',{title:`Cash. Living costs ${money(C.LIVING_COST)} a month; streams, shows and deals pay.`},el('dt',{},icon('cash'),'Cash'),el('dd',{class:state.cash<0?'down':null,text:money(state.cash)})),
+    el('div',{title:`Cash. Living costs ${money(C.livingCost(state))} a month; streams, shows and deals pay.`},el('dt',{},icon('cash'),'Cash'),el('dd',{class:state.cash<0?'down':null,text:money(state.cash)})),
     el('div',{title:'Fans. Releases, shows and press bring them; going quiet loses a few.'},el('dt',{},icon('fans'),'Fans'),el('dd',{text:fmt(state.fans)})),
     meter('Energy',state.energy,'energy',`Energy. Writing and recording take ${C.ENERGY.write}, a show ${C.ENERGY.perform}. Rest gives ${-C.ENERGY.rest}; a new month gives some back.`),
     meter('Hype',state.hype,'hype','Hype. Releases, shows and buzz raise it; it cools every month.'),
@@ -1482,7 +1486,7 @@ function quickRecord(x){
   if(state.pendingTake)toast(`Straight to the booth: "${song.title}", ${C.ROOMS[room].label.toLowerCase()}. The mic has the other choices.`);
   return true;
 }
-function goDo(x){if(busy)return;if(x.spot==='laptop'&&x.action==='release')laptopTab='music';if(!quickRecord(x))go(x.spot);}
+function goDo(x){if(busy)return;if(x.spot==='laptop'&&x.action==='release')laptopTab='music';if(String(x.id).startsWith('arc:'))laptopTab='stats';if(!quickRecord(x))go(x.spot);}
 function go(spot){
   if(busy)return;
   if(spot==='end'){endWeek();return;}
@@ -1628,7 +1632,8 @@ const PANELS={
   },
   bed:()=>frame('Bed','Rest to get your energy back, or sleep through to next week.',
     el('div',{class:'choices'},choice('Rest',`Recharge. ${cost('rest')}`,C.blocked(state,'rest'),rest),
-      C.lastWeek(state)?choice('Sleep until next month',`Ends ${C.dateLabel(state)}: ${V.term(state,'plays')} pay out, and $${C.LIVING_COST} goes on rent and bills.`,null,endWeek,state.actionsLeft?'':'hot')
+      choice('Take the week off','No studio, no phone. The only real cure for burnout: this week\'s actions are gone and the hype cools a little.',Arc.breakBlocked(state),takeBreak),
+      C.lastWeek(state)?choice('Sleep until next month',`Ends ${C.dateLabel(state)}: ${V.term(state,'plays')} pay out, and ${money(C.livingCost(state))} goes on rent and bills.`,null,endWeek,state.actionsLeft?'':'hot')
         :choice('Sleep until next week',`${C.weekLabel(state)} ends. Seven new actions and +${C.WEEK_RECOVERY} energy. Pay and rent come at the end of the month.`,null,endWeek,state.actionsLeft?'':'hot'))),
   wardrobe:()=>{
     const look=lookFor(state.build);
@@ -1873,6 +1878,24 @@ function campaignBlock(song=null){
     choice(sel.length?`Book it · ${money(e.cost)}`:'Book the campaign',song?'Spent when this song comes out.':'Spent on your next release.',why,()=>{try{Camp.book(state,sel,lv);campSel={channels:[],level:'standard'};campOpen=false;save();render();renderPanel();}catch(err){toast(err.message);}},'hot small'));
 }
 // How far the music you make now could travel (audience.js), so slower growth is never a mystery.
+// Where the career is heading (career-arc.js): how much of the moment is yours, what is going wrong, and what helps.
+function arcBlock(){
+  if(!state.songs.some(s=>s.status==='released'))return null;
+  const list=Arc.conditions(state),m=Math.round(Arc.ensure(state).moment),fix={
+    break:()=>choice('Take the week off','Uses this week\'s actions.',Arc.breakBlocked(state),takeBreak,'small'),
+    books:()=>choice('Go through the books',`1 action · ${C.ENERGY.negotiate} energy`,Arc.booksBlocked(state),()=>{try{Arc.reviewBooks(state);}catch(e){toast(e.message);return;}save();render();renderPanel();toast('The books are in order again.');},'small'),
+    reinvent:()=>state.arc.bet?.status==='open'?null:choice('Look at a new direction','In Music history',null,()=>{laptopTab='history';renderPanel();},'small')};
+  return el('article',{class:'arc-block'},el('strong',{text:m>=74?'People are paying attention':m>=Arc.FADE?'You\'re part of the conversation':m>Arc.NOW.moment?'The moment is slipping':'Out of the conversation'}),
+    el('div',{class:`audience-meter ${m<Arc.FADE?'low':''}`,role:'img','aria-label':`Your moment: ${m} of 100`},el('i',{style:{width:`${Math.max(2,m)}%`}})),
+    list.length?el('ul',{class:'arc-list'},...list.map(c=>el('li',{class:c.at},el('div',{},el('span',{class:'arc-tag',text:c.id==='bet'?'IN PROGRESS':c.at==='now'?'HURTING YOU':'EARLY WARNING'}),el('strong',{text:c.label}),el('p',{text:c.why}),el('p',{class:'arc-todo',text:c.todo})),fix[c.action]?.()??null))):el('p',{class:'muted',text:'Nothing is holding you back right now.'}),
+    el('p',{class:'muted small',text:`${Arc.market(state).word} Rent and the life around you: ${money(C.livingCost(state))} a month. Difficulty: ${difficultyOf(state).label}.`}));
+}
+function greatnessBlock(){
+  if(!state.songs.some(s=>s.status==='released'))return null;
+  const p=Profile.profile(state);
+  return el('article',{class:'greatness'},el('strong',{text:`If it ended today: ${p.greatness} · ${p.title}`}),
+    ...Profile.DIMENSIONS.map(d=>el('div',{class:'bar-row',title:d.blurb},el('span',{text:d.label}),el('div',{class:'track'},el('i',{style:{width:`${p.dimensions[d.id]}%`}})),el('b',{text:String(p.dimensions[d.id])}))));
+}
 function audienceBlock(){
   if(!state.songs.some(s=>s.status==='released'))return null;
   const a=Audience.outlook(state);
@@ -2777,7 +2800,7 @@ const LAPTOP={
         [`Lifetime ${V.term(state,'unit')}`,fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
         ...(state.feed?.followers!=null?[['Followers',fmt(state.feed.followers)]]:[]),['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[[`Paid to ${C.managerShort(state)}`,money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
-      audienceBlock(),eraBlock(),liveCareerBlock(),leverageBlock(),reputationBlock(),mastersBlock(),
+      arcBlock(),audienceBlock(),greatnessBlock(),eraBlock(),liveCareerBlock(),leverageBlock(),reputationBlock(),mastersBlock(),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
       el('button',{type:'button',class:'link-button',text:`Industry network (${Ind.known(state).length} known)`,onclick:()=>sub('network')}),
       el('button',{type:'button',class:'link-button',text:`Achievements and plaques (${Object.keys(state.achievements??{}).length} of ${A.ACHIEVEMENTS.length})${LC.unseen(state)?` · ${LC.unseen(state)} new live badge${LC.unseen(state)===1?'':'s'}`:''}`,onclick:()=>sub('plaques')}),
@@ -2899,8 +2922,8 @@ function showReport(before,skipped=null){
   const events=state.log.filter(e=>e.month===before.month&&e.tone!=='month').reverse();
   const city=(state.rivals?.news??[]).filter(n=>n.month===before.month).slice(0,3);
   const notes=[];
-  if(state.ended==='broke')notes.push('Six months in the red. The career is over.');
-  else if(state.monthsBroke)notes.push(`You're in the red. ${C.BROKE_MONTHS_LIMIT-state.monthsBroke} more months like this and it's over. Shows pay cash.`);
+  if(state.ended==='broke')notes.push(`${C.brokeLimit(state)} months in the red. The career is over.`);
+  else if(state.monthsBroke)notes.push(`You're in the red. ${C.brokeLimit(state)-state.monthsBroke} more months like this and it's over. Shows pay cash.`);
   if(!state.ended&&state.month===C.RETIRE_AFTER_MONTHS)notes.push('Three years in. You can retire from the laptop whenever you want.');
   if(!state.ended&&state.month%12===0)notes.push(`Happy birthday. You're ${C.age(state)}.`);
   for(const n of Tech.unseen(state))if(n.month===state.month)notes.push(Tech.noticeText(n.device));

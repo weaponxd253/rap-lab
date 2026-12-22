@@ -3,6 +3,8 @@
 //   RUNS=40 npm run balance            more careers, steadier numbers
 //   ONLY=legend,diss npm run balance   some of them
 //   EFFORT=.4 npm run balance         a casual player: fewer songs, fewer shows, one kind of promotion
+//   DIFFICULTY=hardcore               casual, normal, realistic or hardcore
+//   CARELESS=1                         players who never act on a warning
 //   DETAIL=1                           what each one did
 // Nobody gets free money, free actions or a lucky roll. The policies are plain: a sensible player with a plan, not a perfect one.
 import {fork} from 'child_process';import {fileURLToPath} from 'url';import os from 'os';
@@ -18,6 +20,7 @@ import * as Book from '../booking.js';
 import * as Camp from '../campaigns.js';
 import * as Music from '../music-world.js';
 import * as Art from '../artistry.js';
+import * as Arc from '../career-arc.js';
 import {ATTRIBUTES,PRESETS} from '../model.js';
 import {installCatalogue} from '../audio-catalogue.js';
 import fs from 'fs';
@@ -40,10 +43,10 @@ export function buyLight(s,id){
   const {songs,songwriting}=s,theirs=s.rivals?.songs;if(theirs)s.rivals.songs=[];s.songs=[...songs].filter(x=>x.status==='released').sort((a,b)=>(b.critic??0)-(a.critic??0)).slice(0,1);s.songwriting={drafts:[],favorites:[]};
   try{return B.buy(s,id);}finally{s.songs=songs;s.songwriting=songwriting;if(theirs)s.rivals.songs=theirs;}
 }
-export function play(id,run,{years=20,effort=1}={}){
+export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,track=false,keep=false}={}){
   const full=ARCHETYPES[id],a={...full,rate:full.rate*effort,shows:full.shows*effort,every:full.every/effort,channels:effort<1?full.channels.slice(0,1):full.channels},r=B.seeded(`balance:${id}:${run}`),start=[1988,1996,2004,2012,2020,2024][run%6],home=['New York','Atlanta','Houston','Los Angeles','Chicago','Memphis'][(run*5)%6];
-  const s=C.startCareer({name:'Test Artist',picks:{...a.picks},scene:home,era:'2020s'},{ambition:a.ambition,artistId:`balance-${id}-${run}`,startYear:start});R.ensure(s);L.ensure(s);
-  const did={write:0,record:0,release:0,shows:0,projects:0,diss:0,rests:0,campaigns:0,deals:0,turns:0,beats:0};let n=0,style=a,lastProject=0,lowest=s.cash;
+  const s=C.startCareer({name:'Test Artist',picks:{...a.picks},scene:home,era:'2020s'},{ambition:a.ambition,artistId:`balance-${id}-${run}`,startYear:start,difficulty});R.ensure(s);L.ensure(s);
+  const did={write:0,record:0,release:0,shows:0,projects:0,diss:0,rests:0,breaks:0,books:0,varied:0,campaigns:0,deals:0,turns:0,beats:0};let n=0,style=a,lastProject=0,lowest=s.cash;
   const attempt=(what,f)=>{try{const out=f();if(did[what]!=null)did[what]++;return out??true;}catch(e){if(!/action|energy|Costs|cash|\$|recover|month|week|record|release|studio|battle|offer|room/i.test(e.message))throw e;return null;}};
   const can=x=>!C.blocked(s,x);
   const gig=()=>{const booked=Book.tonightBooking(s);
@@ -51,9 +54,20 @@ export function play(id,run,{years=20,effort=1}={}){
     if(booked)attempt('shows',()=>{Book.start(s);const res=result();const fin=C.finishShow(s,res,r,Book.terms(s,res,r)??null);R.afterShow(s,fin.crowd);Book.afterShow(s,res,fin,r);});
     else attempt('shows',()=>{C.startShow(s);const fin=C.finishShow(s,result(),r);R.afterShow(s,fin.crowd);});};
   const result=()=>Live.setSongs(s).length?Sh.simulateShow(s,`${id}${run}${s.month}${s.week}`).result:C.simulatedFreestyle(s.build,.8);
+  // What the career went through: months spent in each condition, the worst stretch, and how far it fell and came back.
+  const months={},line=[];let seen=-1,moment=[];
+  const watch=()=>{if(s.month===seen)return;seen=s.month;const now=Arc.conditions(s);for(const c of now)if(c.at==='now'||c.id==='plateau')months[c.id]=(months[c.id]??0)+1;moment.push(s.arc.moment);
+    if(track&&s.month%12===0)line.push({y:s.month/12,fans:s.fans,respect:s.respect,loyalty:s.loyalty,strain:s.arc.strain,fatigue:s.arc.fatigue,moment:s.arc.moment,leak:s.arc.leak,cash:s.cash,c:now.map(c=>`${c.id}${c.at==='now'?'!':''}`).join(' ')});};
+  // A careful player reads the Career tab once a month and does what it says.
+  const respond=()=>{for(const c of Arc.conditions(s)){
+    if(c.id==='burnout'&&(c.at==='now'||s.arc.strain>50)&&!Arc.breakBlocked(s)){Arc.takeBreak(s);did.breaks++;return;}
+    if(c.id==='money'&&!Arc.booksBlocked(s))attempt('books',()=>Arc.reviewBooks(s));
+    if(c.id==='fatigue'){style={...style,types:[...style.types.slice(1),style.types[0]],directions:[...new Set([...style.directions.slice(1),'personal-statement',style.directions[0]])]};did.varied++;}
+    if(c.id==='decline'&&!a.turns&&s.arc.bet?.status!=='open'&&s.month-(s.arc.bet?.month??-99)>24)for(const g of Music.trends(s).map(x=>x.id)){const mode=['personal','underground','commercial','earlier','emerging'].find(m=>!Music.reinventionBlocked(s,{mode:m,genre:g}));if(mode&&attempt('turns',()=>C.reinvent(s,{mode,genre:g}))){style={...style,styles:[Music.GENRES[g].style]};break;}}}};
   while(s.month<years*12&&!s.ended){
     const week=C.weekOf(s),due=k=>(s.month*4+week)*k/4;
     if(a.turns&&s.month>=48&&s.month%60===48&&week===0){const t=a.turns[did.turns%a.turns.length];for(const g of Music.trends(s).map(x=>x.id)){const mode=['personal','underground','commercial','earlier','emerging'].find(m=>!Music.reinventionBlocked(s,{mode:m,genre:g}));if(mode){if(attempt('turns',()=>C.reinvent(s,{mode,genre:g}))){style={...a,...t};break;}}}}
+    if(careful&&week===0)respond();
     // A deal, if that's the plan and one is on the table.
     if(a.signs&&!s.deal)for(const o of [...(s.labels?.offers??[])]){if(attempt('deals',()=>{K.open(s,o.id??o.label,r);K.sign(s,o.id??o.label,r);}))break;}
     for(const o of Book.openOffers(s))if(o.kind==='headline'?Book.expectedDoor(o)>o.hire*.1:o.kind!=='private'||s.cash<2000)attempt('x',()=>Book.accept(s,o.id));
@@ -81,38 +95,50 @@ export function play(id,run,{years=20,effort=1}={}){
     }
     function promote(){if(!Camp.independent(s)||s.campaign)return;const open=a.channels.filter(c=>Camp.open(s,c)),pick=open.length?open:Camp.available(s).slice(0,1);for(const level of ['heavy','standard','light'])if(Camp.LEVELS[level]&&Camp.cost(s,pick,level)<s.cash*.2&&!Camp.blocked(s,pick,level)){attempt('campaigns',()=>Camp.book(s,pick,level));return;}
       if(!Camp.blocked(s,pick.slice(0,1),'standard')&&Camp.cost(s,pick.slice(0,1))<s.cash*.25)attempt('campaigns',()=>Camp.book(s,pick.slice(0,1)));}
-    W.endWeek(s,r);lowest=Math.min(lowest,s.cash);
+    W.endWeek(s,r);lowest=Math.min(lowest,s.cash);watch();
   }
   const l=C.legacy(s),id2=Art.identity(s),shelf=Art.overview(s).shelf;
-  const score=w=>Math.round(Object.entries(w).reduce((q,[k,v])=>q+v*l.pillars[k],0));
-  return {id,run,start,ended:s.ended,years:+(s.month/12).toFixed(1),own:score(C.AMBITIONS[a.ambition].weights),balanced:score(C.AMBITIONS.balanced.weights),...l.pillars,fans:s.fans,peak:s.stats.peakFans,money:s.stats.earnings,loyalty:Math.round(s.loyalty),out:s.songs.filter(x=>x.status==='released').length,critic:Math.round(s.songs.filter(x=>x.critic!=null).reduce((q,x,_,z)=>q+x.critic/z.length,0)),
+  return {...(keep?{state:s}:{}),id,run,start,ended:s.ended,years:+(s.month/12).toFixed(1),own:l.score,...l.dimensions,home:l.home,title:l.title,tier:l.tier,greatest:l.paths[0].score,months,flops:s.arc.history.filter(x=>x.kind==='failed').length,back:l.resurgences,slump:Math.round(Math.min(...moment)),fall:Math.round(100*(1-s.fans/Math.max(1,s.stats.peakFans))),track:line,history:s.arc.history.map(x=>`${Math.round(x.month/12)}y ${x.kind}`),fans:s.fans,peak:s.stats.peakFans,money:s.stats.earnings,loyalty:Math.round(s.loyalty),out:s.songs.filter(x=>x.status==='released').length,critic:Math.round(s.songs.filter(x=>x.critic!=null).reduce((q,x,_,z)=>q+x.critic/z.length,0)),
     hits:s.stats.breakouts,sound:id2.name,strength:id2.strength,eras:id2.eras.length,classics:shelf.filter(x=>Art.Legacy.loved(x.status)).length,lowest,did,plaques:(s.plaques??[]).length};
 }
 const mid=(list,k)=>{const v=list.map(x=>x[k]).sort((a,b)=>a-b);return v.length?(v[Math.floor((v.length-1)/2)]+v[Math.ceil((v.length-1)/2)])/2:0;};
+export const DIMS=['commercial','acclaim','influence','originality','financial','longevity'];
 export function summary(rows){
-  return Object.fromEntries(Object.keys(ARCHETYPES).filter(id=>rows.some(r=>r.id===id)).map(id=>{const x=rows.filter(r=>r.id===id);return [id,{label:ARCHETYPES[id].label,survive:x.filter(r=>!r.ended).length/x.length,low:Math.min(...x.map(r=>r.own)),...Object.fromEntries(['own','balanced','reach','respect','wealth','longevity','peak','money','out','critic','hits','strength','eras','classics','plaques','loyalty'].map(k=>[k,mid(x,k)]))}];}));
+  return Object.fromEntries(Object.keys(ARCHETYPES).filter(id=>rows.some(r=>r.id===id)).map(id=>{const x=rows.filter(r=>r.id===id),troubled=k=>x.filter(r=>r.months[k]).length/x.length;
+    return [id,{label:ARCHETYPES[id].label,survive:x.filter(r=>r.ended!=='broke').length/x.length,low:Math.min(...x.map(r=>r.own)),troubled:Object.fromEntries(['burnout','fatigue','failed','decline','money','plateau'].map(k=>[k,troubled(k)])),back:x.filter(r=>r.back).length/x.length,
+      titles:[...new Set(x.map(r=>r.title))],...Object.fromEntries(['own','greatest',...DIMS,'peak','money','out','critic','hits','slump','fall'].map(k=>[k,mid(x,k)]))}];}));
 }
-// What "balanced" means here. Different careers should win at different things; none should win at everything, and all should be worth playing.
-export function verdict(sum){
-  const all=Object.values(sum),problems=[],P=['reach','respect','wealth','longevity'];
-  for(const x of all){if(x.survive<.85)problems.push(`${x.label}: only ${Math.round(x.survive*100)}% finish`);if(x.own<55)problems.push(`${x.label}: ${x.own} on its own terms, under Certified star (55)`);}
-  // Who is alone at the top of each pillar. A tie leads nobody.
-  const tops=P.map(k=>{const best=Math.max(...all.map(x=>x[k])),at=all.filter(x=>x[k]===best);return at.length===1?at[0].label:null;});for(const x of all)if(tops.filter(t=>t===x.label).length>2)problems.push(`${x.label} leads ${tops.filter(t=>t===x.label).length} of the 4 pillars`);
-  const own=all.map(x=>x.own),bal=all.map(x=>x.balanced);if(Math.max(...own)-Math.min(...own)>15)problems.push(`own-terms scores are ${Math.max(...own)-Math.min(...own)} apart (15 allowed)`);
-  if(Math.max(...bal)-Math.min(...bal)>15)problems.push(`all-round scores are ${Math.max(...bal)-Math.min(...bal)} apart (15 allowed)`);
-  // The same score from the same career isn't balance. Where they end up should look different.
-  if(all.length>=5)for(const [k,times,what]of [['peak',4,'peak fans'],['money',2,'earnings']]){const v=all.map(x=>x[k]);if(Math.max(...v)<times*Math.min(...v))problems.push(`${what} are too alike (${times}× apart expected)`);}
-  if(all.length>=5&&Math.max(...all.map(x=>x.respect))-Math.min(...all.map(x=>x.respect))<8)problems.push('respect is too alike');
+// What "balanced" means here. Different careers should be great at different things. None should be great at everything,
+// and all should be worth playing.
+export function verdict(sum,{years=20}={}){
+  const all=Object.values(sum),problems=[];
+  for(const x of all){if(x.survive<.85)problems.push(`${x.label}: only ${Math.round(x.survive*100)}% finish`);if(x.own<50)problems.push(`${x.label}: ${x.own} on its own terms (50 expected)`);
+    const weakest=Math.min(...DIMS.map(k=>x[k]));if(weakest>72)problems.push(`${x.label} is great at everything: its weakest side is ${weakest}`);}
+  // Who is alone at the top of each kind of greatness. A tie leads nobody.
+  const tops=DIMS.map(k=>{const best=Math.max(...all.map(x=>x[k])),at=all.filter(x=>x[k]===best);return at.length===1?at[0].label:null;});
+  for(const x of all){const n=tops.filter(t=>t===x.label).length;if(all.length>=5&&n>3)problems.push(`${x.label} leads ${n} of the 6 kinds of greatness`);}
+  const own=all.map(x=>x.own);if(Math.max(...own)-Math.min(...own)>25)problems.push(`own-terms scores are ${Math.max(...own)-Math.min(...own)} apart (25 allowed)`);
+  // The same career for everybody isn't balance. Where they end up should look different.
+  if(all.length>=5){
+    for(const [k,times,what]of [['peak',4,'peak fans'],['money',2,'earnings']]){const v=all.map(x=>x[k]);if(Math.max(...v)<times*Math.min(...v))problems.push(`${what} are too alike (${times}\u00d7 apart expected)`);}
+    // These take a career to show.
+    if(years>=15)for(const [k,gap]of [['commercial',15],['acclaim',15],['influence',20],['originality',30]]){const v=all.map(x=>x[k]);if(Math.max(...v)-Math.min(...v)<gap)problems.push(`${k} is too alike (${gap} points apart expected)`);}
+    // Time alone shouldn't make anyone the greatest.
+    if(years>=15&&all.every(x=>x.greatest>=90))problems.push('everyone ends as one of the greatest ever');
+  }
   return problems;
 }
 const self=fileURLToPath(import.meta.url);
-if(process.argv[2]==='worker'){for(const [id,run]of JSON.parse(process.argv[3]))process.send(play(id,run,{years:Number(process.env.YEARS??20),effort:Number(process.env.EFFORT??1)}));process.disconnect();}
+if(process.argv[2]==='worker'){for(const [id,run]of JSON.parse(process.argv[3]))process.send(play(id,run,{years:Number(process.env.YEARS??20),effort:Number(process.env.EFFORT??1),difficulty:process.env.DIFFICULTY??'normal',careful:!process.env.CARELESS}));process.disconnect();}
 else if(process.argv[1]===self){
   const runs=Number(process.env.RUNS??12),only=process.env.ONLY?.split(','),jobs=Object.keys(ARCHETYPES).filter(id=>!only||only.includes(id)).flatMap(id=>Array.from({length:runs},(_,i)=>[id,i])),cores=Math.max(1,Math.min(os.availableParallelism(),jobs.length)),rows=[];
   await Promise.all(Array.from({length:cores},(_,c)=>new Promise((ok,no)=>{const p=fork(self,['worker',JSON.stringify(jobs.filter((_,i)=>i%cores===c))]);p.on('message',m=>rows.push(m));p.on('exit',code=>code?no(new Error(`worker ${c} failed`)):ok());})));
   const sum=summary(rows),cell=(v,w)=>String(v).padStart(w),big=v=>v>=1e6?`${(v/1e6).toFixed(1)}M`:v>=1e3?`${Math.round(v/1e3)}K`:String(Math.round(v));
-  console.log(`${'median of '+runs+' careers'.padEnd(10)}`.padEnd(32)+['alive','own','worst','all','reach','resp','wealth','long','peak','earned','out','crit','hits','sound','eras','classic','plaque','loyal'].map(x=>cell(x,8)).join(''));
-  for(const x of Object.values(sum))console.log(x.label.padEnd(32)+[`${Math.round(x.survive*100)}%`,x.own,x.low,x.balanced,x.reach,x.respect,x.wealth,x.longevity,big(x.peak),`$${big(x.money)}`,x.out,x.critic,x.hits,x.strength,x.eras,x.classics,x.plaques,x.loyalty].map(v=>cell(v,8)).join(''));
-  if(process.env.DETAIL)for(const x of rows.sort((a,b)=>a.id.localeCompare(b.id)||a.run-b.run))console.log(x.id,x.start,x.ended??'',x.years,'own',x.own,'fans',big(x.fans),'low',x.lowest,x.sound,JSON.stringify(x.did));
-  const bad=verdict(sum);console.log(bad.length?`\nNot balanced:\n- ${bad.join('\n- ')}`:'\nBalanced: every path is viable and none leads everywhere.');process.exitCode=bad.length?1:0;
+  console.log(`${process.env.DIFFICULTY??'normal'}, ${process.env.CARELESS?'ignoring every warning':'acting on warnings'}: median of ${runs}`);
+  console.log(''.padEnd(32)+['alive','own','worst','best','commerc','acclaim','influen','original','financ','longev','peak','earned','crit','hits','slump','fall%'].map(x=>cell(x,9)).join(''));
+  for(const x of Object.values(sum))console.log(x.label.padEnd(32)+[`${Math.round(x.survive*100)}%`,x.own,x.low,x.greatest,...DIMS.map(k=>x[k]),big(x.peak),`$${big(x.money)}`,x.critic,x.hits,x.slump,x.fall].map(v=>cell(v,9)).join(''));
+  console.log('\nCareers that went through'.padEnd(33)+['burnout','fatigue','failed','decline','money','plateau','comeback'].map(x=>cell(x,9)).join('')+'   remembered as');
+  for(const x of Object.values(sum))console.log(x.label.padEnd(32)+[...Object.values(x.troubled),x.back].map(v=>cell(`${Math.round(v*100)}%`,9)).join('')+'   '+x.titles.join(', '));
+  if(process.env.DETAIL)for(const x of rows.sort((a,b)=>a.id.localeCompare(b.id)||a.run-b.run))console.log(x.id,x.start,x.ended??'',x.years,'own',x.own,'fans',big(x.fans),'low',x.lowest,x.title,x.tier,x.history.join(', '),JSON.stringify(x.did));
+  const bad=verdict(sum,{years:Number(process.env.YEARS??20)});console.log(bad.length?`\nNot balanced:\n- ${bad.join('\n- ')}`:'\nBalanced: every path is viable and none is great at everything.');process.exitCode=bad.length?1:0;
 }

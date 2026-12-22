@@ -19,7 +19,7 @@ export async function openSaves({onOpen,onChange}){
   const d=$('careers'),u=await Store.usage(),again=()=>{onChange();void openSaves({onOpen,onChange});};
   const row=c=>{const s=u.careers.find(x=>x.id===c.artistId),name=artistName(c.build);
     return el('li',{},el('button',{class:'career-row',type:'button',onclick:()=>{d.close();onOpen(c.artistId);}},el('strong',{text:name}),
-        el('span',{text:c.ended?`${c.legacy?.tier??'Retired'} · legacy ${c.legacy?.score??'—'}`:`${C.dateLabel(c)} · ${fmt(c.fans)} fans · ${money(c.cash)}`}),el('span',{text:`${s.songs} song${s.songs===1?'':'s'} · ${sizeLabel(s.total)}`})),
+        el('span',{text:c.ended?c.legacy?.dimensions?`${c.legacy.greatness} · ${c.legacy.title}`:`${c.legacy?.tier??'Retired'} · legacy ${c.legacy?.score??'—'}`:`${C.dateLabel(c)} · ${fmt(c.fans)} fans · ${money(c.cash)}`}),el('span',{text:`${s.songs} song${s.songs===1?'':'s'} · ${sizeLabel(s.total)}`})),
       el('button',{class:'ghost-button',type:'button','aria-label':`Download a backup of ${name}'s career`,text:'Back up',onclick:()=>{download(c.artistId);toast('Backup downloaded.');}}),
       el('button',{class:'ghost-button',type:'button','aria-label':`Delete ${name}'s career`,text:'Delete',onclick:async()=>{
         if(!confirm(`Delete ${name}'s career? This can't be undone. If you might want it back, download a backup first.`))return;

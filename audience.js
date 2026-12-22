@@ -2,6 +2,7 @@
 // The world has one number of listeners (era.js market), but a dense lyrical record and a radio hook don't share it.
 // Growth slows as you near your own part of it, never the world's. Nothing here takes away fans you already have.
 import * as E from './era.js';
+import {level} from './difficulty.js';
 import {songParts} from './career.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -21,7 +22,7 @@ export function audience(state){
   const hits=Math.min(WIDER.hits,state.stats?.breakouts??0),turns=Math.min(WIDER.turns,state.musicWorld?.reinventions?.length??0),
     regions=Object.values(state.musicWorld?.markets??{}).filter(m=>m.rating>=WIDER.strong).length;
   // A hit reaches people who came for nothing else. A new direction, or a region that claims you, brings a crowd the last one didn't.
-  const ceiling=E.rules(state).market*(share*(1+WIDER.turn*turns+WIDER.region*regions)+WIDER.hit*hits);
+  const ceiling=E.rules(state).market*level(state).crowd*(share*(1+WIDER.turn*turns+WIDER.region*regions)+WIDER.hit*hits);
   return {share,hits,turns,regions,ceiling:Math.round(ceiling)};
 }
 // Word of mouth: the bigger the crowd, the more your fans are telling people who already know.

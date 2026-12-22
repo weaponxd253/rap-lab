@@ -9,6 +9,7 @@ import * as Press from './media.js';
 import * as Img from './image.js';
 import {onSign,passedOver,crossBishop,mentorBonus} from './roster.js';
 import * as Ind from './industry.js';
+import {level} from './difficulty.js';
 import * as Lev from './leverage.js';
 import * as Money from './money.js';
 
@@ -125,7 +126,7 @@ export function chance(state,offerId,ask){
   const tired=o.neg.rounds*.05;
   // Bishop's mentoring: he taught you how these rooms work.
   const edge=Lev.edge(state,Ind.head(o.label,state));
-  return clamp(.9-strain-tired+.12*biz(state)+mentorBonus(state)*.5+.15*edge,.03,.97);
+  return clamp(.9-strain-tired+.12*biz(state)+mentorBonus(state)*.5+.15*edge+level(state).bargain,.03,.97);
 }
 // Who holds the cards across this desk, and how they open (17G).
 export function tone(state,offerId){
