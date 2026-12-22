@@ -6,6 +6,7 @@ import {PRODUCERS,producerDefinition,LICENSE_TYPES,licenseType} from './producer
 import {styleFor} from './audio-catalogue.js';
 import {onReleased as rememberReleasedLyrics} from './song-drafts.js';
 import * as Music from './music-world.js';
+import * as Art from './artistry.js';
 export {LICENSE_TYPES};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const player=s=>s.artistId??'player';
@@ -83,7 +84,8 @@ function publish(state,draft){
   const merge=(old,next)=>{
     if(!next||typeof next!=='object'||!old||typeof old!=='object'||Array.isArray(old)!==Array.isArray(next))return next;
     if(Array.isArray(next)){const byId=new Map(old.filter(x=>x&&typeof x==='object'&&x.id!=null).map(x=>[x.id,x]));
-      const values=next.map((x,i)=>merge(x?.id!=null?byId.get(x.id):old[i],x));old.splice(0,old.length,...values);return old;}
+      // Something without an id only takes the place of something else without one, or a move would overwrite its neighbour.
+      const values=next.map((x,i)=>merge(x?.id!=null?byId.get(x.id):old[i]?.id==null?old[i]:undefined,x));old.splice(0,old.length,...values);return old;}
     for(const key of Object.keys(old))if(!(key in next))delete old[key];for(const [key,value] of Object.entries(next))old[key]=merge(old[key],value);return old;
   };merge(state,draft);
 }
@@ -152,7 +154,7 @@ export function onRelease(state,song,{npc=false}={}){
     if(actor){s.artists??={};const artist=s.artists[actor]??={collaborations:0,hits:0,lastMonth:state.month};artist.collaborations++;if((song.critic??song.quality??0)>=75||song.breakout)artist.hits++;artist.lastMonth=state.month;}
     s.demand=clamp(s.demand+.015+(song.breakout?.03:0),.75,1.8);
     Music.producerInnovation(state,producerDefinition(credit.producerId),song);
-    if(!npc)Relations.event(state,credit.producerId,'success',id,`Released "${song.title}" with a producer credit.`);
+    if(!npc)Relations.event(state,credit.producerId,song.beat?.id==='house'?'house':'success',id,`Released "${song.title}" with a producer credit.`);
   }
   if(!npc){const collaborations=Object.values(state.industry?.producers??{}).reduce((n,r)=>n+r.collaborations,0);
     if(collaborations>=3&&!p.achievement){p.achievement=true;C.milestone(state,'producer-collaborator',{collaborations});
@@ -221,7 +223,8 @@ export function npcRelease(state,song,{artistId,fans=0,preferredGenres=[]}={}){
     .filter(b=>!p.ownership[b.id]&&b.lease<=budget&&!rightsFor(state,b.id,artistId).length);
   if(!candidates.length){song.productionStatus='No available production within this artist’s budget';return;}
   const fit=b=>b.quality+Math.max(0,25-preferredGenres.indexOf(styleFor(b.genre??b.style))*5)*(preferredGenres.includes(styleFor(b.genre??b.style))?1:0);
-  candidates.sort((a,b)=>fit(b)-fit(a));const beat=candidates[Math.floor(random()*Math.min(5,candidates.length))];
+  const pull=Object.fromEntries(choices.map(pr=>[pr.id,Art.partnerPull(state,artistId,pr.id)])),drawn=b=>fit(b)+pull[b.producer];   // people go back to who they made good records with
+  candidates.sort((a,b)=>drawn(b)-drawn(a));const beat=candidates[Math.floor(random()*Math.min(5,candidates.length))];
   const result=acquireOnDraft(state,beat,'nonexclusive',{npc:true,actorId:artistId,fans,transactionId:key});result.right.songs.push(song.id);
   song.beat={id:beat.id,file:beat.file,producer:beat.producer,producerRegion:producerDefinition(beat.producer)?.marketId??Music.region((producerDefinition(beat.producer)?.region??'').split(' · ')[0])?.id,bpm:beat.bpm,genre:beat.genre??beat.style,quality:beat.quality};
   song.productionRights={beatId:beat.id,rightId:result.right.id,licenseType:'nonexclusive',artistId};

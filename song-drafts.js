@@ -7,6 +7,7 @@ import {LYRIC_CONFIG} from './lyric-config.js';
 import {rating,skill} from './freestyle.js';
 import * as R from './rivals.js';
 import * as Music from './music-world.js';
+import {directionsFor} from './artistry.js';
 export const APPROACHES={assisted:'Assisted writing',interactive:'Interactive writing',spontaneous:'Spontaneous ideas'};
 export const ACTIVITIES={lyrical:'Build Your Bars',commercial:'Find the Hook',experimental:'Break the Pattern',storytelling:'Tell Your Story',diss:'The Counterattack'};
 export const STRUCTURES=Library.schema.structures;
@@ -22,6 +23,7 @@ function presetSections(preset,prefix){const item=STRUCTURES.find(s=>s.id===pres
 function checkBrief(brief){
   for(const [field,values]of [['concept',Library.CONCEPTS],['style',Library.WRITING_STYLES],['tone',Library.TONES]])if(!values.some(x=>x.id===brief[field]))throw new Error(`Choose a valid ${field}.`);
   if(brief.secondaryConcept&&!Library.CONCEPTS.some(x=>x.id===brief.secondaryConcept))throw new Error('Choose a valid secondary concept.');
+  if(brief.direction&&!directionsFor(brief.type).some(d=>d.id===brief.direction))throw new Error('Choose a direction that fits this song.');
   if(!(brief.approach in APPROACHES)||typeof brief.allowExplicit!=='boolean')throw new Error('Choose a valid writing approach and content setting.');
 }
 function instrumental(state,id,type){const beat=B.find(state,id??'house',type);if(!beat)throw new Error('That instrumental is not available in your unused beat stash.');return structuredClone(beat);}
@@ -49,7 +51,7 @@ export function createDraft(state,{type='lyrical',ctx={},...brief}={},options={}
   },options);
 }
 export function updateBrief(state,id,changes,options={}){
-  const fields=['title','concept','secondaryConcept','style','tone','approach','allowExplicit','inspiration','pattern'];
+  const fields=['title','direction','concept','secondaryConcept','style','tone','approach','allowExplicit','inspiration','pattern'];
   return edit(state,id,(copy,d)=>{const before=Object.fromEntries(fields.map(k=>[k,d[k]]));for(const key of fields)if(key in changes)d[key]=changes[key];
     d.title=String(d.title).trim().slice(0,100)||'Untitled song';checkBrief(d);
     if(d.inspiration&&!Library.careerEvidence(copy).has(d.inspiration))throw new Error('Choose a career inspiration that actually happened.');
@@ -166,7 +168,7 @@ export function finishDraft(state,id,options={}){
   return edit(state,id,(copy,d)=>{const why=readiness(copy,d);if(why)throw new Error(why);const existing=d.songId!=null?copy.songs.find(s=>s.id===d.songId):null;
     if(existing&&d.savedRevision===d.revision)return existing;
     const quality=evaluateDraft(copy,d),extra={...(d.type==='diss'?{target:d.ctx.target,strategy:d.ctx.strategy}:{}),title:d.title==='Untitled song'?(d.sections.flatMap(s=>s.entries)[0]?.lines[0]??'New song').replace(/[^\p{L}\p{N} ']/gu,'').split(' ').slice(0,5).join(' '):d.title,
-      lines:songLines(d),lyricDraft:songSnapshot(d),instrumental:structuredClone(d.instrumental),musicIntent:{...d.musicIntent,concept:d.concept},songwritingFeedback:quality,lyricCredits:[{artistId:copy.artistId,role:'writer'},...d.collaborators.map(artistId=>({artistId,role:'collaborator'}))],parts:{lyrics:quality.lyrics,hook:quality.hook}};
+      direction:d.direction||null,lines:songLines(d),lyricDraft:songSnapshot(d),instrumental:structuredClone(d.instrumental),musicIntent:{...d.musicIntent,concept:d.concept},songwritingFeedback:quality,lyricCredits:[{artistId:copy.artistId,role:'writer'},...d.collaborators.map(artistId=>({artistId,role:'collaborator'}))],parts:{lyrics:quality.lyrics,hook:quality.hook}};
     let song=existing;
     if(!song){const blocked=C.blocked(copy,'write');if(blocked)throw new Error(blocked);C.spend(copy,'write');song=C.draft(copy,d.type,d.type==='diss'?R.STRATEGIES[d.ctx.strategy].recipe:C.SONG_TYPES[d.type].recipe,B.seeded(`lyric-finish:${d.id}`),extra);d.songId=song.id;}
     else Object.assign(song,{...extra,parts:{...song.parts,...extra.parts}});

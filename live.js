@@ -1,6 +1,7 @@
 // Live performances (phase 7.7, docs/career-mode.md section 18): the venues, the ladder and the Underground.
 // Slice 1: where a show happens. The crowd and the money still come from career.js (expectedCrowd, finishShow);
 // this module says which room that crowd fills, who booked it, and what the next room takes.
+import {effects} from './song-dna.js';
 import {expectedCrowd,manager,managerShort,weekIndex} from './career.js';
 import * as Ind from './industry.js';
 
@@ -152,7 +153,8 @@ export const PARTY_KNOWS=20;
 export const TYPE_ENERGY={commercial:78,experimental:62,storytelling:48,lyrical:45,diss:82};
 export function energy(song){
   const hook=(song.parts?.hook??song.quality??50);
-  return Math.round(clamp(.6*(TYPE_ENERGY[song.type]??TYPE_ENERGY.diss)+.4*hook));
+  const dna=song.dna?effects(song,song.dna.attributes).live:0;   // a song made to move a room does (song-dna.js)
+  return Math.round(clamp(.6*(TYPE_ENERGY[song.type]??TYPE_ENERGY.diss)+.4*hook+dna));
 }
 export function numbers(state,song){return {familiarity:familiarity(state,song),crowd:crowdKnows(state,song),energy:energy(song)};}
 // How many songs tonight's set holds: a short set in small rooms, a full one at the top.

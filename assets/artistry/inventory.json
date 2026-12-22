@@ -1,0 +1,118 @@
+[
+  {
+    "id": "achievement-badges",
+    "file": "assets/artistry/achievement-badges.webp",
+    "width": 1448,
+    "height": 1086,
+    "alphaChannel": true,
+    "bytes": 486440,
+    "grid": [
+      4,
+      3
+    ]
+  },
+  {
+    "id": "attribute-icons",
+    "file": "assets/artistry/attribute-icons.webp",
+    "width": 1254,
+    "height": 1254,
+    "alphaChannel": true,
+    "bytes": 476038,
+    "grid": [
+      4,
+      4
+    ]
+  },
+  {
+    "id": "chemistry-icons",
+    "file": "assets/artistry/chemistry-icons.webp",
+    "width": 1448,
+    "height": 1086,
+    "alphaChannel": true,
+    "bytes": 481836,
+    "grid": [
+      4,
+      3
+    ]
+  },
+  {
+    "id": "cohesion-icons",
+    "file": "assets/artistry/cohesion-icons.webp",
+    "width": 1500,
+    "height": 750,
+    "alphaChannel": true,
+    "bytes": 439084,
+    "grid": [
+      4,
+      2
+    ]
+  },
+  {
+    "id": "direction-icons",
+    "file": "assets/artistry/direction-icons.webp",
+    "width": 1448,
+    "height": 1086,
+    "alphaChannel": true,
+    "bytes": 477770,
+    "grid": [
+      4,
+      3
+    ]
+  },
+  {
+    "id": "legacy-badges",
+    "file": "assets/artistry/legacy-badges.webp",
+    "width": 1448,
+    "height": 1086,
+    "alphaChannel": true,
+    "bytes": 497416,
+    "grid": [
+      4,
+      3
+    ]
+  },
+  {
+    "id": "sound-icons",
+    "file": "assets/artistry/sound-icons.webp",
+    "width": 1254,
+    "height": 1254,
+    "alphaChannel": true,
+    "bytes": 492476,
+    "grid": [
+      4,
+      4
+    ]
+  },
+  {
+    "id": "studio-events",
+    "file": "assets/artistry/studio-events.webp",
+    "width": 1774,
+    "height": 887,
+    "alphaChannel": false,
+    "bytes": 446074,
+    "grid": [
+      4,
+      2
+    ]
+  },
+  {
+    "id": "track-cards",
+    "file": "assets/artistry/track-cards.webp",
+    "width": 1254,
+    "height": 1254,
+    "alphaChannel": true,
+    "bytes": 196208,
+    "grid": [
+      2,
+      4
+    ]
+  },
+  {
+    "id": "workstation",
+    "file": "assets/artistry/workstation.webp",
+    "width": 1672,
+    "height": 941,
+    "alphaChannel": false,
+    "bytes": 358118
+  }
+]

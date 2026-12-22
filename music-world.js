@@ -44,6 +44,8 @@ export const regionalFans=(s,id)=>{const r=region(id);return r?syncFans(s).marke
 export const regionalRating=(s,id)=>region(id)?ensure(s).markets[region(id).id].rating:0;
 export const artistRegion=(state,id)=>state.rivals?.cast?.[id]?.region??NPC_MARKETS[id]??null;
 export function localCollaboration(state,id){const r=region(artistRegion(state,id));return !!r&&regionalRating(state,r.id)>=20&&regionalFans(state,r.id)>=500;}
+// Anything that belongs on the career's timeline, from any system. Each key is told once.
+export function record(state,key,kind,text,detail={}){ensure(state);event(state,key,kind,text,detail);}
 function event(state,key,kind,text,detail={}){const w=state.musicWorld;if(w.events[key])return;w.events[key]=true;w.history.unshift({id:key,month:state.month,year:Math.floor(year(state)),kind,text,...detail});w.history.length=Math.min(200,w.history.length);}
 export function genreFor(state,song){
   const beat=song.beat??song.instrumental,raw=genreId(beat?.genre??beat?.style),intent=genreId(song.musicIntent?.genre);
@@ -59,7 +61,7 @@ export function evaluate(state,song,{actorRegion=null,actorAttributes=null}={}){
   const regions={},components={},weights=w.weights??RECEPTION_WEIGHTS,den=sum(Object.values(weights));
   for(const r of REGIONAL_MARKETS){
     const m=w.markets[r.id],taste=m.tastes[genre]??45,themes=song.lyricDraft?.concept??song.musicIntent?.concept;
-    const regional=clamp(25+taste*.6+(r.id===home.id?8:0)+(r.themes.includes(themes)?7:0)+(song.beat?.producerRegion===r.id?5:0));
+    const regional=clamp(25+taste*.6+(r.id===home.id?8:0)+(r.themes.includes(themes)?7:0)+(r.id===home.id&&song.dna?clamp((song.dna.attributes.regional-55)*.12,-3,5):0)+(song.beat?.producerRegion===r.id?5:0));
     const detail={songwriting,audience:clamp(audience*.45+taste*.55),production:clamp(production*.65+taste*.35),regional,trends:trend.popularity,originality};
     regions[r.id]=round(sum(Object.entries(weights).map(([key,weight])=>(detail[key]??50)*weight))/den);components[r.id]=detail;
   }

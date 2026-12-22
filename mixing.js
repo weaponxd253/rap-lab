@@ -1,5 +1,6 @@
 // Mixing: the console, engineers and the Mix part of a song (docs/career-mode.md, section 14, step 4).
 // Pure rules on the career state. Mixing is free: it happens inside the recording action, and you can redo it until release.
+import * as Art from './artistry.js';
 import * as C from './career.js';
 import * as B from './beats.js';
 
@@ -115,7 +116,7 @@ export function hireBlocked(state,song,id){
 }
 function apply(state,song,mix,by,play=null){
   song.parts={...song.parts,mix:Math.round(100*mix)};song.mix={by,...(play!=null?{play:Math.round(100*play)}:{})};
-  song.quality=C.songQuality(song);
+  song.quality=C.songQuality(song);Art.onMixed(state,song);
   return song;
 }
 export function hire(state,songId,id){

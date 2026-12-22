@@ -137,7 +137,7 @@ function release(state,kind,id,n){
   }
   if(kind==='album'){
     const al=(state.albums??[]).find(x=>String(x.id)===String(id));if(!al)return null;
-    const tracks=state.songs.filter(s=>s.album===al.id);
+    const tracks=al.songIds.map(id=>state.songs.find(s=>s.id===id)).filter(Boolean);
     return {url:`release/album/${al.id}`,site:site(state,'stream')??site(state,'me'),title:al.title,blocks:[{h:al.title},{p:`An album by ${you(state)} · ${tracks.length} tracks`},
       {rows:[['Critics',al.critic??'—'],[unit[0].toUpperCase()+unit.slice(1),Charts.albumUnits(state,al)]]},
       {links:[...tracks.map(t=>({label:t.title,url:`release/song/${t.id}`,sub:`${V.term(state,'plays')}: ${num(t.totalStreams??0)}`})),{label:you(state),url:'artist/you',sub:'Artist profile'}]}]};

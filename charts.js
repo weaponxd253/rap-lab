@@ -79,7 +79,7 @@ function monthEnds(s){const out=[];for(const p of s){if(out.at(-1)?.month===p.mo
 // The discography, newest first: singles and albums with their critics and totals.
 export function discography(state){
   const singles=state.songs.filter(s=>s.status==='released'&&!s.album).map(s=>({kind:'single',title:s.title,month:s.releasedMonth,critic:s.critic,total:s.totalStreams??0,breakout:!!s.breakout,type:s.type}));
-  const albums=(state.albums??[]).map(a=>({kind:'album',title:a.title,month:a.month,critic:a.critic,tracks:a.tracks,total:state.songs.filter(s=>s.album===a.id).reduce((n,s)=>n+(s.totalStreams??0),0)}));
+  const albums=(state.albums??[]).map(a=>({kind:'album',title:a.title,month:a.month,critic:a.critic,tracks:a.tracks,total:a.type==='compilation'?a.streams??0:state.songs.filter(s=>s.album===a.id).reduce((n,s)=>n+(s.totalStreams??0),0)}));
   return [...singles,...albums].sort((a,b)=>b.month-a.month);
 }
 
