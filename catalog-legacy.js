@@ -70,16 +70,22 @@ function settle(state,x,facts){
   rec.status=next;rec.since=state.month;rec.history.push({month:state.month,status:next});rec.history.splice(0,Math.max(0,rec.history.length-12));
   return next?{x,from:before,to:next}:null;
 }
-// Where a record sits in the catalog it comes from, 0–1. People keep a few records from anybody, not all of them.
-function ranking(list,value){const sorted=[...list].sort((a,b)=>value(a)-value(b)),n=sorted.length,out=new Map();sorted.forEach((x,i)=>out.set(x,n<8?Math.max(.8,(i+1)/n):(i+1)/n));return out;}
+// Where a record sits in the catalog it comes from, 0–1. People keep a few records from anybody, not all of them:
+// a catalog eight times the size leaves about three times as many behind, not eight.
+export const KEPT=40;
+export function ranking(list,value){const sorted=[...list].sort((a,b)=>value(a)-value(b)),n=sorted.length,span=n<=KEPT?n:Math.sqrt(KEPT*n),out=new Map();
+  sorted.forEach((x,i)=>out.set(x,n<8?Math.max(.8,(i+1)/n):clamp(1-(n-1-i)/span,0,1)));return out;}
 const weight=(x,plays)=>(x.critic??50)+(x.legacyRecord?.retro??0)+5*Math.log10(1+plays);
 const due=(state,x,month)=>{const age=state.month-month;return age>=FIRST&&(x.legacyRecord?.last==null||state.month-x.legacyRecord.last>=EVERY);};
 const NOTE={forgotten:t=>`"${t}" has slipped out of the conversation.`,underrated:t=>`People are starting to say "${t}" deserved better.`,favorite:t=>`"${t}" is the one your fans keep asking for.`,underground:t=>`"${t}" is an underground classic now.`,anthem:t=>`Home has claimed "${t}" as its own.`,
   cult:t=>`"${t}" has become a cult classic.`,acclaimed:t=>`Critics still hold up "${t}" as essential.`,hit:t=>`"${t}" has never really gone away.`,rediscovered:t=>`A new audience has found "${t}".`,influential:t=>`You can hear "${t}" in other people's records now.`,era:t=>`"${t}" is what those years sounded like.`,legendary:t=>`"${t}" is spoken of as a masterpiece.`};
 function announce(state,change,kind){
-  const {x,to}=change,t=x.title;C.addLog(state,NOTE[to](t),index(to)>=2?'good':'info');
+  const {x,to,from}=change,t=x.title;C.addLog(state,NOTE[to](t),index(to)>=2?'good':'info');
   Music.record(state,`legacy:${kind}:${x.id}:${to}`,'legacy',`${state.build.name} · ${kind==='album'?'The album ':''}"${t}" · ${legacyStatus(to).label}.`,{status:to,...(kind==='album'?{albumId:x.id}:{songId:x.id})});
-  if(PRESTIGE.has(to)){C.changeRespect(state,kind==='album'?2:1.2);state.stats.classics=(state.stats.classics??0)+1;if(['era','legendary'].includes(to))C.milestone(state,'classic',{title:t,status:to});}
+  if(PRESTIGE.has(to)){
+    // A record earns this once, however far its name grows after.
+    if(!PRESTIGE.has(from)){C.changeRespect(state,kind==='album'?2:1.2);state.stats.classics=(state.stats.classics??0)+1;}
+    if(['era','legendary'].includes(to))C.milestone(state,'classic',{title:t,status:to});}
 }
 
 // ---------- rediscovery ----------

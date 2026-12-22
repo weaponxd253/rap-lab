@@ -84,6 +84,9 @@ test('the plan fits the actions and energy left, and rests where you\'d run dry'
 
 // Slice 12 (section 16J): a producer's studio session, found missing by the journeys.
 import * as B from './beats.js';
+import {installCatalogue} from './audio-catalogue.js';
+import {readFileSync as readCatalogue} from 'node:fs';
+installCatalogue(JSON.parse(readCatalogue(new URL('./assets/audio/metadata/instrumentals.json',import.meta.url))));
 const invitedCareer=()=>{const s=career();s.cash=50000;B.ensure(s).rel.tez=30;
   for(let k=0;k<60&&!B.invite(s);k++){s.month++;s.week=0;s.artistId=`inv${k}`;B.monthly(s);}return s;};
 
@@ -95,6 +98,10 @@ test('a producer you know invites you to a session: on the calendar, leases at h
   assert.ok(Cal.entries(s).some(x=>x.kind==='producer'&&x.spot==='beats'));
   const half=B.catalogue(s,'tez').map(x=>x.lease);v.status='closed';const full=B.catalogue(s,'tez').map(x=>x.lease);v.status='open';
   half.forEach((h,i)=>assert.equal(h,Math.max(50,Math.round(full[i]*B.INVITE.discount))));
+  // The marketplace sells the library, so the session's price has to hold there too, and only for them.
+  const lib=id=>B.library(s,id).map(x=>x.lease),halfLib=lib('tez'),other=B.PRODUCERS.find(p=>p.id!=='tez'&&lib(p.id).length).id,otherLib=lib(other);
+  v.status='closed';const fullLib=lib('tez');assert.ok(fullLib.length);assert.deepEqual(lib(other),otherLib);v.status='open';
+  halfLib.forEach((h,i)=>assert.equal(h,Math.max(50,Math.round(fullLib[i]*B.INVITE.discount))));
   const rel=s.beats.rel.tez,beat=B.catalogue(s,'tez')[0];
   B.buy(s,beat.id,'lease');
   assert.equal(s.beats.invite.status,'went');

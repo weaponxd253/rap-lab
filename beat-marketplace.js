@@ -47,6 +47,8 @@ export function renderMarketplace({state,view,preview,onPreview,onStop,onAction,
     select('mood','Mood',[['','All moods'],...[...new Set(all.flatMap(b=>b.mood??[]))].sort().map(m=>[m,m])]),
     select('sort','Sort',[['quality','Production quality'],['price-asc','Price: low to high'],['price-desc','Price: high to low']]));
   const content=el('div',{class:'market-content'});
+  const host=view.tab!=='ledger'&&view.tab!=='commissions'&&B.invite(state);
+  if(host&&(!producer||producer.id===host.producer))content.append(el('p',{class:'market-session',role:'status',text:`${B.producer(host.producer).name}'s studio session: every lease from them is half price, this week and next.`}));
   // Where the two of you stand, and whether you hear the same records.
   const chemistryLine=()=>{const s=Chem.stage(state,profile.id),fit=producerFit(state,profile.id,{traits:Artistry.coreTraits(state)}),aims=PRODUCER_AIMS[profile.tier],names=ids=>ids.map(id=>directionOf(id).label.toLowerCase()).join(', '),bonus=Chem.bonus(state,profile.id);
     return el('div',{class:'producer-chemistry'},artistryArt('chemistry',s.art),el('div',{},el('strong',{text:`${s.label} · ${fit.label.toLowerCase()} for you (${fit.score})`}),el('small',{text:`${fit.reasons.slice(0,3).join('. ')}.${bonus?` Chemistry is worth ${bonus>0?'+':'−'}${Math.abs(bonus)} production.`:''}`}),aims?el('small',{text:`Drawn to: ${names(aims.likes)}.${aims.dislikes.length?` Not interested in: ${names(aims.dislikes)}.`:''}`}):null));};

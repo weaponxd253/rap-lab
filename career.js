@@ -5,6 +5,7 @@ import {skill,rating,recipeScore,GRADES,PLAY_WEIGHT,RATING_WEIGHT} from './frees
 import * as B from './beats.js';
 import * as M from './mixing.js';
 import * as Rel from './release.js';
+import * as Audience from './audience.js';
 import * as E from './era.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
@@ -288,9 +289,14 @@ export function record(state,songId,random=Math.random,options={}){
   return finishRecord(state,song,{take:roll(state.build,RECORD_RECIPE,random),room,beat});
 }
 // Critics read mostly the lyrics, plus originality: an experimental song, or an experimental beat.
+// What the critics expect from you by now. The higher you stand, the better a record has to be to lift you further.
+export const expected=state=>34+state.respect*.53;
+export const CRITIC_HIGH=88;
 export function criticScore(song,random){
   const t=songType(song),p=songParts(song),original=song.beat?.style==='experimental'?3:0;
-  return Math.round(clamp(.5*song.quality+.5*p.lyrics+t.critic+(song.authentic??0)+original+normal(random)*6,0,100));
+  const said=.5*song.quality+.5*p.lyrics+t.critic+(song.authentic??0)+original+normal(random)*6;
+  // Praise gets harder to come by near the top, so a perfect review stays an event.
+  return Math.round(clamp(said>CRITIC_HIGH?CRITIC_HIGH+(said-CRITIC_HIGH)*.5:said,0,100));
 }
 // scheduled: announced last month (release.js), so the action was already spent.
 export function release(state,songId,random=Math.random,{scheduled=false}={}){
@@ -299,7 +305,7 @@ export function release(state,songId,random=Math.random,{scheduled=false}={}){
   // Critics compare the song with what they now expect from you.
   song.critic=Math.round(clamp(criticScore(song,random)+Rel.criticBonus(state,song)+Camp.critic(state)+Art.launchEffects(state,song).critic,0,100));
   // A release crowded by others gets less of the critics' attention too.
-  const att=attention(state),expectation=35+state.respect*.5,respectChange=clamp((song.critic-expectation)/8,-6,8)*att;
+  const att=attention(state),expectation=expected(state),respectChange=clamp((song.critic-expectation)/8,-6,8)*att;
   changeRespect(state,respectChange);
   song.releasedWeek=weekIndex(state);
   recoupPush(state,launch(state,song,random,{fans:att,discovery:att,odds:att}));Camp.spend(state,song.title,[song]);B.afterRelease(state,song,random);Rel.onRelease(state,song);
@@ -333,7 +339,7 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   const quality=(q/70)**2,catchy=(reach(song,p)/70)**2;
   const fanStreams=state.fans*state.loyalty/100*(.5+state.hype/100)*3*quality*fanShare;
   // New listeners: local and playlist reach, plus word of mouth from your fans.
-  let discovery=(2000*(1+state.hype/25)*era.reach+state.fans*.25*(1+state.hype/50))*catchy*discShare;
+  let discovery=(2000*(1+state.hype/25)*era.reach+Audience.talkers(state.fans)*.25*(1+state.hype/50))*catchy*discShare;
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
   const deal=state.deal,push=deal?marketingPush(deal,song):0;
   discovery*=Img.reception(state)*Feed.teaser(song)*Live.favourite(song)*Seasons.trendBoost(state,song);   // the quarter's trend   // the public's mood: ±12.5% at the extremes
@@ -395,7 +401,7 @@ export function releaseProject(state,projectId,random=Math.random){
 function putOut(state,songs,random,{title,critic:base,cohesion,loyalty,decay,reach=1,respect=0,singles=[],commit=false,compilation=false,extra={}}){
   spend(state,'release');
   const critic=Math.round(clamp(base+normal(random)*5,0,100));
-  const expectation=35+state.respect*.5,respectChange=clamp((critic-expectation)/6,-8,11)*(compilation?.35:1)+respect;
+  const expectation=expected(state),respectChange=clamp((critic-expectation)/6,-8,11)*(compilation?.35:1)+respect;
   changeRespect(state,respectChange);
   // The single you chose can break out; without one, it's the strongest commercial track.
   const fresh=songs.filter(s=>s.status==='recorded'),lead=fresh.find(s=>s.id===singles[0])??[...fresh].sort((a,b)=>(b.type==='commercial')-(a.type==='commercial')||b.quality-a.quality)[0];
@@ -475,6 +481,10 @@ export function strength(build,recipe){return Math.round(100*Math.max(0,Math.min
 export function startShow(state){spend(state,'perform');state.pendingShow=true;}
 // terms: a booked date's (booking.js): its crowd, a fixed fee or a share of the usual one, and how many become fans.
 export const BIG_ROOM=1500;
+// A great night earns respect, but nobody reaches the top of the game on shows alone: the records have to do that,
+// and a second great night in the same month tells people little they didn't know.
+export const STAGE_RESPECT=100;
+export const stageRespect=state=>clamp(1-state.respect/STAGE_RESPECT,0,1)/(1+2*(state.showsThisMonth??0));
 export function finishShow(state,result,random=Math.random,terms=null){
   if(!state.pendingShow)throw new Error('No show in progress');
   const set=Live.setSongs(state);   // tonight's set, before the crowd changes the room
@@ -486,12 +496,12 @@ export function finishShow(state,result,random=Math.random,terms=null){
   let fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
   if(terms?.fee!=null)fee=Math.round(terms.fee);else if(terms?.share)fee=Math.round(fee*terms.share);
   // A chosen set moves the fans a show wins (live.js setFactor); with no set, it's exactly as before.
-  const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show)*Live.setFactor(state)*Live.supportFactor(state)*(terms?.fans??1));
+  const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show)*Live.setFactor(state)*Live.supportFactor(state)*(terms?.fans??1)*Audience.room(state));
   const cut=fee>0?managerTake(state,fee):0;
   const taken=fee>0?Money.take(state,fee):0;   // a 360 deal's cut
   state.cash+=fee-cut-taken;state.stats.earnings+=fee-cut-taken;Music.onShow(state,state.tour?.dates?.find(d=>d.n===state.pendingTour)?.city??state.build.scene,newFans,result.grade);
   Pol.onShow(state,crowd);   // a date Curtis booked: his crowd, and whether he pays (politics.js)
-  state.hype=clamp(state.hype+result.hype,0,100);changeRespect(state,result.respect);
+  state.hype=clamp(state.hype+result.hype,0,100);changeRespect(state,result.respect>0?result.respect*stageRespect(state):result.respect);
   state.loyalty=clamp(state.loyalty+(result.performance>=.62?2:-1),0,100);
   const rank=g=>GRADES.findIndex(x=>x.grade===g);
   if(!state.stats.bestGrade||rank(result.grade)<rank(state.stats.bestGrade))state.stats.bestGrade=result.grade;
@@ -542,7 +552,7 @@ function weekTick(state){
     Production.trackPlays(state,s,played);
     s.fanStreams=Math.round(s.fanStreams*f);s.discoveryStreams=Math.round(s.discoveryStreams*f);s.monthlyStreams=s.fanStreams+s.discoveryStreams;
   }
-  const market=E.rules(state).market,newFans=newListeners*(1-Math.min(1,state.fans/market))**2;
+  const newFans=newListeners*Audience.room(state)**2;   // the fewer left who'd like this, the fewer you win
   state.fans+=Math.round(newFans);state.monthStreams=(state.monthStreams??0)+streams;
   Music.syncFans(state);
   state.hype=Math.round(state.hype*HYPE_WEEK*10)/10;state.energy=clamp(state.energy+WEEK_RECOVERY,0,100);
@@ -639,14 +649,16 @@ export function catalogue(state){
 // Four pillars, each 0–100 against fixed benchmarks, weighted by the ambition.
 export function legacy(state){
   const log10=n=>Math.log10(Math.max(1,n));
-  const top=state.songs.filter(s=>s.critic!==null).map(s=>s.critic).sort((a,b)=>b-a).slice(0,5);
+  const reviews=state.songs.filter(s=>s.critic!==null).map(s=>s.critic).sort((a,b)=>b-a);
+  // The best quarter of your work, five songs at least: one lucky review in three hundred isn't a reputation.
+  const top=reviews.slice(0,Math.max(5,Math.round(reviews.length/4)));
   const pillars={
-    // 100 fans scores 0 and 50M scores 100; 100K streams 0 and 10B 100.
-    reach:clamp(.7*100*(log10(state.stats.peakFans)-2)/5.7+.3*100*(log10(state.stats.lifetimeStreams)-5)/5,0,100),
-    respect:clamp(.6*state.stats.peakRespect+.4*(top.length?top.reduce((a,b)=>a+b,0)/5:0),0,100),
-    // $1K scores 0 and $50M scores 100.
+    // 100 fans scores 0 and 200M scores 100; 100K streams 0 and 100B 100.
+    reach:clamp(.7*100*(log10(state.stats.peakFans)-2)/6.3+.3*100*(log10(state.stats.lifetimeStreams)-5)/6,0,100),
+    respect:clamp(.6*state.stats.peakRespect+.4*(top.length?top.reduce((a,b)=>a+b,0)/Math.max(5,top.length):0),0,100),
+    // $1K scores 0 and $1B scores 100.
     // Your own label counts: the masters of the artists you signed.
-    wealth:clamp(100*(log10(state.stats.earnings+catalogue(state)+(state.imprint?.value??0))-3)/4.7,0,100),
+    wealth:clamp(100*(log10(state.stats.earnings+catalogue(state)+(state.imprint?.value??0))-3)/6,0,100),
     // Twenty years with releases, a loyal base, and still being relevant at the end.
     longevity:clamp(.6*Math.min(100,state.stats.releaseYears.length*5)+.2*state.loyalty+.2*100*state.fans/Math.max(1,state.stats.peakFans),0,100)
   };

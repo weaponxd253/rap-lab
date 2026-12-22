@@ -31,7 +31,7 @@ export function library(state,id,filters={}){
   const b=ensure(state);
   return queryInstrumentals(year(state),{...filters,producer:id}).map(row=>({...row,name:row.title,producer:row.producerId,
     quality:row.productionQuality,difficulty:row.rhythmicComplexity/100,pace:STYLES[row.style].pace,
-    lease:price(state,id,Math.max(row.price,producer(id).price[0]),filters),exclusive:price(state,id,Math.max(row.price,producer(id).price[0])*producer(id).exclusive,filters),need:0,
+    lease:sessionPrice(state,id,price(state,id,Math.max(row.price,producer(id).price[0]),filters),filters),exclusive:price(state,id,Math.max(row.price,producer(id).price[0])*producer(id).exclusive,filters),need:0,
     sold:b.bought.includes(row.id)||b.owned.some(x=>x.id===row.id),locked:false}));
 }
 
@@ -74,7 +74,7 @@ export function catalogue(state,id,options={}){
     const beat=makeBeat(random,{id:`${id}-${state.month}-${i}`,producer:id,style,quality:p.quality[0]+(p.quality[1]-p.quality[0])*t+bonus+(random()-.5)*4,t,taken});
     const base=p.price[0]+(p.price[1]-p.price[0])*t;
     beat.lease=price(state,id,base,options);beat.exclusive=price(state,id,base*p.exclusive,options);beat.need=NEED[i];
-    if(!options.npc&&invited(state,id))beat.lease=Math.max(50,round(beat.lease*INVITE.discount));   // the studio session's price
+    beat.lease=sessionPrice(state,id,beat.lease,options);
     beat.sold=b.bought.includes(beat.id);beat.locked=rel<beat.need;
     return beat;
   });
@@ -184,6 +184,8 @@ export function monthly(state){
 export const INVITE={chance:.3,minRel:20,weeks:2,discount:.5,lapse:-3,cancel:-2,went:3};
 export function invite(state){const v=ensure(state).invite;return v&&v.status==='open'&&weekIndex(state)<=v.last?v:null;}
 export const invited=(state,id)=>invite(state)?.producer===id;
+// What a lease costs you in their session: half price, on everything they sell.
+const sessionPrice=(state,id,lease,{npc=false}={})=>!npc&&invited(state,id)?Math.max(50,round(lease*INVITE.discount)):lease;
 // Called as each month starts (from monthly): at most one invite open, from the producer you know best.
 function maybeInvite(state){
   const b=ensure(state);if(invite(state))return null;

@@ -29,6 +29,7 @@ import {renderMarketplace} from './beat-marketplace.js';
 import * as T from './takes.js';
 import * as M from './mixing.js';
 import * as Rel from './release.js';
+import * as Audience from './audience.js';
 import * as E from './era.js';
 import * as Box from './inbox.js';
 import * as V from './voice.js';
@@ -1871,6 +1872,14 @@ function campaignBlock(song=null){
     el('p',{class:'camp-sum'},sel.length?`${money(e.cost)} in all. ${song?`On "${song.title}"`:'On your latest song'}: about +${e.push}% new listeners${e.breakout>1?`, breakout odds ×${e.breakout}`:''}${fx.length?`, ${fx.join(', ')}`:''}.`:'Tick the channels you want.'),
     choice(sel.length?`Book it · ${money(e.cost)}`:'Book the campaign',song?'Spent when this song comes out.':'Spent on your next release.',why,()=>{try{Camp.book(state,sel,lv);campSel={channels:[],level:'standard'};campOpen=false;save();render();renderPanel();}catch(err){toast(err.message);}},'hot small'));
 }
+// How far the music you make now could travel (audience.js), so slower growth is never a mystery.
+function audienceBlock(){
+  if(!state.songs.some(s=>s.status==='released'))return null;
+  const a=Audience.outlook(state);
+  return el('article',{class:'audience-reach'},el('strong',{text:`Your music could reach about ${fmt(a.ceiling)} people today`}),
+    el('div',{class:'audience-meter',role:'img','aria-label':`${Math.min(100,a.filled)}% of them are fans`},el('i',{style:{width:`${Math.max(1,Math.min(100,a.filled))}%`}})),
+    el('p',{text:`${a.line} ${a.next}`}));
+}
 // Your own label: what it takes to start one, then the roster and who you could sign.
 function imprintBlock(){
   const v=P.view(state);
@@ -2768,7 +2777,7 @@ const LAPTOP={
         [`Lifetime ${V.term(state,'unit')}`,fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
         ...(state.feed?.followers!=null?[['Followers',fmt(state.feed.followers)]]:[]),['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[[`Paid to ${C.managerShort(state)}`,money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
-      eraBlock(),liveCareerBlock(),leverageBlock(),reputationBlock(),mastersBlock(),
+      audienceBlock(),eraBlock(),liveCareerBlock(),leverageBlock(),reputationBlock(),mastersBlock(),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
       el('button',{type:'button',class:'link-button',text:`Industry network (${Ind.known(state).length} known)`,onclick:()=>sub('network')}),
       el('button',{type:'button',class:'link-button',text:`Achievements and plaques (${Object.keys(state.achievements??{}).length} of ${A.ACHIEVEMENTS.length})${LC.unseen(state)?` · ${LC.unseen(state)} new live badge${LC.unseen(state)===1?'':'s'}`:''}`,onclick:()=>sub('plaques')}),

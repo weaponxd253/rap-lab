@@ -5,13 +5,15 @@
 //   #career/<id> play that career, or see its legacy if it has ended
 import * as C from './career.js';
 import {lookFor} from './looks.js';
-import {$,el,fmt,money,artistName,cap,fadeThrough,EXPRESSION_X} from './ui.js';
-import {careers,byRecent,latestActive,deleteCareer} from './storage.js';
+import {$,el,toast,fmt,money,artistName,cap,fadeThrough,EXPRESSION_X} from './ui.js';
+import {careers,byRecent,latestActive,onSaveProblem} from './storage.js';
+import {openSaves,saveNotice} from './save-ui.js';
 import {openCreate} from './create.js';
 import {openPlay,closePlay} from './play.js';
 import * as Display from './display.js';
 import {setAudioScene} from './audio-scenes.js';
 Display.apply();
+onSaveProblem(message=>toast(message));
 
 const SCREENS=['menu','create','play','legacy'];
 export function show(screen){
@@ -31,7 +33,7 @@ function openMenu(){
   $('menu-list').replaceChildren(...[
     latest&&item('Continue',`${artistName(latest.build)} · ${C.dateLabel(latest)}`,()=>fadeThrough(()=>go(`#career/${latest.artistId}`)),'primary'),
     item('New career','Create your artist',()=>go('#new'),latest?'':'primary'),
-    all.length?item('Load career',`${all.length} saved`,openCareers):null,
+    item(all.length?'Load career':'Load a backup',all.length?`${all.length} saved · backups and storage`:'From a file you downloaded',openCareers),
     item('Settings','Audio channels, latency, text size, motion',()=>Display.open()),
     link('Freestyle booth','Practice on stage','stage.html'),
     link('Artist sandbox','The full builder, no career','builder.html')].filter(Boolean));
@@ -42,19 +44,9 @@ function openMenu(){
       el('div',{class:'mc-text'},el('span',{text:'LAST PLAYED'}),el('strong',{text:artistName(latest.build)}),el('small',{text:`${C.dateLabel(latest)} · ${fmt(latest.fans)} fans · ${money(latest.cash)}`})));
   }
   $('menu-list').querySelector('.menu-item')?.focus({preventScroll:true});
+  void saveNotice($('menu-foot'));
 }
-function openCareers(){
-  const d=$('careers');
-  const rows=byRecent().map(c=>el('li',{},
-    el('button',{class:'career-row',type:'button',onclick:()=>{d.close();go(`#career/${c.artistId}`);}},
-      el('strong',{text:artistName(c.build)}),
-      el('span',{text:c.ended?`${c.legacy?.tier??'Retired'} · legacy ${c.legacy?.score??'—'}`:`${C.dateLabel(c)} · ${fmt(c.fans)} fans · ${money(c.cash)}`})),
-    el('button',{class:'ghost-button',type:'button','aria-label':`Delete ${artistName(c.build)}'s career`,text:'Delete',onclick:()=>{
-      if(!confirm(`Delete ${artistName(c.build)}'s career? This can't be undone.`))return;
-      deleteCareer(c.artistId);d.close();openMenu();if(byRecent().length)openCareers();}})));
-  d.replaceChildren(el('div',{class:'modal-head'},el('h2',{text:'Your careers'}),el('button',{class:'ghost-button',type:'button',text:'Close',onclick:()=>d.close()})),el('ul',{class:'career-list'},...rows));
-  d.showModal();
-}
+function openCareers(){openSaves({onOpen:id=>go(`#career/${id}`),onChange:openMenu});}
 
 // ---------- legacy ----------
 export function openLegacy(state){
