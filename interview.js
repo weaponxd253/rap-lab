@@ -2,6 +2,7 @@
 // There is no single right answer. Each answer is an approach (tell a story, crack a joke, take a shot...) that
 // rolls against your attributes, pleases or annoys the host, and shapes how the media sees you over time.
 // Pure functions on the career state, like career.js. The interview in progress lives in state.pendingInterview.
+import * as Dialogue from './dialogue.js';
 import {spend,changeRespect,addLog} from './career.js';
 import * as E from './era.js';
 import {skill,rating} from './freestyle.js';
@@ -278,7 +279,7 @@ export function startInterview(state,id,random=Math.random){
   const rival=R.hotTopic(state,id),feud=R.hotFeud(state)?.key??null;
   const topical=[...(rival?[question('rival')]:[]),...(feud?[question('feud')]:[])];
   const ids=[...own.filter(q=>!(rival&&q.group==='bait')),...topical,...open].slice(0,o.questions).map(q=>q.id);
-  state.pendingInterview={outlet:id,questions:ids,answers:[],freestyle:o.freestyle?'ahead':'none',month:state.month,rival,feud:ids.includes('feud')?feud:null};
+  state.pendingInterview={outlet:id,questions:ids,answers:[],freestyle:o.freestyle?'ahead':'none',month:state.month,opening:Dialogue.onInterview(state,o.hosts[0]),rival,feud:ids.includes('feud')?feud:null};
   return state.pendingInterview;
 }
 

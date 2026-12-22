@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dialogue lines",
+  "type": "object",
+  "required": [
+    "type",
+    "entries"
+  ],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "status",
+          "eraFrom",
+          "source",
+          "kind",
+          "situations",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{2,63}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "in-review",
+              "approved",
+              "released",
+              "archived"
+            ]
+          },
+          "eraFrom": {
+            "type": "integer",
+            "minimum": 1984
+          },
+          "eraTo": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "written",
+                  "ai-assisted",
+                  "workbook",
+                  "commissioned"
+                ]
+              }
+            }
+          },
+          "review": {
+            "type": "object",
+            "required": [
+              "by",
+              "date"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "situations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "text": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 320
+          },
+          "voices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "speakers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bond": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      }
+    }
+  }
+}

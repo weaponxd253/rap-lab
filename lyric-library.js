@@ -7,6 +7,7 @@ import {rating} from './freestyle.js';
 import {seeded} from './beats.js';
 import {syllables} from './lyric-language.js';
 import {styleFor} from './audio-catalogue.js';
+import {toLyric} from './content-format.js';
 export {schema};
 export const CONCEPTS=schema.concepts,WRITING_STYLES=schema.styles,TONES=schema.tones;
 const clamp=(n,low=0,high=1)=>Math.max(low,Math.min(high,n));
@@ -57,6 +58,9 @@ export async function loadLyricLibrary({fetcher=globalThis.fetch,location=global
     const paths=[...(manifest.approvedPacks??[]),...(dev?manifest.developmentPacks??[]:[])];
     if(!paths.length||paths.some(p=>typeof p!=='string'||!/^((packs|review)\/[a-zA-Z0-9_.-]+\.json)$/.test(p)))throw new Error('Invalid lyric pack manifest.');
     const packs=await Promise.all(paths.map(path=>read(`assets/lyrics/${path}`)));
+    // The content pipeline's working files, on a developer's own machine only: drafts can be tried in a real song.
+    if(dev){const working=await read('content/manifests/manifest.json').then(m=>Promise.all(m.packs.filter(p=>p.type==='lyrics').map(p=>read(`content/${p.path}`)))).catch(()=>[]);
+      const known=new Set(packs.flatMap(p=>p.entries.map(e=>e.id)));for(const [i,p]of working.entries())packs.push({id:`content-${i}`,entries:p.entries.map(toLyric).filter(e=>!known.has(e.id))});}
     // An approved pool cannot smuggle Draft/Retired entries into a production install.
     for(let i=0;i<(manifest.approvedPacks?.length??0);i++)if(packs[i].entries.some(e=>e.status!=='approved'))throw new Error('An approved pack contains unapproved lyrics.');
     if(generation!==loadGeneration)throw new Error('Lyric library loading was superseded.');
@@ -119,6 +123,12 @@ export function passageFeedback(entry,ctx){
   return {rhyme,theme,tone,continuity,alliteration,internal:entry.devices.includes('internal'),assonance:entry.devices.includes('assonance'),risk,artistry,hookPotential,reuse:used>0,
     notes:[rhyme.kind,theme>=.8?'on concept':'neutral transition',tone===1?'matches emotional direction':null,alliteration?'alliteration':null,entry.devices.includes('internal')?'tagged internal rhyme':null,risk?'creative variation':null,used?'previously used — callbacks are allowed':null].filter(Boolean)};
 }
+// What the content pipeline knows about a passage: how hard it is against how good you are, the tempo it was written for,
+// and who is talking. Older entries don't say, and get nothing added or taken.
+export function suits(entry,ctx,last=null){
+  if(entry.complexity==null)return 0;const a=ctx.attributes??{},skill=((a.lyricism??50)+(a.technical??50)+(a.wordplay??50))/3,bpm=ctx.instrumental?.bpm;
+  return 1.6*(1-Math.abs(entry.complexity-skill)/100)+(bpm&&entry.bpm?(bpm>=entry.bpm[0]&&bpm<=entry.bpm[1]||bpm/2>=entry.bpm[0]&&bpm/2<=entry.bpm[1]?1.4:-.8):0)+(last?.perspective&&last.perspective===entry.perspective?.8:0);
+}
 export function selectLyrics(ctx,{seed='lyrics',count=3,exclude=[]}={}){
   const candidates=[...new Set([...(byConceptSection.get(`${ctx.section}|${ctx.concept}`)??[]),...(ctx.secondaryConcept?byConceptSection.get(`${ctx.section}|${ctx.secondaryConcept}`)??[]:[]),...(ctx.previous.length?byConceptSection.get(`${ctx.section}|`)??[]:[])])],eligible=[],locked=[];
   for(const entry of candidates){const why=eligibility(entry,ctx);if(why){if(entry.concepts.includes(ctx.concept))locked.push({id:entry.id,reason:why});continue;}if(!exclude.includes(entry.id))eligible.push(entry);}
@@ -133,7 +143,7 @@ export function selectLyrics(ctx,{seed='lyrics',count=3,exclude=[]}={}){
     const theme=entry.concepts.includes(ctx.concept)?1:entry.concepts.includes(ctx.secondaryConcept)?.8:.5,tone=entry.tones.includes(ctx.tone)?1:entry.tones.length?.45:.6;
     const continuity=last&&shared(last.motifs??[],entry.motifs)?.9:theme*.8,rhyme=last&&shared(last.rhymeGroups??[],entry.rhymeGroups)?1:.35;
     const openingUse=ctx.usage[`opening:${entry.openingKey}`]?.selected??0;
-    const result=Math.max(.01,(1+5*theme+2*tone+(entry.styles.includes(ctx.style)?3:0)+(entry.instrumentalStyles.includes(genre)?2:0)+(entry.tones.some(t=>beatTones.has(t))?1:0)+(entry.concepts.some(c=>(ctx.musicalThemes??[]).includes(c))?.7:0)+(entry.styles.some(s=>(ctx.regionalStyles??[]).includes(s))?.5:0)+(ctx.inspiration&&entry.careerTriggers.includes(ctx.inspiration)?3:0)+(entry.narrativeStage&&entry.narrativeStage===ctx.narrativeStage?3:0)+continuity+rhyme)/(1+(use?.selected??0)*.35+openingUse*.1+(current?10:0)+(use?.lastReleasedMonth!=null?2:0)));
+    const result=Math.max(.01,(1+5*theme+2*tone+(entry.styles.includes(ctx.style)?3:0)+(entry.instrumentalStyles.includes(genre)?2:0)+(entry.tones.some(t=>beatTones.has(t))?1:0)+(entry.concepts.some(c=>(ctx.musicalThemes??[]).includes(c))?.7:0)+(entry.styles.some(s=>(ctx.regionalStyles??[]).includes(s))?.5:0)+(ctx.inspiration&&entry.careerTriggers.includes(ctx.inspiration)?3:0)+(entry.narrativeStage&&entry.narrativeStage===ctx.narrativeStage?3:0)+continuity+rhyme+suits(entry,ctx,last))/(1+(use?.selected??0)*.35+openingUse*.1+(current?10:0)+(use?.lastReleasedMonth!=null?2:0)));
     weights.set(entry.id,result);return result;};
   while(draw.length<Math.min(count,LYRIC_CONFIG.maxOptions)&&pool.length){let point=random()*pool.reduce((n,e)=>n+weight(e),0),index=0;for(;index<pool.length-1;index++){point-=weight(pool[index]);if(point<=0)break;}const [entry]=pool.splice(index,1);draw.push({entry,feedback:passageFeedback(entry,ctx)});}
   return {options:draw,broadened:preferred.length<count,reason:preferred.length<count?'Style and tone preferences were broadened; concept, era, career and content restrictions remain enforced.':null,locked:locked.slice(0,8)};

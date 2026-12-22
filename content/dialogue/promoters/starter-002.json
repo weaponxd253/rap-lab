@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "type": "dialogue",
+  "name": "starter-002",
+  "entries": [
+    {"id":"RC2-PM0001","version":1,"status":"draft","kind":"promoter","situations":["good-night"],"voices":[],"speakers":["reggie-knox"],"text":"I had to ask people to leave last night. They were just standing there, talking about you. Come back soon.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"starter-002"}},
+    {"id":"RC2-PM0002","version":1,"status":"draft","kind":"promoter","situations":["good-night"],"voices":[],"speakers":["reggie-knox"],"text":"The bartender's been here eleven years and she put her towel down to watch. I never saw that before.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"starter-002"}},
+    {"id":"RC2-PM0003","version":1,"status":"draft","kind":"promoter","situations":["bad-night"],"voices":[],"speakers":["reggie-knox"],"text":"Rough one. Everybody gets a rough one in this room. The ones who come back are the ones on my wall.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"starter-002"}},
+    {"id":"RC2-PM0004","version":1,"status":"draft","kind":"promoter","situations":["bad-night"],"voices":[],"speakers":["reggie-knox"],"text":"I've seen worse nights and I've seen who had them. You'd know the names. Get some rest.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"starter-002"}},
+    {"id":"RC2-PM0005","version":1,"status":"draft","kind":"promoter","situations":["come-back"],"voices":[],"speakers":["reggie-knox"],"text":"Room's quiet midweek. If you want to try new material in front of people who won't be polite, you know the door.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"starter-002"}},
+    {"id":"RC2-PM0006","version":1,"status":"draft","kind":"promoter","situations":["come-back"],"voices":[],"speakers":["reggie-knox"],"text":"Good turnout. There were kids at the door asking which one was you. I pointed at the poster.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"starter-002"}}
+  ]
+}

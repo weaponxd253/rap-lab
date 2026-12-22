@@ -3,6 +3,7 @@
 // viral moments, a fan's first reaction, and your own posts. Nothing is invented to fill space.
 // Only your posts, followers and what posting has done are stored (state.feed); the rest is read from where it already lives,
 // so older saves show their history as soon as they load.
+import * as Dialogue from './dialogue.js';
 import * as E from './era.js';
 import * as Tech from './tech.js';
 import * as V from './voice.js';
@@ -167,6 +168,8 @@ export function items(state){
   // Moments that spread.
   for(const v of state.image?.viral??[])if(visible(v.month))out.push({id:`viral:${v.month}:${handleOf(v.what)}`,month:v.month,kind:'viral',author:{kind:'scene',name:p.posting?'Trending':'All over the city'},
     text:`${v.what} ${v.local?'is all anyone in the city talks about.':'is everywhere.'}`,stats:stats(state,`viral:${v.month}`,v.fans*20,p)});
+  // What listeners say about where you are now (dialogue.js).
+  for(const x of Dialogue.lines(state,'feed'))if(visible(x.month)&&p.id!=='bulletin'){const r=V.seeded(`who:${x.n}`),nick=ROTATE(r,['northside','rewind','tapedeck','lowend','cornerstore','b_side']);out.push({id:`said:${x.n}`,month:x.month,kind:'fan',author:{kind:'fan',name:p.posting?`@${nick}${Math.floor(r()*99)}`:p.id==='magazine'?'Letter to the editor':forumName(nick,r),handle:p.posting?`@${nick}`:null},text:x.text,stats:stats(state,`said:${x.n}`,state.fans*.05+200,p)});}
   // Your own posts.
   for(const x of f.posts)out.push({id:x.id,month:x.month,kind:'post',author:me,text:x.text,extra:x.extra,mine:true,stats:stats(state,x.id,(f.followers??0)*.4+x.gain.followers*3,p)});
   return out.sort((a,b)=>b.month-a.month||(b.mine?1:0)-(a.mine?1:0)).slice(0,LIMIT);

@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "packs": [
+    {
+      "type": "instrumentals",
+      "path": "instrumentals/catalog.json"
+    },
+    {
+      "type": "lyrics",
+      "path": "lyrics/verses/starter-002.json"
+    },
+    {
+      "type": "lyrics",
+      "path": "lyrics/hooks/starter-002.json"
+    },
+    {
+      "type": "lyrics",
+      "path": "lyrics/storytelling/starter-002.json"
+    },
+    {
+      "type": "lyrics",
+      "path": "lyrics/freestyle/starter-002.json"
+    },
+    {
+      "type": "lyrics",
+      "path": "lyrics/diss/starter-002.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/producers/starter-002.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/rivals/starter-002.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/interviews/starter-002.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/executives/starter-002.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/promoters/starter-002.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/fans/starter-002.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/friends/starter-002.json"
+    },
+    {
+      "type": "lyrics",
+      "path": "lyrics/verses/workbook-001.json"
+    },
+    {
+      "type": "lyrics",
+      "path": "lyrics/hooks/workbook-001.json"
+    },
+    {
+      "type": "lyrics",
+      "path": "lyrics/diss/workbook-001.json"
+    }
+  ]
+}

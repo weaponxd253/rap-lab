@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Lyric passages",
+  "type": "object",
+  "required": [
+    "type",
+    "entries"
+  ],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "status",
+          "eraFrom",
+          "source",
+          "kind",
+          "lines",
+          "concepts",
+          "styles",
+          "tones",
+          "complexity",
+          "intensity",
+          "explicit",
+          "perspective",
+          "rhyme",
+          "bpm"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{2,63}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "in-review",
+              "approved",
+              "released",
+              "archived"
+            ]
+          },
+          "eraFrom": {
+            "type": "integer",
+            "minimum": 1984
+          },
+          "eraTo": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "written",
+                  "ai-assisted",
+                  "workbook",
+                  "commissioned"
+                ]
+              }
+            }
+          },
+          "review": {
+            "type": "object",
+            "required": [
+              "by",
+              "date"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "two-bar",
+              "four-bar",
+              "hook",
+              "story",
+              "freestyle",
+              "diss",
+              "intro",
+              "outro"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "concepts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "styles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "complexity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "intensity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "explicit": {
+            "type": "boolean"
+          },
+          "perspective": {
+            "enum": [
+              "first",
+              "second",
+              "third",
+              "we"
+            ]
+          },
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "triggers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rhyme": {
+            "type": "object",
+            "required": [
+              "scheme",
+              "kind",
+              "families"
+            ],
+            "properties": {
+              "scheme": {
+                "enum": [
+                  "AA",
+                  "AABB",
+                  "ABAB",
+                  "ABCB",
+                  "AAAA",
+                  "AAXA",
+                  "Free"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "perfect",
+                  "near",
+                  "mixed"
+                ]
+              },
+              "families": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "bpm": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      }
+    }
+  }
+}

@@ -31,6 +31,7 @@ import * as M from './mixing.js';
 import * as Rel from './release.js';
 import * as Audience from './audience.js';
 import * as Arc from './career-arc.js';
+import * as Dialogue from './dialogue.js';
 import * as Profile from './legacy-profile.js';
 import {level as difficultyOf} from './difficulty.js';
 import * as E from './era.js';
@@ -90,6 +91,7 @@ export async function openPlay(id){
   state=careers[id];active=true;
   void B.loadCatalogue().catch(()=>{});
   void WR.loadLyricLibrary().catch(()=>{});
+  void Dialogue.load().catch(()=>{});
   if(!state.ended&&(!state.rivals||!state.labels||L.LABELS.some(l=>!state.labels.rel[l.id]))){R.ensure(state);L.ensure(state);save();}
   if(C.ensureWeeks(state))save();
   Art.ensure(state);
@@ -180,7 +182,9 @@ async function act(action,run,popText,after=null){
     if(after&&result&&!(state.guide&&G.unread(state))&&!busy){await whenHome();if(!panel&&!busy)after(result);}}
 }
 const writeSong=type=>act('write',()=>C.write(state,type,Math.random,{direction:directionFor(type)}),s=>`"${s.title.toUpperCase()}"`);
-const recordSong=(id,beat,room)=>(state.lastRoom=room,act('record',()=>C.record(state,id,Math.random,{beat,room}),s=>`QUALITY ${s.quality}`,()=>showStudioEvent()));
+const recordSong=(id,beat,room)=>(state.lastRoom=room,act('record',()=>C.record(state,id,Math.random,{beat,room}),s=>`QUALITY ${s.quality}`,s=>{saidInStudio(s);showStudioEvent();}));
+// What the producer said about the take that just went down.
+function saidInStudio(song){const x=Dialogue.lines(state,'studio').findLast(l=>l.songId===song?.id),who=x&&Dialogue.sender(state,x.from);if(who)toast(`${who.name}: “${x.text}”`,6500);}
 const releaseSong=(id,plan={})=>act('release',()=>{Rel.prepare(state,id,plan);return R.releaseDiss(state,id);},s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} ${V.term(state,'unit').toUpperCase()}`,s=>showReactions({songId:s.id}));
 const releaseProject=id=>act('release',()=>C.releaseProject(state,id),a=>`"${a.title.toUpperCase()}" IS OUT`,a=>showReactions({album:a.id}));
 const writeDiss=(id,strategy)=>act('write',()=>R.writeDiss(state,id,strategy),s=>`"${s.title.toUpperCase()}"`);
@@ -885,7 +889,7 @@ async function exitBooth(){
   await fadeThrough(()=>{$('booth').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('mic'));render();}},150);
   if(!active)return;
   const h=await whenHome();
-  if(h){busy=true;render();h.setControls(false);await h.act('record');if(home())h.pop(`QUALITY ${song.quality}`);h.setControls(true);busy=false;}
+  if(h){busy=true;render();h.setControls(false);await h.act('record');if(home())h.pop(`QUALITY ${song.quality}`);h.setControls(true);busy=false;saidInStudio(song);}
   if(active){render();checkGuide();if(!panel&&!(state.guide&&G.unread(state)))showStudioEvent();}
 }
 $('bo-leave').onclick=()=>{
@@ -1254,7 +1258,8 @@ function askQuestion(){
   expressions(q.hostId,'neutral','neutral');
   $('iv-progress').textContent=`Question ${q.index+1} of ${q.total}`;
   const lean=t=>q.host.likes.includes(t)?el('em',{class:'lean up',text:`${firstName(q.host)} likes this`}):q.host.dislikes.includes(t)?el('em',{class:'lean warn-lean',text:`${firstName(q.host)} won't like this`}):null;
-  ivBox(el('p',{class:'iv-line'},el('b',{text:q.host.name}),document.createTextNode(q.text)),
+  const opening=q.index===0&&state.pendingInterview.opening&&Dialogue.render(state.pendingInterview.opening);
+  ivBox(opening?el('p',{class:'iv-line iv-opening'},el('b',{text:I.HOSTS[I.outlet(state.pendingInterview.outlet).hosts[0]].name}),document.createTextNode(opening)):null,el('p',{class:'iv-line'},el('b',{text:q.host.name}),document.createTextNode(q.text)),
     el('div',{class:'iv-options'},...q.options.map((o,i)=>el('button',{type:'button',class:'iv-option',onclick:()=>pickAnswer(i)},
       el('span',{class:'iv-approach'},el('kbd',{text:String(i+1)}),el('strong',{text:o.label}),el('span',{class:'trait',text:I.TRAITS[o.trait]}),lean(o.trait)),
       el('span',{class:'iv-say',text:`“${o.say}”`}),

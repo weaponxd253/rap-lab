@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Instrumentals",
+  "type": "object",
+  "required": [
+    "type",
+    "entries"
+  ],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "status",
+          "eraFrom",
+          "source",
+          "title",
+          "genre",
+          "bpm",
+          "license"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{2,63}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "in-review",
+              "approved",
+              "released",
+              "archived"
+            ]
+          },
+          "eraFrom": {
+            "type": "integer",
+            "minimum": 1984
+          },
+          "eraTo": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "written",
+                  "ai-assisted",
+                  "workbook",
+                  "commissioned"
+                ]
+              }
+            }
+          },
+          "review": {
+            "type": "object",
+            "required": [
+              "by",
+              "date"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "genre": {
+            "type": "string"
+          },
+          "bpm": {
+            "type": "number"
+          },
+          "key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "profile": {
+            "type": "object",
+            "properties": {
+              "energy": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "atmosphere": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "bass": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "melodic": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "complexity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "storytelling": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "hook": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          },
+          "producer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "audio": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "sections": {
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "stems": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "license": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

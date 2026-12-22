@@ -14,7 +14,7 @@ export const signed=(n,f=x=>String(Math.round(x)))=>(n>=0?'+':'−')+f(Math.abs(
 export const artistName=b=>b.name.trim()||'THE UNKNOWN';
 export const cap=s=>s[0].toUpperCase()+s.slice(1);
 let toastTimer;
-export function toast(text){const t=$('toast');t.textContent=text;t.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),2800);}
+export function toast(text,ms=2800){const t=$('toast');t.textContent=text;t.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),ms);}
 export const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // Fade the whole window to black, run the change, then fade back in.

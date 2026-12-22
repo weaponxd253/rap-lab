@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "type": "lyrics",
+  "name": "workbook-001",
+  "entries": [
+    {"id":"RC2-L0032","version":1,"status":"draft","kind":"diss","lines":["Your whole campaign is a borrowed microphone","Take away the noise and the silence is your own"],"concepts":["rivalry"],"styles":["battle-rap"],"tones":["defiant"],"complexity":30,"intensity":60,"explicit":false,"eraFrom":1984,"eraTo":2035,"regions":[],"perspective":"second","role":null,"triggers":["active-rivalry"],"rhyme":{"scheme":"AA","kind":"near","families":["one"]},"bpm":[76,104],"source":{"kind":"workbook","note":"Complexity, intensity, tempo and rhyme were filled in from the text. Check them."}},
+    {"id":"RC2-L0033","version":1,"status":"draft","kind":"diss","lines":["You changed the credits when the spotlight turned gold","Funny how the fine print tells the story you sold"],"concepts":["betrayal"],"styles":["boom-bap"],"tones":["defiant"],"complexity":50,"intensity":60,"explicit":false,"eraFrom":1990,"eraTo":2035,"regions":[],"perspective":"second","role":null,"triggers":["betrayed"],"rhyme":{"scheme":"AA","kind":"perfect","families":["old"]},"bpm":[76,104],"source":{"kind":"workbook","note":"Complexity, intensity, tempo and rhyme were filled in from the text. Check them."}},
+    {"id":"RC2-L0034","version":1,"status":"draft","kind":"diss","lines":["You won the first round while I studied the score","Now the pen does the talking when I walk through the door"],"concepts":["competition"],"styles":["battle-rap"],"tones":["confident"],"complexity":50,"intensity":60,"explicit":false,"eraFrom":1984,"eraTo":2035,"regions":[],"perspective":"first","role":null,"triggers":["lost-rap-battle"],"rhyme":{"scheme":"AA","kind":"near","families":["ore"]},"bpm":[76,104],"source":{"kind":"workbook","note":"Complexity, intensity, tempo and rhyme were filled in from the text. Check them."}}
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Career events (kept for review; the game does not play them yet)",
+  "type": "object",
+  "required": [
+    "type",
+    "entries"
+  ],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "status",
+          "eraFrom",
+          "source",
+          "title",
+          "text",
+          "voice",
+          "choices"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{2,63}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "in-review",
+              "approved",
+              "released",
+              "archived"
+            ]
+          },
+          "eraFrom": {
+            "type": "integer",
+            "minimum": 1984
+          },
+          "eraTo": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "written",
+                  "ai-assisted",
+                  "workbook",
+                  "commissioned"
+                ]
+              }
+            }
+          },
+          "review": {
+            "type": "object",
+            "required": [
+              "by",
+              "date"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "voice": {
+            "enum": [
+              "narrator",
+              "producer",
+              "rival",
+              "manager",
+              "fan"
+            ]
+          },
+          "choices": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "result"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
