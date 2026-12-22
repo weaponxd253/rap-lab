@@ -1,4 +1,5 @@
 // Phase 9.2 production economy. JSON-only state; no audio generation, DOM or browser storage.
+import {publish} from './merge.js';
 import * as B from './beats.js';
 import * as C from './career.js';
 import * as Relations from './producer-relations.js';
@@ -78,16 +79,6 @@ export function purchaseBlocked(state,beat,type='nonexclusive',{commissionId=nul
 function audit(state,{id,kind,amount,account='artist',...detail}){
   const p=ensure(state);if(p.transactions.some(t=>t.id===id))throw new Error('Duplicate transaction.');
   const entry={id,kind,amount,account,month:state.month,week:C.weekIndex(state),balanceAfter:account==='artist'?state.cash:null,...detail};p.transactions.push(entry);return entry;
-}
-function publish(state,draft){
-  // Preserve references to existing songs, contracts and sessions held by the rest of the game.
-  const merge=(old,next)=>{
-    if(!next||typeof next!=='object'||!old||typeof old!=='object'||Array.isArray(old)!==Array.isArray(next))return next;
-    if(Array.isArray(next)){const byId=new Map(old.filter(x=>x&&typeof x==='object'&&x.id!=null).map(x=>[x.id,x]));
-      // Something without an id only takes the place of something else without one, or a move would overwrite its neighbour.
-      const values=next.map((x,i)=>merge(x?.id!=null?byId.get(x.id):old[i]?.id==null?old[i]:undefined,x));old.splice(0,old.length,...values);return old;}
-    for(const key of Object.keys(old))if(!(key in next))delete old[key];for(const [key,value] of Object.entries(next))old[key]=merge(old[key],value);return old;
-  };merge(state,draft);
 }
 export function atomic(state,operation,{persist}={}){
   const draft=structuredClone(state),result=operation(draft);ensure(draft).revision++;

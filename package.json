@@ -10,6 +10,8 @@
     "stamp": "node scripts/stamp.mjs",
     "build": "node scripts/build.mjs",
     "journeys": "node scripts/journeys.mjs",
+    "balance": "node scripts/balance.mjs",
+    "content": "node scripts/content.mjs",
     "live-journeys": "node scripts/live-journeys.mjs"
   }
 }

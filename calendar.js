@@ -139,7 +139,7 @@ export function entries(state){
   for(const e of Fest.ensure(state).editions){const name=Fest.nameFor(state,Fest.festival(e.fest)),p=Fest.place(e.place);
     if(e.status==='accepted')add({id:`fest:${e.id}`,week:e.week,kind:'show',title:`${name}: the ${p.short}`,detail:`${Fest.crowd(e).toLocaleString('en-US')} people · $${Fest.fee(state,e).toLocaleString('en-US')} · play it from the venue`,spot:'exit'});
     else if(e.status==='open')add({id:`fest:${e.id}`,week:Math.max(now,e.week-1),kind:'deadline',title:`${name} invitation: the ${p.short}`,detail:'Answer it in the ticket office before the weekend.',spot:'exit'});}
-  for(let k=0;k<VIEW_MONTHS;k++)add({id:`month:${m+k}`,week:(m+k)*WPM+WPM-1,kind:'money',title:`Rent and bills, $${C.LIVING_COST}; ${k===0?'this':'that'} month's plays pay out`,detail:'The month report comes with it.'});
+  for(let k=0;k<VIEW_MONTHS;k++)add({id:`month:${m+k}`,week:(m+k)*WPM+WPM-1,kind:'money',title:`Rent and bills, $${C.livingCost(state).toLocaleString('en-US')}; ${k===0?'this':'that'} month's plays pay out`,detail:'The month report comes with it.'});
   return out.sort((a,b)=>a.week-b.week||(b.appointment?1:0)-(a.appointment?1:0));
 }
 // The month view: each month's four weeks with what falls in them.

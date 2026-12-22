@@ -88,7 +88,9 @@ export function offer(state,kind,from,{artist=null,week},r=Math.random){
   if(kind==='opening'||kind==='support'){o.crowd=Math.round(Math.min(cap,Math.max(theirs,mine*1.5)));o.fee=Math.round(50+o.crowd*.4);o.fans=.6;}
   if(kind==='co-headline'){o.crowd=Math.round(Math.min(cap,mine+theirs*.7));o.share=.5;o.fans=.9;}
   if(kind==='headline'){
-    const tonight=Live.tonight(state),up=from==='self'?tonight:Live.VENUES.find(v=>v.tier===tonight.tier+1&&v.max<=cap)??tonight;
+    const tonight=Live.tonight(state);let up=from==='self'?tonight:Live.VENUES.find(v=>v.tier===tonight.tier+1&&v.max<=cap)??tonight;
+    // Nobody puts you in a room you'd leave half empty: the hire would sink you.
+    if(up.tier>tonight.tier&&mine*(1.1+state.hype/200)<up.max*.5)up=tonight;
     o.venue=up.id;o.capacity=up.max;o.ticket=TICKET[up.tier];o.hire=Math.round(up.max*o.ticket*HIRE);o.fans=1.1;
     o.expected=Math.round(Math.min(up.max,mine*(1.1+state.hype/200)));
   }
@@ -188,6 +190,9 @@ export function title(state,o){
     headline:`your own concert at ${v}`,private:`a private booking`,hometown:`your hometown show in ${city(state)}`}[o.kind];
 }
 export function when(state,week){const now=weekIndex(state),d=week-now;return d<=0?'this week':d===1?'next week':`in ${d} weeks`;}
+// What a night of your own should leave you, after the hire.
+export const expectedDoor=o=>Math.round(o.expected*o.ticket-o.hire);
+const doorLine=o=>{const n=expectedDoor(o),m=`$${Math.abs(n).toLocaleString('en-US')}`;return n>=0?`around ${m} for you after the hire`:`you'd lose around ${m}`;};
 // What the offer says, in the sender's voice.
 export function pitch(state,o){
   const a=o.artist?R.rival(o.artist)?.name:'',v=Live.venue(o.venue)?.name;
@@ -196,8 +201,8 @@ export function pitch(state,o){
     case 'support':return `${a} is going out on the road and wants you on it: ${SUPPORT_DATES} dates, one a week. Around ${o.crowd.toLocaleString('en-US')} a night, $${o.fee.toLocaleString('en-US')} a date.`;
     case 'co-headline':return o.from==='artist'?`Let's split a bill at ${v}. Your people and mine, about ${o.crowd.toLocaleString('en-US')}, money down the middle. You in?`
       :`${a} wants to split a bill with you at ${v}. Both crowds, about ${o.crowd.toLocaleString('en-US')} people, and the money down the middle.`;
-    case 'headline':return o.from==='self'?`You can always book a room yourself: ${v}, ${o.capacity.toLocaleString('en-US')} capacity. Hire $${o.hire.toLocaleString('en-US')}, tickets $${o.ticket}. Expect about ${o.expected.toLocaleString('en-US')}.`
-      :`${v} has a free night. Your name on the marquee: ${o.capacity.toLocaleString('en-US')} capacity, $${o.ticket} tickets, the hire is $${o.hire.toLocaleString('en-US')}. You keep the door.`;
+    case 'headline':return o.from==='self'?`You can always book a room yourself: ${v}, ${o.capacity.toLocaleString('en-US')} capacity. Hire $${o.hire.toLocaleString('en-US')}, tickets $${o.ticket}. Expect about ${o.expected.toLocaleString('en-US')} people: ${doorLine(o)}.`
+      :`${v} has a free night. Your name on the marquee: ${o.capacity.toLocaleString('en-US')} capacity, $${o.ticket} tickets, the hire is $${o.hire.toLocaleString('en-US')}. Expect about ${o.expected.toLocaleString('en-US')} people, so ${doorLine(o)}. You keep the door.`;
     case 'private':return `A private party. Somebody's birthday, somebody's company. About ${o.crowd} guests, $${o.fee.toLocaleString('en-US')}, no cameras.`;
     case 'hometown':return `${city(state)} wants you home. A special night, about ${o.crowd.toLocaleString('en-US')} people who knew you first.`;
   }

@@ -7,6 +7,7 @@ import * as Box from './inbox.js';
 import * as D from './deals.js';
 import * as I from './interview.js';
 import {label as labelOf} from './labels.js';
+import * as Arc from './career-arc.js';
 
 // Which object (or HUD control) each activity happens at. 'phone' and 'end' aren't apartment objects.
 export const SPOT={write:'notebook',record:'mic',release:'laptop',rest:'bed',perform:'exit',interview:'phone',phone:'phone',end:'end',calendar:'phone'};
@@ -55,6 +56,8 @@ export function candidates(state){
     if(left<=1)add({id:`drop:${s.id}`,goal:`${quote(s.title)} comes out ${months(left)}`,detail:'Push it: promo, a show, an interview.',spot:'laptop',action:'phone',urgency:30,info:true,due:s.prep?.month});}
   // Energy.
   if(state.actionsLeft&&state.energy<LOW_ENERGY+10)add({id:'rest',goal:'Rest',detail:`Energy is ${Math.round(state.energy)}. Most things need ${LOW_ENERGY} or more.`,spot:'bed',action:'rest',urgency:state.energy<LOW_ENERGY?85:35});
+  // What the career itself is telling you (career-arc.js). The Career tab has all of it.
+  for(const c of Arc.conditions(state))if(c.at==='now')add({id:`arc:${c.id}`,goal:c.label,detail:c.todo,spot:c.id==='burnout'?'bed':'laptop',action:c.id==='burnout'?'rest':'phone',urgency:c.id==='burnout'?58:44,info:c.id!=='burnout'});
   // The music.
   const recorded=songs.filter(s=>s.status==='recorded'),written=songs.filter(s=>s.status==='written');
   const att=C.attention(state),wait=spotlight(state);

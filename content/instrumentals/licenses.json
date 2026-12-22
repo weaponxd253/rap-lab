@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "note": "One record for each way we have the right to use a track. Only \"cleared\" can be released. Add who made it, what we may do with it and where the agreement is kept.",
+  "licenses": {
+    "owner-supplied": {
+      "status": "pending-review",
+      "holder": null,
+      "terms": null,
+      "document": null,
+      "note": "Supplied files. Confirm who made them and what we may do with them."
+    },
+    "planned": {
+      "status": "planned",
+      "holder": null,
+      "terms": null,
+      "document": null,
+      "note": "No recording yet."
+    }
+  }
+}

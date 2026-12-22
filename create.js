@@ -1,10 +1,11 @@
 // Creating an artist in five steps, with the character on screen the whole time.
+import {DIFFICULTIES} from './difficulty.js';
 import {ATTRIBUTES,ERAS,SCENES,GROUPS,PRESETS,BUDGET,freshBuild,spent,overall,canPick,archetype,validBuild,applyPreset} from './model.js';
 import {LOOKS,lookFor} from './looks.js';
 import * as C from './career.js';
 import {effects} from './effects.js';
 import {$,el,artistName,toast,fadeThrough,EXPRESSION_X} from './ui.js';
-import {KEYS,read,write,remove,loadArtists,saveArtist,careers,touch} from './storage.js';
+import {KEYS,read,write,remove,loadArtists,saveArtist,careers,touch,deleteCareer} from './storage.js';
 import {go} from './game.js';
 import {requestIntro} from './play.js';
 import * as G from './guide.js';
@@ -32,10 +33,10 @@ const STEPS=[
 export function openCreate({fromDraft=false}={}){
   const draft=read(KEYS.draft,null),resume=read(KEYS.create,null);
   if(fromDraft&&validBuild(draft)){
-    d={step:4,visited:4,build:{...structuredClone(draft),look:lookFor(draft).id},preset:'custom',ambition:'balanced',sourceId:null};
+    d={step:4,visited:4,build:{...structuredClone(draft),look:lookFor(draft).id},preset:'custom',ambition:'balanced',difficulty:'normal',sourceId:null};
     history.replaceState(null,'','#new');
   }else if(resume&&validBuild(resume.build)&&Number.isInteger(resume.step)){d=resume;d.build.look=lookFor(d.build).id;}
-  else d={step:0,visited:0,build:{...freshBuild(),name:''},preset:null,ambition:'balanced',sourceId:null};
+  else d={step:0,visited:0,build:{...freshBuild(),name:''},preset:null,ambition:'balanced',difficulty:'normal',sourceId:null};
   save();renderAll(0);
 }
 
@@ -175,10 +176,14 @@ function renderPreview(){
           el('div',{class:'fc-ovr'},el('strong',{text:String(overall(b))}),el('span',{text:'OVR'}))),
         el('div',{class:'fc-groups'},...GROUPS.map(g=>el('div',{},el('span',{class:'fc-group',text:g.label}),
           ...g.attributes.map(id=>{const a=ATTRIBUTES.find(a=>a.id===id);return el('div',{class:'fc-stat'},el('b',{text:String(rating(b,id))}),el('span',{text:a.short}));})))))),
-    el('p',{class:'start-line',text:`You start at 18 in ${b.startYear??era.year}, in a bedroom studio in ${b.scene}, with $${C.START_CASH.toLocaleString('en-US')} and no fans.`}),
+    el('p',{class:'start-line',text:`You start at 18 in ${b.startYear??era.year}, in a bedroom studio in ${b.scene}, with $${(DIFFICULTIES[d.difficulty]??DIFFICULTIES.normal).cash.toLocaleString('en-US')} and no fans.`}),
     el('div',{class:'field'},el('span',{id:'ambition-label',text:'YOUR AMBITION · HOW YOUR LEGACY IS SCORED'}),
       el('div',{class:'ambition-grid',role:'radiogroup','aria-labelledby':'ambition-label'},...Object.entries(C.AMBITIONS).map(([id,a])=>el('button',{type:'button',class:'chip ambition',role:'radio','data-ambition':id,'aria-checked':String(d.ambition===id),
         onclick:()=>{d.ambition=id;save();for(const x of document.querySelectorAll('[data-ambition]'))x.setAttribute('aria-checked',String(x.dataset.ambition===id));}},
+        el('strong',{text:a.label}),el('span',{text:a.blurb}))))),
+    el('div',{class:'field'},el('span',{id:'difficulty-label',text:'DIFFICULTY · STAYS WITH THIS CAREER'}),
+      el('div',{class:'ambition-grid',role:'radiogroup','aria-labelledby':'difficulty-label'},...Object.entries(DIFFICULTIES).map(([id,a])=>el('button',{type:'button',class:'chip ambition',role:'radio','data-difficulty':id,'aria-checked':String((d.difficulty??'normal')===id),
+        onclick:()=>{d.difficulty=id;save();for(const x of document.querySelectorAll('[data-difficulty]'))x.setAttribute('aria-checked',String(x.dataset.difficulty===id));document.querySelector('.start-line').textContent=`You start at 18 in ${b.startYear??era.year}, in a bedroom studio in ${b.scene}, with $${a.cash.toLocaleString('en-US')} and no fans.`;}},
         el('strong',{text:a.label}),el('span',{text:a.blurb})))))];
 }
 async function begin(){
@@ -188,7 +193,9 @@ async function begin(){
   if(old&&!old.ended&&!confirm(`${artistName(old.build)} already has a career in progress (${C.dateLabel(old)}). Starting over replaces it. Continue?`))return;
   const id=saveArtist(b,d.sourceId);
   if(!id){toast('Could not save. Browser storage may be full or blocked.');return;}
-  careers[id]=G.startGuide(C.startCareer(b,{ambition:d.ambition,artistId:id}));R.ensure(careers[id]);L.ensure(careers[id]);touch(careers[id]);
+  // The career it replaces goes first, or its later purchases would make the new one look out of date.
+  if(old)await deleteCareer(id);
+  careers[id]=G.startGuide(C.startCareer(b,{ambition:d.ambition,difficulty:d.difficulty,artistId:id}));R.ensure(careers[id]);L.ensure(careers[id]);touch(careers[id]);
   remove(KEYS.create);requestIntro();
   await fadeThrough(()=>go(`#career/${id}`),250);
 }

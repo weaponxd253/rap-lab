@@ -2,6 +2,7 @@
 // Tez, Kade and the rivals, Theo and the label executives, and Julian keep writing where they always
 // have (state.messages, rivals.messages, labels.messages, indie.messages). The inbox reads them as
 // threads, one per contact. Invites with an expiry date live here in state.inbox.
+import * as Dialogue from './dialogue.js';
 import * as E from './era.js';
 import * as Tech from './tech.js';
 import {PRODUCER} from './guide.js';
@@ -120,6 +121,8 @@ export function threads(state){
   for(const m of state.image?.messages??[]){const b=Img.BRANDS.find(x=>x.id===m.brand);if(b)push(`brand:${b.id}`,{name:b.name,role:'Brand partnerships'},m,'image',true);}
   // Whatever was sent through comms.js (comms.send), under its sender.
   for(const m of state.comms?.sent??[])push(m.from,{name:m.name,role:m.role,portraits:m.portraits},m,'comms',m.kind==='email');
+  // Written lines (dialogue.js): the career keeps who, when and about what, the words come from the library.
+  for(const m of [...Dialogue.lines(state,'phone'),...Dialogue.lines(state,'studio')]){const who=info.get(m.from)??Dialogue.sender(state,m.from);if(who)push(m.from,who,m,'dialogue',false,m.where==='studio'?`In the studio: ${m.text}`:m.text);}
   return [...map.values()].map(t=>{t.messages.sort((a,b)=>b.month-a.month);return {...t,unread:t.messages.filter(m=>m.unread).length,latest:t.messages[0]};})
     .sort((a,b)=>(b.unread>0)-(a.unread>0)||b.latest.month-a.latest.month);
 }
@@ -127,7 +130,7 @@ export const thread=(state,id)=>threads(state).find(t=>t.id===id)??null;
 // Reading is free. Opening a thread marks it read where it is stored.
 export function read(state,id){
   const t=thread(state,id);if(!t)return;
-  for(const m of t.messages){if(m.src==='guide'&&m.unread&&state.guide)state.guide.unread=null;if(m.ref)m.ref.unread=false;}
+  for(const m of t.messages){if(m.src==='guide'&&m.unread&&state.guide)state.guide.unread=null;if(m.ref)(m.src==='dialogue'?state.dialogue.lines.find(x=>x.n===m.ref.n):m.ref).unread=false;}
 }
 export function unreadMessages(state){return threads(state).reduce((n,t)=>n+t.unread,0);}
 

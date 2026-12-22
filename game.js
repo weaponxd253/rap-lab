@@ -3,15 +3,18 @@
 //   #new         create an artist (resumes an unfinished one)
 //   #new/draft   create, starting from the sandbox builder's draft
 //   #career/<id> play that career, or see its legacy if it has ended
+import {DIMENSIONS} from './legacy-profile.js';
 import * as C from './career.js';
 import {lookFor} from './looks.js';
-import {$,el,fmt,money,artistName,cap,fadeThrough,EXPRESSION_X} from './ui.js';
-import {careers,byRecent,latestActive,deleteCareer} from './storage.js';
+import {$,el,toast,fmt,money,artistName,cap,fadeThrough,EXPRESSION_X} from './ui.js';
+import {careers,byRecent,latestActive,onSaveProblem} from './storage.js';
+import {openSaves,saveNotice} from './save-ui.js';
 import {openCreate} from './create.js';
 import {openPlay,closePlay} from './play.js';
 import * as Display from './display.js';
 import {setAudioScene} from './audio-scenes.js';
 Display.apply();
+onSaveProblem(message=>toast(message));
 
 const SCREENS=['menu','create','play','legacy'];
 export function show(screen){
@@ -31,7 +34,7 @@ function openMenu(){
   $('menu-list').replaceChildren(...[
     latest&&item('Continue',`${artistName(latest.build)} · ${C.dateLabel(latest)}`,()=>fadeThrough(()=>go(`#career/${latest.artistId}`)),'primary'),
     item('New career','Create your artist',()=>go('#new'),latest?'':'primary'),
-    all.length?item('Load career',`${all.length} saved`,openCareers):null,
+    item(all.length?'Load career':'Load a backup',all.length?`${all.length} saved · backups and storage`:'From a file you downloaded',openCareers),
     item('Settings','Audio channels, latency, text size, motion',()=>Display.open()),
     link('Freestyle booth','Practice on stage','stage.html'),
     link('Artist sandbox','The full builder, no career','builder.html')].filter(Boolean));
@@ -42,31 +45,21 @@ function openMenu(){
       el('div',{class:'mc-text'},el('span',{text:'LAST PLAYED'}),el('strong',{text:artistName(latest.build)}),el('small',{text:`${C.dateLabel(latest)} · ${fmt(latest.fans)} fans · ${money(latest.cash)}`})));
   }
   $('menu-list').querySelector('.menu-item')?.focus({preventScroll:true});
+  void saveNotice($('menu-foot'));
 }
-function openCareers(){
-  const d=$('careers');
-  const rows=byRecent().map(c=>el('li',{},
-    el('button',{class:'career-row',type:'button',onclick:()=>{d.close();go(`#career/${c.artistId}`);}},
-      el('strong',{text:artistName(c.build)}),
-      el('span',{text:c.ended?`${c.legacy?.tier??'Retired'} · legacy ${c.legacy?.score??'—'}`:`${C.dateLabel(c)} · ${fmt(c.fans)} fans · ${money(c.cash)}`})),
-    el('button',{class:'ghost-button',type:'button','aria-label':`Delete ${artistName(c.build)}'s career`,text:'Delete',onclick:()=>{
-      if(!confirm(`Delete ${artistName(c.build)}'s career? This can't be undone.`))return;
-      deleteCareer(c.artistId);d.close();openMenu();if(byRecent().length)openCareers();}})));
-  d.replaceChildren(el('div',{class:'modal-head'},el('h2',{text:'Your careers'}),el('button',{class:'ghost-button',type:'button',text:'Close',onclick:()=>d.close()})),el('ul',{class:'career-list'},...rows));
-  d.showModal();
-}
+function openCareers(){openSaves({onOpen:id=>go(`#career/${id}`),onChange:openMenu});}
 
 // ---------- legacy ----------
 export function openLegacy(state){
   show('legacy');
-  const L=state.legacy??C.legacy(state),weights=C.AMBITIONS[state.ambition].weights;
+  const L=state.legacy??C.legacy(state),old=!L.dimensions,s=state.stats;   // careers that ended before the six kinds of greatness keep the score they were given
   $('legacy-eyebrow').textContent=state.ended==='broke'?'CAREER OVER · WENT BROKE':state.ended?`RETIRED AT ${C.age(state)}`:'IF YOU RETIRED TODAY';
-  $('legacy-title').textContent=L.tier;
-  $('legacy-summary').textContent=`${artistName(state.build)} · ${C.dateLabel({startYear:state.startYear,month:0})} to ${C.dateLabel(state)} · scored as ${C.AMBITIONS[state.ambition].label.toLowerCase()}`;
-  $('legacy-score').textContent=L.score;
-  $('legacy-pillars').replaceChildren(...Object.entries(L.pillars).map(([k,v])=>el('div',{class:'bar-row'},
-    el('span',{text:`${cap(k)} · ${Math.round(weights[k]*100)}%`}),el('div',{class:'track'},el('i',{style:{width:`${v}%`}})),el('b',{text:String(v)}))));
-  const s=state.stats;
+  $('legacy-title').textContent=old?L.tier:`${L.greatness}`;
+  $('legacy-summary').textContent=`${artistName(state.build)} · ${C.dateLabel({startYear:state.startYear,month:0})} to ${C.dateLabel(state)}${old?'':` · remembered as ${/^[aeiou]/i.test(L.title)?'an':'a'} ${L.title.toLowerCase()}. ${L.line}`}`;
+  $('legacy-score').textContent=L.score;$('legacy-score').nextElementSibling.textContent=old?'LEGACY':`YOUR AMBITION: ${C.AMBITIONS[state.ambition].label.toUpperCase()}`;
+  $('legacy-pillars').replaceChildren(...(old?Object.entries(L.pillars).map(([k,v])=>({label:cap(k),v})):DIMENSIONS.map(x=>({label:x.label,v:L.dimensions[x.id],title:x.blurb}))).map(x=>el('div',{class:'bar-row',title:x.title??null},
+    el('span',{text:x.label}),el('div',{class:'track'},el('i',{style:{width:`${x.v}%`}})),el('b',{text:String(x.v)}))),
+    ...(old?[]:[el('p',{class:'legacy-paths',text:`Other ways to tell it: ${L.paths.slice(1,4).map(p=>`${p.label} ${p.score}`).join(' · ')}.`}),L.resurgences?el('p',{class:'legacy-paths',text:L.resurgences===1?'You were written off once, and came back.':`You were written off ${L.resurgences} times, and came back.`}):null].filter(Boolean)));
   $('legacy-stats').replaceChildren(...[['Peak fans',fmt(s.peakFans)],['Lifetime streams',fmt(s.lifetimeStreams)],['Earned',money(s.earnings)],['Releases',String(s.releases)],
     ['Breakouts',String(s.breakouts)],['Shows',String(s.shows)],['Best show',s.bestGrade??'—'],['Peak respect',String(Math.round(s.peakRespect))]]
     .map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v}))));
