@@ -6,6 +6,7 @@ import * as Music from './music-world.js';
 import * as Img from './image.js';
 import * as Feed from './feed.js';
 import {discounted,stature,changeRespect,addLog} from './career.js';
+import * as Books from './finance.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -68,13 +69,13 @@ export function blocked(state,channels,level='standard'){
 export function book(state,channels,level='standard'){
   const why=blocked(state,channels,level);if(why)throw new Error(why);
   const total=cost(state,channels,level);
-  state.cash-=total;state.campaign={channels:[...new Set(channels)],level,cost:total,month:state.month};
+  Books.post(state,-total,'marketing','Campaign for your next release');state.campaign={channels:[...new Set(channels)],level,cost:total,month:state.month};
   addLog(state,`Booked a ${LEVELS[level].label.toLowerCase()} campaign for your next release (${channels.map(id=>CHANNELS[id].label.toLowerCase()).join(', ')}): $${total.toLocaleString('en-US')}.`,'info');
   return state.campaign;
 }
 export function cancel(state){
   const c=state.campaign;if(!c)return 0;
-  const back=round(c.cost*REFUND);state.cash+=back;state.campaign=null;
+  const back=round(c.cost*REFUND);Books.post(state,back,'refund','Cancelled a campaign');state.campaign=null;
   addLog(state,`Cancelled the campaign. $${back.toLocaleString('en-US')} back.`,'info');return back;
 }
 

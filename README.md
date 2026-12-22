@@ -49,6 +49,8 @@ The game is one full-window page with four screens, switched by the URL hash:
 
   **Career saves** (`storage.js`, `save-db.js`, `save-codec.js`, `save-ui.js`): careers live in IndexedDB, packed without losing a word, with sizes and downloadable backups in the menu. See [docs/saves.md](docs/saves.md).
 
+  **Money** (`finance.js`, `finance-ui.js`): every payment in a career, reports, royalty statements, taxes, loans, a forecast, and a separate account for your label. See [docs/finance.md](docs/finance.md).
+
   **Balance** (`npm run balance`, `audience.js`): seven kinds of career played for twenty years to check that each is worth playing and none wins everything. See [docs/balance.md](docs/balance.md).
   **The industry** (`industry.js`, phase 7.6 slice 1): nineteen people in the business remember you: trust, respect, loyalty, resentment and favours, each moving on its own, and hidden personalities you learn by experience. Titan, Big Bank, Victoria Sterling, Leon Mercer, Mack Ellis, Voss, Curtis Walker and Naomi Cross introduce themselves as your career gives them a reason, and everyone you've met is in your phone's contacts.
   **The network** (`network.js`, phase 7.6 slice 2): who knows whom in the business, with public and private ties. A change in how someone sees you spreads to their people at the speed of the year (the month's magazines before 2004, a week until 2012, then days), weakening each step, with rivals taking the other side. The industry's friendships and feuds drift on their own. The Industry Network screen (from Contacts and the laptop's Career tab) shows people, labels and disputes in words, never numbers.

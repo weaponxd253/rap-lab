@@ -13,6 +13,8 @@ import * as D from './deals.js';
 import * as X from './roster.js';
 import * as N from './indie.js';
 import * as P from './imprint.js';
+import * as Books from './finance.js';
+import {renderMoney} from './finance-ui.js';
 import * as WR from './songwriting.js';
 import {renderLyricNotebook,writingArt} from './lyric-notebook.js';
 import * as B from './beats.js';
@@ -1619,7 +1621,7 @@ const PANELS={
         el('button',{class:'ghost-button',type:'button',disabled:busy,onclick:()=>openBeats({type:written[0]?.type,back:'mic'}),text:'Open the Beat Library'})));
   },
   laptop:()=>{
-    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['identity','Identity'],['history','Music history'],['gear','Studio'],['stats','Career'],['press','Press'],['charts',Charts.form(state).name.replace(/^The /,'')],Tech.computer(state)?['web',Tech.computer(state).id.startsWith('laptop')?'Browser':'Desktop']:null,['log','Log']].filter(Boolean).map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
+    const tabs=el('div',{class:'tabs',role:'tablist'},...[['music','Music'],['money','Money'],['identity','Identity'],['history','Music history'],['gear','Studio'],['stats','Career'],['press','Press'],['charts',Charts.form(state).name.replace(/^The /,'')],Tech.computer(state)?['web',Tech.computer(state).id.startsWith('laptop')?'Browser':'Desktop']:null,['log','Log']].filter(Boolean).map(([id,label])=>el('button',{type:'button',role:'tab','aria-selected':String(laptopTab===id),text:label,onclick:()=>{laptopTab=id;renderPanel();}})));
     const d=Tech.desk(state);if(laptopTab==='web'&&!Tech.computer(state))laptopTab='music';
     queueMicrotask(()=>{const on=$('panel').querySelector('.tabs [aria-selected=true]');if(on)on.parentElement.scrollLeft=Math.max(0,on.offsetLeft-on.parentElement.offsetLeft-40);});
     return frame(d.label,Tech.computer(state)?'Release your music and keep an eye on the numbers.':'No computer yet: your tapes, a notebook of numbers and the log. Releasing works the same.',tabs,LAPTOP[laptopTab]());
@@ -2767,7 +2769,9 @@ async function exitAlbumStudio(then){
   if(active){await whenHome();if(then)then();else if(!panel){laptopTab='music';openPanel('laptop');}}
 }
 $('as-leave').onclick=()=>exitAlbumStudio();
+const moneyView={page:'home'};
 const LAPTOP={
+  money:()=>renderMoney({state,view:moneyView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}}),
   identity:()=>renderIdentity({state,view:identityView,onRender:()=>renderPanel(),monthName,onSong:showDna,onProducer:id=>openBeats({producer:id,back:'laptop'})}),
   history:()=>renderMusicHistory({state,view:musicHistoryView(),onRender:()=>renderPanel(),onAction:musicHistoryAction,onProducer:id=>openBeats({producer:id,back:'laptop'}),onTour:()=>sub('tour'),onCollaboration:()=>{laptopTab='music';renderPanel();}}),
   gear:()=>{
@@ -2922,7 +2926,7 @@ function showReport(before,skipped=null){
   const d=$('report'),income=state.stats.earnings-before.earnings-(state.imprint&&state.imprint.founded<=before.month?Math.max(0,state.imprint.lastNet??0):0),streams=state.stats.lifetimeStreams-before.streams;
   const recouped=before.recouped===null?0:(state.deal?state.deal.recouped:state.pastDeals?.at(-1)?.recouped??before.recouped)-before.recouped;
   const rows=[[V.term(state,'Plays'),fmt(streams)],[V.term(state,'income'),money(income)],...(recouped?[['Paid back to the label',money(recouped)]]:[]),...(state.deal&&before.satisfaction!==null&&state.deal.label===before.deal?[[`${L.execOf(state,state.deal.label).name}'s satisfaction`,`${Math.round(state.deal.satisfaction)} (${signed(state.deal.satisfaction-before.satisfaction)})`,state.deal.satisfaction<35?'down':'']]:[]),...(state.manager&&before.managerEarned!==null&&state.manager.earned>before.managerEarned?[['Julian\'s cut','−'+money(state.manager.earned-before.managerEarned)]]:[]),...(state.imprint?.lastNet!==undefined&&state.imprint.founded<before.month+1?[[state.imprint.name,money(state.imprint.lastNet),state.imprint.lastNet<0?'down':'']]:[]),['Rent and bills','−$'+C.LIVING_COST],
-    ['Fans',`${fmt(state.fans)} (${signed(state.fans-before.fans,fmt)})`],...(state.feed?.followers!=null?[['Followers',`${fmt(state.feed.followers)}${before.followers!=null?` (${signed(state.feed.followers-before.followers,fmt)})`:''}`]]:[]),['Cash',money(state.cash),state.cash<0?'down':''],
+    ['Fans',`${fmt(state.fans)} (${signed(state.fans-before.fans,fmt)})`],...(state.feed?.followers!=null?[['Followers',`${fmt(state.feed.followers)}${before.followers!=null?` (${signed(state.feed.followers-before.followers,fmt)})`:''}`]]:[]),...(b=>b.spent?[['Money out','−'+money(b.spent)]]:[])(Books.report(state,before.month)),['Cash',money(state.cash),state.cash<0?'down':''],
     ['Hype',`${Math.round(state.hype)} (${signed(state.hype-before.hype)})`],['Respect',`${Math.round(state.respect)} (${signed(state.respect-before.respect)})`]];
   const events=state.log.filter(e=>e.month===before.month&&e.tone!=='month').reverse();
   const city=(state.rivals?.news??[]).filter(n=>n.month===before.month).slice(0,3);
@@ -2940,7 +2944,7 @@ function showReport(before,skipped=null){
   const press=Press.fresh(state);
   if(state.chart?.note?.month===state.month)notes.push(`You're number ${state.chart.note.rank} on ${state.chart.note.name}'s trending list.`);
   {const im=state.image?.last;if(im&&im.month===state.month){if(im.backlash)notes.push('Backlash: the public turned on you. Sentiment and labels took the hit.');
-    if(im.paid)notes.push(`${state.image.brand?Img.BRANDS.find(b=>b.id===state.image.brand.id).name:'Your brand deal'} paid ${money(im.paid)}.`);
+    if(im.paid)notes.push(`${state.image.brand?Img.BRANDS.find(b=>b.id===state.image.brand.id).name:'Your brand deal'} owes you ${money(im.paid)} for this month. It pays next month.`);
     if(im.lost)notes.push(`${im.lost} ended your deal.`);if(im.offer)notes.push(`${im.offer} wants you in a campaign. Check your messages.`);}}
   {const sz=state.seasons?.last;if(sz&&sz.month===state.month){
     if(sz.trend)notes.push(`New season: ${sz.trend.news}`);

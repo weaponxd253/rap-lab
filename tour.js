@@ -22,6 +22,7 @@ import * as Media from './media.js';
 import {GRADES} from './freestyle.js';
 import * as LC from './livecareer.js';
 import * as Music from './music-world.js';
+import * as Books from './finance.js';
 
 const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n));
 const round50=n=>Math.round(n/50)*50;
@@ -268,7 +269,7 @@ export function launch(state,p){
   for(let w=start;w<start+e.weeks;w++){const week=dates.filter(d=>d.week===w);week.reduce((a,b)=>b.gross>a.gross?b:a).featured=true;}
   state.tour={type:p.type,label:TYPES[p.type].label,price:p.price,transport:p.transport,lodging:p.lodging,start,weeks:e.weeks,dates,stamina:startStamina(state),status:'road',month:state.month,
     crew:{...(p.crew??{})},rehearse:p.rehearse??0,merch:{order:p.merch??'none',stock:e.stock,left:e.stock,cost:e.merchCost,sold:0,revenue:0},album:e.album};
-  state.cash-=e.upfront;
+  Books.post(state,-e.upfront,'tour-costs','Merch and rehearsals before the tour');
   if(state.tour.rehearse){
     Live.ensure(state).prep=weekIndex(state);   // the first week's show counts as prepared
     for(const s of Live.setSongs(state))Live.addFamiliarity(state,s,5*state.tour.rehearse);
@@ -338,11 +339,13 @@ function settle(state,d,performance,simulated,random=seeded(`${state.build?.name
   if(t.album){const songs=state.songs.filter(s=>s.album===t.album);for(const s of songs){const n=Math.round(d.sold*1.5/songs.length);s.monthlyStreams=(s.monthlyStreams??0)+n;s.totalStreams=(s.totalStreams??0)+n;}}
   return d;
 }
+// A date's merch table, and what went wrong that night.
+function merchMoney(state,d,earn){Books.post(state,d.merch.revenue,'merchandise',`The table in ${d.city}`,{earn});Books.post(state,d.extra-d.merch.revenue,'tour-costs',`Trouble in ${d.city}`);}
 // The featured date was played (after finishShow). Then the week's other dates play out.
 export function afterShow(state,result,fin){
   const d=current(state);if(!d)return null;
   state.pendingTour=null;settle(state,d,result.performance,false);d.fans=fin.newFans;
-  state.cash+=d.extra;if(d.extra>0)state.stats.earnings+=d.extra;
+  merchMoney(state,d,Math.max(0,d.extra));
   const rest=resolveWeek(state);
   return {date:d,rest,end:finishIfDone(state)};
 }
@@ -352,7 +355,7 @@ export function resolveWeek(state,week=weekIndex(state)){
   for(const d of state.tour.dates.filter(x=>x.week===week&&x.status==='pending')){
     const p=form(state)-(d.featured?.08:0);
     settle(state,d,p,true);
-    state.cash+=d.total;state.stats.earnings+=Math.max(0,d.total);Music.onShow(state,d.city,d.fans,d.grade);state.stats.shows++;
+    Books.post(state,d.gross,'touring',d.city,{earn:Math.max(0,d.total)});Books.post(state,d.net-d.gross,'tour-costs',`The night in ${d.city}`);merchMoney(state,d,0);Music.onShow(state,d.city,d.fans,d.grade);state.stats.shows++;
     out.push(d);
   }
   return out;

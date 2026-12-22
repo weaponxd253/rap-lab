@@ -12,6 +12,7 @@ import * as Ind from './industry.js';
 import * as Lev from './leverage.js';
 import {LAWYER} from './contracts.js';
 import * as Money from './money.js';
+import * as Books from './finance.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -171,7 +172,7 @@ export function advise(state){
   const d=state.deal,mt=d?.meeting;if(!mt)throw new Error('No meeting.');
   if(mt.advice)return mt.advice;
   const fee=adviceFee(state);if(state.cash<fee)throw new Error(`${LAWYER.name} charges $${fee.toLocaleString('en-US')}.`);
-  state.cash-=fee;state.stats.spent=(state.stats.spent??0)+fee;
+  Books.post(state,-fee,'legal',`Advice from ${LAWYER.name}`);state.stats.spent=(state.stats.spent??0)+fee;
   const lim=limits(state),l=label(d.label),who=Ind.person(Ind.head(d.label,state))?.short??execOf(state,l).name,t=Lev.tone(state,Ind.head(d.label,state)).key;
   const lines=[];
   switch(mt.kind){
@@ -215,7 +216,7 @@ export function attend(state,choice,random=Math.random){
     case 'extension':{
       if(choice==='refuse'){sat(-4,'You let the extension go');d.renewal='declined';line='Your call. The door\'s open until it isn\'t.';note='The deal runs out on schedule. Other labels can start bidding.';face='skeptical';break;}
       const edge=Lev.edge(state,Ind.head(d.label,state)),better=choice==='negotiate'&&won,adv=round(marketValue(state)*(better?.6:.4)*(1+clamp(edge,-.5,.5))/5000)*5000;
-      d.ends+=16;d.months+=16;d.commit.n++;d.royalty+=Math.max(0,(better?3:1)+(edge>=.15?1:edge<=-.25?-1:0));d.advance+=adv;d.balance+=adv;state.cash+=adv;state.stats.earnings+=adv;d.renewal=null;
+      d.ends+=16;d.months+=16;d.commit.n++;d.royalty+=Math.max(0,(better?3:1)+(edge>=.15?1:edge<=-.25?-1:0));d.advance+=adv;d.balance+=adv;Books.post(state,adv,'advance','Advance for extending your deal');d.renewal=null;
       d.obligations.push({kind:'album',n:d.commit.n,created:m,due:d.ends-1,status:'open'});
       sat(choice==='negotiate'&&!won?-2:5,'You extended the deal');
       line=better?'You drive a hard bargain. Deal.':choice==='negotiate'?'That\'s more than I can do. Take it or leave it, and I think you\'ll take it.':'Good. Let\'s get to work.';face='pleased';
@@ -263,13 +264,13 @@ export function attend(state,choice,random=Math.random){
       const owed=d.owed??0,id=Ind.head(d.label,state);
       if(choice==='audit'||choice==='legal'){
         const fee=choice==='audit'?Money.auditFee(state):Money.legalFee(state);if(state.cash<fee)throw new Error(`That costs $${fee.toLocaleString('en-US')}.`);
-        const back=round(owed*(choice==='legal'?1.5:1));state.cash+=back-fee;state.stats.earnings+=back;d.owed=0;d.audited=m;if(d.period)d.period.skim=0;
+        const back=round(owed*(choice==='legal'?1.5:1));Books.post(state,-fee,'legal',choice==='legal'?'Suing over a statement':'An audit of your label');Books.post(state,back,'settlement','Royalties the statements left out');d.owed=0;d.audited=m;if(d.period)d.period.skim=0;
         sat(choice==='legal'?-15:-4,choice==='legal'?'You sued over a statement':'You audited the label');if(id)Ind.change(state,id,choice==='legal'?{trust:-8,resentment:10}:{trust:-3,respect:3},choice==='legal'?'Sued over a royalty statement.':'Audited their books.');
         if(choice==='legal'){changeRespect(state,1);Press.event(state,'lawsuit',{label:l.short});}
         line=choice==='legal'?'You\'ll hear from our lawyers too.':'Our accountants found the mistake. You\'ll get a cheque.';face='skeptical';
         note=`${choice==='legal'?'The lawsuit settles':'The audit finds it'}: $${back.toLocaleString('en-US')} back, for $${fee.toLocaleString('en-US')}. They won't try that again on this deal.`;break;}
       if(choice==='negotiate'){
-        const back=won?owed:round(owed*.3);state.cash+=back;state.stats.earnings+=back;d.owed=0;
+        const back=won?owed:round(owed*.3);Books.post(state,back,'settlement','A corrected royalty statement');d.owed=0;
         sat(won?-1:-3,'You disputed a statement');line=won?'Fine. A correction is on its way.':'I can find you a little. That\'s all.';face=won?'neutral':'skeptical';note=`$${back.toLocaleString('en-US')} of the $${owed.toLocaleString('en-US')} comes back.${won?'':' The rest is gone.'}`;break;}
       d.owed=0;sat(2,'You let a statement slide');if(id)Ind.change(state,id,{respect:-3},'Let a short statement slide.',{spread:false});
       line='Appreciated.';face='pleased';note=`$${owed.toLocaleString('en-US')} you were owed stays with them, and they noticed you didn't check.`;break;}
@@ -339,7 +340,7 @@ export function buyoutBlocked(state){const c=buyoutCost(state);return state.cash
 export function buyout(state){
   const why=buyoutBlocked(state);if(why)throw new Error(why);
   const d=state.deal,l=label(d.label),cost=buyoutCost(state);
-  state.cash-=cost;d.balance=0;
+  Books.post(state,-cost,'buyout',`Your way out of ${l.short}`);d.balance=0;
   coolLabel(state,d.label,18,25);const crown=d.label==='crown';endDeal(state,'bought');Press.event(state,'bought',{label:l.short});Img.onDeal(state,'bought',d.label);
   if(crown)crossBishop(state,'broken');
   addLog(state,`You bought yourself out of ${l.short} for $${cost.toLocaleString('en-US')}. You're free.`,'info');

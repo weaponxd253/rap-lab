@@ -11,6 +11,7 @@ import * as Ind from './industry.js';
 import * as V from './voice.js';
 import * as L from './labels.js';
 import * as R from './rivals.js';
+import * as Books from './finance.js';
 
 const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n));
 // art: the frame of live/events.webp (3×2): open mic, cypher, battle; industry showcase, listening party, headline.
@@ -157,7 +158,7 @@ export function finish(state,result,random=Math.random){
     if(won){
       lines.push(`You won ${prize.label}. ${prize.line}`);respect(1);
       if(n.prize==='support')s.support=true;
-      else if(n.prize==='studio')state.cash+=600;
+      else if(n.prize==='studio')Books.post(state,600,'prize','Talent night: studio time',{earn:0});
       else{state.fans+=300;state.hype=clamp(state.hype+8);}
     }else lines.push(r<=1?'Runner-up. The winner had the room by a hair.':'No prize tonight.');
   }

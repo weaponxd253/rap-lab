@@ -7,6 +7,7 @@ import {label,makeOffer,message,LABELS} from './labels.js';
 import * as Ind from './industry.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
+import * as Books from './finance.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -89,7 +90,7 @@ export function releaseBlocked(state,offer){const n=yourPart(state,offer);return
 export function release(state,offer){
   const why=releaseBlocked(state,offer);if(why)throw new Error(why);
   const d=state.deal,old=label(d.label),n=yourPart(state,offer),them=buyoutCost(state)-n;
-  state.cash-=n;d.balance=0;
+  Books.post(state,-n,'buyout',`Your part of leaving ${old.short}`);d.balance=0;
   const r=state.labels.rel[d.label];if(r){r.cooldown=24;r.interest=clamp(r.interest-30,0,100);r.showcased=null;}
   if(head(state))Ind.change(state,head(state),{trust:-8,resentment:10},`${label(offer.label).short} bought you out.`);
   endDeal(state,'poached');Img.onDeal(state,'bought',old.id);Press.event(state,'poached',{label:old.short,buyer:label(offer.label).short});
@@ -129,7 +130,7 @@ export function buybackBlocked(state,owner){
 export function buyBack(state,owner){
   const why=buybackBlocked(state,owner);if(why)throw new Error(why);
   const price=buybackPrice(state,owner),l=label(owner),songs=state.songs.filter(s=>s.status==='released'&&ownerOf(s)===owner);
-  state.cash-=price;
+  Books.post(state,-price,'rights-bought',`Your masters back from ${l.short}`);
   for(const s of songs){s.masters='artist';s.owner=null;}
   if(state.deal?.label===owner)state.deal.masters='artist';
   if(Ind.head(owner,state))Ind.change(state,Ind.head(owner,state),{trust:2},'Sold you back your masters.');
@@ -156,7 +157,7 @@ export function saleBlocked(state){
 export function sell(state,half=false){
   const why=saleBlocked(state);if(why)throw new Error(why);
   const to=buyer(state),price=salePrice(state,half),songs=yours(state),l=label(to);
-  state.cash+=price;state.stats.earnings+=price;
+  Books.post(state,price,'catalog-sale',`${half?'Half your':'Your'} masters, sold to ${l.short}`);
   for(const s of songs){s.masters=half?'shared':'label';s.owner=to;}
   if(!half)changeRespect(state,-2);
   if(state.media?.stances?.label?.side==='independent'){changeRespect(state,-3);addLog(state,'You said on air you\'d never sell your masters. People remember.','bad');}
@@ -187,7 +188,7 @@ export function vaultBlocked(state,song){
 export function freeSong(state,songId){
   const song=state.songs.find(s=>s.id===songId),why=vaultBlocked(state,song);if(why)throw new Error(why);
   const price=vaultPrice(state,song),l=label(song.vault);
-  state.cash-=price;song.status='recorded';song.vault=null;song.masters='artist';
+  Books.post(state,-price,'rights-bought',`"${song.title}" out of ${l.short}'s vault`);song.status='recorded';song.vault=null;song.masters='artist';
   addLog(state,`You bought "${song.title}" out of ${l.short}'s vault for ${cash(price)}.`,'good');
   return price;
 }

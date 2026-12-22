@@ -12,6 +12,7 @@ import * as Ind from './industry.js';
 import {level} from './difficulty.js';
 import * as Lev from './leverage.js';
 import * as Money from './money.js';
+import * as Books from './finance.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -207,7 +208,7 @@ export function hireLawyer(state,offerId){
   const o=findOffer(state,offerId);if(!o?.neg)throw new Error('Open the offer first.');
   if(o.neg.lawyer)return o.neg.lawyer;
   const fee=lawyerFee(o);if(state.cash<fee)throw new Error(`${LAWYER.name} charges $${fee.toLocaleString('en-US')}.`);
-  state.cash-=fee;o.neg.revealed=[...o.neg.traps];
+  Books.post(state,-fee,'legal',`${LAWYER.name} read ${label(o.label).short}'s contract`);o.neg.revealed=[...o.neg.traps];
   // Room on each term, relative to where it starts. A step on a choice counts as a lot of room.
   const base=startingAsk(o),gap=t=>{const d=value(t.id,o.neg.ceiling[t.id])-value(t.id,base[t.id]);return t.kind==='choice'||t.id==='commit'?d*.5:d/Math.max(1,value(t.id,base[t.id]));};
   const room=TERMS.map(t=>[t.id,gap(t)]).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]);
@@ -235,7 +236,7 @@ export function sign(state,offerId,random=Math.random){
     recouped:0,earned:0,extended:false,cut:t.cut??0,taken:0,statements:[],owed:0,
     period:{from:state.month,streams:0,gross:0,share:0,recouped:0,paid:0,withheld:0,skim:0}};
   startLife(state);
-  state.cash+=t.advance;state.stats.earnings+=t.advance;
+  Books.post(state,t.advance,'advance',`Advance from ${l.short}`);
   // Every other offer is off the table.
   const L=state.labels;
   // The ones you passed over remember it, Bishop most of all.

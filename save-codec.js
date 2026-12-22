@@ -3,7 +3,7 @@
 //
 // The words live inside the save, not in the lyric library, so editing or retiring a library line later
 // can never change a song somebody already wrote.
-export const FORMAT=2;
+export const FORMAT=3;   // 3: the money ledger as rows
 const same=(keys,list)=>keys.length===list.length&&keys.every((k,i)=>k===list[i]);
 const plain=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const flat=x=>x===null||typeof x==='string'||typeof x==='boolean'||typeof x==='number'&&Number.isFinite(x);
@@ -55,12 +55,17 @@ function unpackSong(song,shared,entry){
   if(typeof s.musicReception?.weights==='number')s=replace(s,'musicReception',replace(s.musicReception,'weights',{...shared.weights[s.musicReception.weights]}));
   return s;
 }
+// The ledger: one short row for each entry in the usual shape, in the order it was written.
+const ENTRY=['id','month','week','kind','amount','note','account','ref'],usual=e=>plain(e)&&same(Object.keys(e),ENTRY)&&['id','month','week','amount'].every(k=>Number.isFinite(e[k]))&&['kind','note','account'].every(k=>typeof e[k]==='string')&&(e.ref===null||typeof e.ref==='string');
+const packLedger=(list,w)=>list.some(Array.isArray)?{raw:list}:list.map(e=>usual(e)?[e.id,e.month,e.week,w.ref('text',e.kind),e.amount,w.ref('text',e.note),w.ref('text',e.account),...(e.ref===null?[]:[w.ref('text',e.ref)])]:e);
+const unpackLedger=(list,t)=>Array.isArray(list)?list.map(e=>Array.isArray(e)?{id:e[0],month:e[1],week:e[2],kind:t[e[3]],amount:e[4],note:t[e[5]],account:t[e[6]],ref:e.length>7?t[e[7]]:null}:e):list?.raw??list;
 const songs=(list,f)=>Array.isArray(list)?list.map(f):list;
 export function pack(state){
   if(state.packed)return state;
   const w=writer(),out={...state,songs:songs(state.songs,s=>packSong(s,w))};
   if(plain(state.rivals)&&Array.isArray(state.rivals.songs))out.rivals=replace(state.rivals,'songs',songs(state.rivals.songs,s=>packSong(s,w)));
   if(plain(state.songwriting)&&Array.isArray(state.songwriting.drafts))out.songwriting=replace(state.songwriting,'drafts',state.songwriting.drafts.map(d=>oddDraft(d)?{raw:d}:packDraft(d,w)));
+  if(plain(state.finance)&&Array.isArray(state.finance.ledger))out.finance=replace(state.finance,'ledger',packLedger(state.finance.ledger,w));
   out.packed=FORMAT;out.shared=w.shared;return out;
 }
 export function unpack(saved){
@@ -71,14 +76,15 @@ export function unpack(saved){
   state.songs=songs(state.songs,one);
   if(plain(state.rivals)&&Array.isArray(state.rivals.songs))state.rivals=replace(state.rivals,'songs',songs(state.rivals.songs,one));
   if(plain(state.songwriting)&&Array.isArray(state.songwriting.drafts))state.songwriting=replace(state.songwriting,'drafts',state.songwriting.drafts.map(d=>plain(d)&&'raw' in d?d.raw:unpackDraft(d,entry)));
+  if(saved.packed>=3&&plain(state.finance))state.finance=replace(state.finance,'ledger',unpackLedger(state.finance.ledger,shared.text));
   return state;
 }
 export const encode=state=>JSON.stringify(pack(state));
 export const decode=text=>unpack(JSON.parse(text));
 // What a save is made of, in characters. For the storage page.
 export function anatomy(state){
-  const p=pack(state),size=x=>JSON.stringify(x)?.length??0,total=size(p),lyrics=size(p.shared),discography=size(p.songs),rivals=size(p.rivals);
-  return {total,plain:size(state),lyrics,discography,rivals,world:Math.max(0,total-lyrics-discography-rivals),songs:state.songs?.length??0};
+  const p=pack(state),size=x=>JSON.stringify(x)?.length??0,total=size(p),lyrics=size(p.shared),discography=size(p.songs),rivals=size(p.rivals),money=size(p.finance);
+  return {total,plain:size(state),lyrics,discography,rivals,money,world:Math.max(0,total-lyrics-discography-rivals-money),songs:state.songs?.length??0};
 }
 
 // ---------- backups ----------

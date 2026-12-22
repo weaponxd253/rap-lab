@@ -41,7 +41,7 @@ try{
   await ctx.close();
   // No database at all
   ctx=await browser.newContext();await ctx.addInitScript(()=>{Object.defineProperty(globalThis,'indexedDB',{value:undefined});});p=await tab(ctx);const t2=await old(p,30);await p.reload();await p.waitForSelector('#menu-list .menu-item');
-  check('without a database, old careers still load',await live(p)===t2);check('and buying still works',await buy(p)==='ok');const packed=await local(p);check('in the compact form',JSON.parse(packed)['old-career'].packed===2&&packed.length<t2.length*.6,`${t2.length} → ${packed.length}`);
+  check('without a database, old careers still load',await live(p)===t2);check('and buying still works',await buy(p)==='ok');const packed=await local(p);check('in the compact form',JSON.parse(packed)['old-career'].packed===3&&packed.length<t2.length*.6,`${t2.length} → ${packed.length}`);
   await ctx.close();
   // A career far longer than local storage could ever hold
   ctx=await browser.newContext();p=await tab(ctx);const huge=await p.evaluate(async()=>{const S=await import('./storage.js'),C=await import('./career.js'),W=await import('./world.js'),B=await import('./beats.js'),{freshBuild}=await import('./model.js');const b=freshBuild();b.name='Forever';const s=C.startCareer(b,{startYear:1990,artistId:'huge'}),r=B.seeded('huge');

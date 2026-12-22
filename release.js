@@ -10,6 +10,7 @@ import * as E from './era.js';
 import * as M from './media.js';
 import * as Img from './image.js';
 import * as Music from './music-world.js';
+import * as Books from './finance.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -126,7 +127,7 @@ export function schedule(state,songId,plan){
 }
 function payFor(state,song){
   const p=song.prep;if(!p||p.paid)return;
-  state.cash-=p.price;p.paid=true;if(p.price)state.stats.marketing=(state.stats.marketing??0)+p.price;
+  Books.post(state,-p.price,'marketing',`Release plan for "${song.title}"`);p.paid=true;if(p.price)state.stats.marketing=(state.stats.marketing??0)+p.price;
 }
 // Called by career.release once the song is out: what the plan adds.
 export function onRelease(state,song){

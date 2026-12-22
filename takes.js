@@ -7,6 +7,7 @@ import * as B from './beats.js';
 import {syllables} from './songwriting.js';
 import {LINES,HOOKS} from './lyrics-data.js';
 import {rhythmTiming} from './rhythm.js';
+import * as Books from './finance.js';
 
 export const SWING=.3;               // delivery = recording strength + (play − par) × swing: a perfect take adds about 15, a careless one costs about 10
 export const FREE_TAKES=2;           // takes of each section included; more cost energy, and a fee at a paid studio
@@ -179,7 +180,7 @@ export function takeBlocked(state,i){
 export function beginTake(state,i){
   const why=takeBlocked(state,i);if(why)throw new Error(why);
   const t=state.pendingTake,c=retakeCost(state,i);
-  state.energy=clamp(state.energy-c.energy,0,100);state.cash-=c.cash;if(c.cash){(state.stats.studio??=0);state.stats.studio+=c.cash;}
+  state.energy=clamp(state.energy-c.energy,0,100);Books.post(state,-c.cash,'studio','Another take');if(c.cash){(state.stats.studio??=0);state.stats.studio+=c.cash;}
   t.sections[i].takes++;
   const song=sessionSong(state);return createTake(state.build,sessionBeat(state),sections(song)[i]);
 }

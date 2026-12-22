@@ -102,9 +102,9 @@ test('your career becomes material: moments from songs, deals, rounds and milest
 
 test('milestones are recorded as they happen: first show, a turned-down label, going broke',()=>{
   const s=career('industry'),r=seeded(1);
-  C.startShow(s);C.finishShow(s,{grade:'B',performance:.6},r);
+  C.startShow(s);C.finishShow(s,{grade:'B',performance:.6,hype:0,respect:0},r);
   assert.ok(s.milestones.some(m=>m.kind==='first-show'&&m.crowd>0));
-  C.startShow(s);C.finishShow(s,{grade:'B',performance:.6},r);
+  C.startShow(s);C.finishShow(s,{grade:'B',performance:.6,hype:0,respect:0},r);
   assert.equal(s.milestones.filter(m=>m.kind==='first-show').length,1);
   s.labels.offers.push({id:1,label:'neon',type:'single',expires:5,terms:{}});K.decline(s,1);
   assert.ok(s.milestones.some(m=>m.kind==='declined'&&m.label==='neon'));

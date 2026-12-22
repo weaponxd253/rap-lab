@@ -18,6 +18,7 @@ import * as B from './beats.js';
 import * as ProducerRelations from './producer-relations.js';
 import {message as rivalMessage} from './rivals.js';
 import * as Moves from './moves.js';
+import * as Books from './finance.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -187,7 +188,7 @@ export const EVENTS={
     when:(s)=>s.manager&&T(s,s.manager.id,'integrity',85)<50&&(s.manager.skimmed??0)>=500?{from:'andrea-wells',manager:s.manager.id,extra:round(s.manager.skimmed/100)*100}:null,
     text:(s,e)=>`I went through your statements. ${short(e.manager)} has been taking about ${cash(e.extra)} more than your agreement says.`,
     choices:{
-      confront:{label:'Confront them',detail:'Get it back, if they pay.',odds:(s,e)=>odds(s,e.manager),go:(s,e,won)=>{const back=won?e.extra:round(e.extra/2);s.cash+=back;if(s.manager)s.manager.skimmed=0;change(s,e.manager,{trust:-6},'Caught taking too much.');
+      confront:{label:'Confront them',detail:'Get it back, if they pay.',odds:(s,e)=>odds(s,e.manager),go:(s,e,won)=>{const back=won?e.extra:round(e.extra/2);Books.post(s,back,'settlement','What your manager overcharged',{earn:0});if(s.manager)s.manager.skimmed=0;change(s,e.manager,{trust:-6},'Caught taking too much.');
         return {line:won?'They paid it back. Every cent.':'They paid half and called the rest "expenses".',note:`${cash(back)} back.`};}},
       fire:{label:'Fire them',detail:'No manager, and no more surprises.',go:(s,e)=>{change(s,e.manager,{resentment:8},'Fired over the money.');s.manager=null;return {line:'Good. I\'d have done the same.',note:'You don\'t have a manager any more.'};}},
       slide:{label:'Let it slide',detail:'They\'ll do it again.',go:(s,e)=>{change(s,e.manager,{respect:-4});return {line:'Your money, your call.',note:'Nothing changes. Except maybe next time it\'s more.'};}}
@@ -198,10 +199,10 @@ export const EVENTS={
     when:(s)=>{const f=ensure(s).flags.curtisBounced;return f?{from:'curtis-walker',fee:f.fee}:null;},
     text:(s,e)=>`About that ${cash(e.fee)}... the bank's being difficult. You'll get it. Probably next month.`,
     choices:{
-      chase:{label:'Chase the money',detail:'A Business IQ check.',odds:(s,e)=>odds(s,e.from),go:(s,e,won)=>{const n=won?e.fee:round(e.fee/2);s.cash+=n;s.stats.earnings+=n;change(s,e.from,{respect:3,trust:-2});
+      chase:{label:'Chase the money',detail:'A Business IQ check.',odds:(s,e)=>odds(s,e.from),go:(s,e,won)=>{const n=won?e.fee:round(e.fee/2);Books.post(s,n,'live-show','Curtis\'s bounced check');change(s,e.from,{respect:3,trust:-2});
         return {line:won?'Fine. Here. All of it.':'Half now. That\'s what I\'ve got.',note:`${cash(n)} recovered.`};}},
       favour:{label:'Let him owe you',detail:'No money. A favour in the bank.',go:(s,e)=>{change(s,e.from,{favours:1,trust:3},'Let the bounced check slide.');return {line:'I won\'t forget this. I owe you one.',note:'Curtis owes you a favour.'};}},
-      public:{label:'Go public',detail:'Everyone hears. He pays half.',go:(s,e)=>{const n=round(e.fee/2);s.cash+=n;s.stats.earnings+=n;changeRespect(s,1);change(s,e.from,{resentment:10,trust:-6},'Called him out in public.');Press.event(s,'bounced',{promoter:'Curtis "Crown" Walker'});
+      public:{label:'Go public',detail:'Everyone hears. He pays half.',go:(s,e)=>{const n=round(e.fee/2);Books.post(s,n,'live-show','Curtis\'s bounced check');changeRespect(s,1);change(s,e.from,{resentment:10,trust:-6},'Called him out in public.');Press.event(s,'bounced',{promoter:'Curtis "Crown" Walker'});
         return {line:'You just cost me a lot of business.',note:`${cash(n)} back, and the story is out.`};}}
     },fallback:'favour',after:s=>{ensure(s).flags.curtisBounced=null;}},
   // ---------- slice 8: managers, promoters and the gatekeeper ----------
@@ -249,7 +250,7 @@ export const EVENTS={
       feature:'Time to settle up. There\'s a young artist I look after. You\'ll do a verse for them. No fee, no complaints.'}[e.ask]),
     choices:{
       yes:{label:'Pay the favour',detail:(s,e)=>({benefit:`It costs about ${cash(e.cost)}.`,danny:'Some hype lost.',feature:'A little respect lost.'}[e.ask]),go:(s,e)=>{
-        if(e.ask==='benefit'){s.cash-=e.cost;s.hype=clamp(s.hype+2,0,100);}else if(e.ask==='danny')s.hype=clamp(s.hype-4,0,100);else changeRespect(s,-1);
+        if(e.ask==='benefit'){Books.post(s,-e.cost,'other-cost','A benefit show for Leon');s.hype=clamp(s.hype+2,0,100);}else if(e.ask==='danny')s.hype=clamp(s.hype-4,0,100);else changeRespect(s,-1);
         change(s,e.from,{favours:1,trust:5,loyalty:3},'Paid back a favour.');return {line:'Good. We\'re square.',note:'You and Leon are square.'};}},
       no:{label:'Refuse',detail:'Doors close, and nobody says why.',go:(s,e)=>{change(s,e.from,{trust:-10,resentment:12,favours:-R(s,e.from).favours},'Refused to pay a favour.');ensure(s).flags.leonClosed=s.month;
         for(const r of Object.values(s.labels?.rel??{}))r.interest=clamp(r.interest-5,0,100);
@@ -289,7 +290,7 @@ export const EVENTS={
     choices:{
       yes:{label:'Do the feature',detail:'Hype, a friendlier labelmate, a happier label.',go:(s,e)=>{s.hype=clamp(s.hype+3,0,100);rivalRel(s,e.rival,{mutual:10,intensity:-5});sat(s,5,'You did the feature they wanted');
         return {line:'That\'s a team player.',note:`Your verse on ${short(e.rival)}'s single. Hype up.`};}},
-      pay:{label:'Ask to be paid',detail:(s,e)=>`${cash(e.pay)} if it lands. A Business IQ check.`,odds:(s,e)=>odds(s,e.from),go:(s,e,won)=>{if(won){s.cash+=e.pay;s.stats.earnings+=e.pay;rivalRel(s,e.rival,{mutual:5});return {line:'Fine. Send me an invoice.',note:`${cash(e.pay)} for the verse.`};}
+      pay:{label:'Ask to be paid',detail:(s,e)=>`${cash(e.pay)} if it lands. A Business IQ check.`,odds:(s,e)=>odds(s,e.from),go:(s,e,won)=>{if(won){Books.post(s,e.pay,'feature',e.title??'A paid verse');rivalRel(s,e.rival,{mutual:5});return {line:'Fine. Send me an invoice.',note:`${cash(e.pay)} for the verse.`};}
         sat(s,-3,'You asked to be paid for a label feature');return {line:'You want paying to help your own label?',note:'No verse, no money, a cooler label.'};}},
       no:{label:'Say no',detail:'It costs goodwill.',go:(s,e)=>{sat(s,-5,'You turned down a label feature');rivalRel(s,e.rival,{intensity:5});return {line:'Remember that when you need something.',note:`${short(e.rival)} heard you said no.`};}}
     },fallback:'no'},
@@ -302,7 +303,7 @@ export const EVENTS={
     choices:{
       go:{label:'Tell them to take it',detail:'Their beats get harder for you to get.',go:(s,e)=>{change(s,e.from,{respect:5});const b=B.ensure(s);b.rel[e.from]=clamp((b.rel[e.from]??30)-15,0,100);
         return {line:'Thank you. I won\'t forget you said that.',note:`${short(e.from)} signs with ${label(e.label).short}. Working with them costs more now.`};}},
-      match:{label:'Match the offer',detail:(s,e)=>`${cash(e.match)}, and they stay yours.`,blocked:(s,e)=>s.cash<e.match?`You need ${cash(e.match)}.`:null,go:(s,e)=>{s.cash-=e.match;change(s,e.from,{loyalty:10,trust:5},'Matched an offer to keep them.');
+      match:{label:'Match the offer',detail:(s,e)=>`${cash(e.match)}, and they stay yours.`,blocked:(s,e)=>s.cash<e.match?`You need ${cash(e.match)}.`:null,go:(s,e)=>{Books.post(s,-e.match,'staff','Matched an offer to keep someone');change(s,e.from,{loyalty:10,trust:5},'Matched an offer to keep them.');
         return {line:'Say less. I\'m staying.',note:`${cash(e.match)} to keep ${short(e.from)}.`};}},
       ask:{label:'Ask them to stay',detail:'It comes down to loyalty.',odds:(s,e)=>clamp(T(s,e.from,'loyalty')/100+R(s,e.from).loyalty/200,.1,.9),go:(s,e,won)=>{if(won){change(s,e.from,{loyalty:6});return {line:'For you? Yeah. I\'ll stay.',note:`${short(e.from)} turned the offer down.`};}
         change(s,e.from,{trust:-3});const b=B.ensure(s);b.rel[e.from]=clamp((b.rel[e.from]??30)-15,0,100);return {line:'I can\'t turn that money down. Sorry.',note:`${short(e.from)} took the deal anyway.`};}}
@@ -339,7 +340,7 @@ export const EVENTS={
     choices:{
       ask:{label:'Ask Leon',detail:'A sure nomination. A favour owed.',go:(s,e)=>{owe(s);nominated(s,e);return {line:'Consider it done.',note:`"${e.title}" is nominated. You owe Leon a favour.`};}},
       campaign:{label:'Run a campaign',detail:(s,e)=>`${cash(e.cost)} on ads and dinners. Better odds.`,blocked:(s,e)=>s.cash<e.cost?`You need ${cash(e.cost)}.`:null,odds:(s,e)=>clamp((e.critic-60)/40+.25,.1,.9),
-        go:(s,e,won)=>{s.cash-=e.cost;if(won)nominated(s,e);return won?{line:'Money well spent.',note:`"${e.title}" is nominated.`}:{line:'Not this year.',note:`${cash(e.cost)} spent. No nomination.`};}},
+        go:(s,e,won)=>{Books.post(s,-e.cost,'marketing','An awards campaign');if(won)nominated(s,e);return won?{line:'Money well spent.',note:`"${e.title}" is nominated.`}:{line:'Not this year.',note:`${cash(e.cost)} spent. No nomination.`};}},
       music:{label:'Let the music speak',detail:'Your critics, and what the committee thinks of you.',odds:(s,e)=>clamp((e.critic-70)/40+R(s,'leon-mercer').respect/250,.05,.85),
         go:(s,e,won)=>{if(won){nominated(s,e);changeRespect(s,1);}return won?{line:'Nobody can say you bought it.',note:`"${e.title}" is nominated on its own.`}:{line:'That\'s how it works.',note:'No nomination this year.'};}}
     },fallback:'music'},
@@ -428,7 +429,7 @@ export function book(state,fee,random=V.seeded(`curtis:${state.artistId??''}:${s
 export function onShow(state,crowd){
   const f=ensure(state).flags,b=f.curtisShow;if(!b||b.outcome==='cancel'||state.month<b.month)return null;
   f.curtisShow=null;const extra=round(crowd*.5*.4);state.fans+=extra;
-  if(b.outcome==='paid'){state.cash+=b.fee;state.stats.earnings+=b.fee;addLog(state,`Curtis's crowd showed up: +${extra} more fans. He paid the ${cash(b.fee)}.`,'good');}
+  if(b.outcome==='paid'){Books.post(state,b.fee,'live-show','Curtis\'s date');addLog(state,`Curtis's crowd showed up: +${extra} more fans. He paid the ${cash(b.fee)}.`,'good');}
   else if(b.outcome==='late'){f.curtisLate={fee:b.fee,month:state.month+1};addLog(state,`Curtis's crowd showed up: +${extra} more fans. The money is "coming next month".`,'info');}
   else{f.curtisBounced={fee:b.fee};addLog(state,`Curtis's crowd showed up: +${extra} more fans. His check bounced.`,'bad');}
   return {extra,outcome:b.outcome};
@@ -436,7 +437,7 @@ export function onShow(state,crowd){
 // Late money arrives; a cancelled date is called off a couple of weeks after you booked it.
 function curtisWeek(state){
   const f=ensure(state).flags,w=weekIndex(state);
-  if(f.curtisLate&&state.month>=f.curtisLate.month){state.cash+=f.curtisLate.fee;state.stats.earnings+=f.curtisLate.fee;addLog(state,`Curtis finally paid the ${cash(f.curtisLate.fee)}.`,'info');f.curtisLate=null;}
+  if(f.curtisLate&&state.month>=f.curtisLate.month){Books.post(state,f.curtisLate.fee,'live-show','Curtis, a month late');addLog(state,`Curtis finally paid the ${cash(f.curtisLate.fee)}.`,'info');f.curtisLate=null;}
   if(f.curtisShow?.outcome==='cancel'&&w>=f.curtisShow.week+2){
     f.curtisShow=null;Ind.ensure(state).messages.unshift({from:'curtis-walker',month:state.month,text:`Bad news. The date's off. Money's tight this month. We'll do it another time, I promise.`,unread:true,event:true});
     change(state,'curtis-walker',{trust:-4},'Cancelled your date.');addLog(state,`Curtis cancelled your date. Money's tight, he says.`,'bad');

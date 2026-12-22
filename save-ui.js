@@ -14,7 +14,7 @@ export async function saveNotice(node){
     :u.nearly?`This browser is nearly out of room for saves (${Math.round(u.share*100)}%). Download a backup of the careers you care about.`:'Everything saves in this browser. Download a backup to keep a copy.';
   node.textContent=text;node.classList.toggle('warn',text===Store.status.problem||!!unread||u.nearly);
 }
-const PARTS=[['discography','Your songs'],['lyrics','Lyrics'],['rivals','Rivals'],['world','Everything else']];
+const PARTS=[['discography','Your songs'],['lyrics','Lyrics'],['rivals','Rivals'],['money','Money records'],['world','Everything else']];
 export async function openSaves({onOpen,onChange}){
   const d=$('careers'),u=await Store.usage(),again=()=>{onChange();void openSaves({onOpen,onChange});};
   const row=c=>{const s=u.careers.find(x=>x.id===c.artistId),name=artistName(c.build);

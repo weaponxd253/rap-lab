@@ -29,6 +29,7 @@ import * as Profile from './legacy-profile.js';
 import * as Dialogue from './dialogue.js';
 import {DIFFICULTIES,DEFAULT as NORMAL,level} from './difficulty.js';
 import {projectType} from './artistry-data.js';
+import * as Books from './finance.js';
 
 // Time moves in weeks, four to a month (docs/career-mode.md 16K). Money, streams and reports stay monthly.
 export const WEEKS_PER_MONTH=4;
@@ -108,7 +109,7 @@ export function startCareer(build,{ambition='balanced',artistId='draft',startYea
   addLog(state,`Day one. ${build.name.trim()||'THE UNKNOWN'} sets up in a bedroom studio in ${build.scene}, ${firstYear}.`,'info');
   Seasons.ensure(state);Tech.ensure(state);
   state.build.era=E.eraOf(firstYear);
-  Music.ensure(state);Arc.ensure(state);
+  Music.ensure(state);Arc.ensure(state);Books.ensure(state);
   return state;
 }
 export const weekOf=state=>state.week??0;
@@ -165,7 +166,7 @@ export const homeCeiling=state=>ROOMS.home.ceiling+GEAR.filter(g=>(state.gear??[
 export function gearBlocked(state,id){const g=GEAR.find(x=>x.id===id);if(!g)return 'Unknown gear.';if((state.gear??[]).includes(id))return 'You have it.';if(g.computer&&!Tech.computer(state))return 'Needs a computer.';return state.cash<discounted(state,g.cost)?`It costs $${discounted(state,g.cost).toLocaleString('en-US')}.`:null;}
 export function buyGear(state,id){
   const why=gearBlocked(state,id);if(why)throw new Error(why);
-  const g=GEAR.find(x=>x.id===id),cost=discounted(state,g.cost);state.cash-=cost;(state.gear??=[]).push(id);(state.stats.gear??=0);state.stats.gear+=cost;
+  const g=GEAR.find(x=>x.id===id),cost=discounted(state,g.cost);Books.post(state,-cost,'equipment',g.label);(state.gear??=[]).push(id);(state.stats.gear??=0);state.stats.gear+=cost;
   addLog(state,`Bought ${g.label.toLowerCase()} for $${cost.toLocaleString('en-US')}. Home recordings now top out around ${homeCeiling(state)}.`,'good');
   return g;
 }
@@ -250,7 +251,7 @@ export function startRecord(state,songId,{booked=false,beat=null,room=null}={}){
   const cost=roomCost(state,room);
   // Signed: the label books its studio and adds the cost to what you owe. Independent: you pay the room.
   if(labelRoom(state))state.deal.balance+=state.deal.recording;
-  else{state.cash-=cost;if(room!=='home'){(state.stats.studio??=0);state.stats.studio+=cost;}}
+  else{Books.post(state,-cost,'studio',`Recording "${song.title}" ${ROOMS[room].short}`);if(room!=='home'){(state.stats.studio??=0);state.stats.studio+=cost;}}
   return {song,room,beat,cost};
 }
 // How far a take can go on this beat: a beat that fits you lets you reach further.
@@ -507,7 +508,9 @@ export function finishShow(state,result,random=Math.random,terms=null){
   const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show)*Live.setFactor(state)*Live.supportFactor(state)*(terms?.fans??1)*Audience.room(state)*Arc.pull(state));
   const cut=fee>0?managerTake(state,fee):0;
   const taken=fee>0?Money.take(state,fee):0;   // a 360 deal's cut
-  state.cash+=fee-cut-taken;state.stats.earnings+=fee-cut-taken;Music.onShow(state,state.tour?.dates?.find(d=>d.n===state.pendingTour)?.city??state.build.scene,newFans,result.grade);
+  const night=state.pendingTour?'touring':'live-show',where=state.tour?.dates?.find(d=>d.n===state.pendingTour)?.city??Live.tonight(state)?.name??'a show';
+  Books.post(state,fee,fee<0?'tour-costs':night,where,{earn:fee-cut-taken});if(cut)Books.post(state,-cut,'manager','Share of a show');if(taken)Books.post(state,-taken,'label-cut','Share of a show');
+  Music.onShow(state,state.tour?.dates?.find(d=>d.n===state.pendingTour)?.city??state.build.scene,newFans,result.grade);
   Pol.onShow(state,crowd);   // a date Curtis booked: his crowd, and whether he pays (politics.js)
   state.hype=clamp(state.hype+result.hype,0,100);changeRespect(state,result.respect>0?result.respect*stageRespect(state):result.respect);
   state.loyalty=clamp(state.loyalty+Arc.bond(state,result.performance>=.62?2:-1),0,100);
@@ -558,7 +561,7 @@ function weekTick(state){
     if(s.status!=='released'||s.monthlyStreams<1)continue;
     const d=s.decay??.7,w=weekShare(d),f=d**(1/WEEKS_PER_MONTH),played=Math.round(s.monthlyStreams*w);
     streams+=played;s.totalStreams=(s.totalStreams??0)+played;newListeners+=s.discoveryStreams*w*(.004+.02*s.quality/100);
-    Production.trackPlays(state,s,played);
+    Production.trackPlays(state,s,played);const plays=state.monthPlays??={};plays[s.id]=(plays[s.id]??0)+played;
     s.fanStreams=Math.round(s.fanStreams*f);s.discoveryStreams=Math.round(s.discoveryStreams*f);s.monthlyStreams=s.fanStreams+s.discoveryStreams;
   }
   const newFans=newListeners*Audience.room(state)**2;   // the fewer left who'd like this, the fewer you win
@@ -592,11 +595,12 @@ function chartWeek(state){Production.advance(state);const n=Charts.weekly(state)
 function closeMonth(state){
   if(state.ended)return;
   const streams=state.monthStreams??0;state.monthStreams=0;
-  const {income,recouped}=payout(state,streams);
+  const {income,recouped,cut=0}=payout(state,streams);
+  Books.royalties(state,{streams,income,recouped,cut,rate:Music.revenueFactor(state)*level(state).pay});
   Music.recordRevenue(state,income,streams);
-  const rent=livingCost(state);state.cash+=income-rent;state.stats.earnings+=income;state.stats.lifetimeStreams+=streams;
+  const rent=livingCost(state);Books.post(state,-rent,'living','Rent and bills',{key:`rent:${state.month}`});state.stats.lifetimeStreams+=streams;
   const {lost}=Arc.monthly(state,{income});
-  Production.settleRoyalties(state,{period:state.month,artistIncome:income,streams});
+  Books.producersPaid(state,Production.settleRoyalties(state,{period:state.month,artistIncome:income,streams}).total);
   const lastRelease=Math.max(-99,...state.songs.filter(s=>s.status==='released').map(s=>s.releasedMonth));
   if(state.month-lastRelease>3)state.fans=Math.round(state.fans*(.97+.02*state.loyalty/100));
   // Too many commercial releases in a row wears down respect, less so for versatile artists.
@@ -611,6 +615,7 @@ function closeMonth(state){
   // The month's magazine and newspaper go to print with everything above in them (print.js).
   Print.publish(state);
   state.month++;state.week=0;state.actionsLeft=ACTIONS_PER_WEEK;state.showsThisMonth=0;
+  Books.monthly(state);
   Music.advance(state);Art.monthly(state);
   dealMonth(state);B.monthly(state);Dialogue.monthly(state);
   Img.monthly(state);Feed.monthly(state);

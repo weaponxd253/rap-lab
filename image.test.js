@@ -71,7 +71,8 @@ test('brands offer when you are liked and known, pay monthly, and walk when the 
   assert.ok(thread&&thread.unread===1,'the offer arrives in the inbox');
   assert.deepEqual(Box.replies(s,`brand:${id}`).map(r=>r.id),['brand-yes','brand-no']);
   Img.acceptBrand(s,id);assert.equal(s.image.offers.length,0);
-  const cash=s.cash;s.month++;const out=Img.monthly(s);assert.ok(out.paid>0);assert.equal(s.cash,cash+out.paid);
+  const cash=s.cash;s.month++;const out=Img.monthly(s);assert.ok(out.paid>0);assert.equal(s.cash,cash,'the brand is billed');
+  assert.equal(s.finance.due.reduce((n,x)=>n+x.amount,0),out.paid);
   s.image.sentiment=-30;s.month++;assert.ok(Img.monthly(s).lost);assert.equal(s.image.brand,null);
   const unknown=career();Img.ensure(unknown);assert.equal(Img.brandReady(unknown),false);
 });

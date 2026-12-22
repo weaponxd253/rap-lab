@@ -14,6 +14,7 @@ import * as Media from './media.js';
 import * as R from './rivals.js';
 import * as L from './labels.js';
 import * as LC from './livecareer.js';
+import * as Books from './finance.js';
 
 const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n));
 const rank=g=>GRADES.findIndex(x=>x.grade===g);
@@ -190,7 +191,7 @@ export const duringDue=(ev,show)=>ev?.when==='during'&&ev.choice==null&&show.ind
 export function after(state,ev,result,fin,random=Math.random){
   if(!ev)return null;
   const e=def(ev),lines=ev.lines,fans=n=>{n=Math.round(n);if(n>0){state.fans+=n;lines.push(`+${n.toLocaleString('en-US')} fans`);}},
-    cash=n=>{n=Math.round(n);state.cash+=n;if(n>0)state.stats.earnings+=n;lines.push(`${n>=0?'+':'−'}$${Math.abs(n).toLocaleString('en-US')}`);},
+    cash=n=>{n=Math.round(n);Books.post(state,n,n<0?'tour-costs':'live-show',e.title);lines.push(`${n>=0?'+':'−'}$${Math.abs(n).toLocaleString('en-US')}`);},
     hype=n=>{if(n){state.hype=clamp(state.hype+n);lines.push(`${n>0?'+':''}${n} hype`);}},
     respect=n=>{if(n){changeRespect(state,n);lines.push(`${n>0?'+':''}${n} respect`);}};
   const g=rank(result.grade),booker=Live.booker(state);
@@ -236,9 +237,9 @@ export function resolve(state,ev,out,choice,random=Math.random){
   ev.choice=choice;const lines=out.lines,booker=Live.booker(state);
   if(ev.id==='promoter-dispute'){
     const half=Math.round(ev.fee*.5);
-    if(choice===0){state.cash-=half;lines.push(`You took half: −$${half.toLocaleString('en-US')}.`);}
+    if(choice===0){Books.post(state,-half,'tour-costs','The promoter kept half');lines.push(`You took half: −$${half.toLocaleString('en-US')}.`);}
     else if(random()<.3+.6*skill(rating(state.build,'business'))){lines.push('You held your ground and got every dollar.');if(Ind.person(booker))Ind.change(state,booker,{respect:2},'Stood up over a fee.');}
-    else{state.cash-=ev.fee;lines.push(`He walked away with all of it: −$${ev.fee.toLocaleString('en-US')}.`);if(Ind.person(booker))Ind.change(state,booker,{trust:-2,resentment:2},'Fought over a fee.');}
+    else{Books.post(state,-ev.fee,'tour-costs','The promoter kept the fee');lines.push(`He walked away with all of it: −$${ev.fee.toLocaleString('en-US')}.`);if(Ind.person(booker))Ind.change(state,booker,{trust:-2,resentment:2},'Fought over a fee.');}
   }
   if(ev.id==='rival-comments'){
     const rel=state.rivals?.rel[ev.rival];

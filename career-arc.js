@@ -8,6 +8,7 @@ import * as Audience from './audience.js';
 import {rating} from './freestyle.js';
 import {level} from './difficulty.js';
 import {seeded} from './beats.js';
+import * as Books from './finance.js';
 
 const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n)),round=Math.round,mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:0;
 export const START_MOMENT=72;
@@ -150,7 +151,7 @@ export function monthly(state,{income=0}={}){
   if(a.moment<LOW)a.low??=state.month;
   if(a.moment<FADE)state.fans=round(state.fans*(1-(FADE-a.moment)/FADE*.11*(1-.6*state.loyalty/100)*p));
   // Money nobody watches. A manager and a head for business slow it down.
-  const lost=income>0?round(income*a.leak):0;a.lost+=lost;state.cash-=lost;state.stats.earnings-=lost;
+  const lost=income>0?round(income*a.leak):0;a.lost+=lost;Books.post(state,-lost,'leak','Money nobody was watching',{earn:-lost});
   if(income>5000)a.leak=Math.min(.35,a.leak+.011*p*(1-.75*C.bizSkill(state))*(state.manager?.6:1));else a.leak=Math.max(0,a.leak-.004);
   a.track.push(state.fans);a.track.splice(0,Math.max(0,a.track.length-13));
   tell(state);return {lost};
