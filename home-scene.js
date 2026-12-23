@@ -3,26 +3,18 @@
 // Purely visual: the scene tells the page which hotspot was chosen, and career rules live in career.js.
 import * as Phaser from 'phaser';
 import {lookFor} from './looks.js';
+import {W,H,ROOMS,room} from './rooms.js';
 import {preloadLook,prepareLook,spriteKey,frameIndex,walkKey,feetOrigin} from './look-art.js';
 
-export const W=1672,H=941;
-// The open floor in front of the furniture, where feet can go.
-export const FLOOR={left:100,right:1600,top:700,bottom:915};
-// rect: the object in the art [x, y, width, height]. stand: where the artist stands to use it, and which way they face.
-// Labels here are defaults: apartment.js gives each object its words for the year, through setObjects().
-export const HOTSPOTS=[
-  {id:'bed',label:'Bed',verb:'Rest',rect:[40,430,325,225],stand:{x:430,y:720,face:'left'}},
-  {id:'phone',label:'Phone',verb:'Messages',rect:[368,470,104,140],stand:{x:420,y:712,face:'up'}},
-  {id:'wardrobe',label:'Wardrobe',verb:'Outfits',rect:[485,330,215,300],stand:{x:595,y:715,face:'up'}},
-  {id:'magazines',label:'Magazines',verb:'Reviews and press',rect:[748,500,135,128],stand:{x:815,y:712,face:'up'}},
-  {id:'notebook',label:'Notebook',verb:'Write',rect:[960,440,110,85],stand:{x:1015,y:715,face:'up'}},
-  {id:'laptop',label:'Laptop',verb:'Music and stats',rect:[1072,395,123,100],stand:{x:1135,y:715,face:'up'}},
-  {id:'radio',label:'Radio',verb:'News and the countdown',rect:[1197,400,54,80],stand:{x:1225,y:712,face:'up'}},
-  {id:'calendar',label:'Calendar',verb:'This month',rect:[1338,182,84,96],stand:{x:1395,y:722,face:'up'}},
-  {id:'mic',label:'Mic',verb:'Record',rect:[1362,318,140,372],stand:{x:1330,y:735,face:'right'}},
-  {id:'plaques',label:'Plaques',verb:'Achievements',rect:[1480,192,80,122],stand:{x:1505,y:730,face:'up'}},
-  {id:'exit',label:'Door',verb:'The city',rect:[1590,640,82,290],stand:{x:1590,y:800,face:'right'}}
-];
+export {W,H};
+// Which objects, by default. apartment.js gives each its words for the year through setObjects(); rooms.js says where they stand in
+// the home you live in, which place() copies in here: rect [x, y, width, height] and stand, where you use it and which way you face.
+const spot=(id,label,verb)=>({id,label,verb,rect:[0,0,1,1],stand:{x:0,y:0,face:'up'}});
+export const HOTSPOTS=[spot('bed','Bed','Rest'),spot('phone','Phone','Messages'),spot('wardrobe','Wardrobe','Outfits'),spot('magazines','Magazines','Reviews and press'),spot('notebook','Notebook','Write'),spot('laptop','Laptop','Music and stats'),
+  spot('radio','Radio','News and the countdown'),spot('calendar','Calendar','This month'),spot('mic','Mic','Record'),spot('plaques','Plaques','Achievements'),spot('exit','Door','The city')];
+let FLOOR=ROOMS.apartment.floor;
+function place(r){FLOOR=r.floor;for(const h of HOTSPOTS){const [x,y,w,hh,sx,sy,face]=r.spots[h.id];h.rect=[x,y,w,hh];h.stand={x:sx,y:sy,face};}}
+place(ROOMS.apartment);
 export const DEVICE_ART=['desk-tapes','computer-retro-pc','computer-net-pc','computer-laptop-2000s','computer-laptop-2010s','computer-laptop-modern',
   'phone-landline','phone-pager','phone-brick','phone-flip','phone-keyboard','phone-smartphone','phone-modern'];
 export const PLAQUES=['gold-single','platinum-single','multi-platinum','gold-album','platinum-album','diamond'];
@@ -40,20 +32,24 @@ const inPanel=el=>!!el?.closest?.('input,select,textarea,dialog,.spot-panel');
 
 export class HomeScene extends Phaser.Scene{
   constructor(){super('home');}
-  init(data){this.build=data.build;this.look=lookFor(this.build);this.startSpot=data.spot||'idle';this.guests=data.guests??[];this.goalId=data.goal??null;this.objects=data.objects??null;this.badges=data.badges??{};this.plaque=data.plaque??null;this.devices=data.devices??null;this.guest=null;if(this.startSpot==='outside')this.controls=false;this.controls=true;this.walking=null;this.near=null;this.hovered=null;this.facing='down';}
-  preload(){this.load.image('bg-bedroom','assets/backgrounds/bedroom.webp');this.load.image('wall-calendar','assets/ui/activities/calendar.webp');
+  init(data){this.homeId=ROOMS[data.home]?data.home:'apartment';this.room=room(this.homeId);place(this.room);this.out=this.room.door?{x:this.room.door[0],y:this.room.door[1]}:OFFSTAGE;this.build=data.build;this.look=lookFor(this.build);this.startSpot=data.spot||'idle';this.guests=data.guests??[];this.goalId=data.goal??null;this.objects=data.objects??null;this.badges=data.badges??{};this.plaque=data.plaque??null;this.devices=data.devices??null;this.guest=null;if(this.startSpot==='outside')this.controls=false;this.controls=true;this.walking=null;this.near=null;this.hovered=null;this.facing='down';}
+  preload(){const r=this.room;this.load.image(`room-${this.homeId}`,r.art);if(r.front)this.load.image(`front-${this.homeId}`,r.front[0]);if(r.notebook)this.load.image('prop-notebook','assets/homes/props/notebook.webp');if(r.records)this.load.image('prop-records','assets/homes/props/records.webp');this.load.image('wall-calendar','assets/ui/activities/calendar.webp');
     for(const p of PLAQUES)this.load.image(`plaque-${p}`,`assets/ui/plaques/${p}.webp`);
     for(const d of DEVICE_ART)this.load.image(`dev-${d}`,`assets/devices/${d}.webp`);preloadLook(this,this.look);for(const g of this.guests)preloadLook(this,g);}
   create(){
     prepareLook(this,this.look);for(const g of this.guests)prepareLook(this,g);
-    this.add.image(0,0,'bg-bedroom').setOrigin(0).setInteractive().on('pointerdown',p=>this.clickFloor(p));
+    this.add.image(0,0,`room-${this.homeId}`).setOrigin(0).setInteractive().on('pointerdown',p=>this.clickFloor(p));
     this.drawExit();
     // The calendar on the wall, and the best plaque over the framed record once there is one.
-    this.add.image(1380,230,'wall-calendar').setDisplaySize(84,84).setDepth(2);
-    this.plaqueArt=this.add.image(1520,253,'plaque-gold-single').setDepth(2).setVisible(false);
+    const r=this.room,[cx,cy,cs]=r.calendar;this.add.image(cx,cy,'wall-calendar').setDisplaySize(cs,cs).setDepth(2);
+    this.plaqueArt=this.add.image(r.plaque[0],r.plaque[1],'plaque-gold-single').setDepth(2).setVisible(false);
     this.badgeLayer=this.add.container(0,0).setDepth(28);
     // What you own: the phone on the nightstand and the computer (or the tapes) on the desk, over the laptop in the art.
-    this.deskArt=this.add.image(1133,494,'dev-desk-tapes').setOrigin(.5,1).setDepth(2);this.phoneArt=this.add.image(428,502,'dev-phone-landline').setOrigin(.5,1).setDepth(2);
+    this.deskArt=this.add.image(r.desk[0],r.desk[1],'dev-desk-tapes').setOrigin(.5,1).setDepth(2);this.phoneArt=this.add.image(r.phone[0],r.phone[1],'dev-phone-landline').setOrigin(.5,1).setDepth(2);
+    // What the bigger homes don't have painted in, and the chair, which stands in front of the computer.
+    const prop=(key,[x,y,w])=>{const p=this.add.image(x,y,key).setOrigin(.5,1).setDepth(2);if(w)p.setDisplaySize(w,w*p.height/p.width);};
+    if(r.notebook)prop('prop-notebook',r.notebook);if(r.records)prop('prop-records',r.records);
+    if(r.front)this.add.image(r.front[1],r.front[2],`front-${this.homeId}`).setOrigin(0).setDepth(3);
     this.outline=this.add.graphics().setDepth(5);
     // The current objective: a lime arrow bobbing over the object.
     this.goal=this.add.graphics().setDepth(29).fillStyle(0xd8f780,1).fillTriangle(-22,-30,22,-30,0,0).lineStyle(4,0x0b0c0b,1).strokeTriangle(-22,-30,22,-30,0,0).setVisible(false);
@@ -69,8 +65,9 @@ export class HomeScene extends Phaser.Scene{
         .on('pointerdown',(p,lx,ly,e)=>{e?.stopPropagation?.();if(this.controls)this.use(h.id);});
     }
     // door: walk in now. outside: wait off screen until enter() is called.
-    const start=['door','outside'].includes(this.startSpot)?OFFSTAGE:IDLE;
+    const start=['door','outside'].includes(this.startSpot)?this.out:IDLE;
     this.artist=this.add.sprite(start.x,start.y,spriteKey(this.look),frameIndex('down')).setOrigin(.5,feetOrigin(this.look)).setScale(depthScale(start.y)).setDepth(10);
+    if(this.room.door&&this.startSpot==='door')this.fade(this.artist,true);if(this.room.door&&this.startSpot==='outside')this.artist.setAlpha(0);
     this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT',false);
     const onKey=e=>{
       if(!this.controls||e.repeat||inPanel(e.target)||!this.near)return;
@@ -104,9 +101,9 @@ export class HomeScene extends Phaser.Scene{
   // devices: {phone, desk}: art names from tech.js (files in assets/devices/). Null keeps the room as drawn.
   setDevices(d){
     this.devices=d;if(!this.deskArt)return;
-    const show=(img,name,size)=>{if(!name||!DEVICE_ART.includes(name)){img.setVisible(false);return;}img.setTexture(`dev-${name}`).setVisible(true);const t=img.texture.getSourceImage();
+    const k=this.room.desk[2];const show=(img,name,size)=>{if(!name||!DEVICE_ART.includes(name)){img.setVisible(false);return;}img.setTexture(`dev-${name}`).setVisible(true);const t=img.texture.getSourceImage();
       if(size.w)img.setDisplaySize(size.w,size.w*t.height/t.width);else img.setDisplaySize(size.h*t.width/t.height,size.h);};
-    const desk=d?.desk;show(this.deskArt,desk,desk==='desk-tapes'?{w:140}:/-pc$/.test(desk??'')?{h:118}:{w:132});
+    const desk=d?.desk;show(this.deskArt,desk,desk==='desk-tapes'?{w:140*k}:/-pc$/.test(desk??'')?{h:118*k}:{w:132*k});
     const ph=d?.phone;show(this.phoneArt,ph,ph==='phone-landline'?{h:58}:{h:40});
   }
   // The best plaque on the wall: one of PLAQUES, or null for the plain framed record.
@@ -114,9 +111,18 @@ export class HomeScene extends Phaser.Scene{
     this.plaque=id;if(!this.plaqueArt)return;
     if(!id||!PLAQUES.includes(id)){this.plaqueArt.setVisible(false);return;}
     this.plaqueArt.setTexture(`plaque-${id}`).setVisible(true);const tex=this.plaqueArt.texture.getSourceImage();
-    this.plaqueArt.setDisplaySize(118*tex.width/tex.height,118);
+    this.plaqueArt.setDisplaySize(this.room.plaque[2]*tex.width/tex.height,this.room.plaque[2]);
+  }
+  // Coming in or going out by a real door: you appear in it, or go through it.
+  fade(who,arriving){
+    if(!this.room.door)return Promise.resolve();who.setAlpha(arriving?0:1);
+    if(reducedMotion()){who.setAlpha(arriving?1:0);return Promise.resolve();}
+    // On a counter of its own: walking off stops every other movement of a person.
+    return new Promise(r=>this.tweens.addCounter({from:arriving?0:1,to:arriving?1:0,duration:260,onUpdate:t=>who.active&&who.setAlpha(t.getValue()),onComplete:()=>r()}));
   }
   drawExit(){
+    // A door you can see needs only the word.
+    if(this.room.door){const [x,y,w]=this.room.spots.exit;this.add.text(x+w/2,y-34,'EXIT',{fontFamily:FONT,fontSize:'26px',fontStyle:'700',color:'#d8f780',stroke:'#0b0c0b',strokeThickness:6}).setOrigin(.5,0).setDepth(3);return;}
     // Light spilling in from the hallway, so the way out reads at a glance.
     const g=this.add.graphics().setDepth(2);
     for(let i=0;i<14;i++){g.fillStyle(0xffd59a,.035*(14-i)/14);g.fillRect(W-12-i*7,600,12+i*7,330);}
@@ -198,7 +204,7 @@ export class HomeScene extends Phaser.Scene{
   }
 
   // ---------- hotspots ----------
-  enter(){return this.walkTo(IDLE.x,IDLE.y,IDLE.face);}
+  enter(){if(this.room.door)this.fade(this.artist,true);return this.walkTo(IDLE.x,IDLE.y,IDLE.face);}
   goToHotspot(id){this.byKeys=false;const h=HOTSPOTS.find(h=>h.id===id)??HOTSPOTS.at(-1);return this.walkTo(h.stand.x,h.stand.y,h.stand.face);}
   // The player chose a hotspot: walk there, then tell the page (through the game's event bus).
   async use(id){if(await this.goToHotspot(id))this.game.events.emit('home-hotspot',id);}
@@ -207,7 +213,7 @@ export class HomeScene extends Phaser.Scene{
   // Animate the artist doing an action: walk to the right object (out the door for a show).
   async act(action){
     await this.goToHotspot(ACTION_SPOT[action]??'laptop');
-    if(action==='perform')await this.walkTo(OFFSTAGE.x,OFFSTAGE.y,'right');
+    if(action==='perform'){await this.walkTo(this.out.x,this.out.y,this.room.door?'up':'right');await this.fade(this.artist,false);}
   }
   setGoal(id){
     this.goalId=id;const h=HOTSPOTS.find(h=>h.id===id);
@@ -223,14 +229,14 @@ export class HomeScene extends Phaser.Scene{
   async visit(look){
     if(this.guest)return;
     const a=this.artist,side=a.x-170<FLOOR.left?1:-1,x=a.x+side*170,y=clamp(a.y+30,FLOOR.top,FLOOR.bottom);
-    this.guest=this.add.sprite(OFFSTAGE.x,OFFSTAGE.y,spriteKey(look),frameIndex('left')).setOrigin(.5,feetOrigin(look)).setScale(depthScale(OFFSTAGE.y));
+    this.guest=this.add.sprite(this.out.x,this.out.y,spriteKey(look),frameIndex('left')).setOrigin(.5,feetOrigin(look)).setScale(depthScale(this.out.y));this.fade(this.guest,true);
     this.guestLook=look;this.sortDepth();
     this.facing=side<0?'left':'right';a.setFrame(frameIndex(this.facing));
     await this.moveGuest(x,y,side<0?'right':'left');
   }
   async leaveVisit(){
     if(!this.guest)return;
-    await this.moveGuest(OFFSTAGE.x,OFFSTAGE.y,'right');
+    await this.moveGuest(this.out.x,this.out.y,this.room.door?'up':'right');await this.fade(this.guest,false);
     this.guest?.destroy();this.guest=null;
   }
   moveGuest(x,y,face){

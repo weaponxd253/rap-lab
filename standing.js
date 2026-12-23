@@ -28,7 +28,7 @@ export function ownership(state){
   return l.length?sum(l,s=>((s.totalStreams??0)+1)*part(s))/all:1;
 }
 // The last twelve months: what came in without a new record or a night on stage, and what it all cost you.
-const QUIET=new Set(['publishing','licensing','catalog-income','holding-income','backed-artists','draw','brand-sales']);
+const QUIET=new Set(['publishing','licensing','catalog-income','holding-income','backed-artists','home-rent','draw','brand-sales']);
 export function year(state){
   const from=state.month-12,out={quiet:0,worked:0,catalog:0,costs:0,all:0},l=Books.ensure(state).ledger;
   for(let i=l.length-1;i>=0&&l[i].month>=from;i--){const e=l[i];if(e.account!=='personal'||e.month>=state.month)continue;const k=Books.KINDS[e.kind];

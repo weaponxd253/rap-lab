@@ -14,6 +14,7 @@ const list=a=>a.length<2?a.join(''):`${a.slice(0,-1).join(', ')} and ${a.at(-1)}
 const DID={beat:['listen','Commissioned a beat','Commissioned # beats'],mix:['mix','Worked on a mix','Worked on # mixes'],interview:['interview','Did an interview','Did # interviews'],
   negotiate:['deal','Sat down on business','Sat down on business # times'],rest:['rest','Took time to rest','Rested # times'],rehearse:['perform','Rehearsed the set','Rehearsed the set # times'],
   night:['perform','Played a night at the Underground','Played # nights at the Underground'],tour:['travel','Played a tour date','Played # tour dates'],merch:['money','Worked on the merch','Worked on the merch # times'],
+  move:['travel','Moved home','Moved home # times'],
   promo:['promote','Did promotion','Did promotion # times'],label:['contract','Worked on your label','Worked on your label # times'],invest:['money','Looked after your investments','Looked after your investments # times']};
 // What the week added up to, best news first: [{text, icon}]
 export function accomplished(state){

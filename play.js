@@ -27,6 +27,8 @@ import * as Spon from './sponsors.js';
 import {renderMerch} from './merch-ui.js';
 import * as Hold from './holdings.js';
 import {renderHoldings} from './holdings-ui.js';
+import * as Living from './living.js';
+import {renderLiving} from './living-ui.js';
 import * as Disputes from './disputes.js';
 import {renderDisputes} from './disputes-ui.js';
 import * as Standing from './standing.js';
@@ -152,7 +154,7 @@ export async function openPlay(id){
   }else{switchTo('home',homeData('idle'));whenHome().then(()=>showUnread());}
 }
 // What the bedroom scene needs: the artist, where they start, the current objective and anyone who may visit.
-function homeData(spot){return {build:state.build,spot,goal:goalSpot(),guests:state.guide&&!state.guide.skipped?[PRODUCER_LOOK]:[],
+function homeData(spot){return {build:state.build,home:Living.home(state),spot,goal:goalSpot(),guests:state.guide&&!state.guide.skipped?[PRODUCER_LOOK]:[],
   objects:A.present(state),badges:roomBadges(),plaque:bestPlaque(),devices:devices()};}
 // The arrow in the room follows the plan: the object for the next thing on it.
 function goalSpot(){const id=Plan.spot(Plan.next(state)?.go);return HOTSPOTS.some(h=>h.id===id)?id:null;}
@@ -1583,7 +1585,7 @@ const ROUTES={
   rollout:a=>{openPanel('laptop');a?openRollout('song',+a):openRollout();},campaign:()=>{openPanel('laptop');openRollout();},
   contracts:()=>openPanel('labels'),labels:()=>openPanel('labels'),compare:()=>openPanel('compare'),offer:a=>{offerView=state.labels.offers.find(o=>String(o.id)===a)?.id??null;openPanel('offer');},
   lawyer:a=>{const o=state.labels.offers.find(o=>String(o.id)===a);if(o){enterNegotiation(o.id);setTimeout(()=>{const d=$('ng-box').querySelector('.ng-other');if(d){d.open=true;d.scrollIntoView({block:'center'});}},500);}},
-  rights:()=>{openPanel('laptop');openRights();},team:()=>{Object.assign(teamView,{page:'desk',note:null});openPanel('team');},house:()=>openHouse(),holdings:()=>openHoldings(),disputes:()=>openPanel('disputes'),
+  rights:()=>{openPanel('laptop');openRights();},team:()=>{Object.assign(teamView,{page:'desk',note:null});openPanel('team');},house:()=>openHouse(),holdings:()=>openHoldings(),disputes:()=>openPanel('disputes'),living:a=>{Object.assign(livingView,{page:a??'home',id:null,how:null});openPanel('living');},
   phone:()=>openPanel('phone'),feed:()=>{hubTab='feed';hubThread=null;openPanel('phone');},media:()=>openPanel('media'),interview:a=>bookInterview(a),people:()=>{netTab='people';openPanel('network');},rivals:()=>openPanel('rivals'),
   bed:()=>openPanel('bed'),rest:()=>rest(),venue:a=>{venueRoom=a??'outside';Live.visit(state);save();openPanel('venue');},tour:()=>{tourDraft=null;openPanel('tour');},
   sponsors:()=>openMerch('sponsors'),merch:()=>openMerch('shop'),shop:()=>openPanel('shop'),meeting:()=>enterMeeting()
@@ -1698,11 +1700,11 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel'),fresh=p.hidden||p.getAttribute('aria-label')!==panel;p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='compare'||panel==='dna'||panel==='studio'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'||panel==='rights'||panel==='team'||panel==='rollout'||panel==='merch'||panel==='house'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='living'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='compare'||panel==='dna'||panel==='studio'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'||panel==='rights'||panel==='team'||panel==='rollout'||panel==='merch'||panel==='house'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));if(fresh)p.scrollTop=0;
 }
-const PANEL_NAMES={house:'your label',merch:'the merch shop',rollout:'the rollout',team:'your team',rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'what needs you',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
+const PANEL_NAMES={living:'your home',house:'your label',merch:'the merch shop',rollout:'the rollout',team:'your team',rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'what needs you',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
 const PANELS={
   venue:()=>venuePanel(),
   tour:()=>tourPanel(),
@@ -1881,6 +1883,7 @@ const PANELS={
   house:()=>frame(state.imprint?.name??'Your label',state.imprint?`${House.tier(state).label} · since ${monthName(state.imprint.founded)}`:'',housePage()),
   merch:()=>frame('Merch and sponsors','What you sell, who pays you to be seen, and your own clothes.',merchPage()),
   disputes:()=>frame('Disputes','Who has a problem with you, and how the others ended.',disputesPage()),
+  living:()=>frame('Where you live','Rent, buy, move or sell. Looking is free.',livingPage()),
   holdings:()=>frame('Investments','What you own besides your own music.',holdingsPage()),
   rollout:()=>frame('Rollout','Build up to a release week by week, or drop it with no warning.',rolloutPage()),
   team:()=>frame('Your team','The people who work for you. They bring you ideas and do what you\'ve approved. The rest stays yours.',teamPage()),
@@ -1996,6 +1999,13 @@ const merchView={page:'shop'};
 function openMerch(page='shop'){Object.assign(merchView,{page,draft:null,said:null});sub('merch');}
 function merchPage(){return renderMerch({state,view:merchView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}});}
 const holdView={page:'own'};
+// Moving changes the room behind the panel.
+const livingView={page:'home'};
+function livingPage(){return renderLiving({state,view:livingView,face,onRender:()=>renderPanel(),act:(run,done)=>{
+  const was=Living.home(state);let r;try{r=run();}catch(e){toast(e.message);return null;}
+  save();const said=typeof done==='function'?done(r):done;
+  if(Living.home(state)!==was){closePanel();fadeThrough(()=>{if(active)switchTo('home',homeData('door'));render();},150).then(()=>caption(Living.kind(Living.home(state)).label.toUpperCase(),Living.current(state).area??said));}else{render();renderPanel();toast(said);}
+  return r;}});}
 function openHoldings(page='own'){Object.assign(holdView,{page,id:null,said:null,gone:null});sub('holdings');}
 function holdingsPage(){return renderHoldings({state,view:holdView,face,onRender:()=>renderPanel(),act:(run,done)=>{let r;try{r=run();}catch(e){toast(e.message);return null;}save();render();renderPanel();const t=typeof done==='function'?done(r):done;if(t)toast(t);return r??true;}});}
 function standingLine(){

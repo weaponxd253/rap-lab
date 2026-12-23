@@ -18,6 +18,7 @@ import * as Fest from './festivals.js';
 import * as Spon from './sponsors.js';
 import * as House from './house.js';
 import * as Hold from './holdings.js';
+import * as Living from './living.js';
 import * as Team from './team.js';
 import * as Standing from './standing.js';
 import * as Cal from './calendar.js';
@@ -86,9 +87,9 @@ export function setFocus(state,id){if(FOCUS[id])ensure(state).focus=id;}
 // Things that suit the stage and aren't already pressing (next.js has those). Each: {id, goal, detail, action, go, urgency}.
 // action null: looking and planning, which is free. go: where the page takes you (hub.js).
 const STAGE_IDEAS={
-  beginner:['night','rehearse','session'],underground:['session','radio','night','interview','rehearse'],emerging:['rollout','interview','session','tour','radio'],
-  established:['album','rollout','tour','sponsor','contract','interview'],superstar:['album','rollout','festival','team','tour','sponsor'],
-  mogul:['house','holdings','album','team','sponsor'],veteran:['album','mentor','tour','rollout','holdings']
+  beginner:['night','rehearse','session'],underground:['session','radio','night','interview','rehearse'],emerging:['rollout','interview','session','tour','radio','home'],
+  established:['album','rollout','tour','sponsor','contract','interview','home'],superstar:['album','rollout','festival','team','tour','sponsor','home'],
+  mogul:['house','holdings','album','team','sponsor','home'],veteran:['album','mentor','tour','rollout','holdings']
 };
 const IDEAS={
   night(s){if(Live.tonight(s).tier>Live.FLOOR||Nights.nightBlocked(s)&&Nights.played(s))return null;const n=Nights.tonightNight(s);if(Nights.played(s))return null;
@@ -112,6 +113,7 @@ const IDEAS={
     const role=Object.keys(Team.ROLES).find(r=>!Team.on(s,r)&&Team.candidates(s,r).some(c=>!Team.hireBlocked(s,r,c.id)));return role?{goal:`Hire ${/^[aeiou]/i.test(Team.ROLES[role].label)?'an':'a'} ${Team.ROLES[role].label.toLowerCase()}`,detail:'Hand off the work that doesn\'t need you.',action:'negotiate',go:'team',urgency:24}:null;},
   house(s){if(!s.imprint)return null;const idle=(House.ensure(s).roster??[]).find(a=>!House.active(s,a.id)&&!a.rival);return idle?{goal:`Start a record with ${idle.name}`,detail:'They have nothing on the way.',action:House.running(s)?null:'label',go:'house',urgency:39}:{goal:'Look for new artists',detail:'See who your scouts have found.',action:null,go:'house',urgency:25};},
   mentor(s){const c=s.imprint?.roster?.[0];return c?{goal:`Check in on ${c.name}`,detail:'You\'ve been where they are.',action:null,go:'house',urgency:28}:Hold.open(s)?{goal:'Back a new artist',detail:'Put a little money and your name behind someone coming up.',action:null,go:'holdings',urgency:26}:null;},
+  home(s){const k=Living.better(s);return k?{goal:'Look for a better place',detail:`You could manage ${Living.kind(k).short} now.`,action:null,go:'living:find',urgency:23}:null;},
   holdings(s){return Hold.open(s)?{goal:'Look over your investments',detail:'What it earned, and what\'s for sale.',action:null,go:'holdings',urgency:20}:null;}
 };
 // Where each of next.js's candidates happens.
@@ -232,6 +234,6 @@ export function next(state){
 // The object in the room that goes with a place, for the arrow over it.
 export function spot(go){
   const k=String(go??'').split(':')[0];
-  return {write:'notebook',beats:'laptop',record:'mic',release:'laptop',rollout:'laptop',campaign:'laptop',album:'laptop',career:'laptop',history:'laptop',team:'laptop',house:'laptop',holdings:'laptop',disputes:'laptop',money:'laptop',
+  return {write:'notebook',beats:'laptop',record:'mic',release:'laptop',rollout:'laptop',campaign:'laptop',album:'laptop',career:'laptop',history:'laptop',team:'laptop',house:'laptop',holdings:'laptop',living:'exit',disputes:'laptop',money:'laptop',
     rest:'bed',venue:'exit',tour:'exit',media:'exit',sponsors:'exit',compare:'exit',offer:'exit',interview:'phone',meeting:'phone',phone:'phone'}[k]??null;
 }

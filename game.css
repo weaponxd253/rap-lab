@@ -1933,6 +1933,17 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .standing-line{font-size:13px;margin:0 0 10px}
 @media(max-width:760px){.st-desk li .link-button{text-align:left}.st-desk summary{min-height:44px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}.st-desk li .link-button,.standing-line .link-button{min-height:44px}}
 
+/* Where you live (living-ui.js) */
+.lv{font-size:13px}.lv h3{margin:18px 0 8px}.lv-now{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start;margin:12px 0}.lv-now h3{margin:4px 0;font-size:24px}
+.lv-hero,.lv-pic{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:10px}.lv-pic{border-radius:9px 9px 0 0}
+.lv-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0}.lv-fact{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel2)}.lv-fact span{display:flex;flex-direction:column;min-width:0}.lv-fact small{color:var(--muted);font-size:12px}
+.lv-icon{width:34px;height:34px;object-fit:contain;flex:none}
+.lv-list{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;align-items:start}.lv-card{border:1px solid var(--line);border-radius:10px;background:var(--panel2)}.lv-card.open{border-color:var(--lime)}
+.lv-body{padding:12px 14px 14px}.lv-body h4{margin:0;font-size:16px}.lv-body p{margin:5px 0}.lv-price{color:var(--lime);font-size:15px;font-weight:600}.lv-rest{display:flex;gap:8px;align-items:center}.lv-rest .lv-icon{width:26px;height:26px}
+.lv-do{display:grid;gap:8px;margin-top:10px}.lv .choice.small{width:100%}.lv-agent{display:flex;gap:14px;align-items:center;margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel2)}.lv-agent p{margin:4px 0 0;font-size:15px}.message-face.lv-face{width:76px;height:76px;flex:none}
+@media(max-width:760px),(max-height:500px){.lv .ghost-button,.lv .ng-seg button,.lv .hub-tab{min-height:44px}}
+@media(max-width:760px){.lv-now{grid-template-columns:minmax(0,1fr)}.message-face.lv-face{width:60px;height:60px}}
+
 /* ---------- career flow: the planner, the menus, the screen after something, the week's recap (docs/career-flow.md) ---------- */
 .hud-who{flex:0 1 auto}.hud-who span{overflow:hidden;text-overflow:ellipsis}.hud-when{flex:none}.hud-when strong{white-space:nowrap}
 .hud-acts{flex:none;display:flex;align-items:center;gap:9px;padding:4px 12px;border:1px solid #5d7043;border-radius:9px;background:var(--lime-dark);white-space:nowrap}

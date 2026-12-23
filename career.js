@@ -37,6 +37,7 @@ import {DIFFICULTIES,DEFAULT as NORMAL,level} from './difficulty.js';
 import {projectType} from './artistry-data.js';
 import * as Books from './finance.js';
 import * as Week from './week.js';
+import * as Living from './living.js';
 import * as Rights from './rights.js';
 import * as Team from './team.js';
 import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS,advanceLeft} from './deal-types.js';
@@ -45,7 +46,7 @@ import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS,advanceLeft} from 
 export const WEEKS_PER_MONTH=4;
 export const ACTIONS_PER_WEEK=7;
 // What each activity costs in actions. Looking at messages, charts and news is free.
-export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1,night:1,tour:2,merch:1,promo:1,label:1,invest:1};
+export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1,night:1,tour:2,merch:1,promo:1,label:1,invest:1,move:1};
 export const actionCost=action=>ACTION_COST[action]??1;
 export const WEEK_RECOVERY=45;   // energy back at the end of every week, without spending an action on it
 export const RETIRE_AFTER_MONTHS=36;
@@ -69,8 +70,8 @@ export const managerShort=state=>manager(state)?.short??'Your manager';
 function managerTake(state,income){const m=manager(state);if(!m)return 0;const cut=Math.round(income*m.take),extra=Math.round(income*(m.take-m.cut));state.manager.earned+=cut;if(extra)state.manager.skimmed=(state.manager.skimmed??0)+extra;return cut;}
 export const BROKE_MONTHS_LIMIT=6;
 export const brokeLimit=state=>level(state).broke;
-export const livingCost=state=>Arc.upkeep(state);
-export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-30,rehearse:10,night:15,tour:20,merch:5,promo:10,label:5,invest:5};
+export const livingCost=state=>Arc.upkeep(state)+Living.monthlyCost(state);   // plus the rent or the bills of a home of your own (living.js)
+export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-30,rehearse:10,night:15,tour:20,merch:5,promo:10,label:5,invest:5,move:10};
 
 // Attribute recipes from docs/career-mode.md.
 export const SONG_TYPES={
@@ -626,7 +627,7 @@ function weekTick(state){
   return streams;
 }
 // Energy that comes back by itself when a week ends: more with people looking after you, less with a business to look after.
-export const recovery=state=>Math.max(0,WEEK_RECOVERY+Team.recovery(state)-Standing.desk(state).energy);
+export const recovery=state=>Math.max(0,WEEK_RECOVERY+Living.comfort(state)+Team.recovery(state)-Standing.desk(state).energy);
 export const HYPE_WEEK=.85**(1/WEEKS_PER_MONTH);   // hype cools 15% a month, a little every week
 // End the week: its streams and fans, then the next week, or on the last week the whole month.
 // Returns true when a month ended.
@@ -665,6 +666,7 @@ function closeMonth(state){
   if(recent.length>=5&&recent.filter(s=>s.type==='commercial').length/recent.length>.7)state.respect=clamp(state.respect-(1-skill(rating(state.build,'versatility'))*.8),0,100);
   state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);state.stats.peakRespect=Math.max(state.stats.peakRespect,state.respect);
   state.monthsBroke=state.cash<0?state.monthsBroke+1:0;
+  Living.monthly(state);
   if(state.monthsBroke===1&&!(state.milestones??[]).some(m=>m.kind==='broke'&&state.month-m.month<12))milestone(state,'broke');
   // Plaques: certifications counted in the units of the year.
   for(const p of Charts.certify(state)){milestone(state,'certified',{title:p.title,level:p.level,of:p.kind});addLog(state,`"${p.title}" is certified ${p.label}: ${Math.round(p.units).toLocaleString('en-US')} ${p.word}.`,'good');}

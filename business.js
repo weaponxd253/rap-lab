@@ -12,6 +12,7 @@ import * as Roll from './rollout.js';
 import * as Spon from './sponsors.js';
 import * as House from './house.js';
 import * as Hold from './holdings.js';
+import * as Living from './living.js';
 import * as Disputes from './disputes.js';
 
 const round=Math.round;
@@ -53,6 +54,8 @@ export function open(state){
   for(const p of House.ready(state))add({id:`project:${p.id}`,title:`"${p.title}" by ${p.name} is finished`,detail:'Hear it, choose how to launch it, or send it back.',icon:'assets/business/label/projects-icon.webp',go:{panel:'house',page:'projects'}});
   // Disputes: who's waiting for you, and what a judge will decide.
   for(const x of Disputes.waitingOnYou(state))add({id:`dispute:${x.id}`,title:x.title,detail:x.left<=1?'They want an answer this month.':'They\'re waiting for you.',icon:x.icon,urgent:x.left<=1,go:{panel:'disputes'}});
+  // A home you could lose.
+  {const n=Living.risk(state);if(n)add({id:'home',title:'You could lose your home',detail:`${n===1?'One more month':`${n} more months`} in the red and it goes. Bring money in, or move somewhere cheaper.`,icon:'assets/homes/icons/payment.webp',urgent:true,go:'living'});}
   // What you own: people who want something from it.
   for(const x of Hold.asks(state))add({id:`holding:${x.id}`,title:x.title,detail:x.left<=1?'They want an answer this month.':'They\'ll wait a while for an answer.',icon:x.icon,urgent:x.left<=1,go:{panel:'holdings'}});
   // Sponsors: what you owe them this month, and who's asking.

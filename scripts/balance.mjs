@@ -29,6 +29,7 @@ import * as Spon from '../sponsors.js';
 import * as P from '../imprint.js';
 import * as House from '../house.js';
 import * as Hold from '../holdings.js';
+import * as Living from '../living.js';
 import * as Disputes from '../disputes.js';
 import * as Standing from '../standing.js';
 import * as Books from '../finance.js';
@@ -78,6 +79,15 @@ export function invest(s,attempt=(k,f)=>{try{f();return true;}catch{return false
     const back=x.ask/Math.max(1,x.type==='studio'?Hold.rent(s,x)*12-Hold.upkeep(s,x)*12:Hold.yearly(s,x));if(back<(x.type==='studio'?11:10)&&(x.trend??0)>-.06&&!Hold.buyBlocked(s,x.id)){attempt('invest',()=>Hold.buy(s,x.id));return;}
   }
 }
+// Where a sensible person lives: the best they can carry easily, bought when it's a small part of what they have. A careless one takes the best the landlord allows.
+export function settleIn(s,careless,attempt=(k,f)=>{try{f();return true;}catch{return false;}}){
+  const here=Living.current(s),rank=Living.kind(here.type).rank,list=[...Living.listings(s)].reverse().filter(x=>Living.kind(x.type).rank>rank);
+  for(const x of Living.owned(s))if(here.id!==x.id&&!x.let){if(Living.kind(x.type).rank>rank&&!Living.moveBlocked(s,x.id)){attempt('x',()=>Living.moveTo(s,x.id));return;}attempt('x',()=>Living.setLet(s,x.id,true));}
+  for(const x of list){
+    if(!careless&&x.price<s.cash*.3&&!Living.buyBlocked(s,x.id)){attempt('x',()=>Living.buy(s,x.id));return;}
+    if(x.rent!=null&&s.cash>x.rent*(careless?5:40)&&!Living.rentBlocked(s,x.id)){attempt('x',()=>Living.rent(s,x.id));return;}
+  }
+}
 // How a sensible person answers: a fair price when it's affordable, a try at something better first, and hardly ever a judge.
 const ANSWERS={delay:['ask','date','wait'],split:['half','once','give'],books:['audit','rules','back','sorry','second','fire'],advance:['bonus','pay','half','wait'],masters:['less','pay','best','leave'],freeagent:['fair','match','pass'],distributor:['cut','plan'],sample:['mine','clear','bargain','pull'],sponsor:['sorry','less','cut','end'],recruit:['better','match','sell'],staff:['talk','match','let']};
 export function settle(s,attempt=(k,f)=>{try{f();return true;}catch{return false;}}){
@@ -122,6 +132,7 @@ export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,
     const week=C.weekOf(s),due=k=>(s.month*4+week)*k/4;
     if(a.turns&&s.month>=48&&s.month%60===48&&week===0){const t=a.turns[did.turns%a.turns.length];for(const g of Music.trends(s).map(x=>x.id)){const mode=['personal','underground','commercial','earlier','emerging'].find(m=>!Music.reinventionBlocked(s,{mode:m,genre:g}));if(mode){if(attempt('turns',()=>C.reinvent(s,{mode,genre:g}))){style={...a,...t};break;}}}}
     if(careful&&week===0)respond();
+    if(week===0&&s.month%6===3&&biz!==BUSINESS.artist)settleIn(s,!careful,attempt);
     // A team, one seat at a time, when two years of the salary is a small part of what's in the bank. They do what they can alone.
     if(does('team')&&week===0&&!s.ended){for(const m of Team.asking(s))Team.answerRaise(s,m.role,m.ask.want*24<s.cash*.3?'yes':'half');
       for(const role of Object.keys(Team.ROLES)){if(Team.hireBlocked(s,role))continue;const p=Team.candidates(s,role).filter(x=>!x.blocked&&(Team.wages(s)+x.pay)*24<s.cash*.3).sort((a,b)=>b.pay-a.pay)[0];

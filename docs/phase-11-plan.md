@@ -1,6 +1,6 @@
 # Phase 11 plan: how you live
 
-Status: proposed. Nothing here is built. It's waiting on art, one slice at a time.
+Status: slice 1 is built ([how homes work](homes.md)). The rest is waiting on art, one slice at a time.
 
 Phase 10 was about earning. Phase 11 is about spending: where you live, what you drive, what you wear, who you share it with, and what it does to you.
 
@@ -8,7 +8,7 @@ Phase 10 was about earning. Phase 11 is about spending: where you live, what you
 
 | Slice | What you can do | Needs art |
 | --- | --- | --- |
-| 1. Homes | Rent, buy, move and sell | Yes, the most |
+| 1. Homes (built) | Rent, buy, move and sell | Yes, the most |
 | 2. Make it yours | Furnish a home, hang art, build a home studio | Yes |
 | 3. Cars | Buy, keep and sell cars | Yes |
 | 4. Jewelry and style | Wear what you've earned | Yes |
@@ -120,7 +120,9 @@ Pick how you live: modest, comfortable or flashy. Fall behind and you can lose t
 
 **No new art.**
 
-## Decisions to make before slice 1
+## Decisions
+
+Slice 1 was built with the suggested answers to 1, 2 and 4. They can still change. 3 is for slice 5.
 
 1. **Homes at once.** Suggested: live in one, own up to three.
 2. **The old apartment.** Suggested: you can always move back, so losing a home never ends a career.

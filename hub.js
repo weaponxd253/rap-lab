@@ -7,6 +7,7 @@ import * as E from './era.js';
 import * as Live from './live.js';
 import * as B from './beats.js';
 import * as Hold from './holdings.js';
+import * as Living from './living.js';
 import * as Disputes from './disputes.js';
 import * as Standing from './standing.js';
 import * as Charts from './charts.js';
@@ -47,7 +48,7 @@ const TREE=[
     {id:'magazines',label:'Magazines',icon:'apps/news',spot:'magazines',detail:()=>'Reviews and press'},
     {id:'radio',icon:'pins/radio',spot:'radio',label:s=>name(s,'radio'),detail:s=>`News and ${Charts.form(s).name}`},
     {id:'plaques',label:'Plaques',icon:'plaques/gold-single',spot:'plaques',detail:()=>'What you\'ve earned'},
-    {id:'home',label:'Your apartment',icon:'hud/home',detail:()=>'Look around'}]},
+    {id:'living',label:'Your home',icon:'hud/home',detail:s=>Living.home(s)==='apartment'?'Rent, buy or move':Living.kind(Living.home(s)).label}]},
   {id:'city',label:'City',icon:'activities/travel',items:[
     {id:'exit',label:'City map',icon:'activities/travel',spot:'exit',detail:()=>'Everywhere you can go'},
     {id:'venue',label:s=>(n=>n[0].toUpperCase()+n.slice(1))(Live.tonight(s).name??'The Underground'),icon:'pins/club',action:'perform'},
