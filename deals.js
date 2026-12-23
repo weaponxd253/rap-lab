@@ -13,7 +13,7 @@ import * as Lev from './leverage.js';
 import {LAWYER} from './contracts.js';
 import * as Money from './money.js';
 import * as Books from './finance.js';
-import {canHold,clause,exitCost} from './deal-types.js';
+import {canHold,clause,exitCost,advanceParts} from './deal-types.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -218,11 +218,11 @@ export function attend(state,choice,random=Math.random){
     case 'extension':{
       if(choice==='refuse'){sat(-4,'You let the extension go');d.renewal='declined';line='Your call. The door\'s open until it isn\'t.';note='The deal runs out on schedule. Other labels can start bidding.';face='skeptical';break;}
       const edge=Lev.edge(state,Ind.head(d.label,state)),better=choice==='negotiate'&&won,adv=round(marketValue(state)*(better?.6:.4)*(1+clamp(edge,-.5,.5))/5000)*5000;
-      d.ends+=16;d.months+=16;d.commit.n++;d.royalty+=Math.max(0,(better?3:1)+(edge>=.15?1:edge<=-.25?-1:0))+(clause(d,'renew')==='artist'?3:0);d.advance+=adv;d.balance+=adv;Books.post(state,adv,'advance','Advance for extending your deal');d.renewal=null;
+      d.ends+=16;d.months+=16;d.commit.n++;d.royalty+=Math.max(0,(better?3:1)+(edge>=.15?1:edge<=-.25?-1:0))+(clause(d,'renew')==='artist'?3:0);const parts=advanceParts(adv,d.commit.unit,1,d.commit.n);d.advance+=adv;d.balance+=parts.now;d.later=[...(d.later??[]),...parts.later];Books.post(state,parts.now,'advance','Advance for extending your deal');d.renewal=null;
       d.obligations.push({kind:'album',n:d.commit.n,created:m,due:d.ends-1,status:'open'});
       sat(choice==='negotiate'&&!won?-2:5,'You extended the deal');
       line=better?'You drive a hard bargain. Deal.':choice==='negotiate'?'That\'s more than I can do. Take it or leave it, and I think you\'ll take it.':'Good. Let\'s get to work.';face='pleased';
-      note=`Another album and 16 months. ${adv?`A $${adv.toLocaleString('en-US')} advance, added to your balance. `:''}Royalty now ${d.royalty}%.`;break;}
+      note=`Another album and 16 months. ${adv?`A $${adv.toLocaleString('en-US')} advance${d.commit.unit==='album'?', half now and half when you deliver it':''}, added to your balance as it's paid. `:''}Royalty now ${d.royalty}%.`;break;}
     case 'shelve':{
       const song=state.songs.find(s=>s.id===mt.song);
       if(choice==='comply'||(choice==='negotiate'&&!won)){if(song&&song.status==='recorded'){song.status='shelved';song.vault=d.label;}sat(choice==='comply'?4:-2,'You let them shelve a record');line='Smart. Your time will come.';note=`"${mt.title}" is shelved. It won't come out under this deal.`;}

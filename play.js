@@ -16,7 +16,7 @@ import * as P from './imprint.js';
 import * as Books from './finance.js';
 import {renderMoney} from './finance-ui.js';
 import * as Con from './contracts-ui.js';
-import {clause,runsOwn} from './deal-types.js';
+import {clause,runsOwn,advanceLeft} from './deal-types.js';
 import * as WR from './songwriting.js';
 import {renderLyricNotebook,writingArt} from './lyric-notebook.js';
 import * as B from './beats.js';
@@ -621,7 +621,7 @@ function renderNegotiation(){
     const d=K.dealCard(state),l=L.label(d.label);$('ng-patience').textContent='';ngFaces('pleased','pleased');
     ngBox(el('div',{class:'eyebrow',text:'SIGNED'}),el('h3',{class:'iv-headline',text:`You're signed to ${l.name}.`}),
       el('p',{class:'iv-line'},el('b',{text:L.execOf(state,l).name}),document.createTextNode(K.STYLES[l.id].lines.yes)),
-      el('p',{class:'muted',text:`${d.advance?`${money(d.advance)} is in your account. It's an advance against your royalties: your ${d.royalty}% pays it back first. `:''}${d.studio==='pro'?`You record in the label\'s studio now${clause(d,'recoup')==='advance'?', on them':d.type==='joint'?'. The cost comes off the top before you split the profit':', and the cost goes on your balance'}. `:'You record where you like and pay for it. '}${d.marketing?`Every release gets a ${money(d.marketing)} marketing push${d.type==='partnership'?', and twice a year you pay half of one':d.control==='low'?', or less if it isn\'t commercial':''}. `:''}${d.pays==='quarter'?'They pay every three months, a month after the statement. ':''}The deal runs ${d.months} months.`}),
+      el('p',{class:'muted',text:`${d.advance?`${money(d.advance-advanceLeft(d))} is in your account.${advanceLeft(d)?` The other ${money(advanceLeft(d))} comes as you deliver ${d.later.length===1?'the album':'the albums'}.`:''} It's an advance against your royalties: your ${d.royalty}% pays it back first. `:''}${d.studio==='pro'?`You record in the label\'s studio now${clause(d,'recoup')==='advance'?', on them':d.type==='joint'?'. The cost comes off the top before you split the profit':', and the cost goes on your balance'}. `:'You record where you like and pay for it. '}${d.marketing?`Every release gets a ${money(d.marketing)} marketing push${d.type==='partnership'?', and twice a year you pay half of one':d.control==='low'?', or less if it isn\'t commercial':''}. `:''}${d.pays==='quarter'?'They pay every three months, a month after the statement. ':''}The deal runs ${d.months} months.`}),
       ngSigned.called?el('p',{class:'warn',text:ngSigned.called}):null,
       el('button',{type:'button',class:'cta',text:'Head home',onclick:exitNegotiation}));
     box.querySelector('button')?.focus({preventScroll:true});return;
@@ -646,7 +646,7 @@ function renderNegotiation(){
         el('output',{text:shown}),el('button',{type:'button','aria-label':`More ${term.label}`,disabled:lock||v+step>max,text:'+',onclick:()=>put(Math.min(max,v+step))}));
     }
     return el('div',{class:`ng-term${moved?' moved':''}`,'data-term':id},Con.icon(n.agreed?'agreed':firm.includes(id)?'locked':id),el('span',{class:'ng-label'},el('strong',{text:id==='commit'?`${cap(unit)}s owed`:term.label}),
-      moved?el('small',{text:`Offer: ${months?`${natural} months`:term.kind==='choice'?Con.choiceName(term,base[id]):id==='royalty'?base[id]+'%':id==='commit'?base[id]:money(base[id])}`}):firm.includes(id)?el('small',{class:'firm',text:'Won\'t move'}):null,term.does?el('small',{text:term.does[v]}):null),control);
+      moved?el('small',{text:`Offer: ${months?`${natural} months`:term.kind==='choice'?Con.choiceName(term,base[id]):id==='royalty'?base[id]+'%':id==='commit'?base[id]:money(base[id])}`}):firm.includes(id)?el('small',{class:'firm',text:'Won\'t move'}):null,term.does?el('small',{text:term.does[v]}):id==='advance'&&unit==='album'&&v?el('small',{text:'Half on signing, the rest as albums come out'}):null),control);
   };
   const traps=n.revealed.filter(k=>n.traps.includes(k)),hidden=n.traps.length-traps.length;
   const redo=y=>{save();render();renderNegotiation();if(y!=null)box.scrollTop=y;};
@@ -1722,7 +1722,7 @@ const PANELS={
           el('div',{},logo(l),el('strong',{text:`${L.execOf(state,l).name} · ${L.execOf(state,l).title}`}),el('p',{class:'battle-line',text:`“${l.pitch}”`}))),
         el('p',{class:'muted',text:L.DEAL_TYPES[o.type].blurb}),
         el('dl',{class:'offer-terms'},
-          row('Advance',t.advance?money(t.advance):'None'),row('Royalty',`${t.royalty}%`),
+          row('Advance',Con.advanceText(t.advance,t.commit)),row('Royalty',`${t.royalty}%`),
           row(`${unit[0].toUpperCase()+unit.slice(1)}s owed`,String(t.commit.n)),
           row('Masters',{label:'The label owns them',shared:'Shared',artist:'You own them'}[t.masters]),
           row('Marketing budget',t.marketing?money(t.marketing):'None'),row('Creative control',t.control[0].toUpperCase()+t.control.slice(1)),
@@ -1806,7 +1806,7 @@ function labelCard(c){
 function dealCard(){
   const d=K.dealCard(state);if(!d)return null;
   return el('article',{class:'message deal-card'},el('header',{},logo(d),Con.typeArt(d.type,'doc-icon'),el('div',{},el('strong',{text:`${d.name} · ${d.typeLabel}`}),el('span',{text:`Signed ${monthName(d.signed)} with ${d.exec.name}`}))),
-    el('dl',{class:'offer-terms'},...[['Time remaining',`${d.left} month${d.left===1?'':'s'}${d.extended?' (extended)':''}`],['Unrecouped balance',d.balance?money(d.balance):'Recouped'],...(d.type==='joint'?[['Shared costs to clear',d.pot?money(d.pot):'None']]:[]),...(d.pays==='quarter'?[['Earned since the last statement',money(d.unpaid??0)]]:[]),
+    el('dl',{class:'offer-terms'},...[['Time remaining',`${d.left} month${d.left===1?'':'s'}${d.extended?' (extended)':''}`],['Unrecouped balance',d.balance?money(d.balance):'Recouped'],...(advanceLeft(d)?[['Advance still to come',`${money(d.later[0].amount)} with album ${d.later[0].album}${d.later.length>1?` (${money(advanceLeft(d))} in all)`:''}`]]:[]),...(d.type==='joint'?[['Shared costs to clear',d.pot?money(d.pot):'None']]:[]),...(d.pays==='quarter'?[['Earned since the last statement',money(d.unpaid??0)]]:[]),
       [d.type==='joint'?'Your half of the profit':'Royalty',`${d.royalty}%`],[`${cap(d.commit.unit)}s owed`,d.commit.unit==='single'?`${d.delivered} of ${d.commit.n} out`:String(d.commit.n)],
       ['Masters',K.CHOICE_LABEL[d.masters]],['Marketing per release',d.marketing?money(d.marketing):'None'],['Creative control',cap(d.control)],['Earned in royalties',money(d.earned)],...(d.cut?[['Their 360 cut',`${d.cut}% · ${money(d.taken??0)} so far`]]:[])]
       .map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{class:k==='Unrecouped balance'&&d.balance?'down':null,text:v})))),

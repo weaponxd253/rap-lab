@@ -46,7 +46,7 @@ export const CLAUSES=[
   {id:'renew',label:'Renewal',kind:'choice',icon:'renewal',options:['label','mutual','artist'],names:{label:'Their option',mutual:'Both agree',artist:'Your option'},
     does:{label:'If you still owe them at the end, they can keep you another 12 months.',mutual:'It only goes on if you both want it.',artist:'If you want to stay, you name it: they have to offer a better rate.'}},
   {id:'exit',label:'Way out',kind:'choice',icon:'termination',options:['costly','standard','fair'],names:{costly:'Expensive',standard:'Standard',fair:'Fair'},
-    does:{costly:'Leaving early costs what you owe plus half of the advance.',standard:'Leaving early costs what you owe plus a quarter of the advance.',fair:'Leaving early costs only what you owe, and nothing if they\'re caught paying you short.'}}
+    does:{costly:'Leaving early costs what you owe plus half of the advance paid so far.',standard:'Leaving early costs what you owe plus a quarter of the advance paid so far.',fair:'Leaving early costs only what you owe, and nothing if they\'re caught paying you short.'}}
 ];
 export const clauseOf=id=>CLAUSES.find(c=>c.id===id);
 // What a deal says about a clause. Deals and offers from before these clauses existed read the way they always worked.
@@ -55,11 +55,19 @@ export function clause(deal,id){
   return {approval:deal.control==='low'?'label':'consult',recoup:'recording',exclusive:runsOwn(deal)?'side':'full',renew:'mutual',exit:'standard'}[id]??null;
 }
 export const canHold=deal=>clause(deal,'approval')==='label';
+// An advance on albums comes in parts: half now, the rest split across the albums still to deliver. Nobody gets paid in
+// full for records that never come. from: the first of those albums.
+export function advanceParts(total,unit,n,from=1){
+  if(unit!=='album'||!total)return {now:total,later:[]};
+  const now=round(total/2/500)*500,rest=total-now,each=Math.floor(rest/n/500)*500;
+  return {now,later:Array.from({length:n},(_,i)=>({album:from+i,amount:i===n-1?rest-each*(n-1):each})).filter(x=>x.amount>0)};
+}
+export const advanceLeft=deal=>(deal?.later??[]).reduce((n,x)=>n+x.amount,0);
 export const SHORT_PAID=250;
 // What it costs to leave early. A fair clause lets you walk if they've been paying you short.
 export function exitCost(deal){
   if(!deal)return 0;const exit=clause(deal,'exit');if(exit==='fair'&&(deal.owed??0)>=SHORT_PAID)return 0;
-  return deal.balance+(deal.pot??0)+round(deal.advance*{costly:.5,standard:.25,fair:0}[exit]/1000)*1000;
+  return deal.balance+(deal.pot??0)+round((deal.advance-advanceLeft(deal))*{costly:.5,standard:.25,fair:0}[exit]/1000)*1000;
 }
 
 export const CAMPAIGN_MONTHS=6;   // how often a shared or recoupable marketing budget is charged

@@ -78,7 +78,7 @@ test('exclusivity: side projects stay yours, and leave room for your own label',
 });
 
 test('the way out: the clause sets the price, and being paid short can open the door',()=>{
-  const s=signed('crown','traditional'),d=s.deal;d.balance=10000;d.advance=100000;
+  const s=signed('crown','traditional'),d=s.deal;d.balance=10000;d.advance=100000;d.later=[];
   const at=exit=>{d.exit=exit;return D.buyoutCost(s);};assert.deepEqual(['costly','standard','fair'].map(at),[60000,35000,10000]);
   d.owed=5000;assert.equal(D.buyoutCost(s),0);assert.equal(Money.buyoutCost(s),0);d.exit='standard';assert.equal(D.buyoutCost(s),35000);
 });
@@ -126,15 +126,15 @@ test('leverage: a better lawyer, a hot streak and other bidders all help, and sa
 test('the biggest advance is not always the best offer, and the comparison says when',()=>{
   const s=career(['business']);put(s,'sterling','traditional');put(s,'freehold','distribution');
   const small=K.compareOffers(s,50000),big=K.compareOffers(s,5e6);
-  assert.equal(small.top.label,'sterling');assert.match(small.lines[0],/the advance is yours either way/);
+  assert.equal(small.top.label,'sterling');assert.match(small.lines[0],/the advance is yours however the music sells/);
   assert.notEqual(big.top.label,'sterling');assert.match(big.lines[0],/advance is the biggest, but/);assert.ok(big.lines.some(x=>/masters/.test(x)));
   // What it promises is what the game pays: a year of a deal, by career.js's own rule.
-  const d=signed('freehold','distribution'),t=d.deal;d.manager=null;t.period.skim=0;let got=t.advance;for(let i=0;i<t.months;i++)got+=C.payout(d,1e6).income;
+  const d=signed('freehold','distribution'),t=d.deal;d.manager=null;t.period.skim=0;t.balance=t.advance;t.later=[];let got=t.advance;for(let i=0;i<t.months;i++)got+=C.payout(d,1e6).income;
   const gross=1e6*C.GROSS_PER_STREAM*t.months,said=T.offerProceeds('distribution',t,gross);assert.ok(Math.abs(got-(said.proceeds+said.own))<=t.months,`${got} against ${said.proceeds+said.own}`);
 });
 
 test('deals and offers from before the clauses keep working the way they did',()=>{
-  const s=signed('sterling','traditional');for(const k of ['approval','recoup','exclusive','renew','exit','pays','pot','unpaid'])delete s.deal[k];
+  const s=signed('sterling','traditional');for(const k of ['approval','recoup','exclusive','renew','exit','pays','pot','unpaid','later'])delete s.deal[k];s.deal.balance=s.deal.advance;
   s.deal.control='low';assert.ok(D.limits(s).canHold);s.deal.control='medium';assert.ok(!D.limits(s).canHold);
   assert.equal(D.buyoutCost(s),s.deal.balance+Math.round(s.deal.advance*.25/1000)*1000);assert.match(P.foundBlocked(s),/exclusive/);
   const before=s.finance.ledger.length;s.deal.balance=0;s.songs[0].monthlyStreams=s.songs[0].fanStreams=1e5;s.songs[0].decay=.9;C.endMonth(s);assert.ok(s.finance.ledger.slice(before).some(e=>e.kind==='streaming'),'an old deal still pays every month');
@@ -146,4 +146,20 @@ test('a question about your deal goes away when the deal does, instead of breaki
   const s=signed('sterling','traditional');Pol.open(s,'trouble',{from:'victoria-sterling'});assert.ok(Pol.pending(s));
   const d=s.deal;s.deal=null;s.politics.open.expires=0;assert.doesNotThrow(()=>Pol.weekly(s,never));assert.equal(Pol.pending(s),null);
   s.deal=d;Pol.open(s,'trouble',{from:'victoria-sterling'});s.deal={...d,label:'crown'};assert.equal(Pol.pending(s),null,'nor does it follow you to the next label');
+});
+
+test('an advance comes in parts: half on signing, the rest as each album is delivered, and never twice',()=>{
+  for(const [total,n]of [[250500,3],[1000,2],[500,4],[95000,1],[3430000,4]]){const p=T.advanceParts(total,'album',n);assert.equal(p.now+p.later.reduce((a,x)=>a+x.amount,0),total);assert.ok(p.now<=total/2+500);}
+  assert.deepEqual(T.advanceParts(20000,'single',2),{now:20000,later:[]});
+  const s=signed('crown','traditional'),d=s.deal,total=d.advance,paid=()=>F.entries(s,{kind:'advance'}).reduce((n,e)=>n+e.amount,0),r=seeded(5);
+  assert.equal(d.later.length,d.commit.n);assert.equal(paid(),d.balance);assert.equal(paid()+T.advanceLeft(d),total);
+  const album=()=>{const ids=[];for(let i=0;i<6;i++){const id=s.nextSongId++;s.songs.push({id,title:`Cut ${id}`,type:'commercial',pen:.7,quality:75,critic:null,status:'recorded',writtenMonth:s.month,monthlyStreams:0,totalStreams:0,fanStreams:0,discoveryStreams:0,decay:0,breakout:false});ids.push(id);}s.actionsLeft=7;s.energy=100;C.releaseAlbum(s,ids,r);};
+  for(let i=1;i<=d.commit.n;i++){const before=paid(),part=d.later[0].amount,owed=d.balance;album();assert.equal(paid()-before,part);assert.ok(d.balance>=owed+part);assert.equal(d.later.length,d.commit.n-i);}
+  assert.equal(paid(),total);assert.equal(F.check(s).personal,0);
+});
+
+test('signing and never delivering keeps only what was paid, and leaving is priced on that',()=>{
+  const s=signed('sterling','traditional'),d=s.deal,got=F.entries(s,{kind:'advance'}).reduce((n,e)=>n+e.amount,0);d.exit='costly';d.balance=0;
+  assert.equal(D.buyoutCost(s),Math.round(got*.5/1000)*1000);C.endDeal(s,'dropped');assert.equal(s.pastDeals.at(-1).advance,got);assert.ok(got<d.advance*.51);
+  const old=signed('sterling','traditional');old.deal.later=undefined;assert.equal(T.advanceLeft(old.deal),0,'a deal from before was paid in full');assert.doesNotThrow(()=>D.buyoutCost(old));
 });

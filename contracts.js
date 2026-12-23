@@ -4,7 +4,7 @@
 import {skill,rating} from './freestyle.js';
 import {addLog,changeRespect,milestone,blocked as actionBlocked,spend} from './career.js';
 import {label,DEAL_TYPES,temperament,ensure as ensureLabels,execOf,WRITES,typeBlocked,rewrite} from './labels.js';
-import {CLAUSES,clause,runsOwn,labelStudio,offerProceeds,crossover} from './deal-types.js';
+import {CLAUSES,clause,runsOwn,labelStudio,advanceParts,offerProceeds,crossover} from './deal-types.js';
 import {seeded} from './voice.js';
 import {start as startLife} from './deals.js';
 import * as Press from './media.js';
@@ -318,7 +318,7 @@ export function compareOffers(state,yearly=yearlyGross(state)){
   if(rich.terms.advance&&rows.length>1){
     if(top!==rich)lines.push(`${rich.name}'s advance is the biggest, but at this income ${top.id==='independent'?'staying independent':top.name} pays you more.`);
     else{const next=rows.filter(r=>r!==rich).map(r=>({r,at:crossover(rich.pay,r.pay,1e3,2e8)})).filter(x=>x.at&&x.at>yearly).sort((a,b)=>a.at-b.at)[0];
-      lines.push(next?`${rich.name} pays the most at this income, because the advance is yours either way. Past about ${money(Number(next.at.toPrecision(2)))} a year, ${next.r.id==='independent'?'staying independent':next.r.name} pays more.`:`${rich.name} pays the most here at any income worth planning for.`);}
+      lines.push(next?`${rich.name} pays the most at this income, because the advance is yours however the music sells. Past about ${money(Number(next.at.toPrecision(2)))} a year, ${next.r.id==='independent'?'staying independent':next.r.name} pays more.`:`${rich.name} pays the most here at any income worth planning for.`);}
     if(rich.terms.masters==='label'){const keeps=rows.find(r=>r.offer&&r.terms.masters==='artist');lines.push(`${rich.name} would own the masters.${keeps?` With ${keeps.name} they stay yours.`:''} Masters are what you can keep, or sell, after the deal is over.`);}
   }
   return {rows,top,size,yearly,lines};
@@ -350,14 +350,14 @@ export function sign(state,offerId,random=Math.random){
   if(state.deal&&!o.buyout)throw new Error('You\'re already signed.');
   if(state.deal)Money.release(state,o);
   const l=label(o.label),t=o.terms,traps=o.neg?.traps??[];
-  const labelPays=labelStudio(o.type);
+  const labelPays=labelStudio(o.type),parts=advanceParts(t.advance,t.commit.unit,t.commit.n);
   state.deal={label:o.label,type:o.type,signed:state.month,ends:state.month+t.months,months:t.months,
     advance:t.advance,royalty:t.royalty,commit:{...t.commit},delivered:0,masters:t.masters,marketing:t.marketing,control:t.control,
-    balance:t.advance,pot:0,pays:t.pays??'month',unpaid:0,...Object.fromEntries(CLAUSES.filter(c=>c.kind==='choice').map(c=>[c.id,t[c.id]])),recording:labelPays?PRO_RECORDING:0,studio:labelPays?'pro':'home',traps,revealed:o.neg?.revealed.filter(k=>traps.includes(k))??[],
+    balance:parts.now,later:parts.later,pot:0,pays:t.pays??'month',unpaid:0,...Object.fromEntries(CLAUSES.filter(c=>c.kind==='choice').map(c=>[c.id,t[c.id]])),recording:labelPays?PRO_RECORDING:0,studio:labelPays?'pro':'home',traps,revealed:o.neg?.revealed.filter(k=>traps.includes(k))??[],
     recouped:0,earned:0,extended:false,cut:t.cut??0,taken:0,statements:[],owed:0,
     period:{from:state.month,streams:0,gross:0,share:0,recouped:0,paid:0,withheld:0,skim:0}};
   startLife(state);
-  Books.post(state,t.advance,'advance',`Advance from ${l.short}`);
+  Books.post(state,parts.now,'advance',parts.later.length?`Advance from ${l.short}, on signing`:`Advance from ${l.short}`);
   // Every other offer is off the table.
   const L=state.labels;
   // The ones you passed over remember it, Bishop most of all.

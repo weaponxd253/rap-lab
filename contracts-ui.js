@@ -3,7 +3,7 @@
 import {el,money} from './ui.js';
 import * as K from './contracts.js';
 import * as L from './labels.js';
-import {DEAL_TYPES,ORDER,FIRST_FOUR,NOTE,CLAUSES,clause,clauseOf,examples,stepRevenue,revenueStep} from './deal-types.js';
+import {DEAL_TYPES,ORDER,FIRST_FOUR,NOTE,CLAUSES,clause,clauseOf,advanceParts,examples,stepRevenue,revenueStep} from './deal-types.js';
 
 const full=n=>`${n<0?'−':''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
 const MAIN_ICON={advance:'advance',royalty:'royalty',commit:'albums',masters:'masters',marketing:'marketing',control:'creative-control'};
@@ -19,7 +19,12 @@ export function clauseList(deal,{skip=[]}={}){
   return el('ul',{class:'clause-list'},...CLAUSES.filter(c=>c.kind==='choice'&&!skip.includes(c.id)).map(c=>{const v=clause(deal,c.id);
     return el('li',{},icon(c.id),el('div',{},el('strong',{text:`${c.label}: ${c.names[v].toLowerCase()}`}),el('span',{text:c.does[v]})));}));
 }
-export const exitText=d=>({costly:'what you owe plus half of the advance',standard:'what you owe plus a quarter of the advance',fair:'only what you owe'})[clause(d,'exit')];
+// How an advance arrives, in one line.
+export function advanceText(total,commit){
+  if(!total)return 'None';const {now,later}=advanceParts(total,commit.unit,commit.n);
+  return later.length?`${money(total)}: half on signing, then ${later.length===1?`${money(later[0].amount)} with the album`:`about ${money(later[0].amount)} with each album`}`:money(total);
+}
+export const exitText=d=>({costly:'what you owe plus half of the advance paid so far',standard:'what you owe plus a quarter of the advance paid so far',fair:'only what you owe'})[clause(d,'exit')];
 
 // Bars from the same zero line. One colour: the length says it, and the number is next to it.
 function bars(rows,best){
@@ -55,7 +60,7 @@ export function renderCompare({state,view,onRender}){
         ...slider('Your music brings in, a year ',view.yearly??base,lo,hi,r=>{
           const c=K.compareOffers(state,r);return [bars(c.rows.map(x=>Object.assign(x,{note:x.id==='independent'?'You pay for everything':`${L.DEAL_TYPES[x.type].label} · ${x.terms.advance?`${money(x.terms.advance)} advance`:'no advance'} · ${x.terms.months} months`})),c.top),...c.lines.map(t=>el('p',{text:t}))];
         },v=>{view.yearly=v;}),
-        el('p',{class:'muted small',text:'What you\'d keep for each year of the deal, after paying your own costs. It doesn\'t count what a label\'s marketing might add, or a 360 deal\'s share of your shows.'}),
+        el('p',{class:'muted small',text:'What you\'d keep for each year of the deal, after paying your own costs. It assumes you deliver every album, so the whole advance is paid. It doesn\'t count what a label\'s marketing might add, or a 360 deal\'s share of your shows.'}),
         el('h3',{class:'phone-h',text:'THE TERMS SIDE BY SIDE'}),
         el('div',{class:'compare-scroll',tabindex:'0',role:'region','aria-label':'The terms side by side'},el('table',{class:'compare-table'},
           el('thead',{},el('tr',{},el('th',{text:'Term'}),...cols.map(c=>el('th',{scope:'col',text:c.name})))),

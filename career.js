@@ -30,7 +30,7 @@ import * as Dialogue from './dialogue.js';
 import {DIFFICULTIES,DEFAULT as NORMAL,level} from './difficulty.js';
 import {projectType} from './artistry-data.js';
 import * as Books from './finance.js';
-import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS} from './deal-types.js';
+import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS,advanceLeft} from './deal-types.js';
 
 // Time moves in weeks, four to a month (docs/career-mode.md 16K). Money, streams and reports stay monthly.
 export const WEEKS_PER_MONTH=4;
@@ -446,7 +446,7 @@ function putOut(state,songs,random,{title,critic:base,cohesion,loyalty,decay,rea
   album.reactions=Rel.reactAlbum(state,album,songs);
   Press.onAlbum(state,album);
   state.albums.push(album);Camp.spend(state,album.title,songs);Art.onAlbum(state,album);Arc.onRelease(state,fresh);if(fresh.length)Dialogue.onReleased(state,fresh.find(s=>s===lead)??fresh[0],{album:true});
-  if(commit&&state.deal?.commit.unit==='album')state.deal.delivered++;
+  if(commit&&state.deal?.commit.unit==='album'){state.deal.delivered++;advancePart(state);}
   countRelease(state);
   const kind=album.type&&album.type!=='studio'?projectType(album.type).label.replace(/^[A-Z](?![A-Z])/,c=>c.toLowerCase()):'album';
   addLog(state,`Released the ${kind} "${album.title}" (${album.tracks} tracks). Critics: ${critic}. Respect ${respectChange>=0?'+':''}${respectChange.toFixed(1)}.`,respectChange>2||songs.some(s=>s.breakout&&fresh.includes(s))?'good':respectChange<-2?'bad':'info');
@@ -474,6 +474,13 @@ export function payout(state,streams){
   Money.paid(deal,Math.round(recouped),Math.round(share-recouped));
   return manage({income:Math.round(share-recouped),recouped:Math.round(recouped)});
 }
+// An album delivered brings the part of the advance that was waiting for it. It has to be earned back like the first part.
+function advancePart(state){
+  const d=state.deal,due=(d.later??[]).filter(x=>x.album<=d.delivered);if(!due.length)return;
+  d.later=d.later.filter(x=>x.album>d.delivered);
+  for(const x of due){d.balance+=x.amount;Books.post(state,x.amount,'advance',`Advance for delivering album ${x.album}`,{key:`advance:${d.label}:${d.signed}:${x.album}`});
+    addLog(state,`Album ${x.album} is in. The next part of your advance: $${x.amount.toLocaleString('en-US')}.`,'good');}
+}
 // The term runs out, or everything owed is delivered. An unrecouped deal with a label-only option gets extended once.
 function dealMonth(state){
   const d=state.deal;if(!d)return;
@@ -490,7 +497,7 @@ function dealMonth(state){
 // Close the current deal and keep a record of it. reason: fulfilled, expired, bought or dropped.
 export function endDeal(state,reason){
   const d=state.deal;if(!d)return;
-  (state.pastDeals??=[]).push({label:d.label,type:d.type,signed:d.signed,ended:state.month,reason,advance:d.advance,earned:d.earned,recouped:d.recouped,balance:d.balance,satisfaction:d.satisfaction??null});
+  (state.pastDeals??=[]).push({label:d.label,type:d.type,signed:d.signed,ended:state.month,reason,advance:d.advance-advanceLeft(d),earned:d.earned,recouped:d.recouped,balance:d.balance,satisfaction:d.satisfaction??null});
   // Records the label held come back to you; the vault keeps what it owns (money.js).
   Money.onEnd(state,d);
   state.deal=null;

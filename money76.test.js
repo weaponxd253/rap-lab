@@ -96,7 +96,7 @@ test('another label buys you out: they pay their part, you pay yours, and you si
   s.cash=part+5000;
   K.sign(s,o.id);
   assert.equal(s.deal.label,'dynasty-cash');assert.equal(s.pastDeals.at(-1).reason,'poached');
-  assert.equal(s.cash,5000+o.terms.advance);
+  assert.equal(s.cash,5000+s.deal.balance);assert.equal(s.deal.balance+s.deal.later.reduce((n,x)=>n+x.amount,0),o.terms.advance);
   assert.ok(Ind.rel(s,'victoria-sterling').resentment>0);
   // An ordinary offer still can't be signed while you're under contract.
   s.labels.rel.neon.interest=80;const n=L.makeOffer(s,'neon');s.labels.offers.push(n);

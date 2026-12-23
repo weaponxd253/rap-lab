@@ -52,6 +52,8 @@ Shown at the table as four bars: reputation, recent releases, other offers, your
 
 ## When you're paid
 
+An advance on albums comes in parts: half on signing, the rest split across the albums, each part when its album comes out. An extension works the same way. Only what has been paid has to be earned back or counts towards the price of leaving, and what hasn't been paid is gone if the deal ends early. So signing and never delivering no longer pays in full. Singles deals pay at once. Deals signed before this rule were paid in full and stay that way. The ledger key `advance:<label>:<signed>:<album>` stops a part being paid twice.
+
 Recording, 360, joint-venture and licensing deals pay by the quarter: royalties pile up, the statement closes the quarter, and the money lands the month after as an invoice (`finance.js`), so it shows under Owed and owing and in the forecast. Distribution and partnerships pay every month. Deals signed before this slice keep paying monthly.
 
 Shared or recoupable marketing is charged at most twice a year. Per release, a busy artist on a big budget could never clear it.
@@ -59,5 +61,5 @@ Shared or recoupable marketing is charged at most twice a year. Per release, a b
 ## Known limits
 
 - One deal's split still covers all your income while it runs, and none of it afterwards. Income song by song, by who owns the master and who wrote it, is slice 3.
-- An advance is yours even if the label drops you for not delivering.
+- The half paid on signing is yours even if the label drops you for not delivering.
 - A partnership's money goes to you, not to your label's account, until label ownership (slice 7).
