@@ -13,6 +13,7 @@ import * as Merch from './merch.js';
 import * as House from './house.js';
 import * as Hold from './holdings.js';
 import * as Disputes from './disputes.js';
+import * as Standing from './standing.js';
 import * as Spon from './sponsors.js';
 import * as Feed from './feed.js';
 import * as Camp from './campaigns.js';
@@ -91,7 +92,7 @@ export const AMBITIONS={
   balanced:{label:'Balanced',weights:{commercial:.2,acclaim:.2,influence:.15,originality:.1,financial:.15,longevity:.2},blurb:'A bit of everything.'},
   superstar:{label:'Superstar',weights:{commercial:.6,financial:.2,longevity:.2},blurb:'Everyone knows your name.'},
   goat:{label:'Greatest of all time',weights:{acclaim:.3,influence:.3,originality:.2,longevity:.2},blurb:'The culture ranks you first.'},
-  mogul:{label:'Mogul',weights:{financial:.7,commercial:.15,longevity:.15},blurb:'Get paid, and own it.'},
+  mogul:{label:'Mogul',weights:{business:.55,financial:.25,commercial:.1,longevity:.1},blurb:'Get paid, and own it.'},
   underground:{label:'Underground king',weights:{acclaim:.45,longevity:.3,influence:.25},blurb:'Respected, loyal, uncompromised.'}
 };
 export {GREATNESS as TIERS} from './legacy-profile.js';
@@ -619,7 +620,7 @@ function weekTick(state){
   const newFans=newListeners*Audience.room(state)**2;   // the fewer left who'd like this, the fewer you win
   state.fans+=Math.round(newFans);state.monthStreams=(state.monthStreams??0)+streams;
   Music.syncFans(state);
-  state.hype=Math.round(state.hype*HYPE_WEEK*10)/10;state.energy=clamp(state.energy+WEEK_RECOVERY+Team.recovery(state),0,100);
+  state.hype=Math.round(state.hype*HYPE_WEEK*10)/10;state.energy=clamp(state.energy+WEEK_RECOVERY+Team.recovery(state)-Standing.desk(state).energy,0,100);
   state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);
   return streams;
 }
@@ -668,7 +669,7 @@ function closeMonth(state){
   // The month's magazine and newspaper go to print with everything above in them (print.js).
   Print.publish(state);
   state.month++;state.week=0;state.actionsLeft=ACTIONS_PER_WEEK;state.showsThisMonth=0;
-  Books.monthly(state);Rights.monthly(state);
+  Books.monthly(state);Rights.monthly(state);Standing.monthly(state);
   Music.advance(state);Art.monthly(state);
   dealMonth(state);B.monthly(state);Dialogue.monthly(state);
   Img.monthly(state);Spon.monthly(state);Feed.monthly(state);
@@ -719,7 +720,7 @@ export function catalogue(state){
 // score is that last one. A career's title comes from its best path, not from the ambition.
 export function legacy(state){
   const p=Profile.profile(state),rivalries=state.rivals?.endings??[];
-  return {...p,score:Profile.weigh(AMBITIONS[state.ambition].weights,p.dimensions),tier:p.greatness,years:Math.floor(state.month/12),months:state.month,resurgences:Arc.ensure(state).resurgences,
+  return {...p,score:Profile.weigh(AMBITIONS[state.ambition].weights,{...p.dimensions,business:p.business}),tier:p.greatness,years:Math.floor(state.month/12),months:state.month,resurgences:Arc.ensure(state).resurgences,
     rivalries:rivalries.map(e=>({name:e.name,label:e.label,record:e.record}))};
 }
 

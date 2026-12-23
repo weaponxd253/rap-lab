@@ -29,6 +29,8 @@ import * as Hold from './holdings.js';
 import {renderHoldings} from './holdings-ui.js';
 import * as Disputes from './disputes.js';
 import {renderDisputes} from './disputes-ui.js';
+import * as Standing from './standing.js';
+import {renderStanding} from './standing-ui.js';
 import * as House from './house.js';
 import {renderLabel,labelMark} from './label-ui.js';
 import {clause,runsOwn,advanceLeft,matters} from './deal-types.js';
@@ -1871,6 +1873,10 @@ function merchPage(){return renderMerch({state,view:merchView,onRender:()=>rende
 const holdView={page:'own'};
 function openHoldings(page='own'){Object.assign(holdView,{page,id:null,said:null,gone:null});sub('holdings');}
 function holdingsPage(){return renderHoldings({state,view:holdView,face,onRender:()=>renderPanel(),act:(run,done)=>{let r;try{r=run();}catch(e){toast(e.message);return null;}save();render();renderPanel();const t=typeof done==='function'?done(r):done;if(t)toast(t);return r??true;}});}
+function standingLine(){
+  if(!state.songs.some(s=>s.status==='released'))return null;const v=Standing.view(state);
+  return el('p',{class:'standing-line'},el('b',{text:v.now.label}),document.createTextNode(` · music ${v.music}, business ${v.business}${v.desk.left>=4?` · running it all: ${Standing.deskWord(v.desk.left).toLowerCase()}`:''} `),el('button',{type:'button',class:'link-button',text:'Where you stand',onclick:()=>{laptopTab='stats';renderPanel();}}));
+}
 function disputesPage(){return renderDisputes({state,face,act:(run,done)=>{let r;try{r=run();}catch(e){toast(e.message);return null;}save();render();renderPanel();const t=typeof done==='function'?done(r):done;if(t)toast(t);return r??true;}});}
 // On the Money tab from the first dispute on.
 function disputesBlock(){
@@ -1974,6 +1980,8 @@ function greatnessBlock(){
   return el('article',{class:'greatness'},el('strong',{text:`If it ended today: ${p.greatness} · ${p.title}`}),
     ...Profile.DIMENSIONS.map(d=>el('div',{class:'bar-row',title:d.blurb},el('span',{text:d.label}),el('div',{class:'track'},el('i',{style:{width:`${p.dimensions[d.id]}%`}})),el('b',{text:String(p.dimensions[d.id])}))));
 }
+// The music and the business, side by side: the full page on the Career tab, a line on the Money tab.
+function standingBlock(){return state.songs.some(s=>s.status==='released')?renderStanding({state,open:id=>id==='disputes'?sub('disputes'):id==='holdings'?openHoldings():id==='label'?openHouse():id==='team'?sub('team'):openMerch(id==='sponsors'?'sponsors':'shop')}):null;}
 function audienceBlock(){
   if(!state.songs.some(s=>s.status==='released'))return null;
   const a=Audience.outlook(state);
@@ -2837,7 +2845,7 @@ $('as-leave').onclick=()=>exitAlbumStudio();
 const moneyView={page:'home'};
 const LAPTOP={
   team:()=>teamPage(),
-  money:()=>el('div',{},Disputes.view(state).open.length?disputesBlock():null,mastersBlock(),state.imprint?imprintBlock():null,holdingsBlock(),merchBlock(),Disputes.view(state).open.length?null:disputesBlock(),renderMoney({state,view:moneyView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}})),
+  money:()=>el('div',{},standingLine(),Disputes.view(state).open.length?disputesBlock():null,mastersBlock(),state.imprint?imprintBlock():null,holdingsBlock(),merchBlock(),Disputes.view(state).open.length?null:disputesBlock(),renderMoney({state,view:moneyView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}})),
   identity:()=>renderIdentity({state,view:identityView,onRender:()=>renderPanel(),monthName,onSong:showDna,onProducer:id=>openBeats({producer:id,back:'laptop'})}),
   history:()=>renderMusicHistory({state,view:musicHistoryView(),onRender:()=>renderPanel(),onAction:musicHistoryAction,onProducer:id=>openBeats({producer:id,back:'laptop'}),onTour:()=>sub('tour'),onCollaboration:()=>{laptopTab='music';renderPanel();}}),
   gear:()=>{
@@ -2876,7 +2884,7 @@ const LAPTOP={
         [`Lifetime ${V.term(state,'unit')}`,fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
         ...(state.feed?.followers!=null?[['Followers',fmt(state.feed.followers)]]:[]),['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[[`Paid to ${C.managerShort(state)}`,money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
-      arcBlock(),audienceBlock(),greatnessBlock(),eraBlock(),liveCareerBlock(),leverageBlock(),reputationBlock(),mastersBlock(),
+      arcBlock(),audienceBlock(),greatnessBlock(),standingBlock(),eraBlock(),liveCareerBlock(),leverageBlock(),reputationBlock(),mastersBlock(),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
       el('button',{type:'button',class:'link-button',text:`Industry network (${Ind.known(state).length} known)`,onclick:()=>sub('network')}),
       el('button',{type:'button',class:'link-button',text:`Achievements and plaques (${Object.keys(state.achievements??{}).length} of ${A.ACHIEVEMENTS.length})${LC.unseen(state)?` · ${LC.unseen(state)} new live badge${LC.unseen(state)===1?'':'s'}`:''}`,onclick:()=>sub('plaques')}),

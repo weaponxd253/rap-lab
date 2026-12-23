@@ -38,7 +38,7 @@ export const KINDS={
   invest:K('Put into the company','move','overhead'),draw:K('Taken from the company','move','wealth')
 };
 export const icon=kind=>`assets/business/money/${KINDS[kind]?.icon??'wealth'}.webp`;
-export const KEEP=12000;            // entries kept one by one: more than forty busy years
+export const KEEP=12000;            // entries kept one by one: a whole ordinary career, or the last fifteen years of an empire. Older ones become each year's totals by kind.
 const KEEP_STATEMENTS=36,KEEP_KEYS=300;
 
 // ---------- the ledger ----------
@@ -90,6 +90,11 @@ export function invest(state,amount,note='Your money into the company'){
   post(state,-n,'invest',note);post(state,n,'invest',note,{account:'company'});return n;
 }
 export function putIn(state,amount){if(state.cash<amount)throw new Error('You don\'t have that much.');return invest(state,amount);}
+// What you were paid for work and records in a month, before costs. Your own account only.
+export function earnedIn(state,month){
+  const l=ensure(state).ledger;let n=0;for(let i=l.length-1;i>=0&&l[i].month>=month;i--)if(l[i].month===month&&l[i].account==='personal'&&WORK.has(l[i].kind))n+=l[i].amount;return n;
+}
+const WORK=new Set(['streaming','live-show','touring','merchandise','endorsement','advance','publishing','licensing','publishing-advance','feature','prize']);
 // Company money you take out was already counted as earned when the company made it, so it isn't earned twice.
 export function takeOut(state,amount,note='Paid out to you'){
   const n=round(amount);if(!(n>0))throw new Error('Choose an amount.');if(companyCash(state)<n)throw new Error('The company doesn\'t have that much.');
@@ -276,7 +281,7 @@ export function forecast(state,months=6){
     // Paid by the quarter: it piles up until the statement and lands the month after.
     rows.owed+=round(coming);coming=0;if(later){if(signed){held+=income;income=0;}if(held&&(at+1-from>=3||at+1>=d.ends)){coming=held;held=0;from=at+1;}}
     income+=older;rows.owed+=round(due);due=0;if(at-since>=2){due=songs;songs=0;since=at+1;}
-    rows.plays=round(income*(1-(all?producers/all:0))*(1-(state.arc?.leak??0)));
+    rows.plays=round(income*(1-(all?producers/all:0)));
     rows.owed+=round(sum(f.due.filter(x=>Math.max(x.due-1,state.month)===at),x=>x.amount));
     if(i)rows.owed+=round(Spon.expected(state,at-1));   // each month's fee comes the month after
     rows.shows=round(sum((state.booking?.booked??[]).filter(x=>x.status==='booked'&&Math.floor(x.week/C.WEEKS_PER_MONTH)===at&&x.fee>0),x=>x.fee));
@@ -284,6 +289,7 @@ export function forecast(state,months=6){
     for(const l of loans){if(l.left<=0)continue;const n=Math.min(l.left*(1+l.rate/12),l.monthly);l.left=l.left*(1+l.rate/12)-n;rows.loans-=n;}
     for(const b of bills){if(b.account!=='personal'||b.left<=0)continue;const n=b.plan?Math.min(b.left,b.plan):at+1>=b.due?b.left:0;b.left-=n;rows.tax-=n;}
     rows.loans=round(rows.loans);
+    rows.leak=-round((state.arc?.leak??0)*sum(['plays','owed','shows','merch'],k=>Math.max(0,rows[k])));   // it reaches everything you're paid
     const net=sum(Object.values(rows),x=>x);balance+=net;out.push({month:at,...rows,net,end:round(balance)});
   }
   return {months:out,short:out.find(x=>x.end<0)??null,setAside:taxSoFar(state).you};

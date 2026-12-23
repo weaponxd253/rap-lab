@@ -201,6 +201,13 @@ export const STORIES={
     business:[S('The Big Labels Have Company','{imprint} is {level}. The old names have started asking who {you} is having lunch with.','up')],
     spotlight:[S('From {city} to the Top Floor','{you} built {imprint} one artist at a time. The Spotlight takes the lift.','up')]
   },
+  moneyTrouble:{
+    business:[S('Where Did {you}\'s Money Go?','Big records, big rooms, and people who say they haven\'t been paid.','down')],
+    flashline:[S('{you}: Famous and Broke?','Flashline hears the last hotel wanted the money first.','down')]
+  },
+  backOnFeet:{
+    business:[S('{you} Is Back on Solid Ground','Fewer people on the payroll, and somebody reads the statements now.','up')]
+  },
   disputePublic:{
     flashline:[S('{you} and {other}: It\'s Getting Loud','It\'s about {what}. Neither of them is laughing.'),S('What Happened Between {you} and {other}?','People in the building say it started with {what}.')],
     business:[S('{you} in a Dispute With {other}','It\'s over {what}. Business Frequency hears neither side is close to signing anything.')]
@@ -298,6 +305,8 @@ function coverage(state,kind,f){
   if(kind==='labelRecord'){add('labelRecord','vinyl');add('labelRecord','business',state.imprint?.level>=3);}
   if(kind==='labelLevel')add('labelLevel','business');
   if(kind==='labelMajor'){add('labelMajor','business');add('labelMajor','spotlight');}
+  if(kind==='moneyTrouble'){add('moneyTrouble','business');add('moneyTrouble','flashline');}
+  if(kind==='backOnFeet')add('backOnFeet','business');
   if(kind==='disputePublic'){add('disputePublic','flashline');add('disputePublic','business');}
   if(kind==='disputeCourt'){add('disputeCourt','business');add('disputeCourt','flashline',state.fans>=2e4);}
   if(kind==='disputeOver')add('disputeOver','business');

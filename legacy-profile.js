@@ -1,8 +1,9 @@
 // Six kinds of greatness, and the paths through them (docs/career-pressure.md).
 // No single number decides a career. An artist can be among the most influential ever without selling the most.
 import * as House from './house.js';
-import * as Hold from './holdings.js';
 import * as C from './career.js';
+import * as Books from './finance.js';
+import * as Standing from './standing.js';
 import * as Music from './music-world.js';
 import {ensure as arcOf} from './career-arc.js';
 
@@ -13,7 +14,7 @@ export const DIMENSIONS=[
   ['acclaim','Critical acclaim','Reviews across your whole catalog, and respect.'],
   ['influence','Cultural influence','Artists who name you, sounds you started, and records others built on.'],
   ['originality','Artistic originality','How unlike anyone else your records are, and new directions that worked.'],
-  ['financial','Financial success','What you earned and what you own.'],
+  ['financial','Financial success','What you have: money, masters and companies, less what you owe.'],
   ['longevity','Catalog longevity','Records people still keep, years of work, and how you stand today.']
 ].map(([id,label,blurb])=>({id,label,blurb}));
 // What each lasting reputation says about influence, and about being kept.
@@ -29,18 +30,18 @@ export function dimensions(state){
     acclaim:(.75*scale(mean([mean(critics),critics.length?best.reduce((a,b)=>a+b,0)/Math.max(5,best.length):0]),54,98)+.25*st.peakRespect)*full,
     influence:fill(names*6+Math.sqrt(started)*4+Math.sqrt(of(LED))*2.5+Math.sqrt(Math.max(0,feuds))*3+(arc.connected??0)*4+Math.min(12,House.mentored(state)*2),60),
     originality:clamp(scale(mean(half),42,97)+Math.min(9,(arc.connected??0)*3))*full,
-    financial:scale(log(st.earnings+C.catalogue(state)+(state.imprint?.value??0)+Hold.worth(state)),4.3,9.2),
+    financial:Standing.money(Books.netWorth(state).total),
     longevity:.25*Math.min(100,st.releaseYears.length*4)+.45*fill(of(KEPT),80)+.15*100*Math.min(1,state.fans/Math.max(1,st.peakFans))+.15*(songs.length?arc.moment:0)
   };
   for(const k in out)out[k]=Math.round(clamp(out[k]));
   return out;
 }
-// The paths. home: how much your own city claims you.
+// The paths. business: what you own that runs without you (standing.js). home: how much your own city claims you.
 export const PATHS=[
   {id:'lyrical',label:'Lyrical legend',line:'The words outlived the charts.',weights:{acclaim:.5,longevity:.25,influence:.25}},
   {id:'superstar',label:'Superstar',line:'Everyone knew the songs.',weights:{commercial:.6,financial:.2,longevity:.2}},
   {id:'innovator',label:'Innovator',line:'The music after you sounds different because of you.',weights:{originality:.45,influence:.4,acclaim:.15}},
-  {id:'mogul',label:'Mogul',line:'You owned what you made.',weights:{financial:.7,commercial:.15,longevity:.15}},
+  {id:'mogul',label:'Mogul',line:'You built things that ran without you.',weights:{business:.55,financial:.25,commercial:.1,longevity:.1}},
   {id:'icon',label:'Hometown icon',line:'Your city tells its story with your records in it.',weights:{home:.5,longevity:.25,influence:.25}},
   {id:'enduring',label:'Enduring artist',line:'You were still there, and still worth hearing.',weights:{longevity:.55,acclaim:.2,influence:.25}}
 ];
@@ -53,7 +54,7 @@ export function hometown(state){
   return Math.round(.35*clamp(Music.regionalRating(state,Music.hometown(state).id))+.65*scale(mean(half),45,88)*Math.min(1,local.length/12));
 }
 export function profile(state){
-  const dims=dimensions(state),values={...dims,home:hometown(state)};
+  const dims=dimensions(state),values={...dims,home:hometown(state),business:Standing.business(state)};
   const paths=PATHS.map(p=>({id:p.id,label:p.label,line:p.line,score:weigh(p.weights,values)})).sort((a,b)=>b.score-a.score);
-  return {dimensions:dims,home:values.home,paths,path:paths[0].id,title:paths[0].label,line:paths[0].line,greatness:greatness(paths[0].score)};
+  return {dimensions:dims,home:values.home,business:values.business,outcome:Standing.outcomes(state)[0],paths,path:paths[0].id,title:paths[0].label,line:paths[0].line,greatness:greatness(paths[0].score)};
 }

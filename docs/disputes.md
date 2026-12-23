@@ -42,6 +42,4 @@ A number from 0 to 100, starting at 60. It rises when you deliver what a contrac
 - Masters bought back sell for less than you paid for two years, however you bought them back.
 - Your label's money and your own stay apart: your artists' advances, distributor payments and transfer fees go through the company.
 
-## Left for later
-
-Balancing how all of the business adds up across a career, and what each kind of ending says about you, is slice 10.
+How all of the business adds up across a career is in [standing.md](standing.md).

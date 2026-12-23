@@ -7,7 +7,7 @@ Success used to feel inevitable: a career only went up. These rules make it poss
 | Burnout | More work than rest, month after month. Takes get worse. | A week off, or quieter months. |
 | Audience fatigue | Releasing much the same record again and again, or too often. | Change something real: the sound, the theme, the gap. |
 | Decline | Records below your own standard, or long silence. | A better record. A good one moves this quickly. |
-| Money leak | Costs that grow with success and nobody checks. | An afternoon with the books. |
+| Money leak | Costs that grow with success and nobody checks. It takes a part of everything you're paid. | An afternoon with the books. |
 | Plateau | Everyone you can reach has heard you. | A new market, sound, collaborator or stage. |
 | A new direction | Reinventing yourself is a bet, settled by your next three releases. | Release records that suit it, and good ones. |
 | Resurgence | A strong return after a decline. | It's the way back, and it counts towards your legacy. |
@@ -16,7 +16,7 @@ The first stage is a warning and costs nothing. Only the second one does.
 
 ## Legacy
 
-Six scores, 0–100: commercial impact, critical acclaim, cultural influence, artistic originality, financial success and catalog longevity (`legacy-profile.js`). Greatness is measured along the path that suits the career best, so an experimental artist can be one of the most influential musicians in history without outselling anyone. The ambition you chose weighs the same six scores its own way.
+Six scores, 0–100: commercial impact, critical acclaim, cultural influence, artistic originality, financial success and catalog longevity (`legacy-profile.js`). Greatness is measured along the path that suits the career best, so an experimental artist can be one of the most influential musicians in history without outselling anyone. The ambition you chose weighs the same six scores its own way. Financial success is what you have, not what passed through, and the Mogul path is mostly about what you've built ([standing.md](standing.md)).
 
 ## Difficulty
 

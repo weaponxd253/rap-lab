@@ -29,6 +29,8 @@ At the start the player picks an **Ambition**, which weights the pillars in the 
 | Underground king | 10% | 45% | 15% | 30% |
 | Balanced | 25% | 25% | 25% | 25% |
 
+(The plan above is the first one. The game now weighs seven scores: see [career-pressure.md](career-pressure.md) and [standing.md](standing.md).)
+
 The Ambition is also how the player answers "what am I trying to do?" without a hard win condition. Each pillar is scored 0–100 against fixed benchmarks, so a Legacy score means the same thing across careers.
 
 **Career endings:**

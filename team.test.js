@@ -19,6 +19,7 @@ import * as Biz from './business.js';
 import * as N from './indie.js';
 import * as Codec from './save-codec.js';
 import * as T from './team.js';
+import * as St from './standing.js';
 
 function seeded(seed=1){return ()=>((seed=(seed*16807)%2147483647)-1)/2147483646;}
 function career({fans=300000,cash=2e6}={}){
@@ -61,7 +62,7 @@ test('each of them makes something you already do go better',()=>{
   put(s,'marketing','camila-torres');put(s,'business','yvette-coles');put(s,'creative','daniel-seo');put(s,'booking','nico-santoro');put(s,'anr');put(s,'assistant');put(s,'tour');
   for(const f of [camp,tax,cover,trust,sync]){const [a,b]=f();assert.ok(b>a);}for(const f of [price,load]){const [a,b]=f();assert.ok(b<a);}
   const p={crew:{manager:true}};assert.ok(Tour.mishapChance(p,s)<Tour.mishapChance(p));assert.equal(Tour.crewCost(s,p),0,'on a salary, not a day rate');assert.ok(T.recovery(s)>0);
-  const e=s.energy=40;C.endWeek(s);assert.equal(s.energy,e+C.WEEK_RECOVERY+T.recovery(s));
+  const e=s.energy=40,desk=St.desk(s).energy;C.endWeek(s);assert.equal(s.energy,e+C.WEEK_RECOVERY+T.recovery(s)-desk,'what they give back, less what looking after them takes');assert.ok(desk<T.recovery(s));
 });
 
 test('a publicist takes the heat out of a bad month',()=>{

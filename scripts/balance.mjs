@@ -30,6 +30,8 @@ import * as P from '../imprint.js';
 import * as House from '../house.js';
 import * as Hold from '../holdings.js';
 import * as Disputes from '../disputes.js';
+import * as Standing from '../standing.js';
+import * as Books from '../finance.js';
 import {ATTRIBUTES,PRESETS} from '../model.js';
 import {installCatalogue} from '../audio-catalogue.js';
 import fs from 'fs';
@@ -82,7 +84,20 @@ export function settle(s,attempt=(k,f)=>{try{f();return true;}catch{return false
   for(let i=0;i<4;i++)for(const c of Disputes.waitingOnYou(s)){const o=ANSWERS[c.kind].map(id=>c.options.find(x=>x.id===id&&!x.why&&!(x.cost>s.cash*.25))).find(Boolean);if(o)attempt('x',()=>Disputes.answer(s,c.id,o.id));}
   for(const x of Disputes.pulled(s))if(!Disputes.replaceBlocked(s,x.id)&&Disputes.replaceCost(s)<s.cash*.1)attempt('x',()=>Disputes.replace(s,x.id));
 }
-export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,track=false,keep=false}={}){
+// What somebody does about business, whatever music they make. Without one, a careful player does everything there is to do.
+export const BUSINESS={
+  artist:{title:'Only makes music',team:false,label:false,invest:false,merch:false,brand:false,signs:false},
+  signed:{title:'Signs what is offered',team:false,label:false,invest:false,merch:false,brand:false,signs:true},
+  independent:{title:'Owns the masters, sells the shirts',label:false,invest:false,brand:false,signs:false},
+  investor:{title:'Buys other people\'s songs',label:false,brand:false,signs:false},
+  mogul:{title:'Builds a label',signs:false},
+  spender:{title:'Never looks at the money',signs:false,careless:true},
+  early:{title:'Stops after twelve years',label:false,brand:false,signs:false,stop:12}
+};
+// Each of the seven also goes about business in their own way: the money should look as different as the music does.
+export const WAYS={legend:'independent',superstar:'signed',regional:'mogul',innovator:'artist',melodic:'investor',diss:'spender',veteran:'early'};
+export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,track=false,keep=false,business=null}={}){
+  const biz=BUSINESS[business]??{};if(biz.careless)careful=false;const does=k=>careful&&biz[k]!==false;
   const full=ARCHETYPES[id],a={...full,rate:full.rate*effort,shows:full.shows*effort,every:full.every/effort,channels:effort<1?full.channels.slice(0,1):full.channels},r=B.seeded(`balance:${id}:${run}`),start=[1988,1996,2004,2012,2020,2024][run%6],home=['New York','Atlanta','Houston','Los Angeles','Chicago','Memphis'][(run*5)%6];
   const s=C.startCareer({name:'Test Artist',picks:{...a.picks},scene:home,era:'2020s'},{ambition:a.ambition,artistId:`balance-${id}-${run}`,startYear:start,difficulty});R.ensure(s);L.ensure(s);
   const did={write:0,record:0,release:0,shows:0,projects:0,diss:0,rests:0,breaks:0,books:0,varied:0,campaigns:0,deals:0,turns:0,beats:0,hires:0,rollouts:0,surprises:0,merch:0,sponsors:0,duties:0,brand:0,label:0,invest:0};let n=0,style=a,lastProject=0,lowest=s.cash;
@@ -108,27 +123,28 @@ export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,
     if(a.turns&&s.month>=48&&s.month%60===48&&week===0){const t=a.turns[did.turns%a.turns.length];for(const g of Music.trends(s).map(x=>x.id)){const mode=['personal','underground','commercial','earlier','emerging'].find(m=>!Music.reinventionBlocked(s,{mode:m,genre:g}));if(mode){if(attempt('turns',()=>C.reinvent(s,{mode,genre:g}))){style={...a,...t};break;}}}}
     if(careful&&week===0)respond();
     // A team, one seat at a time, when two years of the salary is a small part of what's in the bank. They do what they can alone.
-    if(careful&&week===0&&!s.ended){for(const m of Team.asking(s))Team.answerRaise(s,m.role,m.ask.want*24<s.cash*.3?'yes':'half');
+    if(does('team')&&week===0&&!s.ended){for(const m of Team.asking(s))Team.answerRaise(s,m.role,m.ask.want*24<s.cash*.3?'yes':'half');
       for(const role of Object.keys(Team.ROLES)){if(Team.hireBlocked(s,role))continue;const p=Team.candidates(s,role).filter(x=>!x.blocked&&(Team.wages(s)+x.pay)*24<s.cash*.3).sort((a,b)=>b.pay-a.pay)[0];
         if(p&&attempt('hires',()=>Team.hire(s,role,p.id))){for(const t of Team.tasksOf(role))Team.setTask(s,role,t.id,'do');break;}}}
     // A label once there's money for it: people first, then records, then everybody's opinions.
-    if(careful&&week===0&&!s.ended){if(!s.imprint&&s.cash>P.IMPRINT_COST*4&&!P.foundBlocked(s))attempt('label',()=>P.found(s,''));if(s.imprint)runLabel(s,attempt);}
-    if(careful&&week===1&&!s.ended){invest(s,attempt);settle(s,attempt);}
+    if(does('label')&&week===0&&!s.ended){if(!s.imprint&&s.cash>P.IMPRINT_COST*4&&!P.foundBlocked(s))attempt('label',()=>P.found(s,''));if(s.imprint)runLabel(s,attempt);}
+    if(careful&&week===1&&!s.ended){if(does('invest'))invest(s,attempt);settle(s,attempt);}
     // Something to sell, sponsors that suit, and what was promised to them. A clothing line once there's money to lose.
-    if(careful&&week===0&&!s.ended&&s.fans>=3000){const m=Merch.ensure(s),low=Merch.low(s);
+    if(does('merch')&&week===0&&!s.ended&&s.fans>=3000){const m=Merch.ensure(s),low=Merch.low(s);
       if(low&&s.cash>Merch.again(s,low.l.id,Merch.runFor(low.n))*5)attempt('x',()=>Merch.reorder(s,low.l.id,Merch.runFor(low.n)));
       if(m.lines.filter(l=>l.left).length<3){const best=Merch.products(s).filter(p=>!Merch.PRODUCTS[p].project&&!m.lines.some(l=>l.product===p)).map(product=>({product,design:Merch.designs(s).filter(d=>d.now&&d.id!=='feud').sort((x,y)=>y.now.fit-x.now.fit)[0].id,ref:null,quality:'good',price:'fair',limited:false,run:250})).map(x=>({...x,run:Merch.runFor(Merch.demand(s,x).n*1.4)})).filter(x=>Merch.quote(s,x).profit>0&&Merch.quote(s,x).cost<s.cash*.15)[0];if(best&&!Merch.orderBlocked(s,best))attempt('merch',()=>Merch.order(s,best));}
       for(const p of Merch.places(s))if(!p.on&&p.cost<s.cash*.05)attempt('x',()=>Merch.openPlace(s,p.id));
       for(const o of [...Spon.ensure(s).offers])if(!Spon.signBlocked(s,o.id)&&s.sponsors.deals.length<2)attempt('sponsors',()=>Spon.sign(s,o.id));
       for(const x of Spon.open(s))if(x.own&&!Spon.doBlocked(s,x.deal,x.n))attempt('duties',()=>Spon.perform(s,x.deal,x.n));
-      if(!m.brand&&s.cash>Merch.lineCost(s)*15&&!Merch.foundBlocked(s))attempt('brand',()=>Merch.found(s,'Test Clothes','street'));
-      if(m.brand&&s.cash>Merch.seasonCost(s,'full')*8&&!Merch.seasonBlocked(s,'full'))attempt('x',()=>Merch.season(s,'full'));}
+      if(does('brand')&&!m.brand&&s.cash>Merch.lineCost(s)*15&&!Merch.foundBlocked(s))attempt('brand',()=>Merch.found(s,'Test Clothes','street'));
+      if(does('brand')&&m.brand&&s.cash>Merch.seasonCost(s,'full')*8&&!Merch.seasonBlocked(s,'full'))attempt('x',()=>Merch.season(s,'full'));}
     // Songs: say yes to people who want to use one, and let somebody collect the publishing.
     if(week===0){for(const q of [...Rights.ensure(s).requests])Rights.answer(s,q.id,'yes');if(careful&&!s.rights.publisher&&!Rights.publishingBlocked(s,'ledger-lane'))attempt('x',()=>Rights.signPublisher(s,'ledger-lane'));}
     // A deal, if that's the plan and one is on the table.
-    if(a.signs&&!s.deal)for(const o of [...(s.labels?.offers??[])]){if(attempt('deals',()=>{K.open(s,o.id??o.label,r);K.sign(s,o.id??o.label,r);}))break;}
-    for(const o of Book.openOffers(s))if(o.kind==='headline'?Book.expectedDoor(o)>o.hire*.1:o.kind!=='private'||s.cash<2000)attempt('x',()=>Book.accept(s,o.id));
+    if((biz.signs??a.signs)&&!s.deal)for(const o of [...(s.labels?.offers??[])]){if(attempt('deals',()=>{K.open(s,o.id??o.label,r);K.sign(s,o.id??o.label,r);}))break;}
+    if(!(biz.stop&&s.month>=biz.stop*12))for(const o of Book.openOffers(s))if(o.kind==='headline'?Book.expectedDoor(o)>o.hire*.1:o.kind!=='private'||s.cash<2000)attempt('x',()=>Book.accept(s,o.id));
     for(const g of C.GEAR)if(s.cash>g.cost*4&&!C.gearBlocked(s,g.id))C.buyGear(s,g.id);
+    if(biz.stop&&s.month>=biz.stop*12){W.endWeek(s,r);watch();continue;}
     for(let k=0;k<14&&s.actionsLeft>0;k++){
       const before=s.actionsLeft,held=new Set(s.rollout?.kind==='project'?Art.Album.project(s,s.rollout.id).items.map(i=>i.songId):[]),ready=s.songs.filter(x=>x.status==='recorded'&&!held.has(x.id)),written=s.songs.filter(x=>x.status==='written');
       if(Art.Studio.pending(s)){const c=Art.Studio.pending(s).choices;attempt('x',()=>Art.Studio.choose(s,c[Math.floor(r()*c.length)].id));}
@@ -159,47 +175,50 @@ export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,
     W.endWeek(s,r);lowest=Math.min(lowest,s.cash);watch();
   }
   const l=C.legacy(s),id2=Art.identity(s),shelf=Art.overview(s).shelf;
-  return {...(keep?{state:s}:{}),id,run,start,ended:s.ended,years:+(s.month/12).toFixed(1),own:l.score,...l.dimensions,home:l.home,title:l.title,tier:l.tier,greatest:l.paths[0].score,months,flops:s.arc.history.filter(x=>x.kind==='failed').length,back:l.resurgences,slump:Math.round(Math.min(...moment)),fall:Math.round(100*(1-s.fans/Math.max(1,s.stats.peakFans))),track:line,history:s.arc.history.map(x=>`${Math.round(x.month/12)}y ${x.kind}`),fans:s.fans,peak:s.stats.peakFans,money:s.stats.earnings,loyalty:Math.round(s.loyalty),out:s.songs.filter(x=>x.status==='released').length,critic:Math.round(s.songs.filter(x=>x.critic!=null).reduce((q,x,_,z)=>q+x.critic/z.length,0)),
+  return {...(keep?{state:s}:{}),id,run,start,ended:s.ended,years:+(s.month/12).toFixed(1),own:l.score,...l.dimensions,way:business,home:l.home,business:l.business,worth:Books.netWorth(s).total,outcome:Standing.view(s).now.label,title:l.title,tier:l.tier,greatest:l.paths[0].score,months,flops:s.arc.history.filter(x=>x.kind==='failed').length,back:l.resurgences,slump:Math.round(Math.min(...moment)),fall:Math.round(100*(1-s.fans/Math.max(1,s.stats.peakFans))),track:line,history:s.arc.history.map(x=>`${Math.round(x.month/12)}y ${x.kind}`),fans:s.fans,peak:s.stats.peakFans,money:s.stats.earnings,loyalty:Math.round(s.loyalty),out:s.songs.filter(x=>x.status==='released').length,critic:Math.round(s.songs.filter(x=>x.critic!=null).reduce((q,x,_,z)=>q+x.critic/z.length,0)),
     hits:s.stats.breakouts,sound:id2.name,strength:id2.strength,eras:id2.eras.length,classics:shelf.filter(x=>Art.Legacy.loved(x.status)).length,lowest,did,plaques:(s.plaques??[]).length};
 }
 const mid=(list,k)=>{const v=list.map(x=>x[k]).sort((a,b)=>a-b);return v.length?(v[Math.floor((v.length-1)/2)]+v[Math.ceil((v.length-1)/2)])/2:0;};
 export const DIMS=['commercial','acclaim','influence','originality','financial','longevity'];
 export function summary(rows){
   return Object.fromEntries(Object.keys(ARCHETYPES).filter(id=>rows.some(r=>r.id===id)).map(id=>{const x=rows.filter(r=>r.id===id),troubled=k=>x.filter(r=>r.months[k]).length/x.length;
-    return [id,{label:ARCHETYPES[id].label,survive:x.filter(r=>r.ended!=='broke').length/x.length,low:Math.min(...x.map(r=>r.own)),troubled:Object.fromEntries(['burnout','fatigue','failed','decline','money','plateau'].map(k=>[k,troubled(k)])),back:x.filter(r=>r.back).length/x.length,
-      titles:[...new Set(x.map(r=>r.title))],...Object.fromEntries(['own','greatest',...DIMS,'peak','money','out','critic','hits','slump','fall'].map(k=>[k,mid(x,k)]))}];}));
+    return [id,{label:ARCHETYPES[id].label,way:x[0].way,survive:x.filter(r=>r.ended!=='broke').length/x.length,low:Math.min(...x.map(r=>r.own)),troubled:Object.fromEntries(['burnout','fatigue','failed','decline','money','plateau'].map(k=>[k,troubled(k)])),back:x.filter(r=>r.back).length/x.length,
+      titles:[...new Set(x.map(r=>r.title))],outcomes:[...new Set(x.map(r=>r.outcome))],...Object.fromEntries(['own','greatest',...DIMS,'peak','money','out','critic','hits','slump','fall','worth','business'].map(k=>[k,mid(x,k)]))}];}));
 }
 // What "balanced" means here. Different careers should be great at different things. None should be great at everything,
 // and all should be worth playing.
+// Never looking at the money is a choice, and it may end a career: those are not held to finishing or to keeping up.
 export function verdict(sum,{years=20}={}){
-  const all=Object.values(sum),problems=[];
-  for(const x of all){if(x.survive<.85)problems.push(`${x.label}: only ${Math.round(x.survive*100)}% finish`);if(x.own<50)problems.push(`${x.label}: ${x.own} on its own terms (50 expected)`);
+  const all=Object.values(sum),problems=[],minds=x=>!BUSINESS[x.way]?.careless,mixed=new Set(all.map(x=>x.way)).size>1;
+  for(const x of all){if(minds(x)&&x.survive<.85)problems.push(`${x.label}: only ${Math.round(x.survive*100)}% finish`);if(minds(x)&&x.own<50)problems.push(`${x.label}: ${x.own} on its own terms (50 expected)`);
     const weakest=Math.min(...DIMS.map(k=>x[k]));if(weakest>72)problems.push(`${x.label} is great at everything: its weakest side is ${weakest}`);}
   // Who is alone at the top of each kind of greatness. A tie leads nobody.
   const tops=DIMS.map(k=>{const best=Math.max(...all.map(x=>x[k])),at=all.filter(x=>x[k]===best);return at.length===1?at[0].label:null;});
   for(const x of all){const n=tops.filter(t=>t===x.label).length;if(all.length>=5&&n>3)problems.push(`${x.label} leads ${n} of the 6 kinds of greatness`);}
-  const own=all.map(x=>x.own);if(Math.max(...own)-Math.min(...own)>25)problems.push(`own-terms scores are ${Math.max(...own)-Math.min(...own)} apart (25 allowed)`);
+  const own=all.filter(minds).map(x=>x.own);if(Math.max(...own)-Math.min(...own)>25)problems.push(`own-terms scores are ${Math.max(...own)-Math.min(...own)} apart (25 allowed)`);
   // The same career for everybody isn't balance. Where they end up should look different.
   if(all.length>=5){
-    for(const [k,times,what]of [['peak',4,'peak fans'],['money',2,'earnings']]){const v=all.map(x=>x[k]);if(Math.max(...v)<times*Math.min(...v))problems.push(`${what} are too alike (${times}\u00d7 apart expected)`);}
+    for(const [k,times,what]of [['peak',4,'peak fans'],['money',2,'earnings'],...(mixed?[['worth',3,'net worth']]:[])]){const v=all.map(x=>x[k]);if(Math.max(...v)<times*Math.min(...v))problems.push(`${what} are too alike (${times}\u00d7 apart expected)`);}
     // These take a career to show.
     if(years>=15)for(const [k,gap]of [['commercial',15],['acclaim',15],['influence',20],['originality',30]]){const v=all.map(x=>x[k]);if(Math.max(...v)-Math.min(...v)<gap)problems.push(`${k} is too alike (${gap} points apart expected)`);}
+    // Six ways a career can turn out, and more than one thing to be remembered for.
+    if(years>=15){const t=new Set(all.flatMap(x=>x.titles)).size,o=new Set(all.flatMap(x=>x.outcomes)).size;if(t<4)problems.push(`remembered for only ${t} things (4 expected)`);if(mixed&&o<4)problems.push(`only ${o} ways it turned out (4 expected)`);}
     // Time alone shouldn't make anyone the greatest.
     if(years>=15&&all.every(x=>x.greatest>=90))problems.push('everyone ends as one of the greatest ever');
   }
   return problems;
 }
 const self=fileURLToPath(import.meta.url);
-if(process.argv[2]==='worker'){for(const [id,run]of JSON.parse(process.argv[3]))process.send(play(id,run,{years:Number(process.env.YEARS??20),effort:Number(process.env.EFFORT??1),difficulty:process.env.DIFFICULTY??'normal',careful:!process.env.CARELESS}));process.disconnect();}
+if(process.argv[2]==='worker'){for(const [id,run]of JSON.parse(process.argv[3]))process.send(play(id,run,{years:Number(process.env.YEARS??20),effort:Number(process.env.EFFORT??1),difficulty:process.env.DIFFICULTY??'normal',careful:!process.env.CARELESS,business:process.env.BUSINESS==='all'?null:process.env.BUSINESS??WAYS[id]}));process.disconnect();}
 else if(process.argv[1]===self){
   const runs=Number(process.env.RUNS??12),only=process.env.ONLY?.split(','),jobs=Object.keys(ARCHETYPES).filter(id=>!only||only.includes(id)).flatMap(id=>Array.from({length:runs},(_,i)=>[id,i])),cores=Math.max(1,Math.min(os.availableParallelism(),jobs.length)),rows=[];
   await Promise.all(Array.from({length:cores},(_,c)=>new Promise((ok,no)=>{const p=fork(self,['worker',JSON.stringify(jobs.filter((_,i)=>i%cores===c))]);p.on('message',m=>rows.push(m));p.on('exit',code=>code?no(new Error(`worker ${c} failed`)):ok());})));
   const sum=summary(rows),cell=(v,w)=>String(v).padStart(w),big=v=>v>=1e6?`${(v/1e6).toFixed(1)}M`:v>=1e3?`${Math.round(v/1e3)}K`:String(Math.round(v));
   console.log(`${process.env.DIFFICULTY??'normal'}, ${process.env.CARELESS?'ignoring every warning':'acting on warnings'}: median of ${runs}`);
-  console.log(''.padEnd(32)+['alive','own','worst','best','commerc','acclaim','influen','original','financ','longev','peak','earned','crit','hits','slump','fall%'].map(x=>cell(x,9)).join(''));
-  for(const x of Object.values(sum))console.log(x.label.padEnd(32)+[`${Math.round(x.survive*100)}%`,x.own,x.low,x.greatest,...DIMS.map(k=>x[k]),big(x.peak),`$${big(x.money)}`,x.critic,x.hits,x.slump,x.fall].map(v=>cell(v,9)).join(''));
-  console.log('\nCareers that went through'.padEnd(33)+['burnout','fatigue','failed','decline','money','plateau','comeback'].map(x=>cell(x,9)).join('')+'   remembered as');
-  for(const x of Object.values(sum))console.log(x.label.padEnd(32)+[...Object.values(x.troubled),x.back].map(v=>cell(`${Math.round(v*100)}%`,9)).join('')+'   '+x.titles.join(', '));
+  console.log(''.padEnd(32)+['alive','own','worst','best','commerc','acclaim','influen','original','financ','longev','peak','earned','worth','crit','hits','slump','fall%'].map(x=>cell(x,9)).join(''));
+  for(const x of Object.values(sum))console.log(x.label.padEnd(32)+[`${Math.round(x.survive*100)}%`,x.own,x.low,x.greatest,...DIMS.map(k=>x[k]),big(x.peak),`$${big(x.money)}`,`$${big(x.worth)}`,x.critic,x.hits,x.slump,x.fall].map(v=>cell(v,9)).join(''));
+  console.log('\nCareers that went through'.padEnd(33)+['burnout','fatigue','failed','decline','money','plateau','comeback'].map(x=>cell(x,9)).join('')+'   remembered as, and how it turned out');
+  for(const x of Object.values(sum))console.log(x.label.padEnd(32)+[...Object.values(x.troubled),x.back].map(v=>cell(`${Math.round(v*100)}%`,9)).join('')+'   '+x.titles.join(', ')+' · '+x.outcomes.join(', ')+(x.way?` (${BUSINESS[x.way].title.toLowerCase()})`:''));
   if(process.env.DETAIL)for(const x of rows.sort((a,b)=>a.id.localeCompare(b.id)||a.run-b.run))console.log(x.id,x.start,x.ended??'',x.years,'own',x.own,'fans',big(x.fans),'low',x.lowest,x.title,x.tier,x.history.join(', '),JSON.stringify(x.did));
   const bad=verdict(sum,{years:Number(process.env.YEARS??20)});console.log(bad.length?`\nNot balanced:\n- ${bad.join('\n- ')}`:'\nBalanced: every path is viable and none is great at everything.');process.exitCode=bad.length?1:0;
 }

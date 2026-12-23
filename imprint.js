@@ -191,7 +191,8 @@ export function monthly(state,random=Math.random){
   bill(cut,'distribution',`${partner.label}'s cut`,'cut');bill(paid,'royalties-paid','Royalties to your artists','royalties');bill(run,'overhead','Running the label','overhead');
   bill(b.staff,'label-staff','The label\'s staff','staff');bill(b.scouting,'scouting','Looking for artists','scouting');bill(b.names,'marketing','Keeping your artists seen','names');
   I.earned+=net;I.made+=gross;I.lastNet=net;I.lastEarn=earn;I.lastGross=gross;
-  I.value=round([...I.roster,...I.past].reduce((n,a)=>n+a.streams*MASTERS_VALUE_PER_STREAM*(a.masters==='shared'?.5:1)*(owned(state,a)?1:0),0));
+  // Worth what the label keeps of them, after the artist and the distributor.
+  I.value=round([...I.roster,...I.past].reduce((n,a)=>n+a.streams*MASTERS_VALUE_PER_STREAM*(1-a.royalty/100)*(1-partner.cut)*(a.masters==='shared'?.5:1)*(owned(state,a)?1:0),0));
   House.after(state,{gross,net,out:gross-net,fans:round(I.roster.reduce((n,a)=>n+fansOf(state,a),0))});
   if(m>=I.nextScout)scout(state);
   return net;

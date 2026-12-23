@@ -76,6 +76,7 @@ test('the forecast sees the bills coming',()=>{
 });
 test('a forecast month is close to the month that follows',()=>{
   const s=play('regional',3,{years:4,keep:true}).state;if(s.booking)s.booking.booked=[];const p=F.forecast(s).months[0],before=s.cash;
-  Team.monthly(s);C.endMonth(s,seeded(1));const off=Math.abs((s.cash-before)-p.net);assert.ok(off<=Math.max(1500,Math.abs(p.net)*.2),`${p.net} planned, ${s.cash-before} happened`);
+  Team.monthly(s);C.endMonth(s,seeded(1));// Now and then somebody pays a month late. No plan can know that.
+  const late=s.finance.due.filter(x=>x.late).reduce((n,x)=>n+x.amount,0),off=Math.abs((s.cash-before)+late-p.net);assert.ok(off<=Math.max(1500,Math.abs(p.net)*.2),`${p.net} planned, ${s.cash-before} happened`);
 });
 test('every kind of money has its picture',()=>{for(const k of Object.keys(F.KINDS))assert.ok(existsSync(F.icon(k)),k);});
