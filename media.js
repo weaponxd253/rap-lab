@@ -156,6 +156,11 @@ export const STORIES={
     flashline:[S('{you} Says Sorry. Do We Believe It?','The statement is out. Flashline reads between the lines.'),S('{you} Backs Down','A statement, a few careful words, and a lot of people asking why now.')],
     spotlight:[S('{you} Makes Things Right','A statement this week struck the right tone, The Spotlight hears.','up')]
   },
+  surprise:{
+    spotlight:[S('No Warning: {you} Drops "{title}"','No date, no poster, no single. The Spotlight found out when you did.','up')],
+    flashline:[S('{you} Broke the Internet Tonight','"{title}" is out and nobody knew. Flashline is listening right now.','up'),S('Wait, {you} Did What?','"{title}" showed up out of nowhere, and everyone dropped what they were doing.','up')],
+    business:[S('The Marketing Plan Was No Marketing','{you} put out "{title}" with no campaign at all. Executives are taking notes.','up')]
+  },
   imprint:{
     business:[S('{you} Launches {imprint}','From signing deals to offering them. Business Frequency looks at the new label\'s first moves.','up')],
     vinyl:[S('{imprint}: A New Home in {city}?','{you} starts a label. The Vinyl Room wants to know who they\'ll sign.','up')]
@@ -202,6 +207,7 @@ function coverage(state,kind,f){
   if(kind==='backlash'){add('backlash','flashline');add('backlash','culturewire',state.fans>=2e4);add('backlash','business',!!state.deal||!!state.image?.brand);}
   if(kind==='brandLost'){add('brandLost','business');add('brandLost','flashline');}
   if(kind==='apology'){add('apology','flashline');add('apology','spotlight',state.fans>=2e4);}
+  if(kind==='surprise'){add('surprise','spotlight');add('surprise','flashline');add('surprise','business',state.fans>=5e5);}
   if(kind==='imprint'){add('imprint','business');add('imprint','vinyl');}
   if(kind==='festival'){if(f.bad)add('festivalFlop','flashline');else{add('festival','flashline');add('festival','culturewire',f.heritage);add('festival','spotlight',f.big);}}
   if(kind==='show'){if(f.flop){add('showFlop','flashline');add('showFlop','spotlight',state.fans>=1e5);}else add('comeback','flashline');}

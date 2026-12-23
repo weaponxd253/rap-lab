@@ -31,7 +31,7 @@ export function cohesionBlock(report,{open=true}={}){
     el('details',{open},el('summary',{text:'What it is made of'}),el('ul',{class:'cohesion-parts'},...report.parts.map(p=>el('li',{},el('span',{text:p.label}),el('small',{text:`${p.weight}%`}),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${p.score}%`}})),el('b',{text:String(p.score)}))))));
 }
 
-export function renderAlbumStudio({state,view,root,onAction,onRender,onRelease,onSong}){
+export function renderAlbumStudio({state,view,root,onAction,onRender,onRelease,onRollout,onSong}){
   const p=view.id!=null?Album.project(state,view.id):null;
   // The page is rebuilt after each change: keep the place and the focus.
   const scroll=[...root.querySelectorAll('[data-scroll]')].map(n=>[n.dataset.scroll,n.scrollTop]),focus=document.activeElement?.dataset?.focus;
@@ -84,7 +84,7 @@ export function renderAlbumStudio({state,view,root,onAction,onRender,onRelease,o
       report&&songs>=3?el('p',{class:'as-arc',text:report.arc?.label??'Still finding a shape'}):null,
       report?.notes.length?el('ul',{class:'as-notes'},...report.notes.map(n=>el('li',{text:n}))):null,
       el('p',{class:'as-help',text:t.blurb+(p.partner?` ${producerDefinition(p.partner)?.short} made ${tracks.filter(x=>x.producer===p.partner).length} of these.`:'')}),
-      el('button',{type:'button',class:'cta',disabled:!!why||!!view.pending,onclick:()=>onRelease(p.id),text:'Release the project'}),why?el('p',{class:'as-help',text:why}):el('p',{class:'as-help',text:t.commit?'Uses your release action. Counts toward an album deal.':'Uses your release action. Doesn\'t count toward an album deal.'}),
+      el('button',{type:'button',class:'cta',disabled:!!why||!!view.pending,onclick:()=>onRelease(p.id),text:'Release the project'}),Album.rolling(state,p)?null:button('Roll it out, or surprise them',()=>onRollout(p.id),{disabled:!songs}),why?el('p',{class:'as-help',text:why}):el('p',{class:'as-help',text:t.commit?'Uses your release action. Counts toward an album deal.':'Uses your release action. Doesn\'t count toward an album deal.'}),
       button('All projects',()=>{view.id=null;onRender();}));
     dragging(list,middle,left);
     return [left,middle,right];

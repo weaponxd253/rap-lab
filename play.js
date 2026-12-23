@@ -20,6 +20,8 @@ import * as Rights from './rights.js';
 import {renderRights} from './rights-ui.js';
 import * as Team from './team.js';
 import {renderTeam} from './team-ui.js';
+import * as Roll from './rollout.js';
+import {renderRollout} from './rollout-ui.js';
 import {clause,runsOwn,advanceLeft,matters} from './deal-types.js';
 import * as WR from './songwriting.js';
 import {renderLyricNotebook,writingArt} from './lyric-notebook.js';
@@ -1212,7 +1214,8 @@ const stuck=()=>busy||state.pendingShow||state.pendingInterview||state.pendingBa
 function warnFirst(){const w=Cal.warning(state);return !w||confirm(w);}
 function endWeek(){
   if(stuck()||!warnFirst())return;
-  closePanel();const r=World.endWeek(state);save();render();
+  closePanel();const was=state.rollouts?.[0],r=World.endWeek(state),out=state.rollouts?.[0];save();render();
+  if(out&&out!==was&&!r.month){toast(`"${out.title}" is out.`);showReactions(out.kind==='song'?{songId:out.id}:{album:out.id});return;}
   if(r.month)showReport(r.month);
   else toast(`${C.weekLabel(state)}. ${C.ACTIONS_PER_WEEK} actions, energy ${Math.round(state.energy)}.`);
 }
@@ -1559,11 +1562,11 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='compare'||panel==='dna'||panel==='studio'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'||panel==='rights'||panel==='team'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='compare'||panel==='dna'||panel==='studio'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'||panel==='rights'||panel==='team'||panel==='rollout'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
-const PANEL_NAMES={team:'your team',rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
+const PANEL_NAMES={rollout:'the rollout',team:'your team',rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
 const PANELS={
   venue:()=>venuePanel(),
   tour:()=>tourPanel(),
@@ -1739,6 +1742,7 @@ const PANELS={
         el('button',{type:'button',class:'link-button',text:'Compare it with your other choices',onclick:()=>{compareView.page='offers';sub('compare');}}),
         el('button',{type:'button',class:'link-button',text:'Back to the labels',onclick:()=>{offerView=null;goTo('labels');}})));
   },
+  rollout:()=>frame('Rollout','Build up to a release week by week, or drop it with no warning.',rolloutPage()),
   team:()=>frame('Your team','The people who work for you. They bring you ideas and do what you\'ve approved. The rest stays yours.',teamPage()),
   rights:()=>frame('Your rights','Every song is two things: the recording, and the song itself. Each has its own owners.',renderRights({state,view:rightsView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}})),
   compare:()=>frame('Compare deals','The biggest advance isn\'t always the best deal.',Con.renderCompare({state,view:compareView,onRender:()=>renderPanel()})),
@@ -1838,6 +1842,13 @@ function mastersBlock(){
     el('p',{text:`You own ${m.yours} of your ${out} released recordings${m.shared?`, and share ${m.shared}`:''}, worth ${money(C.catalogue(state))}. Your part of the songs themselves is worth ${money(Rights.songsWorth(state))}.`}),
     el('button',{type:'button',class:'ghost-button',text:asks?`Open your rights · ${asks} waiting`:'Open your rights',onclick:()=>openRights(asks?'requests':'songs')}));
 }
+// The rollout page (rollout-ui.js). openRollout plans one song or project; without either it shows the one that's running, or asks.
+const rollView={draft:null,week:null};
+function openRollout(kind=null,id=null,look={}){Object.assign(rollView,{draft:kind&&!state.rollout?{...Roll.suggest(state,kind,id),...look}:null,week:null});sub('rollout');}
+function rolloutPage(){
+  return renderRollout({state,view:rollView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);},
+    onSurprise:(kind,r)=>showReactions(kind==='song'?{songId:r.id}:{album:r.id})});
+}
 const teamView={page:'desk'};
 function teamPage(){
   return renderTeam({state,view:teamView,face,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);},
@@ -1870,6 +1881,8 @@ function labelmatesBlock(){
 // On a label: what the label will run. song: the song in the release panel, or null in the laptop (the plan then folds away).
 let campSel={channels:[],level:'standard'},campOpen=false;
 function campaignBlock(song=null){
+  const ro=Roll.current(state);
+  if(ro)return el('div',{class:'campaign booked'},el('div',{},el('strong',{text:`Rolling out "${ro.title}"`}),el('span',{text:`Out in ${Roll.left(state)} ${Roll.left(state)===1?'week':'weeks'}. That is the campaign until then.`})),choice('Open the rollout','Change the weeks ahead',null,()=>openRollout(),'small'));
   const guess=song??[...state.songs].reverse().find(s=>s.status==='recorded')??{quality:65,type:'commercial'};
   const names=ids=>ids.map(id=>Camp.CHANNELS[id].label).join(', ');
   if(!Camp.independent(state)){
@@ -1883,7 +1896,7 @@ function campaignBlock(song=null){
       el('span',{text:c.channels?`${names(c.channels)}. ${song?`On "${song.title}": about +${e.push}% new listeners${e.breakout>1?`, breakout odds ×${e.breakout}`:''}.`:'Spent on your next release.'} Paid ${money(c.cost)}.`:`Your next release gets +${Math.round((c.push??0)*100)}% new listeners. Paid ${money(c.cost)}.`})),
       choice('Cancel',`${money(Math.round(c.cost*Camp.REFUND))} back`,null,()=>{Camp.cancel(state);save();render();renderPanel();},'small'));}
   const head=el('div',{},el('strong',{text:`Market ${song?`"${song.title}"`:'your next release'}`}),el('span',{text:'Independent means you pay for it. Prices grow with your audience; Business IQ or a manager takes up to 30% off. A campaign boosts what the song already does.'}));
-  if(!song&&!campOpen)return el('div',{class:'campaign'},head,choice('Plan a campaign',`${Camp.available(state).length} channels open in ${E.year(state)}`,null,()=>{campOpen=true;renderPanel();},'small'));
+  if(!song&&!campOpen)return el('div',{class:'campaign'},head,choice('Plan a campaign',`${Camp.available(state).length} channels open in ${E.year(state)}`,null,()=>{campOpen=true;renderPanel();},'small'),choice('Plan a rollout','Several weeks, or no warning at all',null,()=>openRollout(),'small'));
   campSel.channels=campSel.channels.filter(id=>Camp.open(state,id));
   const sel=campSel.channels,lv=campSel.level,e=Camp.estimate(state,guess,sel,lv),why=Camp.blocked(state,sel,lv);
   const toggle=id=>{campSel.channels=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id];renderPanel();};
@@ -2413,7 +2426,8 @@ function releasePanel(){
     diss?null:el('section',{class:'rl-section'},el('h3',{class:'phone-h',text:'RELEASE DATE'}),
       el('div',{class:'rl-dates'},
         el('button',{type:'button',class:'rl-date','aria-pressed':String(rp.when==='now'),onclick:()=>{rp.when='now';renderPanel();}},el('strong',{text:`This month · ${C.dateLabel(state)}`}),el('span',{text:'Out today.'}),dropWarning(state.month)),
-        el('button',{type:'button',class:'rl-date','aria-pressed':String(rp.when==='next'),onclick:()=>{rp.when='next';renderPanel();}},el('strong',{text:`Next month · ${next}`}),el('span',{text:`Announce it now: fans pre-save it, +${Math.round(Rel.PRESAVE*100)}% from fans on release.`}),dropWarning(state.month+1)))),
+        el('button',{type:'button',class:'rl-date','aria-pressed':String(rp.when==='next'),onclick:()=>{rp.when='next';renderPanel();}},el('strong',{text:`Next month · ${next}`}),el('span',{text:`Announce it now: fans pre-save it, +${Math.round(Rel.PRESAVE*100)}% from fans on release.`}),dropWarning(state.month+1)),
+        el('button',{type:'button',class:'rl-date',onclick:()=>openRollout('song',song.id,{cover:rp.cover,feature:rp.feature})},el('strong',{text:'Roll it out, or surprise them'}),el('span',{text:state.rollout?`"${state.rollout.title}" is rolling out now.`:'Build up to it over several weeks, or drop it with no warning.'}),el('span',{text:'Opens the rollout page.'})))),
     diss?null:el('section',{class:'rl-section'},el('h3',{class:'phone-h',text:'FEATURE'}),
       options.length?el('div',{class:'rl-features'},
         el('button',{type:'button',class:'rl-feature none','aria-pressed':String(!rp.feature),onclick:()=>{rp.feature=null;renderPanel();}},el('strong',{text:'Just you'}),el('span',{text:'No guest.'})),
@@ -2772,7 +2786,7 @@ function openAlbumStudio(){
 function renderStudioRoom(){
   const view=asView;if(!view)return;const p=view.id!=null?Art.Album.project(state,view.id):null;
   $('as-title').textContent=p?p.title||'Untitled project':'The album studio';$('as-meta').textContent=p?projectType(p.type).label:'Every record is a set of decisions';$('as-progress').textContent=view.pending?'Saving…':p?'Draft saved':'';
-  renderAlbumStudio({state,view,root:$('as-body'),onAction:studioChange,onRender:renderStudioRoom,onRelease:id=>exitAlbumStudio(()=>releaseProject(id)),onSong:id=>exitAlbumStudio(()=>showDna(id))});
+  renderAlbumStudio({state,view,root:$('as-body'),onAction:studioChange,onRender:renderStudioRoom,onRollout:id=>exitAlbumStudio(()=>openRollout('project',id)),onRelease:id=>exitAlbumStudio(()=>releaseProject(id)),onSong:id=>exitAlbumStudio(()=>showDna(id))});
 }
 async function studioChange(run,done){
   const view=asView,career=state;if(!view||view.pending)return;view.pending=true;$('as-progress').textContent='Saving…';

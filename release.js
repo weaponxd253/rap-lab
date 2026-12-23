@@ -126,7 +126,7 @@ export function schedule(state,songId,plan){
   C.addLog(state,`Announced "${song.title}" for next month. Fans are pre-saving it.`,'good');
   return song;
 }
-function payFor(state,song){
+export function payFor(state,song){
   const p=song.prep;if(!p||p.paid)return;
   Books.post(state,-p.price,'marketing',`Release plan for "${song.title}"`);p.paid=true;if(p.price)state.stats.marketing=(state.stats.marketing??0)+p.price;
 }
@@ -136,6 +136,7 @@ export function onRelease(state,song){
   payFor(state,song);song.cover=p.cover;
   state.hype=clamp(state.hype+(p.cover.kind==='commissioned'?COMMISSIONED_HYPE:GENERATED_HYPE)+4*Team.power(state,'creative'),0,100);
   if(p.announced!=null){const extra=round(song.fanStreams*PRESAVE);song.fanStreams+=extra;song.monthlyStreams+=extra;song.presaved=true;}
+  if(state.rolling?.want>=30)song.presaved=true;   // a rollout brings its own fans (rollout.js)
   const c=clash(state,state.month);
   if(c.who.length){const lost=round(song.discoveryStreams*(1-c.keep));song.discoveryStreams-=lost;song.monthlyStreams-=lost;song.dropClash=c.who;}
   if(p.feature){
@@ -153,7 +154,7 @@ export function criticBonus(state,song){
   const id=song.prep?.feature;return id?clamp(round((rival(id).respect-50)/10),-2,4):0;
 }
 // Songs announced last month come out now.
-export function dueNow(state){return state.songs.filter(s=>s.status==='scheduled'&&s.prep?.month<=state.month);}
+export function dueNow(state){return state.songs.filter(s=>s.status==='scheduled'&&!s.prep?.rollout&&s.prep?.month<=state.month);}
 const you=s=>s.build.name.trim()||'THE UNKNOWN';
 
 // ---------- reactions ----------

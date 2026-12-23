@@ -314,7 +314,7 @@ export function release(state,songId,random=Math.random,{scheduled=false}={}){
   if(!scheduled)spend(state,'release',songId);
   const song=state.songs.find(s=>s.id===songId),t=songType(song);
   // Critics compare the song with what they now expect from you.
-  song.critic=Math.round(clamp(criticScore(song,random)+Rel.criticBonus(state,song)+Camp.critic(state)+Art.launchEffects(state,song).critic+Arc.critics(state),0,100));
+  song.critic=Math.round(clamp(criticScore(song,random)+Rel.criticBonus(state,song)+Camp.critic(state)+(state.rolling?.critic??0)+Art.launchEffects(state,song).critic+Arc.critics(state),0,100));
   // A release crowded by others gets less of the critics' attention too.
   const att=attention(state),expectation=expected(state),respectChange=clamp((song.critic-expectation)/8,-6,8)*att;
   changeRespect(state,respectChange);
@@ -357,7 +357,8 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   // First-month streams come from two places. Fans stream it, but only new listeners can become new fans.
   // New listeners hear the hook and the production first; fans hear the whole song.
   const quality=(q/70)**2,catchy=(reach(song,p)/70)**2;
-  const fanStreams=state.fans*state.loyalty/100*(.5+state.hype/100)*3*quality*fanShare*Arc.interest(state);
+  const live=state.rolling;   // a rollout's last day, or a surprise (rollout.js)
+  const fanStreams=(live?.fans??1)*state.fans*state.loyalty/100*(.5+state.hype/100)*3*quality*fanShare*Arc.interest(state);
   // New listeners: local and playlist reach, plus word of mouth from your fans.
   let discovery=(2000*(1+state.hype/25)*era.reach+Audience.talkers(state.fans)*.25*(1+state.hype/50))*catchy*discShare;
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
@@ -369,8 +370,9 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   // Independent (or distributed): a campaign you paid for, and a manager pitching playlists.
   if(side)Object.assign(song,{masters:'artist',label:null});
   if(runsOwn(deal)){const cp=Camp.push(state,song);discovery*=1+cp+(state.manager?.05:0);if(cp)song.campaignPush=cp;}
+  if(live&&!side){discovery*=1+live.push;if(runsOwn(deal)&&live.push>0)song.campaignPush=live.push;}
   // A breakout puts the song in front of a huge new audience. Hitmaking drives the odds.
-  const breakoutChance=breakout?skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(reach(song,p)/80)*Camp.breakout(state,song)*Arc.luck(state)*odds:0;
+  const breakoutChance=breakout?skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(reach(song,p)/80)*Camp.breakout(state,song)*(live?.breakout??1)*Arc.luck(state)*odds:0;
   if(random()<breakoutChance){discovery+=1e5*10**random()*era.virality*catchy;song.breakout=true;state.stats.breakouts++;state.hype=clamp(state.hype+20,0,100);}
   song.fanStreams=Math.round(fanStreams);song.discoveryStreams=Math.round(discovery);song.monthlyStreams=song.fanStreams+song.discoveryStreams;song.launchStreams=song.monthlyStreams;
   song.decay=.55+.3*q/100+art.decay;song.status='released';song.releasedMonth=state.month;
@@ -406,12 +408,13 @@ export function releaseAlbum(state,songIds,random=Math.random,title=null){
   return putOut(state,songs,random,{title,critic:p.quality+p.cohesion+p.length,cohesion:Art.Album.evaluateSongs(state,songs),loyalty:3,decay:.06,reach:1,commit:true});
 }
 // Put out a project from the album studio: its order, its singles and how well it holds together all count (album-studio.js).
-export function releaseProject(state,projectId,random=Math.random){
+// paid: it was rolled out (rollout.js), and the release was paid for when the plan was made.
+export function releaseProject(state,projectId,random=Math.random,{paid=false}={}){
   Art.ensure(state);const p=Art.Album.project(state,projectId);if(!p||p.status!=='draft')throw new Error('That project is gone.');
-  const why=Art.Album.releaseBlocked(state,p);if(why)throw new Error(why);
+  const why=paid?Art.Album.contentBlocked(state,p):Art.Album.releaseBlocked(state,p);if(why)throw new Error(why);
   const type=projectType(p.type),report=Art.Album.evaluate(state,p),order=p.items.filter(i=>i.kind==='song').map(i=>state.songs.find(s=>s.id===i.songId)),q=albumPreview(state,order.map(s=>s.id)),gain=Art.Album.rewards(report,q.quality);
   const sweet=order.length>=type.sweet[0]&&order.length<=type.sweet[1]?2:0,fresh=order.filter(s=>s.status==='recorded');
-  const album=putOut(state,order,random,{title:p.title||null,critic:q.quality+gain.critic+sweet,cohesion:report,loyalty:gain.loyalty,decay:gain.decay,reach:type.reach,respect:gain.respect,singles:p.singles,
+  const album=putOut(state,order,random,{title:p.title||null,critic:q.quality+gain.critic+sweet,cohesion:report,loyalty:gain.loyalty,decay:gain.decay,reach:type.reach,respect:gain.respect,singles:p.singles,paid,
     // A label counts a full album of mostly new songs. A mixtape, an EP and a compilation are yours to give away.
     commit:type.commit&&order.length>=ALBUM_MIN&&fresh.length>=order.length/2,side:!type.commit&&sideProjects(state),compilation:!!type.catalogue,
     extra:{type:type.id,vision:p.vision,partner:p.partner,sequence:report.tracks.map(t=>t.kind==='interlude'?{interlude:t.interlude,title:t.title}:{songId:t.songId,role:t.role}),singles:[...p.singles],depth:Math.round(report.tracks.filter(t=>t.kind==='song').reduce((n,t)=>n+t.emotion,0)/order.length)}});
@@ -422,9 +425,9 @@ export function releaseProject(state,projectId,random=Math.random){
 }
 // A label deal that leaves room for side projects: mixtapes and EPs are yours, and the label doesn't push them.
 const sideProjects=state=>!runsOwn(state.deal)&&clause(state.deal,'exclusive')==='side';
-function putOut(state,songs,random,{title,critic:base,cohesion,loyalty,decay,reach=1,respect=0,singles=[],commit=false,compilation=false,side=false,extra={}}){
-  spend(state,'release');
-  const critic=Math.round(clamp(base+normal(random)*5,0,100));
+function putOut(state,songs,random,{title,critic:base,cohesion,loyalty,decay,reach=1,respect=0,singles=[],commit=false,compilation=false,side=false,paid=false,extra={}}){
+  if(!paid)spend(state,'release');
+  const critic=Math.round(clamp(base+(state.rolling?.critic??0)+normal(random)*5,0,100));
   const expectation=expected(state),respectChange=clamp((critic-expectation)/6,-8,11)*(compilation?.35:1)+respect;
   changeRespect(state,respectChange);
   // The single you chose can break out; without one, it's the strongest commercial track.

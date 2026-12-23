@@ -61,6 +61,7 @@ export const cost=(state,channels,level='standard')=>channels.reduce((n,id)=>n+c
 
 export function blocked(state,channels,level='standard'){
   if(!independent(state))return 'Your label handles marketing.';
+  if(state.rollout)return `You're rolling out "${state.rollout.title}". That is the campaign.`;
   if(state.campaign)return 'A campaign is already booked for your next release.';
   if(!channels.length)return 'Pick at least one channel.';
   if(!LEVELS[level])return 'Pick a budget.';

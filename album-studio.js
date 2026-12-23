@@ -21,7 +21,7 @@ export function create(state,{type='studio',title=''}={}){
   const a=state.artistry,p={id:a.nextProjectId++,title:cleanTitle(title),type,vision:'focused',partner:null,items:[],singles:[],nextInterlude:1,status:'draft',created:C.weekIndex(state)};a.projects.push(p);return touch(state,p);
 }
 const cleanTitle=t=>String(t??'').replace(/\s+/g,' ').trim().slice(0,60);
-export function remove(state,id){editable(state,id);state.artistry.projects=state.artistry.projects.filter(p=>p.id!==id);}
+export function remove(state,id){if(rolling(state,editable(state,id)))throw new Error('It\'s rolling out. Call that off first.');state.artistry.projects=state.artistry.projects.filter(p=>p.id!==id);}
 export function update(state,id,changes){
   const p=editable(state,id);
   if('title' in changes)p.title=cleanTitle(changes.title);
@@ -190,7 +190,8 @@ export function rewards(r,quality){
   const c=r.score;
   return {critic:clamp((c-62)/5.5,-4,6.5)+clamp((r.expects-quality)/6,-2.5,2.5),loyalty:clamp(3+(c-62)/12,1,6),decay:clamp(.06+(c-62)/1000,.04,.095),respect:c>=86?1.5:c>=78?.7:0};
 }
-export function releaseBlocked(state,p){
+// What's wrong with the project itself. The rest is about you: actions, energy, a tour.
+export function contentBlocked(state,p){
   const t=projectType(p.type),songs=p.items.filter(i=>i.kind==='song').map(i=>songOf(state,i.songId));
   if(songs.length<t.min)return `${t.label}: at least ${t.min} songs. You have ${songs.length}.`;
   if(songs.length>t.max)return `${t.label}: no more than ${t.max} songs.`;
@@ -200,8 +201,10 @@ export function releaseBlocked(state,p){
   if(!t.catalogue&&!songs.some(s=>s.status==='recorded'))return 'It needs at least one new song.';
   if(!t.catalogue&&songs.filter(s=>s.status==='released').length>songs.length/2)return 'Half of a new project has to be new.';
   const last=(state.albums??[]).filter(a=>a.type==='compilation').at(-1);if(t.catalogue&&last&&state.month-last.month<24)return 'One compilation every two years keeps it special.';
-  return C.blocked(state,'release');
+  return null;
 }
+export const rolling=(state,p)=>state.rollout?.kind==='project'&&state.rollout.id===p.id;
+export function releaseBlocked(state,p){return rolling(state,p)?'It\'s rolling out. It comes out on its date.':contentBlocked(state,p)??C.blocked(state,'release');}
 
 // ---------- rivals ----------
 // A rival's project in outline: the same kind of tracks, from their own profile, ordered as well as their craft allows.

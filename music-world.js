@@ -155,6 +155,8 @@ export function radioEffect(state,id){
   m.fans+=won;state.fans+=won;m.rating=round(clamp(m.rating+1.5));w.opportunities[`radio:${id}`]=state.month;
   event(state,`radio:${id}:${state.month}`,'radio',`${state.build.name} takes a local radio slot in ${region(id).name}.`);return won;
 }
+// You were there: a radio tour, a signing, posters on the walls (rollout.js).
+export function visit(state,id,n){const r=region(id);if(!r)return;const m=syncFans(state).markets[r.id];m.rating=round(clamp(m.rating+n,0,100));}
 export function onShow(state,id,won,grade){const r=region(id);if(!r){state.fans+=Math.max(0,Math.round(won));syncFans(state);return;}const w=syncFans(state),m=w.markets[r.id];m.rating=round(clamp(m.rating+(grade==='S'?1.5:grade==='A'?1:.4),0,100));if(won>0){m.fans+=Math.round(won);state.fans+=Math.round(won);}}
 export function reinventionBlocked(state,{mode,genre,producerRegion=null}={}){
   if(state.ended)return 'This career has ended.';
