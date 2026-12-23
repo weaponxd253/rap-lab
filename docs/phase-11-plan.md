@@ -1,6 +1,6 @@
 # Phase 11 plan: how you live
 
-Status: slice 1 is built ([how homes work](homes.md)). The rest is waiting on art, one slice at a time.
+Status: slice 1 is built ([how homes work](homes.md)), and slice 4 has grown into Phase 11.2, fashion ([what's built and what's next](fashion.md)). The rest is waiting on art, one slice at a time.
 
 Phase 10 was about earning. Phase 11 is about spending: where you live, what you drive, what you wear, who you share it with, and what it does to you.
 
@@ -11,7 +11,7 @@ Phase 10 was about earning. Phase 11 is about spending: where you live, what you
 | 1. Homes (built) | Rent, buy, move and sell | Yes, the most |
 | 2. Make it yours | Furnish a home, hang art, build a home studio | Yes |
 | 3. Cars | Buy, keep and sell cars | Yes |
-| 4. Jewelry and style | Wear what you've earned | Yes |
+| 4. Fashion (started, now [Phase 11.2](fashion.md)) | Wear what you've earned | Yes |
 | 5. Family and friends | Help people, host nights, be asked for money | Yes |
 | 6. Time off and privacy | Go away, protect your home, handle attention | A little |
 | 7. Living beyond your means | Choose how you live, cut back, lose things, balance | No |

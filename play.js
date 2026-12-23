@@ -2,7 +2,7 @@
 // The bedroom and venue scenes only draw; the rules live in career.js.
 import * as Phaser from 'phaser';
 import {ERAS,ATTRIBUTES} from './model.js';
-import {lookFor,NPCS,EXPRESSIONS} from './looks.js';
+import {lookFor,wearKey,NPCS,EXPRESSIONS} from './looks.js';
 import * as C from './career.js';
 import * as G from './guide.js';
 import * as I from './interview.js';
@@ -29,6 +29,9 @@ import * as Hold from './holdings.js';
 import {renderHoldings} from './holdings-ui.js';
 import * as Living from './living.js';
 import {renderLiving} from './living-ui.js';
+import * as Wardrobe from './wardrobe.js';
+import {renderWardrobe,fresh as freshWardrobe} from './wardrobe-ui.js';
+import {ready as dressed,KEEP} from './artist-wear.js';
 import * as Disputes from './disputes.js';
 import {renderDisputes} from './disputes-ui.js';
 import * as Standing from './standing.js';
@@ -127,7 +130,7 @@ export async function openPlay(id){
   Art.ensure(state);
   const intro=introNext;introNext=false;
   closePanel();render();
-  const introDone=intro?playIntro():null;
+  const introDone=intro?playIntro():null;void warm();
   if(!game){
     // Canvas text needs the web font loaded first; fall back after a short wait if it is unavailable.
     await Promise.race([document.fonts.load('700 20px "Barlow Condensed"'),new Promise(r=>setTimeout(r,1500))]).catch(()=>{});
@@ -154,7 +157,7 @@ export async function openPlay(id){
   }else{switchTo('home',homeData('idle'));whenHome().then(()=>showUnread());}
 }
 // What the bedroom scene needs: the artist, where they start, the current objective and anyone who may visit.
-function homeData(spot){return {build:state.build,home:Living.home(state),spot,goal:goalSpot(),guests:state.guide&&!state.guide.skipped?[PRODUCER_LOOK]:[],
+function homeData(spot){return {build:as('everyday'),home:Living.home(state),spot,goal:goalSpot(),guests:state.guide&&!state.guide.skipped?[PRODUCER_LOOK]:[],
   objects:A.present(state),badges:roomBadges(),plaque:bestPlaque(),devices:devices()};}
 // The arrow in the room follows the plan: the object for the next thing on it.
 function goalSpot(){const id=Plan.spot(Plan.next(state)?.go);return HOTSPOTS.some(h=>h.id===id)?id:null;}
@@ -194,10 +197,18 @@ export function closePlay(){
   if($('flow').open)$('flow').close();shutMenu();plannerOpen=null;nextBeat=null;
   $('intro').hidden=true;endTalk('closed');$('interview').hidden=true;$('negotiate').hidden=true;$('writing').hidden=true;wr=null;$('album-studio').hidden=true;asView=null;$('beats').hidden=true;bl=null;stopPreview();$('booth').hidden=true;stopTake();$('mix').hidden=true;stopMixAudio();mx=null;ngOffer=null;ngSigned=null;ivFreestyle=false;
 }
+// The scene starts once the artist is dressed for it. Usually that was done long before.
+let switching=0;
 function switchTo(key,data){
-  for(const k of ['home','freestyle','show'])if(game.scene.isActive(k))game.scene.stop(k);
-  game.scene.start(key,data);
+  const n=++switching;for(const k of ['home','freestyle','show'])if(game.scene.isActive(k))game.scene.stop(k);
+  const start=()=>{if(n===switching&&active)game.scene.start(key,data);};
+  if(data.build?.wear&&lookFor(data.build).id.startsWith('wear-')||!data.build?.wear)start();else void dressed(data.build).then(start);
 }
+// What you're wearing for this (wardrobe.js), and getting every outfit ready before it's needed.
+const as=occasion=>Wardrobe.buildFor(state,occasion);
+// Your face in a conversation. If the clothes are still being laid out, they go on as soon as they're ready.
+function portrait(node,occasion){const b=as(occasion),put=l=>{node.style.backgroundImage=`url("${l.portraits}")`;};node.dataset.for=occasion;put(lookFor(b));void dressed(b).then(l=>{if(node.dataset.for===occasion)put(l);});return node;}
+async function warm(){const s=state;KEEP.clear();const all=['everyday','performance','studio','media','business','video','awards','formal'].map(as).filter(b=>b.wear);for(const b of all)KEEP.add(wearKey(b.wear));for(const b of all){if(!active||state!==s)return;await dressed(b);}}
 const home=()=>{const s=game?.scene.getScene('home');return s?.sys.isActive()&&s.artist?s:null;};
 function caption(title,sub){
   const c=$('caption');c.replaceChildren(el('strong',{text:title}),el('span',{text:sub}));
@@ -212,7 +223,9 @@ async function act(action,run,popText,{card=null,after=null}={}){
   try{result=run();}catch(e){toast(e.message);return;}
   closePanel();save();busy=true;render();
   const h=home();
-  if(h){h.setControls(false);await h.act(action);const text=popText?.(result);if(text&&home())h.pop(text);h.setControls(true);}
+  // Writing and recording are done in studio clothes.
+  const change=h&&['write','record'].includes(action)&&Wardrobe.hasOwn(state,'studio');
+  if(h){h.setControls(false);if(change)await h.dress(lookFor(as('studio')));await h.act(action);if(change&&home())await h.dress(lookFor(as('everyday')));const text=popText?.(result);if(text&&home())h.pop(text);h.setControls(true);}
   busy=false;if(!active)return;
   render();
   if(card&&result!=null&&showFlow(...card(result)))return;
@@ -257,7 +270,7 @@ function launchShow(set,show,ev){
   const stage=performanceStage({venueId:v.id,touring:!!td,festivalStage:fe?Fest.stageFor(fe):null,
     attendance:td?.sold??b?.attendance??b?.crowd??b?.expected??(fe?Fest.crowd(fe):C.expectedCrowd(state)),capacity:v.max,
     seed:`${state.artistId}:${state.month}:${td?.city??state.build.scene}:${td?.n??state.showsThisMonth}`});
-  switchTo(set?'show':'freestyle',{build:state.build,once:true,practice:Nights.practice(state),
+  switchTo(set?'show':'freestyle',{build:as('performance'),once:true,practice:Nights.practice(state),
     freestyleAudio:{context:'underground'},
     venueLine:fe?`${Fest.title(state,fe).toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`:td?`${state.tour.label.toUpperCase()} · ${Tour.title(state,td).toUpperCase()} · DATE ${td.n} OF ${state.tour.dates.length}`:b?`${Book.KINDS[b.kind].label.toUpperCase()} · ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`:`LIVE AT ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
     show,stage,
@@ -532,7 +545,7 @@ async function startBattle(id,venue,kind='battle'){
 function goToBattle(){
   const b=state.pendingBattle,r=R.rival(b.rival),venue=R.BATTLE_VENUES[b.venue],o=venue.outlet&&I.outlet(venue.outlet);
   battleResult=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
-  switchTo('freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`${venue.line} · ${b.kind==='live'?'GOING AT':'VS'} ${r.name.toUpperCase()}`,
+  switchTo('freestyle',{build:as('performance'),once:true,practice:Nights.practice(state),venueLine:`${venue.line} · ${b.kind==='live'?'GOING AT':'VS'} ${r.name.toUpperCase()}`,
     freestyleAudio:{context:o?'radio':'battle',id:b.instrumentalId,battleKey:`${state.artistId}:${b.month}:${state.stats.battles??0}:${b.rival}:${b.venue}`},
     onInstrumental:beat=>{if(state.pendingBattle===b){b.instrumentalId=beat.id;save();}},
     doneLine:'TAP OR PRESS SPACE FOR THE VERDICT',
@@ -549,7 +562,7 @@ function showBattle(out){
   d.replaceChildren(el('form',{method:'dialog',class:'battle-result'},
     el('div',{class:'eyebrow',text:out.kind==='battle'?`BATTLE · ${out.venue.toUpperCase()}`:`LIVE RESPONSE · ${out.venue.toUpperCase()}`}),
     el('div',{class:'battle-faces'},
-      el('div',{class:'battle-face',style:{backgroundImage:`url("${lookFor(state.build).portraits}")`,backgroundPosition:`${EXPRESSION_X[won?'pleased':out.verdict||out.kind==='battle'?'skeptical':'neutral']} 0`}}),
+      portrait(el('div',{class:'battle-face',style:{backgroundPosition:`${EXPRESSION_X[won?'pleased':out.verdict||out.kind==='battle'?'skeptical':'neutral']} 0`}}),'performance'),
       el('strong',{text:'VS'}),
       el('div',{class:'battle-face',style:{backgroundImage:`url("${r.portraits}")`,backgroundPosition:`${EXPRESSION_X[won?'skeptical':out.verdict||out.kind==='battle'?'pleased':'neutral']} 0`}})),
     el('h2',{text:verdict}),
@@ -578,7 +591,7 @@ async function startShowcase(id){
 function goToShowcase(){
   const l=L.label(state.pendingShowcase.label),room=L.ROOMS[l.room];
   showcaseResult=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
-  switchTo('freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`SHOWCASE · ${l.name.toUpperCase()} · ${L.execOf(state,l).name.toUpperCase()} IS WATCHING`,
+  switchTo('freestyle',{build:as('performance'),once:true,practice:Nights.practice(state),venueLine:`SHOWCASE · ${l.name.toUpperCase()} · ${L.execOf(state,l).name.toUpperCase()} IS WATCHING`,
     freestyleAudio:{context:'studio'},
     doneLine:'TAP OR PRESS SPACE FOR THEIR VERDICT',room:{key:`room-label-${l.room}`,...room},
     onResult:res=>{if(!state?.pendingShowcase)return;showcaseResult=L.finishShowcase(state,res);save();render();},
@@ -612,7 +625,7 @@ async function playNight(){
   const h=home();if(h){h.setControls(false);await h.act('perform');}
   busy=false;if(!active)return;
   nightOut=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
-  switchTo('freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`${n.label.toUpperCase()} · THE UNDERGROUND · ${C.dateLabel(state).toUpperCase()}`,
+  switchTo('freestyle',{build:as('performance'),once:true,practice:Nights.practice(state),venueLine:`${n.label.toUpperCase()} · THE UNDERGROUND · ${C.dateLabel(state).toUpperCase()}`,
     freestyleAudio:{context:n.kind==='cypher'?'cypher':n.kind==='battle'?'battle':'underground'},
     doneLine:'TAP OR PRESS SPACE FOR THE NIGHT',hideRewards:true,
     onResult:r=>{if(!state?.pendingNight)return;nightOut=Nights.finish(state,r);save();render();},
@@ -648,7 +661,7 @@ function showNegotiation(){
   $('ng-logo').replaceChildren(l.logo?el('img',{src:l.logo,alt:''}):el('b',{text:l.name.toUpperCase()}));
   $('ng-title').textContent=l.name;$('ng-meta').textContent=o?`${L.DEAL_TYPES[o.type].label} · good for ${o.expires-state.month} more month${o.expires-state.month===1?'':'s'} · ${K.STYLES[l.id].difficulty} to negotiate · ${K.tone(state,o.id).word}`:'Signed';
   const ex=$('ng-exec');ex.querySelector('.iv-portrait').style.backgroundImage=`url("${L.execOf(state,l).portraits}")`;ex.querySelector('figcaption').textContent=L.execOf(state,l).name;
-  const you=$('ng-you');you.querySelector('.iv-portrait').style.backgroundImage=`url("${lookFor(state.build).portraits}")`;you.querySelector('figcaption').textContent=artistName(state.build);
+  const you=$('ng-you');portrait(you.querySelector('.iv-portrait'),'business');you.querySelector('figcaption').textContent=artistName(state.build);
   renderNegotiation();
 }
 function ngBox(...kids){$('ng-box').replaceChildren(...kids.filter(Boolean));}
@@ -1202,7 +1215,7 @@ function showMeeting(){
   $('ng-logo').replaceChildren(l.logo?el('img',{src:l.logo,alt:''}):el('b',{text:l.name.toUpperCase()}));
   $('ng-title').textContent=l.name;$('ng-meta').textContent=mt?`Meeting: ${mt.title.toLowerCase()} · ${mt.tone.word}`:'Meeting';$('ng-patience').textContent=state.deal?`Satisfaction ${Math.round(state.deal.satisfaction)}`:'';
   const ex=$('ng-exec');ex.querySelector('.iv-portrait').style.backgroundImage=`url("${L.execOf(state,l).portraits}")`;ex.querySelector('figcaption').textContent=L.execOf(state,l).name;
-  const you=$('ng-you');you.querySelector('.iv-portrait').style.backgroundImage=`url("${lookFor(state.build).portraits}")`;you.querySelector('figcaption').textContent=artistName(state.build);
+  const you=$('ng-you');portrait(you.querySelector('.iv-portrait'),'business');you.querySelector('figcaption').textContent=artistName(state.build);
   if(mtResult){
     ngFaces(mtResult.expression,mtResult.expression==='pleased'?'pleased':'neutral');
     ngBox(el('p',{class:'iv-line you'},el('b',{text:artistName(state.build)}),document.createTextNode(`“${mtResult.say}”`)),
@@ -1316,7 +1329,7 @@ function showInterview(){
   $('iv-outlet').textContent=o.name;$('iv-meta').textContent=[I.outletType(state,o),o.station].filter(Boolean).join(' · ');
   $('iv-hosts').replaceChildren(...o.hosts.map(id=>el('figure',{class:'iv-face host','data-host':id},
     el('div',{class:'iv-portrait',role:'img','aria-label':I.HOSTS[id].name,style:{backgroundImage:`url("${I.HOSTS[id].portraits}")`}}),el('figcaption',{text:I.HOSTS[id].name}))));
-  const you=$('iv-you');you.querySelector('.iv-portrait').style.backgroundImage=`url("${lookFor(state.build).portraits}")`;
+  const you=$('iv-you');portrait(you.querySelector('.iv-portrait'),'media');
   you.querySelector('figcaption').textContent=artistName(state.build);
   $('iv-walk').hidden=!p;
 }
@@ -1364,7 +1377,7 @@ function offerFreestyle(){
 function startRadioFreestyle(){
   const o=I.outlet(state.pendingInterview.outlet);let result=null;ivFreestyle=true;ivStep={kind:'freestyle',outlet:o.id};
   $('interview').hidden=true;document.body.classList.add('show-mode');
-  switchTo('freestyle',{build:state.build,once:true,practice:Nights.practice(state),venueLine:`ON AIR · ${[o.station,o.name].filter(Boolean).join(' · ').toUpperCase()}`,
+  switchTo('freestyle',{build:as('media'),once:true,practice:Nights.practice(state),venueLine:`ON AIR · ${[o.station,o.name].filter(Boolean).join(' · ').toUpperCase()}`,
     freestyleAudio:{context:'radio'},
     room:{key:`room-${o.id}`,url:o.background,...ROOM_SPOTS[o.id]},
     onResult:r=>{result=r;},
@@ -1700,11 +1713,11 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel'),fresh=p.hidden||p.getAttribute('aria-label')!==panel;p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='living'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='compare'||panel==='dna'||panel==='studio'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'||panel==='rights'||panel==='team'||panel==='rollout'||panel==='merch'||panel==='house'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='wardrobe'||panel==='living'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='compare'||panel==='dna'||panel==='studio'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'||panel==='rights'||panel==='team'||panel==='rollout'||panel==='merch'||panel==='house'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));if(fresh)p.scrollTop=0;
 }
-const PANEL_NAMES={living:'your home',house:'your label',merch:'the merch shop',rollout:'the rollout',team:'your team',rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'what needs you',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
+const PANEL_NAMES={wardrobe:'the wardrobe',living:'your home',house:'your label',merch:'the merch shop',rollout:'the rollout',team:'your team',rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'what needs you',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
 const PANELS={
   venue:()=>venuePanel(),
   tour:()=>tourPanel(),
@@ -1793,11 +1806,7 @@ const PANELS={
       choice('Take the week off','No studio, no phone. The only real cure for burnout: this week\'s actions are gone and the hype cools a little.',Arc.breakBlocked(state),takeBreak),
       C.lastWeek(state)?choice('Sleep until next month',`Ends ${C.dateLabel(state)}: ${V.term(state,'plays')} pay out, and ${money(C.livingCost(state))} goes on rent and bills.`,null,endWeek,state.actionsLeft?'':'hot')
         :choice('Sleep until next week',`${C.weekLabel(state)} ends. Seven new actions and up to +${C.recovery(state)} energy. Pay and rent come at the end of the month.`,null,endWeek,state.actionsLeft?'':'hot'))),
-  wardrobe:()=>{
-    const look=lookFor(state.build);
-    return frame('Wardrobe',null,el('div',{class:'wardrobe'},el('div',{class:'wardrobe-look',style:{backgroundImage:`url("${look.portraits}")`,backgroundPosition:`${EXPRESSION_X.neutral} 0`},role:'img','aria-label':look.name}),
-      el('div',{},el('strong',{text:`Wearing: ${look.name}`}),el('p',{class:'muted',text:'New outfits will unlock as your career grows. That comes in a later update.'}))));
-  },
+  wardrobe:()=>frame('Wardrobe','What you wear, and when. Changing is free.',wardrobePage()),
   exit:()=>frame('The city','Where to? More of the city opens up as your career grows.',
     el('div',{class:'city'},...A.PLACES.map(pl=>{const x=PLACE_DO[pl.id],lock=pl.locked?.(state)??null,open=!!x&&!lock,why=open?x.blocked?.()??null:null,text=open?why||x.detail():lock??pl.later;
       return el('button',{type:'button',class:`pin ${open?'open':''}`,style:{left:`${pl.x}%`,top:`${pl.y}%`},disabled:!open||busy||!!why,title:`${pl.label}: ${text}`,'aria-label':`${pl.label}: ${text}`,onclick:x?.go},
@@ -2006,6 +2015,12 @@ function livingPage(){return renderLiving({state,view:livingView,face,onRender:(
   save();const said=typeof done==='function'?done(r):done;
   if(Living.home(state)!==was){closePanel();fadeThrough(()=>{if(active)switchTo('home',homeData('door'));render();},150).then(()=>caption(Living.kind(Living.home(state)).label.toUpperCase(),Living.current(state).area??said));}else{render();renderPanel();toast(said);}
   return r;}});}
+let wardrobeView=freshWardrobe();
+function wardrobePage(){return renderWardrobe({state,view:wardrobeView,onRender:()=>renderPanel(),act:(run,done)=>{
+  let r;try{r=run();}catch(e){toast(e.message);return null;}
+  save();const said=typeof done==='function'?done(r):done;render();renderPanel();if(said)toast(said);
+  // The artist in the room changes too, and the other outfits get ready.
+  const b=as('everyday');void dressed(b).then(l=>home()?.dress(l)).then(warm);return r??true;}});}
 function openHoldings(page='own'){Object.assign(holdView,{page,id:null,said:null,gone:null});sub('holdings');}
 function holdingsPage(){return renderHoldings({state,view:holdView,face,onRender:()=>renderPanel(),act:(run,done)=>{let r;try{r=run();}catch(e){toast(e.message);return null;}save();render();renderPanel();const t=typeof done==='function'?done(r):done;if(t)toast(t);return r??true;}});}
 function standingLine(){

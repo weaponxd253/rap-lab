@@ -1,4 +1,4 @@
-import {LOOKS,lookFor} from './looks.js';
+import {LOOKS,baseLook} from './looks.js';
 import {ATTRIBUTES,ERAS,BUDGET,freshBuild,spent,overall,canPick,ranked,archetype,validBuild,randomBuild} from './model.js';
 const $=id=>document.getElementById(id);
 const DRAFT_KEY='raplab-draft-v1', COLLECTION_KEY='raplab-artists-v1';
@@ -10,7 +10,7 @@ const saved=readStorage(COLLECTION_KEY,[]);if(Array.isArray(saved))collection=sa
 function toast(message){$('toast').textContent=message;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),3500);}
 function render(){
   $('artist-name').value=build.name;$('scene').value=build.scene;
-  build.look=lookFor(build).id;const look=lookFor(build);
+  build.look=baseLook(build).id;const look=baseLook(build);
   $('looks').replaceChildren(...LOOKS.map(l=>{const button=document.createElement('button');button.className='look-button'+(build.look===l.id?' selected':'');button.setAttribute('aria-pressed',build.look===l.id);const thumb=document.createElement('span');thumb.className='look-thumb';thumb.style.backgroundImage=`url(${l.portraits})`;button.append(thumb,l.name);button.onclick=()=>{build.look=l.id;render();};return button;}));
   $('card-portrait').style.backgroundImage=`url(${look.portraits})`;$('card-portrait').setAttribute('aria-label',`${look.name} look`);
   $('eras').replaceChildren(...ERAS.map(era=>{const button=document.createElement('button');button.className='era-button'+(build.era===era.id?' selected':'');button.setAttribute('aria-pressed',build.era===era.id);button.textContent=era.label;const small=document.createElement('span');small.textContent=era.name;button.append(small);button.onclick=()=>{build.era=era.id;render();};return button;}));

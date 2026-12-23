@@ -2,7 +2,7 @@
 // and negotiate from the other side of the desk. Pure rules on state.imprint. docs/career-mode.md section 5 (slice 5).
 import {addLog,changeRespect,bizSkill,MASTERS_VALUE_PER_STREAM} from './career.js';
 import {rival,relation,change,news,history as note,message,overall,CAST,DAY_ONE} from './rivals.js';
-import {LOOKS,NPCS,lookFor} from './looks.js';
+import {LOOKS,NPCS,baseLook} from './looks.js';
 import {crossBishop,bishopStatus} from './roster.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
@@ -92,7 +92,7 @@ export function scout(state){
   const I=House.ensure(state),plan=House.SCOUTING[I.budgets.scouting],size=4+plan.more,random=seeded(`scout:${state.artistId??''}:${state.month}`),m=state.month,list=[],cooling=id=>(I.refused[id]??-99)>m-REFUSED_COOLDOWN;
   if(kadeAvailable(state)&&!cooling(DAY_ONE))list.push({id:DAY_ONE,kind:'kade',rival:DAY_ONE,name:rival(DAY_ONE).name,portraits:rival(DAY_ONE).portraits,talent:overall(rival(DAY_ONE)),blurb:rival(DAY_ONE).blurb});
   for(const r of rivalsAvailable(state).filter(r=>!cooling(r.id)).slice(0,2))list.push({id:r.id,kind:'rival',rival:r.id,name:r.name,portraits:r.portraits,talent:overall(r),blurb:r.blurb});
-  const mine=lookFor(state.build).id,faces=[...LOOKS.filter(l=>l.id!==mine),NPCS.find(n=>n.id==='leather-jacket')];
+  const mine=baseLook(state.build).id,faces=[...LOOKS.filter(l=>l.id!==mine),NPCS.find(n=>n.id==='leather-jacket')];
   const all=[...I.roster,...I.past],taken=new Set([...all.map(a=>a.name),...(I.seen??=[])]),worn=new Set([...I.roster,...list].map(a=>a.portraits)),lift=plan.lift+4*((I.staff.ar?.skill??0)/100)+I.level-1;
   for(let i=0;list.length<size&&i<12;i++){
     const free=n=>!taken.has(n)&&!list.some(p=>p.name===n),known=HEARD.filter(h=>free(h[0])),who=known.length&&random()<.6?pick(known,random):null,made=`${pick(ONE,random)} ${pick(TWO,random)}`,left=NAMES.filter(free);

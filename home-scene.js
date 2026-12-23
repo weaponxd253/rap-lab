@@ -211,6 +211,12 @@ export class HomeScene extends Phaser.Scene{
   // Turn player control on or off, e.g. while a panel is open.
   setControls(on){this.controls=on;if(!on){this.hovered=null;if(this.keyWalking){this.keyWalking=false;this.artist.stop();this.artist.setFrame(frameIndex(this.facing));}}this.refreshHighlight();}
   // Animate the artist doing an action: walk to the right object (out the door for a show).
+  // Change clothes on the spot.
+  async dress(look){
+    if(look.id===this.look.id||!this.artist)return;preloadLook(this,look);
+    if(this.load.list.size){await new Promise(ok=>{this.load.once('complete',ok);this.load.start();});}
+    if(!this.artist?.scene)return;this.stopWalk();prepareLook(this,look);this.look=look;this.artist.stop();this.artist.setTexture(spriteKey(look),frameIndex(this.facing)).setOrigin(.5,feetOrigin(look));this.breathe();
+  }
   async act(action){
     await this.goToHotspot(ACTION_SPOT[action]??'laptop');
     if(action==='perform'){await this.walkTo(this.out.x,this.out.y,this.room.door?'up':'right');await this.fade(this.artist,false);}

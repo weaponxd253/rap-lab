@@ -6,6 +6,7 @@
 import {DIMENSIONS} from './legacy-profile.js';
 import * as C from './career.js';
 import {lookFor} from './looks.js';
+import {ready} from './artist-wear.js';
 import {$,el,toast,fmt,money,artistName,cap,fadeThrough,EXPRESSION_X} from './ui.js';
 import {careers,byRecent,latestActive,onSaveProblem} from './storage.js';
 import {openSaves,saveNotice} from './save-ui.js';
@@ -44,6 +45,7 @@ function openMenu(){
     panel.replaceChildren(el('div',{class:'mc-portrait',style:{backgroundImage:`url("${look.portraits}")`,backgroundPosition:`${EXPRESSION_X.neutral} 0`},role:'img','aria-label':look.name}),
       el('div',{class:'mc-text'},el('span',{text:'LAST PLAYED'}),el('strong',{text:artistName(latest.build)}),el('small',{text:`${C.dateLabel(latest)} · ${fmt(latest.fans)} fans · ${money(latest.cash)}`})));
   }
+  if(latest?.build.wear)void ready(latest.build).then(l=>{const p=panel.querySelector('.mc-portrait');if(p)p.style.backgroundImage=`url("${l.portraits}")`;});
   $('menu-list').querySelector('.menu-item')?.focus({preventScroll:true});
   void saveNotice($('menu-foot'));
 }

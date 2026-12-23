@@ -1,7 +1,7 @@
 // Creating an artist in five steps, with the character on screen the whole time.
 import {DIFFICULTIES} from './difficulty.js';
 import {ATTRIBUTES,ERAS,SCENES,GROUPS,PRESETS,BUDGET,freshBuild,spent,overall,canPick,archetype,validBuild,applyPreset} from './model.js';
-import {LOOKS,lookFor} from './looks.js';
+import {LOOKS,baseLook} from './looks.js';
 import * as C from './career.js';
 import {effects} from './effects.js';
 import {$,el,artistName,toast,fadeThrough,EXPRESSION_X} from './ui.js';
@@ -33,9 +33,9 @@ const STEPS=[
 export function openCreate({fromDraft=false}={}){
   const draft=read(KEYS.draft,null),resume=read(KEYS.create,null);
   if(fromDraft&&validBuild(draft)){
-    d={step:4,visited:4,build:{...structuredClone(draft),look:lookFor(draft).id},preset:'custom',ambition:'balanced',difficulty:'normal',sourceId:null};
+    d={step:4,visited:4,build:{...structuredClone(draft),look:baseLook(draft).id},preset:'custom',ambition:'balanced',difficulty:'normal',sourceId:null};
     history.replaceState(null,'','#new');
-  }else if(resume&&validBuild(resume.build)&&Number.isInteger(resume.step)){d=resume;d.build.look=lookFor(d.build).id;}
+  }else if(resume&&validBuild(resume.build)&&Number.isInteger(resume.step)){d=resume;d.build.look=baseLook(d.build).id;}
   else d={step:0,visited:0,build:{...freshBuild(),name:''},preset:null,ambition:'balanced',difficulty:'normal',sourceId:null};
   save();renderAll(0);
 }
@@ -54,7 +54,7 @@ function renderSteps(){
     'aria-current':i===d.step?'step':null,disabled:i>d.visited+1,onclick:()=>goStep(i)},el('span',{text:String(i+1).padStart(2,'0')}),s.label))));
 }
 function renderCharacter(){
-  const b=d.build,look=lookFor(b),era=ERAS.find(e=>e.id===b.era),type=archetype(b);
+  const b=d.build,look=baseLook(b),era=ERAS.find(e=>e.id===b.era),type=archetype(b);
   const portrait=$('cc-portrait');
   if(portrait.dataset.look!==look.id){portrait.dataset.look=look.id;portrait.classList.remove('swap');void portrait.offsetWidth;portrait.classList.add('swap');}
   portrait.style.backgroundImage=`url("${look.portraits}")`;portrait.setAttribute('aria-label',`${look.name} look`);
@@ -93,7 +93,7 @@ function renderAppearance(){
       el('select',{id:'saved-select'},...saved.map(x=>el('option',{value:x.id,text:`${artistName(x.build)} · ${overall(x.build)} OVR`})))),
       el('button',{class:'ghost-button',type:'button',text:'Load',onclick:()=>{
         const x=saved.find(x=>x.id===$('saved-select').value);if(!x)return;
-        d={...d,build:{...structuredClone(x.build),look:lookFor(x.build).id},preset:'custom',sourceId:x.id,visited:4};save();renderAll(0);
+        d={...d,build:{...structuredClone({...x.build,wear:undefined}),look:baseLook(x.build).id},preset:'custom',sourceId:x.id,visited:4};save();renderAll(0);
         toast(`Loaded ${artistName(x.build)}. Check each step, or jump to the preview.`);}})):null];
 }
 
@@ -167,7 +167,7 @@ function renderDnaGroup(){$('dna-group').replaceChildren(...dnaCards());}
 
 // ---------- 05 preview ----------
 function renderPreview(){
-  const b=d.build,era=ERAS.find(e=>e.id===b.era),type=archetype(b),look=lookFor(b);
+  const b=d.build,era=ERAS.find(e=>e.id===b.era),type=archetype(b),look=baseLook(b);
   return [...heading('Ready to go?','Check your artist, then choose what you want to be remembered for.'),
     el('div',{class:'final-card'},
       el('div',{class:'fc-art',style:{backgroundImage:`url("${look.portraits}")`,backgroundPosition:`${EXPRESSION_X.pleased} 0`},role:'img','aria-label':look.name}),
