@@ -52,7 +52,7 @@ export function recordingShare(s){
 export const TAIL=.008;
 const LASTS={forgotten:.3,underrated:.9,favorite:1.5,underground:1.5,anthem:1.6,cult:2,acclaimed:2,hit:2.6,rediscovered:1.8,influential:2.4,era:3.2,legendary:4};
 export function tail(state,s){
-  const base=s.lasting??s.launchStreams;if(!base)return 0;
+  const base=s.lasting??s.launchStreams;if(!base||s.withdrawn!=null)return 0;
   return round(base*TAIL*(LASTS[s.legacyRecord?.status]??1)*.99**Math.max(0,state.month-s.releasedMonth)*(s.replaced?.3:1));
 }
 

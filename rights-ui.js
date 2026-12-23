@@ -35,7 +35,7 @@ export function renderRights({state,view,onRender,act}){
     return el('details',{class:'rights-card',open:!!view.splits,ontoggle:e=>{view.splits=e.target.open;}},el('summary',{text:`Splits to settle before release (${open.length})`}),quiet('Everyone who helped write it gets a part. If you say nothing, the usual split stands.'),
       ...open.slice(0,6).map(s=>el('div',{class:'rights-split'},el('strong',{text:s.title}),el('span',{text:`You ${R.splitOf(state,s)[0].share}%`}),
         ...R.splitOf(state,s).slice(1).map(x=>{const less=R.splitBlocked(state,s,x.id,'less'),give=R.splitBlocked(state,s,x.id,'give');
-          return el('div',{class:'rights-who'},el('span',{text:`${x.name} ${x.share}% · ${{producer:'made the beat',writer:'wrote with you',guest:'guest verse'}[x.role]}`}),
+          return el('div',{class:'rights-who'},el('span',{text:`${x.name} ${x.share}% · ${{producer:'made the beat',writer:'wrote with you',guest:'guest verse',sample:'you sampled them'}[x.role]}`}),
             s.splitDeal?.[x.id]!=null?el('small',{class:'muted',text:'Settled'}):el('div',{class:'rights-actions'},btn(`Ask for ${R.POINTS} points · ${pct(R.splitOdds(state,s,x.id))}`,less,()=>say(()=>R.settleSplit(state,s.id,x.id,'less')),'small'),btn(`Give them ${R.POINTS} more`,give,()=>say(()=>R.settleSplit(state,s.id,x.id,'give')),'small')));}))));
   }
   function detail(s){

@@ -10,6 +10,7 @@ import * as Production from './production.js';
 import * as Press from './media.js';
 import * as Charts from './charts.js';
 import * as Hold from './holdings.js';
+import * as Disputes from './disputes.js';
 import * as E from './era.js';
 import {PRODUCERS,producerDefinition} from './producer-data.js';
 import {REGIONAL_MARKETS,NPC_MARKETS} from './music-data.js';
@@ -217,7 +218,7 @@ export function cost(state,a,s){const k=KINDS[s.kind],pr=s.producer?producers(st
 export const active=(state,id)=>ensure(state).projects.find(p=>p.artist===id)??null;
 export const ready=state=>ensure(state)?.projects.filter(p=>p.stage==='ready')??[];
 export function startBlocked(state,id,s=null){
-  const a=artist(state,id);if(!a)return 'Not on your label.';if(active(state,id))return 'They\'re already working on something.';if(a.holding)return 'They won\'t record while you\'re holding them to the contract.';
+  const a=artist(state,id);if(!a)return 'Not on your label.';if(active(state,id))return 'They\'re already working on something.';if(a.holding)return 'They won\'t record while you\'re holding them to the contract.';if(a.waiting)return 'They won\'t record until you\'ve settled the money.';
   if(s){const c=cost(state,a,s);if(!Books.covers(state,c))return `You and the label don't have ${usd(c)}.`;}return workBlocked(state);
 }
 // What a sensible person would do next with this artist. The form starts here, and a general manager works from it.
@@ -420,7 +421,7 @@ export function after(state,m){
   I.months.push({month:state.month,...m});if(I.months.length>24)I.months.shift();
   const go=progress(state);if(go?.ready){I.level++;I.levels??={};I.levels[I.level]=state.month;C.addLog(state,`${I.name} is now ${/^[AEIOU]/.test(go.next.label)?'an':'a'} ${go.next.label.toLowerCase()}. ${go.next.line}`,'good');C.changeRespect(state,I.level>=4?2:1);Press.event(state,I.level>=5?'labelMajor':'labelLevel',{imprint:I.name,level:go.next.label.toLowerCase()});}
 }
-function hit(state,p,how){const I=ensure(state);p.hit=how;I.hits++;const a=artist(state,p.artist);if(a)feel(state,a,8);if(p.producer&&I.producers[p.producer])I.producers[p.producer].hits++;C.addLog(state,`${p.name}'s "${p.title}" ${how}, on your label.`,'good');}
+function hit(state,p,how){const I=ensure(state);p.hit=how;I.hits++;const a=artist(state,p.artist);if(a)feel(state,a,8);if(a?.bonus){const n=a.bonus;a.bonus=null;Books.companyPays(state,n,'artist-advance',`The bonus you promised ${a.name}`);feel(state,a,6);Disputes.keepWord(state,3);}if(p.producer&&I.producers[p.producer])I.producers[p.producer].hits++;C.addLog(state,`${p.name}'s "${p.title}" ${how}, on your label.`,'good');}
 // The label's bills besides its artists: the office, the staff and the two monthly budgets.
 export function bills(state){const I=ensure(state);return {office:round(Math.min(price(state,tier(state).office),Math.max(price(state,800*(I.level-1)),(I.lastGross??0)*.12))),staff:sum(Object.values(I.staff),p=>p.pay),scouting:budgetCost(state,'scouting'),names:budgetCost(state,'names')};}
 // A plain month ahead, if nobody releases anything.

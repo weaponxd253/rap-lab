@@ -13,6 +13,7 @@ import * as Lev from './leverage.js';
 import {LAWYER} from './contracts.js';
 import * as Money from './money.js';
 import * as Books from './finance.js';
+import {keepWord} from './disputes.js';
 import {canHold,clause,exitCost,advanceParts} from './deal-types.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -70,8 +71,8 @@ export function monthly(state,random=Math.random){
   }
   // Obligations kept and missed.
   for(const ob of d.obligations.filter(o=>o.status==='open')){
-    if(isDone(state,ob)){ob.status='done';ob.closed=m;changeSat(d,ob.kind==='album'?8:4,OBLIGATIONS[ob.kind].done,m);}
-    else if(m>=ob.due){ob.status='missed';ob.closed=m;if(ob.kind==='album')d.missed++;changeSat(d,ob.kind==='album'?-20:-10,`Missed: ${OBLIGATIONS[ob.kind].label.toLowerCase()}`,m);
+    if(isDone(state,ob)){ob.status='done';ob.closed=m;keepWord(state,ob.kind==='album'?6:2);changeSat(d,ob.kind==='album'?8:4,OBLIGATIONS[ob.kind].done,m);}
+    else if(m>=ob.due){ob.status='missed';ob.closed=m;keepWord(state,ob.kind==='album'?-14:-6);if(ob.kind==='album')d.missed++;changeSat(d,ob.kind==='album'?-20:-10,`Missed: ${OBLIGATIONS[ob.kind].label.toLowerCase()}`,m);
       addLog(state,`You missed a deadline for ${l.short}: ${OBLIGATIONS[ob.kind].label.toLowerCase()}.`,'bad');}
   }
   // New small asks between albums.

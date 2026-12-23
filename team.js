@@ -109,6 +109,8 @@ export function hire(state,role,id){
   C.addLog(state,`${p.name} is your ${ROLES[role].label.toLowerCase()} now. ${p.commission?`They take ${round(p.commission*100)}% of the dates they book.`:`${cash(p.pay)} a month.`}`,'good');return m;
 }
 function goodbye(state,role){const t=ensure(state),m=t.staff[role];delete t.staff[role];t.left[m.id]=state.month;return m;}
+// Gone at once, without the last month: they left, or you had a reason (disputes.js).
+export const sack=(state,role)=>goodbye(state,role);
 // Letting somebody go costs a month's pay.
 export function letGo(state,role){
   if(role==='manager'){N.fire(state);return;}

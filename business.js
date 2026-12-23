@@ -12,6 +12,7 @@ import * as Roll from './rollout.js';
 import * as Spon from './sponsors.js';
 import * as House from './house.js';
 import * as Hold from './holdings.js';
+import * as Disputes from './disputes.js';
 
 const round=Math.round;
 const cash=n=>`$${round(n).toLocaleString('en-US')}`;
@@ -50,6 +51,8 @@ export function open(state){
   // Your own label: people who want an answer, and records waiting for one.
   for(const x of House.asks(state))add({id:`artist:${x.id}`,title:x.title,detail:x.left<=1?'They want an answer this month.':'They\'ll wait a while for an answer.',icon:`assets/business/${x.kind==='renew'||x.kind==='raise'?'dispute/renegotiation':x.kind==='late'?'dispute/release-delay':'dispute/company-talk'}.webp`,urgent:x.left<=1,go:{panel:'house',page:'overview'}});
   for(const p of House.ready(state))add({id:`project:${p.id}`,title:`"${p.title}" by ${p.name} is finished`,detail:'Hear it, choose how to launch it, or send it back.',icon:'assets/business/label/projects-icon.webp',go:{panel:'house',page:'projects'}});
+  // Disputes: who's waiting for you, and what a judge will decide.
+  for(const x of Disputes.waitingOnYou(state))add({id:`dispute:${x.id}`,title:x.title,detail:x.left<=1?'They want an answer this month.':'They\'re waiting for you.',icon:x.icon,urgent:x.left<=1,go:{panel:'disputes'}});
   // What you own: people who want something from it.
   for(const x of Hold.asks(state))add({id:`holding:${x.id}`,title:x.title,detail:x.left<=1?'They want an answer this month.':'They\'ll wait a while for an answer.',icon:x.icon,urgent:x.left<=1,go:{panel:'holdings'}});
   // Sponsors: what you owe them this month, and who's asking.

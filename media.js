@@ -201,6 +201,21 @@ export const STORIES={
     business:[S('The Big Labels Have Company','{imprint} is {level}. The old names have started asking who {you} is having lunch with.','up')],
     spotlight:[S('From {city} to the Top Floor','{you} built {imprint} one artist at a time. The Spotlight takes the lift.','up')]
   },
+  disputePublic:{
+    flashline:[S('{you} and {other}: It\'s Getting Loud','It\'s about {what}. Neither of them is laughing.'),S('What Happened Between {you} and {other}?','People in the building say it started with {what}.')],
+    business:[S('{you} in a Dispute With {other}','It\'s over {what}. Business Frequency hears neither side is close to signing anything.')]
+  },
+  disputeCourt:{
+    business:[S('Judge Rules on {you} and {other}','{you} {result}. Both sides said they were happy with it, which can\'t be true.')],
+    flashline:[S('{you} {result} in Court','{other} left by the side door.')]
+  },
+  disputeOver:{
+    business:[S('{you} and {other} Have Settled It','The trouble over {what} is finished. Nobody will say for how much.')]
+  },
+  freeAgent:{
+    business:[S('{artist} Moves to {imprint}','{label} loses one. Business Frequency counts the boxes.','up')],
+    flashline:[S('{artist} Has a New Home','Goodbye {label}, hello {imprint}. Somebody is going to be upset.')]
+  },
   catalogBought:{
     business:[S('{you} Is Buying Other People\'s Records','The old catalog of {artist} has a new owner, and it\'s a rapper. Business Frequency runs the numbers.','up')],
     vinyl:[S('Who Looks After {artist} Now?','{you} does. The Vinyl Room hopes somebody finds the original tapes.','up')]
@@ -283,6 +298,10 @@ function coverage(state,kind,f){
   if(kind==='labelRecord'){add('labelRecord','vinyl');add('labelRecord','business',state.imprint?.level>=3);}
   if(kind==='labelLevel')add('labelLevel','business');
   if(kind==='labelMajor'){add('labelMajor','business');add('labelMajor','spotlight');}
+  if(kind==='disputePublic'){add('disputePublic','flashline');add('disputePublic','business');}
+  if(kind==='disputeCourt'){add('disputeCourt','business');add('disputeCourt','flashline',state.fans>=2e4);}
+  if(kind==='disputeOver')add('disputeOver','business');
+  if(kind==='freeAgent'){add('freeAgent','business');add('freeAgent','flashline',state.fans>=1e5);}
   if(kind==='catalogBought'){add('catalogBought','business');add('catalogBought','vinyl');}
   if(kind==='labelBought')add('labelBought','business');
   if(kind==='labelFolded'){add('labelFolded','business');add('labelFolded','vinyl');}

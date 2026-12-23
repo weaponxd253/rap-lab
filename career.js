@@ -12,6 +12,7 @@ import * as Img from './image.js';
 import * as Merch from './merch.js';
 import * as House from './house.js';
 import * as Hold from './holdings.js';
+import * as Disputes from './disputes.js';
 import * as Spon from './sponsors.js';
 import * as Feed from './feed.js';
 import * as Camp from './campaigns.js';
@@ -213,6 +214,7 @@ export function blocked(state,action,songId){
   if(state.actionsLeft<actionCost(action))return `Not enough actions: needs ${actionCost(action)}, you have ${state.actionsLeft}. End the week to start fresh.`;
   if(action!=='rest'&&state.energy<ENERGY[action])return `Not enough energy: needs ${ENERGY[action]}, you have ${Math.round(state.energy)}. Rest at the bed first.`;
   if(action==='rest'&&state.energy>=100)return 'Already fully rested (100 energy).';
+  if(action==='release'&&Disputes.frozen(state)&&state.songs.find(s=>s.id===songId)?.type!=='diss')return Disputes.frozenWhy(state);
   if((action==='record'||action==='release')&&songId!==undefined){
     const song=state.songs.find(s=>s.id===songId);
     if(!song)return 'Pick a song.';
@@ -649,7 +651,7 @@ function closeMonth(state){
   Books.royalties(state,{streams,pay,rate});Rights.monthPlays(state,plays,rate);
   Music.recordRevenue(state,income,streams);
   const rent=livingCost(state);Books.post(state,-rent,'living','Rent and bills',{key:`rent:${state.month}`});state.stats.lifetimeStreams+=streams;
-  Merch.monthly(state);Hold.monthly(state);
+  Merch.monthly(state);Hold.monthly(state);Disputes.monthly(state);
   const {lost}=Arc.monthly(state,{income});
   Books.producersPaid(state,Production.settleRoyalties(state,{period:state.month,artistIncome:income,streams,paid:pay.paid}).total);
   const lastRelease=Math.max(-99,...state.songs.filter(s=>s.status==='released').map(s=>s.releasedMonth));

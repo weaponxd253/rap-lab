@@ -16,6 +16,7 @@ import * as Feed from './feed.js';
 import * as Press from './media.js';
 import * as Team from './team.js';
 import {canHold} from './deal-types.js';
+import * as Disputes from './disputes.js';
 import {projectType} from './artistry-data.js';
 import {seeded} from './beats.js';
 
@@ -89,6 +90,7 @@ export function planBlocked(state,{kind,id,weeks,steps}){
   if(state.ended)return 'This career has ended.';
   if(state.rollout)return `You're already rolling out "${state.rollout.title}".`;
   if(state.campaign)return 'You already booked a campaign for your next release. Cancel it first.';
+  if(Disputes.frozen(state))return Disputes.frozenWhy(state);
   if(kind==='song'){if(x.best.type==='diss')return 'A diss can\'t wait.';if(x.best.status!=='recorded')return 'Record it first.';}
   else{const why=Album.contentBlocked(state,x.project);if(why)return why;}
   if(!x.named)return 'Give it a title first. People need something to ask for.';
@@ -271,7 +273,7 @@ export function surprise(state,kind,id){
   return {power,fans:1+.36*power-.15*shelves,push:.36*power-.1*shelves,hype:16*power,word:power>.6?'An event':power>.35?'It would turn heads':power>.15?'A small splash':'Hardly anyone would notice',why};
 }
 export function surpriseBlocked(state,kind,id){
-  const x=subject(state,kind,id);if(!x)return 'Pick a song or a project.';if(state.rollout)return `You're in the middle of rolling out "${state.rollout.title}".`;if(state.campaign)return 'A campaign is booked. That isn\'t a secret. Cancel it first.';
+  const x=subject(state,kind,id);if(!x)return 'Pick a song or a project.';if(state.rollout)return `You're in the middle of rolling out "${state.rollout.title}".`;if(state.campaign)return 'A campaign is booked. That isn\'t a secret. Cancel it first.';if(Disputes.frozen(state))return Disputes.frozenWhy(state);
   if(state.deal&&canHold(state.deal))return 'Your label has the final say on releases. It wants to know first.';
   if(kind==='song'){if(x.best.type==='diss')return 'A diss is always a surprise. Just put it out.';if(x.best.status!=='recorded')return 'Record it first.';}else{const why=Album.contentBlocked(state,x.project);if(why)return why;}
   if(!x.named)return 'Give it a title first.';

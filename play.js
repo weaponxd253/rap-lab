@@ -27,6 +27,8 @@ import * as Spon from './sponsors.js';
 import {renderMerch} from './merch-ui.js';
 import * as Hold from './holdings.js';
 import {renderHoldings} from './holdings-ui.js';
+import * as Disputes from './disputes.js';
+import {renderDisputes} from './disputes-ui.js';
 import * as House from './house.js';
 import {renderLabel,labelMark} from './label-ui.js';
 import {clause,runsOwn,advanceLeft,matters} from './deal-types.js';
@@ -1579,7 +1581,7 @@ const PANELS={
   tour:()=>tourPanel(),
   business:()=>{
     const list=Biz.open(state);
-    const goTo=x=>()=>{if(x.go.thread){hubTab='messages';hubThread=x.go.thread;Box.read(state,x.go.thread);save();sub('phone');}else if(x.go.panel==='meeting')enterMeeting();else if(x.go.panel==='rights')openRights(x.go.page);else if(x.go.panel==='merch')openMerch('sponsors');else if(x.go.panel==='holdings')openHoldings();else if(x.go.panel==='house')openHouse(x.go.page);else{if(x.go.panel==='team')Object.assign(teamView,{page:'desk',note:null});sub(x.go.panel);}};
+    const goTo=x=>()=>{if(x.go.thread){hubTab='messages';hubThread=x.go.thread;Box.read(state,x.go.thread);save();sub('phone');}else if(x.go.panel==='meeting')enterMeeting();else if(x.go.panel==='disputes')sub('disputes');else if(x.go.panel==='rights')openRights(x.go.page);else if(x.go.panel==='merch')openMerch('sponsors');else if(x.go.panel==='holdings')openHoldings();else if(x.go.panel==='house')openHouse(x.go.page);else{if(x.go.panel==='team')Object.assign(teamView,{page:'desk',note:null});sub(x.go.panel);}};
     return frame('Open business','What\'s waiting on you in the business: answers, meetings, money, favours and fights.',
       list.length?el('ul',{class:'biz-list'},...list.map(x=>el('li',{},el('button',{type:'button',class:`biz-item${x.urgent?' urgent':''}`,onclick:goTo(x)},
         el('img',{src:x.icon,alt:'','aria-hidden':'true'}),el('span',{},el('strong',{text:x.title}),el('small',{text:x.detail})),x.urgent?el('em',{text:'Now'}):null))))
@@ -1751,6 +1753,7 @@ const PANELS={
   },
   house:()=>frame(state.imprint?.name??'Your label',state.imprint?`${House.tier(state).label} · since ${monthName(state.imprint.founded)}`:'',housePage()),
   merch:()=>frame('Merch and sponsors','What you sell, who pays you to be seen, and your own clothes.',merchPage()),
+  disputes:()=>frame('Disputes','Who has a problem with you, and how the others ended.',disputesPage()),
   holdings:()=>frame('Investments','What you own besides your own music.',holdingsPage()),
   rollout:()=>frame('Rollout','Build up to a release week by week, or drop it with no warning.',rolloutPage()),
   team:()=>frame('Your team','The people who work for you. They bring you ideas and do what you\'ve approved. The rest stays yours.',teamPage()),
@@ -1868,6 +1871,14 @@ function merchPage(){return renderMerch({state,view:merchView,onRender:()=>rende
 const holdView={page:'own'};
 function openHoldings(page='own'){Object.assign(holdView,{page,id:null,said:null,gone:null});sub('holdings');}
 function holdingsPage(){return renderHoldings({state,view:holdView,face,onRender:()=>renderPanel(),act:(run,done)=>{let r;try{r=run();}catch(e){toast(e.message);return null;}save();render();renderPanel();const t=typeof done==='function'?done(r):done;if(t)toast(t);return r??true;}});}
+function disputesPage(){return renderDisputes({state,face,act:(run,done)=>{let r;try{r=run();}catch(e){toast(e.message);return null;}save();render();renderPanel();const t=typeof done==='function'?done(r):done;if(t)toast(t);return r??true;}});}
+// On the Money tab from the first dispute on.
+function disputesBlock(){
+  const v=Disputes.view(state),n=v.open.length,wait=Disputes.waitingOnYou(state).length;if(!n&&!v.past.length&&!Disputes.pulled(state).length)return null;
+  return el('section',{class:'masters-block'},el('img',{class:'doc-icon',src:'assets/business/dispute/company-talk.webp',alt:'','aria-hidden':'true'}),el('span',{class:'eyebrow',text:'DISPUTES'}),
+    el('p',{text:n?v.open.map(c=>`${c.title}.`).join(' '):`Nobody has a problem with you right now. Your word: ${v.wordLabel.toLowerCase()}.`}),
+    el('button',{type:'button',class:'ghost-button',text:wait?`Open disputes · ${wait} waiting`:'Open disputes',onclick:()=>sub('disputes')}));
+}
 // On the Money tab once there's money to put somewhere.
 function holdingsBlock(){
   if(!Hold.open(state))return null;const v=Hold.view(state);
@@ -2826,7 +2837,7 @@ $('as-leave').onclick=()=>exitAlbumStudio();
 const moneyView={page:'home'};
 const LAPTOP={
   team:()=>teamPage(),
-  money:()=>el('div',{},mastersBlock(),state.imprint?imprintBlock():null,holdingsBlock(),merchBlock(),renderMoney({state,view:moneyView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}})),
+  money:()=>el('div',{},Disputes.view(state).open.length?disputesBlock():null,mastersBlock(),state.imprint?imprintBlock():null,holdingsBlock(),merchBlock(),Disputes.view(state).open.length?null:disputesBlock(),renderMoney({state,view:moneyView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}})),
   identity:()=>renderIdentity({state,view:identityView,onRender:()=>renderPanel(),monthName,onSong:showDna,onProducer:id=>openBeats({producer:id,back:'laptop'})}),
   history:()=>renderMusicHistory({state,view:musicHistoryView(),onRender:()=>renderPanel(),onAction:musicHistoryAction,onProducer:id=>openBeats({producer:id,back:'laptop'}),onTour:()=>sub('tour'),onCollaboration:()=>{laptopTab='music';renderPanel();}}),
   gear:()=>{

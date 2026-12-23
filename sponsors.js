@@ -174,6 +174,8 @@ export function leave(state,id){
   const s=ensure(state),d=s.deals.find(x=>x.id===id);if(!d)throw new Error('That deal is over.');const n=leaveCost(d);if(state.cash<n)throw new Error(`Getting out costs ${cash(n)}.`);
   Books.post(state,-n,'legal',`Leaving ${sponsor(id).name} early`);s.reliability=clamp(s.reliability-10,0,100);end(state,d,'left');C.addLog(state,`You walked away from ${sponsor(id).name}.`,'info');return n;
 }
+// Ended in a conversation instead (disputes.js). Friends can work together again next year.
+export function part(state,id,how='friends'){const d=ensure(state).deals.find(x=>x.id===id);if(!d)return;end(state,d,how);if(how==='friends')state.sponsors.banned[id]=state.month+12;}
 function end(state,d,how){
   const s=ensure(state),b=sponsor(d.id);s.deals=s.deals.filter(x=>x!==d);s.past.unshift({id:d.id,since:d.since,ended:state.month,how,earned:d.earned});s.past.length=Math.min(20,s.past.length);
   if(how!=='done')(s.banned??={})[d.id]=state.month+24;return b;
@@ -189,7 +191,7 @@ export function monthly(state){
     const late=d.duties.filter(x=>!x.done&&x.due<state.month);
     for(const x of late){x.done='missed';s.missed++;s.reliability=clamp(s.reliability-10,0,100);d.mood=clamp(d.mood-28,0,100);out.missed.push({name:b.name,what:DUTY[x.k].label});C.addLog(state,`${b.name} waited for you and you didn't come: ${DUTY[x.k].label.toLowerCase()}. No money this month.`,'bad');}
     const over=Math.max(0,img.controversy-b.calm);d.mood=clamp(d.mood-over*.6+(img.sentiment>=10?2:img.sentiment<0?-3:0)+(over?0:1),0,100);
-    if(img.sentiment<=-15||img.controversy>=Math.min(98,b.calm+30)||d.mood<=12){
+    if(!(d.talking>=state.month)&&(img.sentiment<=-15||img.controversy>=Math.min(98,b.calm+30)||d.mood<=12)){
       end(state,d,'dropped');out.lost=b.name;Img.shift(state,{sentiment:-1},{why:`${b.name} ended your deal.`});C.addLog(state,`${b.name} ended your deal.`,'bad');write(state,b,late.length?'You said you\'d be there. We\'re going another way.':'We can\'t be next to this right now. We\'re ending the deal. No hard feelings.');if(b.level!=='local')Press.event(state,'brandLost',{brand:b.name});replaced(state,b);continue;}
     if(d.mood<40&&!d.warned){d.warned=true;out.warned=b.name;write(state,b,over?'People upstairs are asking questions about the headlines. Please keep it quiet for a while.':'We need more from you than this. Please keep the dates we agreed.');}else if(d.mood>=55)d.warned=false;
     const nights=(state.stats.shows??0)-(d.shows??state.stats.shows??0);d.shows=state.stats.shows??0;let pay=0;

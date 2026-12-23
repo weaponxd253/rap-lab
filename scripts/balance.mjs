@@ -29,6 +29,7 @@ import * as Spon from '../sponsors.js';
 import * as P from '../imprint.js';
 import * as House from '../house.js';
 import * as Hold from '../holdings.js';
+import * as Disputes from '../disputes.js';
 import {ATTRIBUTES,PRESETS} from '../model.js';
 import {installCatalogue} from '../audio-catalogue.js';
 import fs from 'fs';
@@ -75,6 +76,12 @@ export function invest(s,attempt=(k,f)=>{try{f();return true;}catch{return false
     const back=x.ask/Math.max(1,x.type==='studio'?Hold.rent(s,x)*12-Hold.upkeep(s,x)*12:Hold.yearly(s,x));if(back<(x.type==='studio'?11:10)&&(x.trend??0)>-.06&&!Hold.buyBlocked(s,x.id)){attempt('invest',()=>Hold.buy(s,x.id));return;}
   }
 }
+// How a sensible person answers: a fair price when it's affordable, a try at something better first, and hardly ever a judge.
+const ANSWERS={delay:['ask','date','wait'],split:['half','once','give'],books:['audit','rules','back','sorry','second','fire'],advance:['bonus','pay','half','wait'],masters:['less','pay','best','leave'],freeagent:['fair','match','pass'],distributor:['cut','plan'],sample:['mine','clear','bargain','pull'],sponsor:['sorry','less','cut','end'],recruit:['better','match','sell'],staff:['talk','match','let']};
+export function settle(s,attempt=(k,f)=>{try{f();return true;}catch{return false;}}){
+  for(let i=0;i<4;i++)for(const c of Disputes.waitingOnYou(s)){const o=ANSWERS[c.kind].map(id=>c.options.find(x=>x.id===id&&!x.why&&!(x.cost>s.cash*.25))).find(Boolean);if(o)attempt('x',()=>Disputes.answer(s,c.id,o.id));}
+  for(const x of Disputes.pulled(s))if(!Disputes.replaceBlocked(s,x.id)&&Disputes.replaceCost(s)<s.cash*.1)attempt('x',()=>Disputes.replace(s,x.id));
+}
 export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,track=false,keep=false}={}){
   const full=ARCHETYPES[id],a={...full,rate:full.rate*effort,shows:full.shows*effort,every:full.every/effort,channels:effort<1?full.channels.slice(0,1):full.channels},r=B.seeded(`balance:${id}:${run}`),start=[1988,1996,2004,2012,2020,2024][run%6],home=['New York','Atlanta','Houston','Los Angeles','Chicago','Memphis'][(run*5)%6];
   const s=C.startCareer({name:'Test Artist',picks:{...a.picks},scene:home,era:'2020s'},{ambition:a.ambition,artistId:`balance-${id}-${run}`,startYear:start,difficulty});R.ensure(s);L.ensure(s);
@@ -106,7 +113,7 @@ export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,
         if(p&&attempt('hires',()=>Team.hire(s,role,p.id))){for(const t of Team.tasksOf(role))Team.setTask(s,role,t.id,'do');break;}}}
     // A label once there's money for it: people first, then records, then everybody's opinions.
     if(careful&&week===0&&!s.ended){if(!s.imprint&&s.cash>P.IMPRINT_COST*4&&!P.foundBlocked(s))attempt('label',()=>P.found(s,''));if(s.imprint)runLabel(s,attempt);}
-    if(careful&&week===1&&!s.ended)invest(s,attempt);
+    if(careful&&week===1&&!s.ended){invest(s,attempt);settle(s,attempt);}
     // Something to sell, sponsors that suit, and what was promised to them. A clothing line once there's money to lose.
     if(careful&&week===0&&!s.ended&&s.fans>=3000){const m=Merch.ensure(s),low=Merch.low(s);
       if(low&&s.cash>Merch.again(s,low.l.id,Merch.runFor(low.n))*5)attempt('x',()=>Merch.reorder(s,low.l.id,Merch.runFor(low.n)));

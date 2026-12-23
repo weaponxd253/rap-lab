@@ -37,4 +37,4 @@ A deal takes one action and 5 energy, or nothing with a business manager. You ca
 
 ## Left for later
 
-Disputes with several rounds, and labels or distributors that let you down (slice 9). Houses, cars and spending (Phase 11).
+Disputes with several rounds, and labels or distributors that let you down, are in [disputes.md](disputes.md). Houses, cars and spending (Phase 11).

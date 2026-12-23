@@ -12,6 +12,7 @@ import * as M from './media.js';
 import * as Img from './image.js';
 import * as Music from './music-world.js';
 import * as Books from './finance.js';
+import * as Disputes from './disputes.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -154,7 +155,8 @@ export function criticBonus(state,song){
   const id=song.prep?.feature;return id?clamp(round((rival(id).respect-50)/10),-2,4):0;
 }
 // Songs announced last month come out now.
-export function dueNow(state){return state.songs.filter(s=>s.status==='scheduled'&&!s.prep?.rollout&&s.prep?.month<=state.month);}
+// A label holding your release holds the announced ones too, and they come out when it lets go (disputes.js).
+export function dueNow(state){return Disputes.frozen(state)?[]: state.songs.filter(s=>s.status==='scheduled'&&!s.prep?.rollout&&s.prep?.month<=state.month);}
 const you=s=>s.build.name.trim()||'THE UNKNOWN';
 
 // ---------- reactions ----------
