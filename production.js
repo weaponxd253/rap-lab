@@ -211,11 +211,11 @@ export function careerAchievements(state){
   const achieved=[state.fans>=10000&&'10K fans',state.fans>=100000&&'100K fans',state.stats.awards>0&&'an industry award',state.chart?.best===1&&'a number-one record',state.plaques?.length>0&&'a certified record'].filter(Boolean);
   for(const [id,relation] of Object.entries(state.industry?.producers??{}))if(relation.collaborations>0)for(const key of achieved)Relations.event(state,id,'achievement',`career:${key}`,`Celebrated ${key} with a collaborator.`);
 }
-export function npcRelease(state,song,{artistId,fans=0,preferredGenres=[]}={}){
+export function npcRelease(state,song,{artistId,fans=0,preferredGenres=[],producerId=null}={}){
   const p=ensure(state),key=`npc-production:${song.id}`;if(p.events[key])return;p.events[key]=true;
-  const random=B.seeded(key),budget=clamp(150+Math.sqrt(fans)*8,150,20000),choices=PRODUCERS.filter(pr=>!availability(state,pr.id,{npc:true,fans}));
+  const random=B.seeded(key),budget=clamp(150+Math.sqrt(fans)*8,150,20000),open=PRODUCERS.filter(pr=>!availability(state,pr.id,{npc:true,fans})),asked=open.filter(pr=>pr.id===producerId),choices=asked.length?asked:open;
   const candidates=choices.flatMap(pr=>[...B.library(state,pr.id,{npc:true}),...B.catalogue(state,pr.id,{npc:true})])
-    .filter(b=>!p.ownership[b.id]&&b.lease<=budget&&!rightsFor(state,b.id,artistId).length);
+    .filter(b=>!p.ownership[b.id]&&(asked.length||b.lease<=budget)&&!rightsFor(state,b.id,artistId).length);
   if(!candidates.length){song.productionStatus='No available production within this artist’s budget';return;}
   const fit=b=>b.quality+Math.max(0,25-preferredGenres.indexOf(styleFor(b.genre??b.style))*5)*(preferredGenres.includes(styleFor(b.genre??b.style))?1:0);
   const pull=Object.fromEntries(choices.map(pr=>[pr.id,Art.partnerPull(state,artistId,pr.id)])),drawn=b=>fit(b)+pull[b.producer];   // people go back to who they made good records with

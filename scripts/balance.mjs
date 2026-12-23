@@ -26,6 +26,8 @@ import * as Team from '../team.js';
 import * as Roll from '../rollout.js';
 import * as Merch from '../merch.js';
 import * as Spon from '../sponsors.js';
+import * as P from '../imprint.js';
+import * as House from '../house.js';
 import {ATTRIBUTES,PRESETS} from '../model.js';
 import {installCatalogue} from '../audio-catalogue.js';
 import fs from 'fs';
@@ -48,10 +50,22 @@ export function buyLight(s,id){
   const {songs,songwriting}=s,theirs=s.rivals?.songs;if(theirs)s.rivals.songs=[];s.songs=[...songs].filter(x=>x.status==='released').sort((a,b)=>(b.critic??0)-(a.critic??0)).slice(0,1);s.songwriting={drafts:[],favorites:[]};
   try{return B.buy(s,id);}finally{s.songs=songs;s.songwriting=songwriting;if(theirs)s.rivals.songs=theirs;}
 }
+// How a sensible owner runs a label: a manager first, fair offers to the people they like, a project for anyone idle, and the
+// answer that keeps the peace when it can be paid for.
+export function runLabel(s,attempt=(k,f)=>{try{f();return true;}catch{return false;}}){
+  const I=House.ensure(s),cash=()=>s.finance.company.cash;I.auto=!!I.staff.gm;s.finance.company.reserve=Math.max(5e4,Math.min(2e6,(I.lastGross??0)*4+5e4));
+  for(const role of ['gm','ar','marketing','creative','dev','affairs'])if(!House.hireBlocked(s,role)){const p=House.people(s,role).sort((a,b)=>b.skill-a.skill)[0];const spent=House.bills(s);if(p&&p.pay*20<cash()+s.cash*.02&&p.pay+spent.staff<Math.max(1e4,(I.lastGross??0)*.25))attempt('x',()=>House.hire(s,p.id));}
+  for(const [k,l] of [['scouting',['clubs','national']],['names',['steady','heavy']]])for(const v of l){const t=(k==='scouting'?House.SCOUTING:House.NAMES)[v];if((t.level??1)<=I.level&&(I.lastGross??0)>t.cost*(k==='names'?I.roster.length*20:20)*4&&I.budgets[k]!==v)attempt('x',()=>House.setBudget(s,k,v));}
+  const best=House.partners(s).filter(p=>!p.blocked&&!House.breakFee(s)).sort((a,b)=>b.reach-a.reach)[0];if(best&&best.reach>House.partner(s).reach)attempt('x',()=>House.setPartner(s,best.id));
+  for(const x of House.asks(s)){const want={raise:['yes'],creative:['theirs'],late:['time'],promo:['pay','promise'],collab:['pair','no'],feud:['talk'],bigger:['proud'],company:['back','later'],out:['fix','free'],renew:['ask','same']}[x.kind];for(const o of want)if(x.options.some(y=>y.id===o&&!y.why)&&attempt('x',()=>House.answer(s,x.id,o)))break;}
+  for(const p of [...I.prospects].sort((a,b)=>b.talent-a.talent).slice(0,2)){if(I.roster.length>=House.tier(s).artists-1||I.roster.length>=3+I.level*1.5)break;let o=House.opening(s,p);if(o.advance>s.cash*.05+cash()*.5)continue;for(let i=0;i<3&&I.prospects.includes(p);i++){let r;if(!attempt('x',()=>r=House.propose(s,p.id,o)))break;if(r.result!=='counter')break;o=r.counter;if(o.advance>s.cash*.08+cash()*.5)break;}}
+  for(const p of [...House.ready(s)]){const a=House.artist(s,p.artist);attempt('x',()=>House.release(s,p.id,House.suggestPlan(s,a,p)));}
+  for(const a of I.roster)if(!House.active(s,a.id)&&s.month-a.lastOut>=5){const x=House.suggest(s,a);if(House.cost(s,a,x)<cash()*.6+s.cash*.02)attempt('x',()=>House.start(s,a.id,x));}
+}
 export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,track=false,keep=false}={}){
   const full=ARCHETYPES[id],a={...full,rate:full.rate*effort,shows:full.shows*effort,every:full.every/effort,channels:effort<1?full.channels.slice(0,1):full.channels},r=B.seeded(`balance:${id}:${run}`),start=[1988,1996,2004,2012,2020,2024][run%6],home=['New York','Atlanta','Houston','Los Angeles','Chicago','Memphis'][(run*5)%6];
   const s=C.startCareer({name:'Test Artist',picks:{...a.picks},scene:home,era:'2020s'},{ambition:a.ambition,artistId:`balance-${id}-${run}`,startYear:start,difficulty});R.ensure(s);L.ensure(s);
-  const did={write:0,record:0,release:0,shows:0,projects:0,diss:0,rests:0,breaks:0,books:0,varied:0,campaigns:0,deals:0,turns:0,beats:0,hires:0,rollouts:0,surprises:0,merch:0,sponsors:0,duties:0,brand:0};let n=0,style=a,lastProject=0,lowest=s.cash;
+  const did={write:0,record:0,release:0,shows:0,projects:0,diss:0,rests:0,breaks:0,books:0,varied:0,campaigns:0,deals:0,turns:0,beats:0,hires:0,rollouts:0,surprises:0,merch:0,sponsors:0,duties:0,brand:0,label:0};let n=0,style=a,lastProject=0,lowest=s.cash;
   const attempt=(what,f)=>{try{const out=f();if(did[what]!=null)did[what]++;return out??true;}catch(e){if(!/action|energy|Costs|cash|\$|recover|month|week|record|release|studio|battle|offer|room/i.test(e.message))throw e;return null;}};
   const can=x=>!C.blocked(s,x);
   const gig=()=>{const booked=Book.tonightBooking(s);
@@ -77,6 +91,8 @@ export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,
     if(careful&&week===0&&!s.ended){for(const m of Team.asking(s))Team.answerRaise(s,m.role,m.ask.want*24<s.cash*.3?'yes':'half');
       for(const role of Object.keys(Team.ROLES)){if(Team.hireBlocked(s,role))continue;const p=Team.candidates(s,role).filter(x=>!x.blocked&&(Team.wages(s)+x.pay)*24<s.cash*.3).sort((a,b)=>b.pay-a.pay)[0];
         if(p&&attempt('hires',()=>Team.hire(s,role,p.id))){for(const t of Team.tasksOf(role))Team.setTask(s,role,t.id,'do');break;}}}
+    // A label once there's money for it: people first, then records, then everybody's opinions.
+    if(careful&&week===0&&!s.ended){if(!s.imprint&&s.cash>P.IMPRINT_COST*4&&!P.foundBlocked(s))attempt('label',()=>P.found(s,''));if(s.imprint)runLabel(s,attempt);}
     // Something to sell, sponsors that suit, and what was promised to them. A clothing line once there's money to lose.
     if(careful&&week===0&&!s.ended&&s.fans>=3000){const m=Merch.ensure(s),low=Merch.low(s);
       if(low&&s.cash>Merch.again(s,low.l.id,Merch.runFor(low.n))*5)attempt('x',()=>Merch.reorder(s,low.l.id,Merch.runFor(low.n)));

@@ -1,6 +1,7 @@
 // The charts: rankings built only on numbers the simulation already makes. docs/career-mode.md section 15H.
 // Heat Check is a working name (Rap Radar is a real outlet). It grows out of Rohan Mehta's blog:
 // before 2004 the chart is a printed countdown in The Vinyl Room; from 2004 a list on Rohan's web page; from 2014 an app.
+import * as House from './house.js';
 import * as E from './era.js';
 import {weekIndex,WEEKS_PER_MONTH} from './career.js';
 import {CAST,rival,dropKind} from './rivals.js';
@@ -164,9 +165,11 @@ export function candidates(state){
     const r=rival(s.by),plays=rivalPlays(state,s);if(!r||plays<1)continue;
     out.push({id:s.id,kind:s.kind,title:s.title,by:s.by,name:r.name,cover:s.cover,plays,critic:s.critic});
   }
+  // What your own label's artists put out competes with you too (house.js).
+  for(const {song:s,name:who} of House.chartRows(state)){const plays=rivalPlays(state,s);if(plays>=1&&who)out.push({id:s.id,kind:s.kind,title:s.title,by:s.by,name:who,cover:s.cover,plays,critic:s.critic});}
   return out;
 }
-const fansOf=(state,by)=>by==='you'?state.fans:state.rivals?.cast?.[by]?.fans??0;
+const fansOf=(state,by)=>by==='you'?state.fans:state.rivals?.cast?.[by]?.fans??House.fansById(state,by);
 const respectOf=(state,by)=>by==='you'?state.respect:rival(by)?.respect??50;
 // Each chart's score for an entry.
 export function score(state,chart,x){

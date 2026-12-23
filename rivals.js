@@ -335,7 +335,8 @@ export function weekly(state,random=Math.random){
   for(const r of CAST){
     const c=R.cast[r.id],rel=R.rel[r.id];if(!c)continue;
     // Their own career: steady growth, more while people are watching the beef. A quarter of a month's each week.
-    c.fans=round(c.fans*(1+(r.growth*(.5+random())+(rel?.attention??0)/2000)/4));
+    // On your label, their month is counted there (imprint.js), once.
+    if(!c.imprint)c.fans=round(c.fans*(1+(r.growth*(.5+random())+(rel?.attention??0)/2000)/4));
     c.nextDrop??=state.month+gapTo(r.releaseChance,random);
     c.dropWeek??=Math.floor(random()*4);
     if(state.month>c.nextDrop||state.month===c.nextDrop&&w>=c.dropWeek)drop(state,r,c,rel,random);

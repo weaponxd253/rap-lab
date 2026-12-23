@@ -25,6 +25,8 @@ import {renderRollout} from './rollout-ui.js';
 import * as Merch from './merch.js';
 import * as Spon from './sponsors.js';
 import {renderMerch} from './merch-ui.js';
+import * as House from './house.js';
+import {renderLabel,labelMark} from './label-ui.js';
 import {clause,runsOwn,advanceLeft,matters} from './deal-types.js';
 import * as WR from './songwriting.js';
 import {renderLyricNotebook,writingArt} from './lyric-notebook.js';
@@ -1565,17 +1567,17 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='compare'||panel==='dna'||panel==='studio'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'||panel==='rights'||panel==='team'||panel==='rollout'||panel==='merch'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='compare'||panel==='dna'||panel==='studio'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'||panel==='rights'||panel==='team'||panel==='rollout'||panel==='merch'||panel==='house'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
-const PANEL_NAMES={merch:'the merch shop',rollout:'the rollout',team:'your team',rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
+const PANEL_NAMES={house:'your label',merch:'the merch shop',rollout:'the rollout',team:'your team',rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
 const PANELS={
   venue:()=>venuePanel(),
   tour:()=>tourPanel(),
   business:()=>{
     const list=Biz.open(state);
-    const goTo=x=>()=>{if(x.go.thread){hubTab='messages';hubThread=x.go.thread;Box.read(state,x.go.thread);save();sub('phone');}else if(x.go.panel==='meeting')enterMeeting();else if(x.go.panel==='rights')openRights(x.go.page);else if(x.go.panel==='merch')openMerch('sponsors');else{if(x.go.panel==='team')Object.assign(teamView,{page:'desk',note:null});sub(x.go.panel);}};
+    const goTo=x=>()=>{if(x.go.thread){hubTab='messages';hubThread=x.go.thread;Box.read(state,x.go.thread);save();sub('phone');}else if(x.go.panel==='meeting')enterMeeting();else if(x.go.panel==='rights')openRights(x.go.page);else if(x.go.panel==='merch')openMerch('sponsors');else if(x.go.panel==='house')openHouse(x.go.page);else{if(x.go.panel==='team')Object.assign(teamView,{page:'desk',note:null});sub(x.go.panel);}};
     return frame('Open business','What\'s waiting on you in the business: answers, meetings, money, favours and fights.',
       list.length?el('ul',{class:'biz-list'},...list.map(x=>el('li',{},el('button',{type:'button',class:`biz-item${x.urgent?' urgent':''}`,onclick:goTo(x)},
         el('img',{src:x.icon,alt:'','aria-hidden':'true'}),el('span',{},el('strong',{text:x.title}),el('small',{text:x.detail})),x.urgent?el('em',{text:'Now'}):null))))
@@ -1745,6 +1747,7 @@ const PANELS={
         el('button',{type:'button',class:'link-button',text:'Compare it with your other choices',onclick:()=>{compareView.page='offers';sub('compare');}}),
         el('button',{type:'button',class:'link-button',text:'Back to the labels',onclick:()=>{offerView=null;goTo('labels');}})));
   },
+  house:()=>frame(state.imprint?.name??'Your label',state.imprint?`${House.tier(state).label} · since ${monthName(state.imprint.founded)}`:'',housePage()),
   merch:()=>frame('Merch and sponsors','What you sell, who pays you to be seen, and your own clothes.',merchPage()),
   rollout:()=>frame('Rollout','Build up to a release week by week, or drop it with no warning.',rolloutPage()),
   team:()=>frame('Your team','The people who work for you. They bring you ideas and do what you\'ve approved. The rest stays yours.',teamPage()),
@@ -1853,6 +1856,9 @@ function rolloutPage(){
   return renderRollout({state,view:rollView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);},
     onSurprise:(kind,r)=>showReactions(kind==='song'?{songId:r.id}:{album:r.id})});
 }
+const houseView={page:'overview'};
+function openHouse(page='overview',more={}){Object.assign(houseView,{page,artist:null,talk:null,project:null,said:null,...more});sub('house');}
+function housePage(){return renderLabel({state,view:houseView,face,onRender:()=>renderPanel(),act:(run,done)=>{let r;try{r=run();}catch(e){toast(e.message);return null;}save();render();renderPanel();const t=typeof done==='function'?done(r):done;if(t)toast(t);return r;}});}
 const merchView={page:'shop'};
 function openMerch(page='shop'){Object.assign(merchView,{page,draft:null,said:null});sub('merch');}
 function merchPage(){return renderMerch({state,view:merchView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}});}
@@ -1961,21 +1967,12 @@ function imprintBlock(){
       el('p',{class:'muted',text:'Start an imprint, sign artists and own their masters. You negotiate from the other side of the desk now.'}),
       el('ul',{class:'news-list'},...need.map(([t,ok])=>el('li',{class:ok?'up':'down',text:`${ok?'✓':'·'} ${t}`}))),
       el('label',{class:'album-title'},el('span',{text:'Label name'}),el('input',{type:'text',maxlength:'40',id:'imprint-name',placeholder:`${(state.build.name.trim()||'Unknown').split(' ')[0]} Records`})),
-      choice('Start your label',v.blocked??`${money(v.cost)}. Then scout your first artists.`,v.blocked,()=>{try{P.found(state,$('imprint-name').value);save();render();renderPanel();}catch(e){toast(e.message);}},'hot'));
+      choice('Start your label',v.blocked??`${money(v.cost)}. Then scout your first artists.`,v.blocked,()=>{try{P.found(state,$('imprint-name').value);save();render();openHouse('scouting');}catch(e){toast(e.message);}},'hot'));
   }
-  const sharp=C.bizSkill(state)>=.6,odds=c=>sharp?`${Math.round(c*100)}%`:c>=.75?'Likely':c>=.45?'Even odds':'Unlikely';
-  const kind=p=>p.kind==='kade'?'Your day one':p.kind==='rival'?'Former rival':`New face · ${p.sound}`;
-  return el('article',{class:'imprint'},el('header',{},el('strong',{text:v.name}),el('span',{text:`Since ${monthName(v.since)}`})),
-    el('dl',{class:'stat-grid four'},...[['Artists',`${v.roster.length} / 5`],['Masters owned',money(v.value)],['Net so far',money(v.earned)],['Last month',money(v.lastNet)]].map(([k,x])=>el('div',{},el('dt',{text:k}),el('dd',{text:x})))),
-    v.roster.length?el('ul',{class:'imprint-roster'},...v.roster.map(a=>el('li',{},face(a.portraits,'pleased','message-face'),
-      el('div',{},el('strong',{text:a.name}),el('span',{text:`${fmt(a.fans)} fans · talent ${a.talent} · ${a.royalty}% royalty · ${a.recouped?'recouped':`${money(a.balance)} to recoup`} · ${a.left} months left`})),
-      choice('Drop',a.rival?'They\'ll remember it.':'Let them go.',null,()=>{if(confirm(`Drop ${a.name}?`)){P.drop(state,a.id);save();render();renderPanel();}},'small')))):el('p',{class:'muted',text:'Nobody signed yet.'}),
-    el('h3',{class:'phone-h',text:`WHO YOU COULD SIGN · NEW LIST IN ${Math.max(0,v.nextScout)} MONTH${v.nextScout===1?'':'S'}`}),
-    v.prospects.length?el('div',{class:'prospects'},...v.prospects.map(p=>el('div',{class:'prospect'},
-      el('header',{},face(p.portraits,'neutral','message-face'),el('div',{},el('strong',{text:p.name}),el('span',{text:`${kind(p)} · talent ${p.talent} · ${fmt(p.fans)} fans`}))),
-      el('p',{class:'muted',text:`${p.blurb} Asking ${money(p.ask.advance)} and ${p.ask.royalty}%.`}),
-      el('div',{class:'prospect-offers'},...p.offers.map(o=>choice(o.label,`${money(o.advance)} · ${o.royalty}% · ${odds(o.chance)}`,o.blocked,()=>{try{const r=P.offer(state,p.id,o.id);toast(r.signed?`${r.name} signed with ${v.name}.`:`${r.name} passed.`);save();render();renderPanel();}catch(e){toast(e.message);}},o.id==='generous'?'hot small':'small')))))):el('p',{class:'muted',text:'Nobody on the list right now.'}),
-    sharp?null:el('p',{class:'muted',text:'A higher Business IQ, or Julian, would tell you their real odds.'}));
+  const todo=House.asks(state).length+House.ready(state).length,top=[...v.roster].sort((x,y)=>y.fans-x.fans)[0];
+  return el('article',{class:'imprint'},el('header',{class:'lb-line'},labelMark(state,48),el('div',{},el('strong',{text:v.name}),el('span',{text:`${House.tier(state).label} · since ${monthName(v.since)}`}))),
+    el('dl',{class:'stat-grid four'},...[['Artists',String(v.roster.length)],['Label cash',money(Books.companyCash(state))],['Last month',money(v.lastNet)],['Biggest name',top?.name??'Nobody yet']].map(([k,x])=>el('div',{},el('dt',{text:k}),el('dd',{text:x})))),
+    el('button',{type:'button',class:'ghost-button',text:todo?`Open your label · ${todo} waiting`:'Open your label',onclick:()=>openHouse(todo&&House.asks(state).length?'overview':todo?'projects':'overview')}));
 }
 // A face cut from a portrait strip.
 // ---------- calls (comms.js) ----------
@@ -2816,7 +2813,7 @@ $('as-leave').onclick=()=>exitAlbumStudio();
 const moneyView={page:'home'};
 const LAPTOP={
   team:()=>teamPage(),
-  money:()=>el('div',{},mastersBlock(),merchBlock(),renderMoney({state,view:moneyView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}})),
+  money:()=>el('div',{},mastersBlock(),state.imprint?imprintBlock():null,merchBlock(),renderMoney({state,view:moneyView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}})),
   identity:()=>renderIdentity({state,view:identityView,onRender:()=>renderPanel(),monthName,onSong:showDna,onProducer:id=>openBeats({producer:id,back:'laptop'})}),
   history:()=>renderMusicHistory({state,view:musicHistoryView(),onRender:()=>renderPanel(),onAction:musicHistoryAction,onProducer:id=>openBeats({producer:id,back:'laptop'}),onTour:()=>sub('tour'),onCollaboration:()=>{laptopTab='music';renderPanel();}}),
   gear:()=>{
@@ -2969,7 +2966,7 @@ function businessCard(monthN){
 }
 function showReport(before,skipped=null){
   // Your label's money has its own row, so take it out of streaming income.
-  const d=$('report'),income=state.stats.earnings-before.earnings-(state.imprint&&state.imprint.founded<=before.month?Math.max(0,state.imprint.lastNet??0):0),streams=state.stats.lifetimeStreams-before.streams;
+  const d=$('report'),income=state.stats.earnings-before.earnings-(state.imprint&&state.imprint.founded<=before.month?state.imprint.lastEarn??Math.max(0,state.imprint.lastNet??0):0),streams=state.stats.lifetimeStreams-before.streams;
   const recouped=before.recouped===null?0:(state.deal?state.deal.recouped:state.pastDeals?.at(-1)?.recouped??before.recouped)-before.recouped;
   const rows=[[V.term(state,'Plays'),fmt(streams)],[V.term(state,'income'),money(income)],...(recouped?[['Paid back to the label',money(recouped)]]:[]),...(state.deal&&before.satisfaction!==null&&state.deal.label===before.deal?[[`${L.execOf(state,state.deal.label).name}'s satisfaction`,`${Math.round(state.deal.satisfaction)} (${signed(state.deal.satisfaction-before.satisfaction)})`,state.deal.satisfaction<35?'down':'']]:[]),...(state.manager&&before.managerEarned!==null&&state.manager.earned>before.managerEarned?[['Julian\'s cut','−'+money(state.manager.earned-before.managerEarned)]]:[]),...(state.imprint?.lastNet!==undefined&&state.imprint.founded<before.month+1?[[state.imprint.name,money(state.imprint.lastNet),state.imprint.lastNet<0?'down':'']]:[]),['Rent and bills','−$'+C.LIVING_COST],
     ['Fans',`${fmt(state.fans)} (${signed(state.fans-before.fans,fmt)})`],...(state.feed?.followers!=null?[['Followers',`${fmt(state.feed.followers)}${before.followers!=null?` (${signed(state.feed.followers-before.followers,fmt)})`:''}`]]:[]),...(b=>b.spent?[['Money out','−'+money(b.spent)]]:[])(Books.report(state,before.month)),['Cash',money(state.cash),state.cash<0?'down':''],
@@ -2993,6 +2990,8 @@ function showReport(before,skipped=null){
   {const x=state.sponsors?.last;if(x&&x.month===state.month){if(x.paid)notes.push(`${x.names.join(' and ')} ${x.names.length===1?'owes':'owe'} you ${money(x.paid)} for this month. It comes next month.`);
     for(const y of x.missed)notes.push(`You didn't turn up for ${y.name}: ${y.what.toLowerCase()}. They kept the month's money.`);
     if(x.lost)notes.push(`${x.lost} ended your deal.`);if(x.warned)notes.push(`${x.warned} is worried. Check your messages.`);if(x.offer)notes.push(`${x.offer} wants to work with you. The terms are in the merch shop.`);}}
+  {const I=state.imprint,x=I?.months?.find(m=>m.month===before.month);if(x){notes.push(`${I.name}: ${x.net>=0?`${money(x.net)} profit`:`${money(-x.net)} lost`} this month.`);const n=House.asks(state).length,r=House.ready(state).length;
+    if(I.levels?.[I.level]===before.month)notes.push(`${I.name} moved up: ${House.tier(state).label.toLowerCase()}.`);if(r)notes.push(`${r===1?`"${House.ready(state)[0].title}" is finished`:`${r} projects are finished`} and waiting for you.`);if(n)notes.push(n===1?`${House.asks(state)[0].title}.`:`${n} of your artists want to talk.`);}}
   {const x=state.merch?.last;if(x&&x.month===state.month){if(x.sold)notes.push(`Merch: ${x.sold.toLocaleString('en-US')} sold for ${money(x.revenue)}.${x.out.length?` Sold out: ${x.out.join(', ')}.`:''}`);if(x.brand)notes.push(`${state.merch.brand?.name??'Your clothes'}: ${x.brand.mine>=0?`${money(x.brand.mine)} profit`:`${money(-x.brand.mine)} lost`} this month.`);}}
   {const sz=state.seasons?.last;if(sz&&sz.month===state.month){
     if(sz.trend)notes.push(`New season: ${sz.trend.news}`);

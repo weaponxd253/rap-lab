@@ -28,7 +28,7 @@ export const KINDS={
   manager:K('Manager\'s cut','out','manager',-1),'label-cut':K('Label\'s cut of shows and brands','out','recoupment',-1),'royalties-paid':K('Royalties you pay','out','royalties-paid',-1),'tour-costs':K('Tour and show costs','out','tour-costs',-1),
   'merch-costs':K('Making merchandise','out','merchandise',-1),'brand-costs':K('Running your clothing company','out','overhead',-1),
   legal:K('Legal and audits','out','legal',-1),buyout:K('Contract buyouts','out','recoupment',-1),'rights-bought':K('Rights bought','out','licensing',-1),'artist-advance':K('Advances to your artists','out','advance',-1),
-  overhead:K('Company overhead','out','overhead',-1),setup:K('Starting the company','out','overhead',-1),staff:K('Keeping people','out','payroll',-1),team:K('Your team','out','payroll',-1),leak:K('Loose spending','out','low-funds'),'other-cost':K('Other costs','out','low-funds'),
+  overhead:K('Company overhead','out','overhead',-1),distribution:K('Distributor\'s cut','out','physical-sales',-1),'label-staff':K('The label\'s staff','out','payroll',-1),recording:K('Recording your artists','out','studio',-1),scouting:K('Looking for artists','out','touring',-1),setup:K('Starting the company','out','overhead',-1),staff:K('Keeping people','out','payroll',-1),team:K('Your team','out','payroll',-1),leak:K('Loose spending','out','low-funds'),'other-cost':K('Other costs','out','low-funds'),
   interest:K('Loan interest','out','recoupment',-1),taxes:K('Taxes','out','taxes'),
   opening:K('Balance brought forward','move','wealth'),adjust:K('Correction','move','wealth'),loan:K('Loan received','move','wealth'),repayment:K('Loan repaid','move','recoupment'),
   invest:K('Put into the company','move','overhead'),draw:K('Taken from the company','move','wealth')
@@ -98,6 +98,7 @@ export function companyPays(state,amount,kind,note,options={}){
   return post(state,-amount,kind,note,{...options,account:'company'});
 }
 export function setPayout(state,on){ensure(state).company.payout=!!on;}
+export function setReserve(state,n){if(!(n>=0))throw new Error('Choose an amount.');ensure(state).company.reserve=round(n);}
 export function companyMonth(state){
   const c=ensure(state).company;if(!c)return 0;
   if(c.cash<0){invest(state,-c.cash,'You covered the company\'s shortfall');return 0;}

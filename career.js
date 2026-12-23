@@ -10,6 +10,7 @@ import * as E from './era.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
 import * as Merch from './merch.js';
+import * as House from './house.js';
 import * as Spon from './sponsors.js';
 import * as Feed from './feed.js';
 import * as Camp from './campaigns.js';
@@ -40,7 +41,7 @@ import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS,advanceLeft} from 
 export const WEEKS_PER_MONTH=4;
 export const ACTIONS_PER_WEEK=7;
 // What each activity costs in actions. Looking at messages, charts and news is free.
-export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1,night:1,tour:2,merch:1,promo:1};
+export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1,night:1,tour:2,merch:1,promo:1,label:1};
 export const actionCost=action=>ACTION_COST[action]??1;
 export const WEEK_RECOVERY=12;   // energy back at the end of every week
 export const RETIRE_AFTER_MONTHS=36;
@@ -65,7 +66,7 @@ function managerTake(state,income){const m=manager(state);if(!m)return 0;const c
 export const BROKE_MONTHS_LIMIT=6;
 export const brokeLimit=state=>level(state).broke;
 export const livingCost=state=>Arc.upkeep(state);
-export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-20,rehearse:10,night:15,tour:20,merch:5,promo:10};
+export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-20,rehearse:10,night:15,tour:20,merch:5,promo:10,label:5};
 
 // Attribute recipes from docs/career-mode.md.
 export const SONG_TYPES={
@@ -365,7 +366,7 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   let discovery=(2000*(1+state.hype/25)*era.reach+Audience.talkers(state.fans)*.25*(1+state.hype/50))*catchy*discShare;
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
   const deal=side?null:state.deal,push=deal?marketingPush(deal,song):0;
-  discovery*=Arc.reach(state);   // how fresh you still are to people, and how hard the industry is
+  discovery*=Arc.reach(state)*House.reach(state);   // how fresh you still are to people, and how hard the industry is
   discovery*=Img.reception(state)*Feed.teaser(song)*Live.favourite(song)*Seasons.trendBoost(state,song);   // the quarter's trend   // the public's mood: ±12.5% at the extremes
   discovery*=Music.evaluate(state,song).commercialMultiplier*art.reach;   // what the song is, and whether it did what it set out to do
   if(deal){discovery*=1+push+(deal.reviewBoost??0);deal.reviewBoost=0;song.masters=deal.masters;song.label=deal.label;}
@@ -543,6 +544,7 @@ export function finishShow(state,result,random=Math.random,terms=null){
   state.pendingShow=false;state.stats.shows++;state.lastShow={month:state.month,grade:result.grade};
   Img.onShow(state,result.grade);
   const crowd=terms?.crowd??expectedCrowd(state),show=roll(state.build,SHOW_RECIPE,random);
+  House.onShow(state,crowd);
   if(!state.pendingTour)Merch.crowd(state,crowd);   // a tour carries its own boxes
   if(state.stats.shows===1)milestone(state,'first-show',{crowd});
   let fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));

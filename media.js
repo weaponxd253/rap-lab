@@ -181,6 +181,26 @@ export const STORIES={
     flashline:[S('{you} Broke the Internet Tonight','"{title}" is out and nobody knew. Flashline is listening right now.','up'),S('Wait, {you} Did What?','"{title}" showed up out of nowhere, and everyone dropped what they were doing.','up')],
     business:[S('The Marketing Plan Was No Marketing','{you} put out "{title}" with no campaign at all. Executives are taking notes.','up')]
   },
+  executive:{
+    business:[S('{you} Trades the Mic for the Desk','The rapper is running {imprint} now. Business Frequency asks whether anyone believes it.','up')],
+    vinyl:[S('Has {you} Stopped?','They say they\'re running {imprint}. The Vinyl Room says keep a pen close.')]
+  },
+  labelBreakout:{
+    spotlight:[S('Who Is {artist}?','A year ago, nobody. Now "{what}" is everywhere, and {imprint} is taking calls.','up')],
+    flashline:[S('{artist} Is Everywhere','You heard "{what}" three times today and it isn\'t even lunch.','up')],
+    business:[S('The Ear Behind {artist}','{you} signed them when nobody else would. Business Frequency asks what {imprint} heard.','up')]
+  },
+  labelRecord:{
+    vinyl:[S('{artist}, "{what}"','{imprint} puts out another record worth arguing about.','up')],
+    business:[S('{imprint} Has Another One','{artist} releases "{what}", and the label keeps its run going.','up')]
+  },
+  labelLevel:{
+    business:[S('{imprint} Is Growing Up','Business Frequency calls it {level} now. {you} calls it Tuesday.','up')]
+  },
+  labelMajor:{
+    business:[S('The Big Labels Have Company','{imprint} is {level}. The old names have started asking who {you} is having lunch with.','up')],
+    spotlight:[S('From {city} to the Top Floor','{you} built {imprint} one artist at a time. The Spotlight takes the lift.','up')]
+  },
   imprint:{
     business:[S('{you} Launches {imprint}','From signing deals to offering them. Business Frequency looks at the new label\'s first moves.','up')],
     vinyl:[S('{imprint}: A New Home in {city}?','{you} starts a label. The Vinyl Room wants to know who they\'ll sign.','up')]
@@ -232,6 +252,11 @@ function coverage(state,kind,f){
   if(kind==='brandSold')add('brandSold','business');
   if(kind==='apology'){add('apology','flashline');add('apology','spotlight',state.fans>=2e4);}
   if(kind==='surprise'){add('surprise','spotlight');add('surprise','flashline');add('surprise','business',state.fans>=5e5);}
+  if(kind==='executive'){add('executive','business');add('executive','vinyl');}
+  if(kind==='labelBreakout'){add('labelBreakout','flashline');add('labelBreakout','spotlight');add('labelBreakout','business');}
+  if(kind==='labelRecord'){add('labelRecord','vinyl');add('labelRecord','business',state.imprint?.level>=3);}
+  if(kind==='labelLevel')add('labelLevel','business');
+  if(kind==='labelMajor'){add('labelMajor','business');add('labelMajor','spotlight');}
   if(kind==='imprint'){add('imprint','business');add('imprint','vinyl');}
   if(kind==='festival'){if(f.bad)add('festivalFlop','flashline');else{add('festival','flashline');add('festival','culturewire',f.heritage);add('festival','spotlight',f.big);}}
   if(kind==='show'){if(f.flop){add('showFlop','flashline');add('showFlop','spotlight',state.fans>=1e5);}else add('comeback','flashline');}

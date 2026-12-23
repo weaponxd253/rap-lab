@@ -3,6 +3,7 @@
 // docs/career-mode.md section 16A.
 import * as Roll from './rollout.js';
 import * as Spon from './sponsors.js';
+import * as House from './house.js';
 import * as C from './career.js';
 import * as G from './guide.js';
 import * as Box from './inbox.js';
@@ -73,6 +74,8 @@ export function candidates(state){
   if((state.stats?.releases??0)>0)add({id:'perform',goal:'Play a show',detail:`About ${C.expectedCrowd(state)} people. Fans, hype and cash.`,spot:'exit',action:'perform',urgency:28});
   // This week's part of a rollout, if it's one only you can do.
   for(const x of Roll.yours(state))add(x.what==='shows'?{id:'roll:show',goal:'Play a show this week',detail:`The rollout for ${quote(state.rollout.title)} counts on it.`,spot:'exit',action:'perform',urgency:58}:{id:'roll:talk',goal:'Do an interview this week',detail:`The rollout for ${quote(state.rollout.title)} counts on it.`,spot:'phone',action:'interview',urgency:57});
+  // Your label: somebody on it needs you.
+  if(state.imprint?.roster){const x=House.asks(state).sort((a,b)=>a.left-b.left)[0],p=House.ready(state)[0];if(x)add({id:`artist:${x.id}`,goal:x.title,detail:'They want to hear it from you. Open your label.',spot:'laptop',action:'phone',urgency:x.left<=1?54:34});else if(p)add({id:`project:${p.id}`,goal:`Listen to "${p.title}"`,detail:`${p.name} finished it. Choose how it comes out.`,spot:'laptop',action:'phone',urgency:32});}
   // What you owe a sponsor this month.
   for(const x of Spon.open(state))if(x.left<=0)add({id:`duty:${x.deal}:${x.n}`,goal:`${x.name}: ${Spon.duty(x.k).label.toLowerCase()}`,detail:'Due this month. Miss it and they hold back the money.',spot:x.k==='wear'?'exit':x.k==='talk'?'phone':'laptop',action:x.k==='wear'?'perform':x.k==='talk'?'interview':'phone',urgency:56,info:x.own});
   // The phone.
