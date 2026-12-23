@@ -11,6 +11,7 @@ import * as E from './era.js';
 import * as Team from './team.js';
 import * as Rights from './rights.js';
 import {ROSTER,level as heatOf} from './rivals.js';
+import * as W from './wardrobe.js';
 import {inflation} from './tour.js';
 import {projectType} from './artistry-data.js';
 import {level} from './difficulty.js';
@@ -45,7 +46,7 @@ export const QUALITY={cheap:{label:'Cheap',cost:.6,want:.85,blurb:'Some people w
 export const PRICES={low:{label:'Low',f:.75,want:1.45},fair:{label:'Fair',f:1,want:1},high:{label:'High',f:1.4,want:.55}};
 export const RUNS=[50,100,250,500,1000,2500,5000,10000,25000,50000,100000];
 export const LIMITED=1.5,FIRST_WEEKS=4;     // a limited run costs more to buy, and sells fast at first
-export const MAX_LINES=8,ACTION='merch';
+export const MAX_LINES=8,ACTION='merch',DESIGN='design';
 
 // Where it sells. reach: how much of the demand it can serve. take: their part. setup: what opening it costs.
 export const PLACES={
@@ -167,6 +168,18 @@ export const STYLES={
 };
 export const COLLECTIONS={small:{label:'A few pieces',cost:10000,lift:9},full:{label:'A full collection',cost:35000,lift:16},show:{label:'A collection and a show',cost:80000,lift:23}};
 export const TAKES={safe:{label:'Play it safe',swing:.5,lift:.8,blurb:'What sold last time.'},bold:{label:'Try something new',swing:1.6,lift:1.3,blurb:'It could make the brand, or sit in the warehouse.'}};
+// How far the company has got. 1 is a table of shirts with your name on them, 2 is founding one. Each step after that is bought when it's ready.
+// needs: what has to be true. sales, rent: what a month becomes. margin: what's left of each sale on top.
+export const STAGES=[null,
+  {label:'Independent merchandise',line:'Shirts with your name on them.',sales:1,rent:1,margin:0},
+  {label:'Streetwear collection',line:'Clothes that go together, with a name of their own.',sales:1,rent:1,margin:0},
+  {label:'Regional brand',line:'Shops around your city keep a rail for you.',needs:{standing:30,seasons:2},cost:40000,sales:1.12,rent:1.2,margin:0},
+  {label:'National brand',line:'In every mall, and in other people\'s videos.',needs:{standing:48,seasons:4,fans:500000},cost:150000,sales:1.3,rent:1.4,margin:0},
+  {label:'Luxury label',line:'Fewer pieces, higher prices, a waiting list.',needs:{standing:62,seasons:6,industry:55},cost:400000,sales:1.4,rent:1.7,margin:.06},
+  {label:'Global fashion house',line:'People who never heard a song of yours wear it in cities you\'ve never been to.',needs:{standing:78,seasons:8,fans:3000000},cost:1200000,sales:1.8,rent:2.4,margin:.06}];
+export const DESIGNERS=[{id:'teo',name:'Teo Marsh',fee:1500,eye:.15,line:'Two years out of school, and draws on everything.'},{id:'ines',name:'Ines Calloway',fee:5000,eye:.3,line:'Ran the sample room at a big house for a decade.'},{id:'odette',name:'Odette Lindqvist',fee:14000,eye:.5,line:'Editors sit down when she walks in.'}];
+export const REINVEST=[0,.25,.5];
+export const stage=state=>{const b=state.merch?.brand;return b?b.stage??2:state.merch?.sold||state.merch?.lines.length?1:0;};
 export const LINE_NEEDS={year:1990,fans:100000,metric:40,cost:40000},SEASON=5,SELL_GAP=36,SELL_FROM=30;
 export const lineCost=state=>round(LINE_NEEDS.cost*inflation(state)*level(state).cost/1000)*1000;
 export function foundBlocked(state,style='street'){
@@ -185,26 +198,49 @@ export function found(state,name,style){
   C.addLog(state,`You started a clothing company: ${t}.`,'good');Img.shift(state,{industry:2,mainstream:2},{why:`You started ${t}.`});Press.event(state,'clothing',{brand:t});return m.brand;
 }
 // A month of the company: what it sells, what that costs, and what it owes just for being open.
-export function brandMonth(state,b=ensure(state).brand){
+export function brandMonth(state,b=ensure(state).brand,at=b.stage??2){
+  const T=STAGES[at],D=DESIGNERS.find(x=>x.id===b.designer);
   const k=inflation(state),s=STYLES[b.style],pull=.6+.8*(Img.ensure(state)[s.metric]/100),own=(b.standing/100)**2.2*260000,names=(Math.min(state.fans,5e6)/1e4)**.55*b.standing*7;
-  const sales=round((own+names)*pull*k*Music.revenueFactor(state)**.3),goods=round(sales*(1-s.margin)),rent=round((1800+b.standing*110)*k);return {sales,goods,rent,profit:sales-goods-rent};
+  const sales=round((own+names)*pull*k*Music.revenueFactor(state)**.3*T.sales),goods=round(sales*(1-s.margin-T.margin)),rent=round((1800+b.standing*110)*k*T.rent+(D?D.fee*k:0));return {sales,goods,rent,profit:sales-goods-rent};
 }
+export const stageCost=(state,n)=>round(STAGES[n].cost*inflation(state)*level(state).cost/1000)*1000;
+export function stageNeeds(state,n){
+  const b=ensure(state).brand,q=STAGES[n]?.needs??{},have={standing:Math.round(b?.standing??0),seasons:b?.made??b?.seasons.length??0,fans:state.fans,industry:Math.round(Img.ensure(state).industry)},word={standing:x=>`a standing of ${x}`,seasons:x=>`${x} collections`,fans:x=>`${count(x)} fans`,industry:x=>`${x} industry reputation`};
+  return Object.entries(q).map(([k,x])=>({k,need:x,have:have[k],met:have[k]>=x,text:word[k](x)}));
+}
+export function growBlocked(state){
+  const b=ensure(state).brand,n=stage(state)+1;if(!b)return 'You have no clothing company.';if(!STAGES[n])return 'There\'s nowhere bigger to go.';const miss=stageNeeds(state,n).filter(x=>!x.met);
+  if(miss.length)return `Needs ${miss.map(x=>x.text).join(' and ')}.`;const c=stageCost(state,n);return state.cash<c?`That costs ${cash(c)}.`:C.blocked(state,ACTION);
+}
+export function grow(state){
+  const why=growBlocked(state);if(why)throw new Error(why);const b=ensure(state).brand,n=stage(state)+1,c=stageCost(state,n);C.spend(state,ACTION);Books.post(state,-c,'brand-costs',`${b.name}: ${STAGES[n].label.toLowerCase()}`);
+  // before: the step a buyer still sees. Two quick steps don't hide the first.
+  b.before=b.grown!=null&&state.month-b.grown<12?b.before:n-1;b.spent+=c;b.stage=n;b.grown=state.month;C.addLog(state,`${b.name} is a ${STAGES[n].label.toLowerCase()} now. ${STAGES[n].line}`,'good');Img.shift(state,n>=5?{industry:4,mainstream:2}:{industry:2},{why:`${b.name} grew.`});return n;
+}
+export function setDesigner(state,id){const b=ensure(state).brand;if(!b)throw new Error('You have no clothing company.');if(id&&!DESIGNERS.some(d=>d.id===id))throw new Error('Nobody by that name.');if(id)b.designer=id;else delete b.designer;}
+export function setReinvest(state,n){const b=ensure(state).brand;if(!b||!REINVEST.includes(n))throw new Error('Pick one of the amounts.');b.reinvest=n;}
+// A record or a tour people are talking about carries the clothes with it.
+export function tieIn(state){const a=records(state)[0];return state.tour?.status==='road'?{with:'your tour'}:a&&state.month-(a.month??-99)<=2?{with:`"${a.title}"`}:null;}
+// Two pieces of your own, for somebody who dresses (wardrobe.js). Being seen in them is the cheapest advertising there is.
+function ownPieces(state,b){if(!state.wardrobe||!b.seasons.length)return;const good=b.seasons.some(x=>x.mark>=.55);for(const id of ['own-hood',...(good?['own-jacket']:[])])if(!W.owns(state,id))W.receive(state,id);}
+export function seen(state,o){const b=state.merch?.brand;if(b&&Object.values(o).some(p=>p&&W.item(p.id).brand==='Your own label'))b.worn=state.month;}
 export function seasonBlocked(state,size){
   const b=ensure(state).brand,c=COLLECTIONS[size];if(!b)return 'You have no clothing company.';if(!c)return 'Pick a size.';const last=b.seasons[0];
   if(last&&state.month-last.month<SEASON)return `The last one is still in the shops. ${SEASON-(state.month-last.month)} more ${SEASON-(state.month-last.month)===1?'month':'months'}.`;
-  const n=seasonCost(state,size);return state.cash<n?`That costs ${cash(n)}.`:C.blocked(state,ACTION);
+  const n=seasonCost(state,size);return state.cash<n?`That costs ${cash(n)}.`:C.blocked(state,DESIGN);
 }
 export const seasonCost=(state,size)=>round(COLLECTIONS[size].cost*inflation(state)*(.7+(ensure(state).brand?.standing??0)/60)/500)*500;
 export function season(state,size,take='safe'){
-  const why=seasonBlocked(state,size);if(why)throw new Error(why);const m=ensure(state),b=m.brand,c=COLLECTIONS[size],t=TAKES[take],n=seasonCost(state,size);C.spend(state,ACTION);
-  const r=seeded(`season:${state.artistId??''}:${state.month}:${b.seasons.length}`)(),eye=(Img.ensure(state)[STYLES[b.style].metric]-50)/100+.2*Team.power(state,'creative'),mark=clamp(.58+eye*.4+(r-.5)*t.swing*.9,0,1);
+  const why=seasonBlocked(state,size);if(why)throw new Error(why);const m=ensure(state),b=m.brand,c=COLLECTIONS[size],t=TAKES[take],n=seasonCost(state,size),tie=tieIn(state);C.spend(state,DESIGN);
+  const r=seeded(`season:${state.artistId??''}:${state.month}:${b.seasons.length}`)(),eye=(Img.ensure(state)[STYLES[b.style].metric]-50)/100+.2*Team.power(state,'creative')+(DESIGNERS.find(x=>x.id===b.designer)?.eye??0),mark=clamp(.58+eye*.4+(tie?.06:0)+(r-.5)*t.swing*.9,0,1);
   // The better known the clothes are, the harder they are to improve on.
-  const moved=mark>=.35?c.lift*t.lift*(.4+mark*1.1)*(1-b.standing/115):-c.lift*(take==='bold'?.7:.4),word=mark>=.8?'Sold out in days':mark>=.55?'Good reviews, good sales':mark>=.35?'It did its job':'Nobody wanted it';
+  const moved=mark>=.35?c.lift*t.lift*(.4+mark*1.1)*(1-b.standing/115)*(tie?1.15:1):-c.lift*(take==='bold'?.7:.4),word=mark>=.8?'Sold out in days':mark>=.55?'Good reviews, good sales':mark>=.35?'It did its job':'Nobody wanted it';
   Books.post(state,-n,'brand-costs',`${b.name}: ${c.label.toLowerCase()}`);b.spent+=n;b.standing=clamp(b.standing+moved,1,100);b.peak=Math.max(b.peak,b.standing);
-  const out={month:state.month,size,take,cost:n,mark,moved:round(moved*10)/10,word};b.seasons.unshift(out);b.seasons.length=Math.min(12,b.seasons.length);
+  const out={month:state.month,size,take,cost:n,mark,moved:round(moved*10)/10,word,...(tie?{with:tie.with}:{})};b.made=(b.made??b.seasons.length)+1;b.seasons.unshift(out);ownPieces(state,b);b.seasons.length=Math.min(12,b.seasons.length);
   C.addLog(state,`${b.name}, the new collection: ${word.toLowerCase()}.`,mark>=.35?'good':'bad');if(mark>=.8&&b.standing>=40)Press.event(state,'collection',{brand:b.name});return out;
 }
-export const brandValue=(state,b=ensure(state).brand)=>b?round(Math.max(0,brandMonth(state,b).profit)*26*b.share):0;
+// Buyers want a year of books: a step taken lately doesn't count yet.
+export const brandValue=(state,b=ensure(state).brand)=>b?round(Math.max(0,brandMonth(state,b,b.grown!=null&&state.month-b.grown<12?b.before:b.stage??2).profit)*26*b.share):0;
 export function sellBlocked(state,part){const b=ensure(state).brand;return !b?'You have nothing to sell.':b.standing<SELL_FROM?`Buyers start calling at a standing of ${SELL_FROM}.`:part==='half'&&b.share<1?'You already have a partner.':brandValue(state)<=0?'It has to make money first.':null;}
 export const offerFor=(state,part)=>round(brandValue(state)*(part==='half'?.5:1)*(.9+.2*C.bizSkill(state))/1000)*1000;
 // Half: a partner who shares the profit and gets the clothes into more shops. All of it: the money now, and your name on somebody else's clothes.
@@ -238,13 +274,15 @@ export function monthly(state){
     // Yours to post is your share: a partner carries theirs.
     Books.post(state,round(n.sales*b.share),'brand-sales',b.name,{key:`brand:${state.month}`,earn:Math.max(0,mine)});Books.post(state,mine-round(n.sales*b.share),'brand-costs',`${b.name}: making it, shipping it, rent`,{key:`brandcost:${state.month}`});
     b.earned+=Math.max(0,mine);if(mine<0)b.spent-=mine;
-    const drift=(b.share<1?.5:0)-.8-b.standing*.007-(img.controversy>=60&&img.sentiment<0?2:0);b.standing=clamp(b.standing+drift,1,100);b.last={month:state.month+1,...n,mine};out.brand=b.last;}
+    // Profit put back in keeps the name up. The bigger the name, the more it takes.
+    let back=0;if(b.reinvest&&mine>0){const put=round(mine*b.reinvest);Books.post(state,-put,'brand-costs',`${b.name}: put back in`,{key:`brandback:${state.month}`});b.spent+=put;back=Math.min(1,put/(9000*inflation(state)*(1+b.standing/40)));}
+    const drift=(b.share<1?.5:0)-.8-b.standing*.007-(img.controversy>=60&&img.sentiment<0?2:0)+back+(b.worn===state.month?.5:0);ownPieces(state,b);b.standing=clamp(b.standing+drift,1,100);b.last={month:state.month+1,...n,mine};out.brand=b.last;}
   file(state);m.last=out;return out;
 }
 // For the forecast: what a coming month should bring in, before anything new is made.
 export function expected(state,i=0){
   if(!state.merch)return 0;const m=state.merch,b=m.brand,sales=m.lines.filter(l=>l.left>0).reduce((n,l)=>{const d=demand(state,l,{crowd:i?0:m.crowd}),sold=Math.max(0,Math.min(l.left-d.n*i,d.n));return n+(d.n?sold*l.sells*d.where.reduce((k,q)=>k+q.n*(1-q.take),0)/d.n:0);},0);
-  return round(sales+(b?brandMonth(state,b).profit*b.share:0));
+  return round(sales+(b?brandMonth(state,b).profit*b.share*(1-(b.reinvest??0)):0));
 }
 export const stock=state=>round((state.merch?.lines??[]).reduce((n,l)=>n+l.left*l.unit*PER_BOX,0));   // what the boxes would fetch
 export const worth=state=>stock(state)+(state.merch?.brand?brandValue(state):0);

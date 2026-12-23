@@ -23,6 +23,7 @@ import * as E from './era.js';
 import * as Media from './media.js';
 import {GRADES} from './freestyle.js';
 import * as LC from './livecareer.js';
+import * as Fashion from './fashion.js';
 import * as Music from './music-world.js';
 import * as Books from './finance.js';
 
@@ -357,7 +358,7 @@ export function resolveWeek(state,week=weekIndex(state)){
   for(const d of state.tour.dates.filter(x=>x.week===week&&x.status==='pending')){
     const p=form(state)-(d.featured?.08:0);
     settle(state,d,p,true);
-    Books.post(state,d.gross,'touring',d.city,{earn:Math.max(0,d.total)});Books.post(state,d.net-d.gross,'tour-costs',`The night in ${d.city}`);merchMoney(state,d,0);Music.onShow(state,d.city,d.fans,d.grade);state.stats.shows++;
+    Books.post(state,d.gross,'touring',d.city,{earn:Math.max(0,d.total)});Books.post(state,d.net-d.gross,'tour-costs',`The night in ${d.city}`);merchMoney(state,d,0);Fashion.tourNight(state);Music.onShow(state,d.city,d.fans,d.grade);state.stats.shows++;
     out.push(d);
   }
   return out;

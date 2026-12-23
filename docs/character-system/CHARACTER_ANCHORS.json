@@ -1,0 +1,1780 @@
+{
+ "note": "Made by scripts/character-spec.py from the working art. Do not edit: run the script. Coordinates are pixels from the top left of a frame, x to the right, y down.",
+ "version": 1,
+ "sheet": {
+  "width": 1024,
+  "height": 1536,
+  "frameWidth": 256,
+  "frameHeight": 384,
+  "columns": 4,
+  "rows": 4,
+  "directions": {
+   "down": 0,
+   "left": 1,
+   "right": 2,
+   "up": 3
+  },
+  "steps": [
+   "stand",
+   "step A",
+   "stand",
+   "step B"
+  ],
+  "frameRate": 7,
+  "loop": true,
+  "standFrame": 0,
+  "origin": {
+   "x": 0.5,
+   "y": "feetY / 384"
+  }
+ },
+ "portrait": {
+  "width": 2000,
+  "height": 667,
+  "frameWidth": 666,
+  "frameHeight": 667,
+  "frames": [
+   "neutral",
+   "pleased",
+   "skeptical"
+  ],
+  "unusedRight": 2,
+  "anchors": {
+   "hoodie": {
+    "bounds": [9, 2, 656, 666],
+    "eyeL": [332, 212],
+    "eyeR": [432, 212],
+    "ear": [235, 255],
+    "mouth": [395, 305],
+    "chin": [395, 375]
+   },
+   "beanie": {
+    "bounds": [0, 4, 664, 666],
+    "eyeL": [327, 193],
+    "eyeR": [432, 193],
+    "ear": [234, 245],
+    "mouth": [394, 292],
+    "chin": [389, 375]
+   },
+   "flannel": {
+    "bounds": [8, 11, 657, 666],
+    "eyeL": [333, 196],
+    "eyeR": [436, 196],
+    "ear": [228, 238],
+    "mouth": [401, 290],
+    "chin": [398, 375]
+   }
+  }
+ },
+ "definitions": {
+  "neck": "join.neck: what the renderer lines the head and the top up by. y is the chin (from behind, the collar). x is the middle of the neck from the front and back, the middle of the head from the side.",
+  "waist": "join.waist: what the renderer lines the top and the trousers up by: the middle of the waistband, where cloth meets cloth.",
+  "shoulders": "The outline of the top 30 px below the chin.",
+  "crown": "The highest pixel of the figure, hair or hat included.",
+  "baseline": "The lowest pixel of the figure in this frame.",
+  "feetY": "Where the floor is, for the whole sheet: the standing frame facing you. The engine puts this row on the ground.",
+  "face": "Read by eye in frame 0, then moved by headShift, which is measured.",
+  "skullTop": "Not visible under hair: taken as the same distance above the eyes as the chin is below them."
+ },
+ "characters": {
+  "hoodie": {
+   "sprite": "assets/looks/hoodie/sprite.webp",
+   "portraits": "assets/looks/hoodie/portraits.webp",
+   "feetY": 372,
+   "family": "M1",
+   "head": "H1",
+   "headSize": {
+    "eyeToChin": 39,
+    "skullTopToChin": 78,
+    "earToEar": 57,
+    "eyeSpacing": 25,
+    "sideEyeToChin": 37,
+    "sideNoseToEar": 49
+   },
+   "frames": [
+    {
+     "index": 0,
+     "direction": "down",
+     "step": 0,
+     "pose": "stand",
+     "bounds": [49, 9, 207, 371],
+     "baseline": 371,
+     "headShift": [0, 0],
+     "crown": 9,
+     "join": {
+      "neck": [126.0, 101],
+      "waist": [125.5, 234]
+     },
+     "face": {
+      "eyeL": [117, 61],
+      "eyeR": [142, 61],
+      "brow": [130, 54],
+      "nose": [130, 73],
+      "mouth": [130, 84],
+      "chin": [130, 100],
+      "earL": [100, 75],
+      "earR": [157, 75]
+     },
+     "shoulders": [
+      [67, 131],
+      [187, 131]
+     ],
+     "hands": [
+      [74, 243],
+      [180, 244]
+     ],
+     "feet": [
+      [105, 371],
+      [149, 371]
+     ]
+    },
+    {
+     "index": 1,
+     "direction": "down",
+     "step": 1,
+     "pose": "step A",
+     "bounds": [48, 9, 207, 371],
+     "baseline": 371,
+     "headShift": [0, 0],
+     "crown": 9,
+     "join": {
+      "neck": [127.0, 101],
+      "waist": [126.0, 227]
+     },
+     "face": {
+      "eyeL": [117, 61],
+      "eyeR": [142, 61],
+      "brow": [130, 54],
+      "nose": [130, 73],
+      "mouth": [130, 84],
+      "chin": [130, 100],
+      "earL": [100, 75],
+      "earR": [157, 75]
+     },
+     "shoulders": [
+      [67, 131],
+      [188, 131]
+     ],
+     "hands": [
+      [84, 212],
+      [188, 225]
+     ],
+     "feet": [
+      [128, 370]
+     ]
+    },
+    {
+     "index": 2,
+     "direction": "down",
+     "step": 2,
+     "pose": "stand",
+     "bounds": [49, 9, 206, 371],
+     "baseline": 371,
+     "headShift": [0, 0],
+     "crown": 9,
+     "join": {
+      "neck": [126.0, 101],
+      "waist": [127.5, 233]
+     },
+     "face": {
+      "eyeL": [117, 61],
+      "eyeR": [142, 61],
+      "brow": [130, 54],
+      "nose": [130, 73],
+      "mouth": [130, 84],
+      "chin": [130, 100],
+      "earL": [100, 75],
+      "earR": [157, 75]
+     },
+     "shoulders": [
+      [68, 131],
+      [187, 131]
+     ],
+     "hands": [
+      [74, 243],
+      [181, 243]
+     ],
+     "feet": [
+      [131, 371]
+     ]
+    },
+    {
+     "index": 3,
+     "direction": "down",
+     "step": 3,
+     "pose": "step B",
+     "bounds": [48, 9, 207, 371],
+     "baseline": 371,
+     "headShift": [-1, 0],
+     "crown": 9,
+     "join": {
+      "neck": [126.0, 101],
+      "waist": [129.5, 231]
+     },
+     "face": {
+      "eyeL": [116, 61],
+      "eyeR": [141, 61],
+      "brow": [129, 54],
+      "nose": [129, 73],
+      "mouth": [129, 84],
+      "chin": [129, 100],
+      "earL": [99, 75],
+      "earR": [156, 75]
+     },
+     "shoulders": [
+      [68, 131],
+      [189, 131]
+     ],
+     "hands": [
+      [65, 228],
+      [172, 212]
+     ],
+     "feet": [
+      [124, 371]
+     ]
+    },
+    {
+     "index": 4,
+     "direction": "left",
+     "step": 0,
+     "pose": "stand",
+     "bounds": [80, 10, 175, 371],
+     "baseline": 371,
+     "headShift": [0, 0],
+     "crown": 10,
+     "join": {
+      "neck": [122.5, 96],
+      "waist": [126.0, 230]
+     },
+     "face": {
+      "eye": [97, 58],
+      "brow": [98, 51],
+      "nose": [82, 68],
+      "mouth": [85, 79],
+      "chin": [88, 95],
+      "ear": [131, 70]
+     },
+     "shoulders": [
+      [95, 126],
+      [174, 126]
+     ],
+     "hands": [
+      [120, 235]
+     ],
+     "feet": [
+      [125, 371]
+     ]
+    },
+    {
+     "index": 5,
+     "direction": "left",
+     "step": 1,
+     "pose": "step A",
+     "bounds": [31, 11, 211, 367],
+     "baseline": 367,
+     "headShift": [-2, 0],
+     "crown": 11,
+     "join": {
+      "neck": [121.0, 97],
+      "waist": [129.0, 215]
+     },
+     "face": {
+      "eye": [95, 58],
+      "brow": [96, 51],
+      "nose": [80, 68],
+      "mouth": [83, 79],
+      "chin": [86, 95],
+      "ear": [129, 70]
+     },
+     "shoulders": [
+      [99, 127],
+      [174, 127]
+     ],
+     "hands": [
+      [58, 186],
+      [186, 221]
+     ],
+     "feet": [
+      [63, 367],
+      [184, 363]
+     ]
+    },
+    {
+     "index": 6,
+     "direction": "left",
+     "step": 2,
+     "pose": "stand",
+     "bounds": [80, 10, 175, 368],
+     "baseline": 368,
+     "headShift": [0, 0],
+     "crown": 10,
+     "join": {
+      "neck": [123.0, 97],
+      "waist": [126.5, 230]
+     },
+     "face": {
+      "eye": [97, 58],
+      "brow": [98, 51],
+      "nose": [82, 68],
+      "mouth": [85, 79],
+      "chin": [88, 95],
+      "ear": [131, 70]
+     },
+     "shoulders": [
+      [95, 127],
+      [174, 127]
+     ],
+     "hands": [
+      [130, 235]
+     ],
+     "feet": [
+      [123, 368]
+     ]
+    },
+    {
+     "index": 7,
+     "direction": "left",
+     "step": 3,
+     "pose": "step B",
+     "bounds": [27, 11, 214, 365],
+     "baseline": 365,
+     "headShift": [-1, 0],
+     "crown": 11,
+     "join": {
+      "neck": [122.0, 97],
+      "waist": [130.0, 216]
+     },
+     "face": {
+      "eye": [96, 58],
+      "brow": [97, 51],
+      "nose": [81, 68],
+      "mouth": [84, 79],
+      "chin": [87, 95],
+      "ear": [130, 70]
+     },
+     "shoulders": [
+      [99, 127],
+      [175, 127]
+     ],
+     "hands": [
+      [57, 185],
+      [194, 222]
+     ],
+     "feet": [
+      [58, 365],
+      [186, 363]
+     ]
+    },
+    {
+     "index": 8,
+     "direction": "right",
+     "step": 0,
+     "pose": "stand",
+     "bounds": [79, 9, 174, 371],
+     "baseline": 371,
+     "headShift": [0, 0],
+     "crown": 9,
+     "join": {
+      "neck": [131.0, 96],
+      "waist": [126.5, 229]
+     },
+     "face": {
+      "eye": [158, 58],
+      "brow": [159, 51],
+      "nose": [174, 68],
+      "mouth": [171, 79],
+      "chin": [168, 95],
+      "ear": [126, 70]
+     },
+     "shoulders": [
+      [81, 126],
+      [159, 126]
+     ],
+     "hands": [
+      [132, 235]
+     ],
+     "feet": [
+      [129, 371]
+     ]
+    },
+    {
+     "index": 9,
+     "direction": "right",
+     "step": 1,
+     "pose": "step A",
+     "bounds": [39, 10, 228, 368],
+     "baseline": 368,
+     "headShift": [1, 0],
+     "crown": 10,
+     "join": {
+      "neck": [132.5, 96],
+      "waist": [125.0, 218]
+     },
+     "face": {
+      "eye": [159, 58],
+      "brow": [160, 51],
+      "nose": [175, 68],
+      "mouth": [172, 79],
+      "chin": [169, 95],
+      "ear": [127, 70]
+     },
+     "shoulders": [
+      [78, 126],
+      [155, 126]
+     ],
+     "hands": [
+      [67, 224],
+      [197, 187]
+     ],
+     "feet": [
+      [68, 364],
+      [192, 367]
+     ]
+    },
+    {
+     "index": 10,
+     "direction": "right",
+     "step": 2,
+     "pose": "stand",
+     "bounds": [79, 9, 174, 371],
+     "baseline": 371,
+     "headShift": [0, 0],
+     "crown": 9,
+     "join": {
+      "neck": [132.0, 95],
+      "waist": [127.5, 229]
+     },
+     "face": {
+      "eye": [158, 58],
+      "brow": [159, 51],
+      "nose": [174, 68],
+      "mouth": [171, 79],
+      "chin": [168, 95],
+      "ear": [126, 70]
+     },
+     "shoulders": [
+      [81, 125],
+      [159, 125]
+     ],
+     "hands": [
+      [125, 235]
+     ],
+     "feet": [
+      [133, 371]
+     ]
+    },
+    {
+     "index": 11,
+     "direction": "right",
+     "step": 3,
+     "pose": "step B",
+     "bounds": [36, 10, 228, 366],
+     "baseline": 366,
+     "headShift": [0, 0],
+     "crown": 10,
+     "join": {
+      "neck": [132.0, 96],
+      "waist": [128.5, 222]
+     },
+     "face": {
+      "eye": [158, 58],
+      "brow": [159, 51],
+      "nose": [174, 68],
+      "mouth": [171, 79],
+      "chin": [168, 95],
+      "ear": [126, 70]
+     },
+     "shoulders": [
+      [78, 126],
+      [155, 126]
+     ],
+     "hands": [
+      [62, 221],
+      [194, 186]
+     ],
+     "feet": [
+      [64, 365],
+      [198, 366]
+     ]
+    },
+    {
+     "index": 12,
+     "direction": "up",
+     "step": 0,
+     "pose": "stand",
+     "bounds": [49, 10, 206, 367],
+     "baseline": 367,
+     "headShift": [0, 0],
+     "crown": 10,
+     "join": {
+      "neck": [120.0, 97],
+      "waist": [133.0, 236]
+     },
+     "face": {
+      "earL": [100, 76],
+      "earR": [156, 76],
+      "nape": [128, 94]
+     },
+     "shoulders": [
+      [71, 127],
+      [185, 127]
+     ],
+     "hands": [
+      [72, 245],
+      [185, 245]
+     ],
+     "feet": [
+      [127, 367]
+     ]
+    },
+    {
+     "index": 13,
+     "direction": "up",
+     "step": 1,
+     "pose": "step A",
+     "bounds": [47, 11, 209, 371],
+     "baseline": 371,
+     "headShift": [0, 0],
+     "crown": 11,
+     "join": {
+      "neck": [118.0, 98],
+      "waist": [129.5, 225]
+     },
+     "face": {
+      "earL": [100, 76],
+      "earR": [156, 76],
+      "nape": [128, 94]
+     },
+     "shoulders": [
+      [69, 128],
+      [185, 128]
+     ],
+     "hands": [
+      [66, 225],
+      [194, 218]
+     ],
+     "feet": [
+      [130, 371]
+     ]
+    },
+    {
+     "index": 14,
+     "direction": "up",
+     "step": 2,
+     "pose": "stand",
+     "bounds": [51, 10, 205, 367],
+     "baseline": 367,
+     "headShift": [0, 0],
+     "crown": 10,
+     "join": {
+      "neck": [126.0, 97],
+      "waist": [130.0, 237]
+     },
+     "face": {
+      "earL": [100, 76],
+      "earR": [156, 76],
+      "nape": [128, 94]
+     },
+     "shoulders": [
+      [70, 127],
+      [185, 127]
+     ],
+     "hands": [
+      [73, 245],
+      [185, 244]
+     ],
+     "feet": [
+      [107, 367],
+      [152, 367]
+     ]
+    },
+    {
+     "index": 15,
+     "direction": "up",
+     "step": 3,
+     "pose": "step B",
+     "bounds": [45, 11, 209, 371],
+     "baseline": 371,
+     "headShift": [0, 0],
+     "crown": 11,
+     "join": {
+      "neck": [131.0, 97],
+      "waist": [127.5, 225]
+     },
+     "face": {
+      "earL": [100, 76],
+      "earR": [156, 76],
+      "nape": [128, 94]
+     },
+     "shoulders": [
+      [68, 127],
+      [185, 127]
+     ],
+     "hands": [
+      [65, 222],
+      [194, 226]
+     ],
+     "feet": [
+      [130, 371]
+     ]
+    }
+   ]
+  },
+  "beanie": {
+   "sprite": "assets/looks/beanie/sprite.webp",
+   "portraits": "assets/looks/beanie/portraits.webp",
+   "feetY": 377,
+   "family": "M1",
+   "head": "H2",
+   "headSize": {
+    "eyeToChin": 47,
+    "skullTopToChin": 94,
+    "earToEar": 67,
+    "eyeSpacing": 29,
+    "sideEyeToChin": 44,
+    "sideNoseToEar": 50
+   },
+   "frames": [
+    {
+     "index": 0,
+     "direction": "down",
+     "step": 0,
+     "pose": "stand",
+     "bounds": [55, 16, 211, 376],
+     "baseline": 376,
+     "headShift": [0, 0],
+     "crown": 16,
+     "join": {
+      "neck": [136.0, 130],
+      "waist": [134.0, 242]
+     },
+     "face": {
+      "eyeL": [125, 82],
+      "eyeR": [154, 82],
+      "brow": [140, 74],
+      "nose": [140, 98],
+      "mouth": [140, 109],
+      "chin": [140, 129],
+      "earL": [105, 90],
+      "earR": [172, 90]
+     },
+     "shoulders": [
+      [72, 160],
+      [198, 160]
+     ],
+     "hands": [
+      [79, 265],
+      [188, 264]
+     ],
+     "feet": [
+      [105, 376],
+      [163, 376]
+     ]
+    },
+    {
+     "index": 1,
+     "direction": "down",
+     "step": 1,
+     "pose": "step A",
+     "bounds": [47, 17, 206, 379],
+     "baseline": 379,
+     "headShift": [-7, 0],
+     "crown": 17,
+     "join": {
+      "neck": [130.0, 130],
+      "waist": [127.5, 239]
+     },
+     "face": {
+      "eyeL": [118, 82],
+      "eyeR": [147, 82],
+      "brow": [133, 74],
+      "nose": [133, 98],
+      "mouth": [133, 109],
+      "chin": [133, 129],
+      "earL": [98, 90],
+      "earR": [165, 90]
+     },
+     "shoulders": [
+      [64, 160],
+      [193, 160]
+     ],
+     "hands": [
+      [78, 231],
+      [188, 247]
+     ],
+     "feet": [
+      [136, 379]
+     ]
+    },
+    {
+     "index": 2,
+     "direction": "down",
+     "step": 2,
+     "pose": "stand",
+     "bounds": [51, 17, 209, 376],
+     "baseline": 376,
+     "headShift": [-6, 0],
+     "crown": 17,
+     "join": {
+      "neck": [131.5, 130],
+      "waist": [129.0, 242]
+     },
+     "face": {
+      "eyeL": [119, 82],
+      "eyeR": [148, 82],
+      "brow": [134, 74],
+      "nose": [134, 98],
+      "mouth": [134, 109],
+      "chin": [134, 129],
+      "earL": [99, 90],
+      "earR": [166, 90]
+     },
+     "shoulders": [
+      [67, 160],
+      [196, 160]
+     ],
+     "hands": [
+      [75, 264],
+      [186, 265]
+     ],
+     "feet": [
+      [103, 376],
+      [158, 376]
+     ]
+    },
+    {
+     "index": 3,
+     "direction": "down",
+     "step": 3,
+     "pose": "step B",
+     "bounds": [51, 17, 207, 379],
+     "baseline": 379,
+     "headShift": [-7, 0],
+     "crown": 17,
+     "join": {
+      "neck": [131.0, 130],
+      "waist": [135.5, 239]
+     },
+     "face": {
+      "eyeL": [118, 82],
+      "eyeR": [147, 82],
+      "brow": [133, 74],
+      "nose": [133, 98],
+      "mouth": [133, 109],
+      "chin": [133, 129],
+      "earL": [98, 90],
+      "earR": [165, 90]
+     },
+     "shoulders": [
+      [65, 160],
+      [191, 160]
+     ],
+     "hands": [
+      [69, 251],
+      [178, 224]
+     ],
+     "feet": [
+      [125, 379]
+     ]
+    },
+    {
+     "index": 4,
+     "direction": "left",
+     "step": 0,
+     "pose": "stand",
+     "bounds": [79, 20, 174, 374],
+     "baseline": 374,
+     "headShift": [0, 0],
+     "crown": 20,
+     "join": {
+      "neck": [125.5, 122],
+      "waist": [126.0, 237]
+     },
+     "face": {
+      "eye": [98, 78],
+      "brow": [97, 69],
+      "nose": [80, 89],
+      "mouth": [88, 102],
+      "chin": [95, 122],
+      "ear": [130, 88]
+     },
+     "shoulders": [
+      [100, 152],
+      [167, 152]
+     ],
+     "hands": [
+      [130, 254]
+     ],
+     "feet": [
+      [125, 373]
+     ]
+    },
+    {
+     "index": 5,
+     "direction": "left",
+     "step": 1,
+     "pose": "step A",
+     "bounds": [35, 20, 210, 373],
+     "baseline": 373,
+     "headShift": [-8, 0],
+     "crown": 20,
+     "join": {
+      "neck": [117.5, 122],
+      "waist": [124.0, 229]
+     },
+     "face": {
+      "eye": [90, 78],
+      "brow": [89, 69],
+      "nose": [72, 89],
+      "mouth": [80, 102],
+      "chin": [87, 122],
+      "ear": [122, 88]
+     },
+     "shoulders": [
+      [95, 152],
+      [168, 152]
+     ],
+     "hands": [
+      [51, 209],
+      [184, 238]
+     ],
+     "feet": [
+      [70, 373],
+      [180, 373]
+     ]
+    },
+    {
+     "index": 6,
+     "direction": "left",
+     "step": 2,
+     "pose": "stand",
+     "bounds": [79, 20, 175, 374],
+     "baseline": 374,
+     "headShift": [1, 0],
+     "crown": 20,
+     "join": {
+      "neck": [126.5, 122],
+      "waist": [126.0, 236]
+     },
+     "face": {
+      "eye": [99, 78],
+      "brow": [98, 69],
+      "nose": [81, 89],
+      "mouth": [89, 102],
+      "chin": [96, 122],
+      "ear": [131, 88]
+     },
+     "shoulders": [
+      [101, 152],
+      [168, 152]
+     ],
+     "hands": [
+      [130, 254]
+     ],
+     "feet": [
+      [125, 373]
+     ]
+    },
+    {
+     "index": 7,
+     "direction": "left",
+     "step": 3,
+     "pose": "step B",
+     "bounds": [31, 20, 211, 374],
+     "baseline": 374,
+     "headShift": [-8, 0],
+     "crown": 20,
+     "join": {
+      "neck": [117.5, 123],
+      "waist": [124.0, 229]
+     },
+     "face": {
+      "eye": [90, 78],
+      "brow": [89, 69],
+      "nose": [72, 89],
+      "mouth": [80, 102],
+      "chin": [87, 122],
+      "ear": [122, 88]
+     },
+     "shoulders": [
+      [95, 153],
+      [168, 153]
+     ],
+     "hands": [
+      [60, 216],
+      [182, 230]
+     ],
+     "feet": [
+      [65, 371],
+      [179, 374]
+     ]
+    },
+    {
+     "index": 8,
+     "direction": "right",
+     "step": 0,
+     "pose": "stand",
+     "bounds": [82, 19, 179, 374],
+     "baseline": 374,
+     "headShift": [0, 0],
+     "crown": 19,
+     "join": {
+      "neck": [132.5, 122],
+      "waist": [130.0, 234]
+     },
+     "face": {
+      "eye": [160, 76],
+      "brow": [161, 67],
+      "nose": [179, 88],
+      "mouth": [172, 101],
+      "chin": [166, 121],
+      "ear": [129, 86]
+     },
+     "shoulders": [
+      [92, 152],
+      [157, 152]
+     ],
+     "hands": [
+      [130, 254]
+     ],
+     "feet": [
+      [131, 373]
+     ]
+    },
+    {
+     "index": 9,
+     "direction": "right",
+     "step": 1,
+     "pose": "step A",
+     "bounds": [38, 20, 215, 373],
+     "baseline": 373,
+     "headShift": [1, 1],
+     "crown": 20,
+     "join": {
+      "neck": [133.0, 123],
+      "waist": [121.5, 229]
+     },
+     "face": {
+      "eye": [161, 77],
+      "brow": [162, 68],
+      "nose": [180, 89],
+      "mouth": [173, 102],
+      "chin": [167, 122],
+      "ear": [130, 87]
+     },
+     "shoulders": [
+      [80, 153],
+      [152, 153]
+     ],
+     "hands": [
+      [64, 237],
+      [194, 207]
+     ],
+     "feet": [
+      [70, 373],
+      [180, 373]
+     ]
+    },
+    {
+     "index": 10,
+     "direction": "right",
+     "step": 2,
+     "pose": "stand",
+     "bounds": [82, 20, 181, 374],
+     "baseline": 374,
+     "headShift": [1, 0],
+     "crown": 20,
+     "join": {
+      "neck": [133.5, 122],
+      "waist": [129.0, 234]
+     },
+     "face": {
+      "eye": [161, 76],
+      "brow": [162, 67],
+      "nose": [180, 88],
+      "mouth": [173, 101],
+      "chin": [167, 121],
+      "ear": [130, 86]
+     },
+     "shoulders": [
+      [91, 152],
+      [157, 152]
+     ],
+     "hands": [
+      [130, 254]
+     ],
+     "feet": [
+      [131, 373]
+     ]
+    },
+    {
+     "index": 11,
+     "direction": "right",
+     "step": 3,
+     "pose": "step B",
+     "bounds": [35, 20, 217, 374],
+     "baseline": 374,
+     "headShift": [0, 1],
+     "crown": 20,
+     "join": {
+      "neck": [133.0, 122],
+      "waist": [124.5, 229]
+     },
+     "face": {
+      "eye": [160, 77],
+      "brow": [161, 68],
+      "nose": [179, 89],
+      "mouth": [172, 102],
+      "chin": [166, 122],
+      "ear": [129, 87]
+     },
+     "shoulders": [
+      [81, 152],
+      [154, 152]
+     ],
+     "hands": [
+      [68, 230],
+      [192, 210]
+     ],
+     "feet": [
+      [65, 374],
+      [184, 373]
+     ]
+    },
+    {
+     "index": 12,
+     "direction": "up",
+     "step": 0,
+     "pose": "stand",
+     "bounds": [51, 19, 207, 374],
+     "baseline": 374,
+     "headShift": [0, 0],
+     "crown": 19,
+     "join": {
+      "neck": [129.0, 113],
+      "waist": [131.5, 240]
+     },
+     "face": {
+      "earL": [95, 94],
+      "earR": [164, 94],
+      "nape": [130, 114]
+     },
+     "shoulders": [
+      [74, 143],
+      [184, 143]
+     ],
+     "hands": [
+      [74, 262],
+      [185, 262]
+     ],
+     "feet": [
+      [101, 373],
+      [160, 373]
+     ]
+    },
+    {
+     "index": 13,
+     "direction": "up",
+     "step": 1,
+     "pose": "step A",
+     "bounds": [50, 19, 200, 374],
+     "baseline": 374,
+     "headShift": [0, 0],
+     "crown": 19,
+     "join": {
+      "neck": [119.0, 113],
+      "waist": [127.5, 232]
+     },
+     "face": {
+      "earL": [95, 94],
+      "earR": [164, 94],
+      "nape": [130, 114]
+     },
+     "shoulders": [
+      [74, 143],
+      [184, 143]
+     ],
+     "hands": [
+      [67, 234]
+     ],
+     "feet": [
+      [128, 373]
+     ]
+    },
+    {
+     "index": 14,
+     "direction": "up",
+     "step": 2,
+     "pose": "stand",
+     "bounds": [50, 19, 207, 374],
+     "baseline": 374,
+     "headShift": [0, 0],
+     "crown": 19,
+     "join": {
+      "neck": [132.0, 113],
+      "waist": [129.0, 234]
+     },
+     "face": {
+      "earL": [95, 94],
+      "earR": [164, 94],
+      "nape": [130, 114]
+     },
+     "shoulders": [
+      [72, 143],
+      [184, 143]
+     ],
+     "hands": [
+      [73, 263],
+      [185, 263]
+     ],
+     "feet": [
+      [100, 373],
+      [159, 373]
+     ]
+    },
+    {
+     "index": 15,
+     "direction": "up",
+     "step": 3,
+     "pose": "step B",
+     "bounds": [53, 20, 201, 374],
+     "baseline": 374,
+     "headShift": [0, 0],
+     "crown": 20,
+     "join": {
+      "neck": [121.0, 114],
+      "waist": [128.5, 233]
+     },
+     "face": {
+      "earL": [95, 94],
+      "earR": [164, 94],
+      "nape": [130, 114]
+     },
+     "shoulders": [
+      [76, 144],
+      [187, 144]
+     ],
+     "hands": [
+      [68, 231]
+     ],
+     "feet": [
+      [132, 373]
+     ]
+    }
+   ]
+  },
+  "flannel": {
+   "sprite": "assets/looks/flannel/sprite.webp",
+   "portraits": "assets/looks/flannel/portraits.webp",
+   "feetY": 371,
+   "family": "M1",
+   "head": "H1",
+   "headSize": {
+    "eyeToChin": 37,
+    "skullTopToChin": 74,
+    "earToEar": 54,
+    "eyeSpacing": 23,
+    "sideEyeToChin": 37,
+    "sideNoseToEar": 46
+   },
+   "frames": [
+    {
+     "index": 0,
+     "direction": "down",
+     "step": 0,
+     "pose": "stand",
+     "bounds": [60, 16, 195, 370],
+     "baseline": 370,
+     "headShift": [0, 0],
+     "crown": 16,
+     "join": {
+      "neck": [127.0, 103],
+      "waist": [127.5, 240]
+     },
+     "face": {
+      "eyeL": [117, 65],
+      "eyeR": [140, 65],
+      "brow": [129, 57],
+      "nose": [129, 76],
+      "mouth": [129, 84],
+      "chin": [129, 102],
+      "earL": [101, 74],
+      "earR": [155, 74]
+     },
+     "shoulders": [
+      [72, 133],
+      [183, 133]
+     ],
+     "hands": [
+      [82, 241],
+      [174, 242]
+     ],
+     "feet": [
+      [128, 370]
+     ]
+    },
+    {
+     "index": 1,
+     "direction": "down",
+     "step": 1,
+     "pose": "step A",
+     "bounds": [56, 16, 193, 370],
+     "baseline": 370,
+     "headShift": [0, 0],
+     "crown": 16,
+     "join": {
+      "neck": [127.0, 103],
+      "waist": [126.0, 238]
+     },
+     "face": {
+      "eyeL": [117, 65],
+      "eyeR": [140, 65],
+      "brow": [129, 57],
+      "nose": [129, 76],
+      "mouth": [129, 84],
+      "chin": [129, 102],
+      "earL": [101, 74],
+      "earR": [155, 74]
+     },
+     "shoulders": [
+      [71, 133],
+      [180, 133]
+     ],
+     "hands": [
+      [82, 211],
+      [180, 230]
+     ],
+     "feet": [
+      [127, 370]
+     ]
+    },
+    {
+     "index": 2,
+     "direction": "down",
+     "step": 2,
+     "pose": "stand",
+     "bounds": [60, 16, 195, 370],
+     "baseline": 370,
+     "headShift": [0, 0],
+     "crown": 16,
+     "join": {
+      "neck": [128.0, 103],
+      "waist": [128.0, 240]
+     },
+     "face": {
+      "eyeL": [117, 65],
+      "eyeR": [140, 65],
+      "brow": [129, 57],
+      "nose": [129, 76],
+      "mouth": [129, 84],
+      "chin": [129, 102],
+      "earL": [101, 74],
+      "earR": [155, 74]
+     },
+     "shoulders": [
+      [72, 133],
+      [183, 133]
+     ],
+     "hands": [
+      [82, 241],
+      [174, 241]
+     ],
+     "feet": [
+      [128, 370]
+     ]
+    },
+    {
+     "index": 3,
+     "direction": "down",
+     "step": 3,
+     "pose": "step B",
+     "bounds": [58, 18, 194, 370],
+     "baseline": 370,
+     "headShift": [0, 3],
+     "crown": 18,
+     "join": {
+      "neck": [128.0, 105],
+      "waist": [126.0, 238]
+     },
+     "face": {
+      "eyeL": [117, 68],
+      "eyeR": [140, 68],
+      "brow": [129, 60],
+      "nose": [129, 79],
+      "mouth": [129, 87],
+      "chin": [129, 105],
+      "earL": [101, 77],
+      "earR": [155, 77]
+     },
+     "shoulders": [
+      [72, 135],
+      [181, 135]
+     ],
+     "hands": [
+      [85, 218],
+      [182, 225]
+     ],
+     "feet": [
+      [109, 339],
+      [141, 370]
+     ]
+    },
+    {
+     "index": 4,
+     "direction": "left",
+     "step": 0,
+     "pose": "stand",
+     "bounds": [84, 17, 164, 371],
+     "baseline": 371,
+     "headShift": [0, 0],
+     "crown": 17,
+     "join": {
+      "neck": [124.0, 101],
+      "waist": [122.5, 227]
+     },
+     "face": {
+      "eye": [101, 63],
+      "brow": [100, 55],
+      "nose": [84, 72],
+      "mouth": [90, 84],
+      "chin": [96, 100],
+      "ear": [130, 71]
+     },
+     "shoulders": [
+      [101, 131],
+      [159, 131]
+     ],
+     "hands": [
+      [125, 237]
+     ],
+     "feet": [
+      [119, 370]
+     ]
+    },
+    {
+     "index": 5,
+     "direction": "left",
+     "step": 1,
+     "pose": "step A",
+     "bounds": [29, 17, 217, 369],
+     "baseline": 369,
+     "headShift": [-6, 0],
+     "crown": 17,
+     "join": {
+      "neck": [118.5, 101],
+      "waist": [128.5, 227]
+     },
+     "face": {
+      "eye": [95, 63],
+      "brow": [94, 55],
+      "nose": [78, 72],
+      "mouth": [84, 84],
+      "chin": [90, 100],
+      "ear": [124, 71]
+     },
+     "shoulders": [
+      [98, 131],
+      [157, 131]
+     ],
+     "hands": [
+      [58, 209],
+      [178, 223]
+     ],
+     "feet": [
+      [58, 367],
+      [188, 369]
+     ]
+    },
+    {
+     "index": 6,
+     "direction": "left",
+     "step": 2,
+     "pose": "stand",
+     "bounds": [84, 17, 164, 371],
+     "baseline": 371,
+     "headShift": [0, 0],
+     "crown": 17,
+     "join": {
+      "neck": [124.5, 101],
+      "waist": [125.0, 228]
+     },
+     "face": {
+      "eye": [101, 63],
+      "brow": [100, 55],
+      "nose": [84, 72],
+      "mouth": [90, 84],
+      "chin": [96, 100],
+      "ear": [130, 71]
+     },
+     "shoulders": [
+      [101, 131],
+      [159, 131]
+     ],
+     "hands": [
+      [125, 237]
+     ],
+     "feet": [
+      [119, 370]
+     ]
+    },
+    {
+     "index": 7,
+     "direction": "left",
+     "step": 3,
+     "pose": "step B",
+     "bounds": [33, 17, 208, 368],
+     "baseline": 368,
+     "headShift": [-6, 0],
+     "crown": 17,
+     "join": {
+      "neck": [118.5, 101],
+      "waist": [122.5, 235]
+     },
+     "face": {
+      "eye": [95, 63],
+      "brow": [94, 55],
+      "nose": [78, 72],
+      "mouth": [84, 84],
+      "chin": [90, 100],
+      "ear": [124, 71]
+     },
+     "shoulders": [
+      [96, 131],
+      [157, 131]
+     ],
+     "hands": [
+      [71, 216],
+      [177, 227]
+     ],
+     "feet": [
+      [66, 368],
+      [184, 363]
+     ]
+    },
+    {
+     "index": 8,
+     "direction": "right",
+     "step": 0,
+     "pose": "stand",
+     "bounds": [92, 17, 173, 371],
+     "baseline": 371,
+     "headShift": [0, 0],
+     "crown": 17,
+     "join": {
+      "neck": [132.5, 101],
+      "waist": [130.5, 229]
+     },
+     "face": {
+      "eye": [156, 63],
+      "brow": [156, 54],
+      "nose": [173, 72],
+      "mouth": [168, 82],
+      "chin": [165, 100],
+      "ear": [127, 71]
+     },
+     "shoulders": [
+      [96, 131],
+      [148, 131]
+     ],
+     "hands": [
+      [131, 237]
+     ],
+     "feet": [
+      [137, 370]
+     ]
+    },
+    {
+     "index": 9,
+     "direction": "right",
+     "step": 1,
+     "pose": "step A",
+     "bounds": [36, 17, 222, 370],
+     "baseline": 370,
+     "headShift": [0, 0],
+     "crown": 17,
+     "join": {
+      "neck": [132.5, 101],
+      "waist": [125.0, 230]
+     },
+     "face": {
+      "eye": [156, 63],
+      "brow": [156, 54],
+      "nose": [173, 72],
+      "mouth": [168, 82],
+      "chin": [165, 100],
+      "ear": [127, 71]
+     },
+     "shoulders": [
+      [95, 131],
+      [151, 131]
+     ],
+     "hands": [
+      [73, 223],
+      [191, 209]
+     ],
+     "feet": [
+      [65, 370],
+      [194, 366]
+     ]
+    },
+    {
+     "index": 10,
+     "direction": "right",
+     "step": 2,
+     "pose": "stand",
+     "bounds": [92, 17, 172, 371],
+     "baseline": 371,
+     "headShift": [0, 0],
+     "crown": 17,
+     "join": {
+      "neck": [132.0, 101],
+      "waist": [130.5, 229]
+     },
+     "face": {
+      "eye": [156, 63],
+      "brow": [156, 54],
+      "nose": [173, 72],
+      "mouth": [168, 82],
+      "chin": [165, 100],
+      "ear": [127, 71]
+     },
+     "shoulders": [
+      [96, 131],
+      [155, 131]
+     ],
+     "hands": [
+      [131, 237]
+     ],
+     "feet": [
+      [137, 370]
+     ]
+    },
+    {
+     "index": 11,
+     "direction": "right",
+     "step": 3,
+     "pose": "step B",
+     "bounds": [43, 18, 218, 370],
+     "baseline": 370,
+     "headShift": [1, 2],
+     "crown": 18,
+     "join": {
+      "neck": [133.5, 103],
+      "waist": [126.0, 234]
+     },
+     "face": {
+      "eye": [157, 65],
+      "brow": [157, 56],
+      "nose": [174, 74],
+      "mouth": [169, 84],
+      "chin": [166, 102],
+      "ear": [128, 73]
+     },
+     "shoulders": [
+      [95, 133],
+      [154, 133]
+     ],
+     "hands": [
+      [69, 229],
+      [175, 214]
+     ],
+     "feet": [
+      [64, 366],
+      [186, 369]
+     ]
+    },
+    {
+     "index": 12,
+     "direction": "up",
+     "step": 0,
+     "pose": "stand",
+     "bounds": [60, 21, 195, 368],
+     "baseline": 368,
+     "headShift": [0, 0],
+     "crown": 21,
+     "join": {
+      "neck": [127.0, 97],
+      "waist": [128.0, 239]
+     },
+     "face": {
+      "earL": [100, 76],
+      "earR": [157, 76],
+      "nape": [128, 98]
+     },
+     "shoulders": [
+      [75, 127],
+      [180, 127]
+     ],
+     "hands": [
+      [81, 241],
+      [174, 241]
+     ],
+     "feet": [
+      [107, 368],
+      [149, 368]
+     ]
+    },
+    {
+     "index": 13,
+     "direction": "up",
+     "step": 1,
+     "pose": "step A",
+     "bounds": [54, 20, 191, 369],
+     "baseline": 369,
+     "headShift": [-1, -1],
+     "crown": 20,
+     "join": {
+      "neck": [127.0, 96],
+      "waist": [128.0, 231]
+     },
+     "face": {
+      "earL": [99, 75],
+      "earR": [156, 75],
+      "nape": [127, 97]
+     },
+     "shoulders": [
+      [72, 126],
+      [176, 126]
+     ],
+     "hands": [
+      [74, 210]
+     ],
+     "feet": [
+      [106, 352],
+      [141, 368]
+     ]
+    },
+    {
+     "index": 14,
+     "direction": "up",
+     "step": 2,
+     "pose": "stand",
+     "bounds": [60, 21, 195, 369],
+     "baseline": 369,
+     "headShift": [0, 0],
+     "crown": 21,
+     "join": {
+      "neck": [128.0, 97],
+      "waist": [128.0, 238]
+     },
+     "face": {
+      "earL": [100, 76],
+      "earR": [157, 76],
+      "nape": [128, 98]
+     },
+     "shoulders": [
+      [75, 127],
+      [180, 127]
+     ],
+     "hands": [
+      [82, 241],
+      [174, 241]
+     ],
+     "feet": [
+      [107, 368],
+      [149, 368]
+     ]
+    },
+    {
+     "index": 15,
+     "direction": "up",
+     "step": 3,
+     "pose": "step B",
+     "bounds": [56, 21, 194, 369],
+     "baseline": 369,
+     "headShift": [0, 0],
+     "crown": 21,
+     "join": {
+      "neck": [128.0, 97],
+      "waist": [128.0, 233]
+     },
+     "face": {
+      "earL": [100, 76],
+      "earR": [157, 76],
+      "nape": [128, 98]
+     },
+     "shoulders": [
+      [74, 127],
+      [178, 127]
+     ],
+     "hands": [
+      [69, 214],
+      [180, 202]
+     ],
+     "feet": [
+      [136, 368]
+     ]
+    }
+   ]
+  }
+ },
+ "heads": {
+  "H1": {
+   "characters": [
+    "hoodie",
+    "flannel"
+   ],
+   "eyeToChin": [37, 39],
+   "skullTopToChin": [74, 78],
+   "earToEar": [54, 57],
+   "eyeSpacing": [23, 25],
+   "sideEyeToChin": [37, 37],
+   "sideNoseToEar": [46, 49]
+  },
+  "H2": {
+   "characters": [
+    "beanie"
+   ],
+   "eyeToChin": [47, 47],
+   "skullTopToChin": [94, 94],
+   "earToEar": [67, 67],
+   "eyeSpacing": [29, 29],
+   "sideEyeToChin": [44, 44],
+   "sideNoseToEar": [50, 50]
+  }
+ },
+ "families": {
+  "M1": {
+   "characters": [
+    "hoodie",
+    "beanie",
+    "flannel"
+   ],
+   "standingHeight": [348, 363],
+   "frontWidth": [136, 159],
+   "neckToWaist": [112, 142],
+   "waistToFloor": [131, 138],
+   "crownRow": [9, 21],
+   "baselineRow": [365, 379],
+   "feetY": [371, 377]
+  }
+ },
+ "hatFit": {
+  "H2": {
+   "art": "assets/artist/beanie-hat.webp",
+   "down": {
+    "boxFromNeck": [-42, -113, 45, -48],
+    "size": [88, 66],
+    "edgeAtNeckCentre": -71,
+    "edgeAboveEye": 21
+   },
+   "left": {
+    "boxFromNeck": [-46, -102, 46, -27],
+    "size": [93, 76],
+    "edgeAtNeckCentre": -44,
+    "edgeAboveEye": 20
+   },
+   "right": {
+    "boxFromNeck": [-46, -102, 44, -28],
+    "size": [92, 75],
+    "edgeAtNeckCentre": -44,
+    "edgeAboveEye": 20
+   },
+   "up": {
+    "boxFromNeck": [-44, -94, 44, -16],
+    "size": [89, 79],
+    "edgeAtNeckCentre": -16
+   }
+  }
+ }
+}

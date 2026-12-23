@@ -1,11 +1,20 @@
 // Dresses the artist (docs/fashion.md): draws the layers from scripts/cut-artist.py, in the colours they wear, into one walking
 // sheet and one portrait strip in the format every character uses. Once made, lookFor(build) in looks.js hands it to every scene.
 //   build.wear: {face, skin, hair, hairColor, hat, top:[shape, colour], tee, chain, legs:[shape, colour], shoes: colour}
+//   face: hoodie, beanie, flannel, or a plain head m1 to m6 (male), f1 to f6 (female). hair can be 'buzz', 'shaved' or any of CUTS on a plain head.
+//   top and legs m1 or f1: that body's T-shirt with bare arms, and shorts with bare legs. cap: the hat's shape, when it isn't the knit cap.
 //   Shoes keep the shape that was painted with the trousers: a walking foot only meets the leg it was drawn for.
 //   colours are '#rrggbb', or null for the colour the piece was painted in. hat, chain: undefined or false for none.
-import {ANCHORS,MID} from './artist-art.js';
+import {ANCHORS as CAST,MID as CAST_MID} from './artist-art.js';
+import {BODY_ANCHORS,BODY_MID,HEAD_WIDTH} from './body-art.js';
 import {DRESSED,wearKey,SPRITE_SIZE,PORTRAIT_SIZE,lookFor} from './looks.js';
 
+const ANCHORS={...CAST,...BODY_ANCHORS},MID={...CAST_MID,...BODY_MID},BODIES=['m1','f1'];
+// The plain heads all sit where their body's first head does, so they are placed the same way.
+const onBody=face=>/^[mf][1-6]$/.test(face)?face[0]+'1':face;
+// Haircuts painted on their own, and the body whose first head each was fitted to. OVER: long enough to fall outside the collar.
+// THIN: scalp shows through. The others get clipped hair underneath, so no bare scalp shows at an edge.
+const CUTS=Object.fromEntries([['m1','waves taper flattop afro cornrows twists wavy slick'],['f1','coils bigafro crop curls lob bob bun braids longlocs longbraids longcurls straight']].flatMap(([b,l])=>l.split(' ').map(n=>[n,b]))),OVER=new Set(['curls','lob','bob','braids','longlocs','longbraids','longcurls','straight']),THIN=new Set(['waves','taper','flattop','cornrows']);
 const FW=256,FH=384,images=new Map(),making=new Map();
 const load=name=>{if(!images.has(name))images.set(name,new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{images.delete(name);no(new Error(`Can't load ${name}`));};i.src=`assets/artist/${name}.webp`;}));return images.get(name);};
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
@@ -24,12 +33,14 @@ function ramp(colour,mid,pale){
 }
 function paint(d,r,mode){
   for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;
-    // On a face, what isn't skin stays as it is: eyes, brows, beard, earrings.
-    if(mode==='skin'&&d[i]-d[i+2]<22)continue;
+    // On a face, what isn't skin stays as it is: brows, beard, earrings, and the whites of the eyes, which scripts/mark-eyes.py marks with alpha 254.
+    // Those lose the warmth they were painted with, or they look cream beside pale skin.
+    if(mode==='skin'){if(d[i+3]===254){const v=(d[i]*.299+d[i+1]*.587+d[i+2]*.114)*1.05;for(let k=0;k<3;k++)d[i+k]=d[i+k]*.35+v*.65;continue;}if(d[i]-d[i+2]<22)continue;}
     const l=Math.round(d[i]*.299+d[i+1]*.587+d[i+2]*.114)*3;d[i]=r[l];d[i+1]=r[l+1];d[i+2]=r[l+2];}
 }
-async function layer(name,colour,mode){
-  const img=await load(name),c=canvas(img.naturalWidth,img.naturalHeight),x=c.getContext('2d',{willReadFrequently:!!colour});x.drawImage(img,0,0);if(!colour)return c;
+const mix=(a,b,k)=>'#'+hex(a).map((v,i)=>Math.round(v*(1-k)+hex(b)[i]*k).toString(16).padStart(2,'0')).join('');
+async function layer(name,colour,mode,wide=0){
+  const img=await load(name),c=canvas(wide||img.naturalWidth,img.naturalHeight),x=c.getContext('2d',{willReadFrequently:!!colour});x.drawImage(img,0,0);if(!colour)return c;
   const data=x.getImageData(0,0,c.width,c.height),d=data.data,r=ramp(colour,MID[name]??90,mode==='shoes');
   paint(d,r,mode);
   x.putImageData(data,0,0);return c;
@@ -37,39 +48,55 @@ async function layer(name,colour,mode){
 
 // ---------- putting it together ----------
 const src=s=>s==='plain'?'flannel':s;
-async function compose(w,portrait){
-  const p=portrait?'-p':'',[ts,tc]=w.top,t=src(ts),[ls,lc]=w.legs,hatOwn=w.hair==='beanie',L={};
-  const want=[['face',`${w.face}-face`,w.skin,'skin'],['hair',`${w.hair}-hair`,w.hairColor],['back',`${t}-back`,tc],['tee',`${t}-tee`,w.tee],['top',`${t}-${ts==='plain'?'plain':'top'}`,tc]];
-  if(w.hat!==undefined&&w.hat!==false)want.push(['hat','beanie-hat',w.hat]);
-  if(t!=='hoodie'&&w.chain!==undefined&&w.chain!==false)want.push(['chain',`${t}-chain`,w.chain]);
+// calm: only the first expression of the close-up, for a small picture.
+async function compose(w,portrait,calm=false){
+  const faces=calm?1:3,p=portrait?'-p':'',[ts,tc]=w.top,t=src(ts),[ls,lc]=w.legs,hatOwn=w.hair==='beanie',L={},plainTop=BODIES.includes(t),FA=onBody(w.face),buzz=w.hair==='buzz',HA=buzz||w.hair==='shaved'?FA:CUTS[w.hair]??w.hair,over=OVER.has(w.hair),wide=over||w.hair==='bigafro';
+  const want=[['face',`${w.face}-face`,w.skin,'skin'],['top',`${t}-${ts==='plain'?'plain':'top'}`,tc]];
+  // Clipped hair lets some of the skin through.
+  if(buzz)want.push(['hair',`${w.face}-hair`,mix(w.hairColor??'#2a211d',w.skin??'#96592f',.3)]);else if(w.hair!=='shaved')want.push(['hair',`${w.hair}-hair`,w.hairColor]);
+  if(CUTS[w.hair]&&!THIN.has(w.hair)&&HEAD_WIDTH[w.face])want.push(['under',`${w.face}-hair`,mix(w.hairColor??'#2a211d',w.skin??'#96592f',.5)]);
+  if(plainTop&&portrait)want.push(['back',`${t}-back`,tc]);
+  if(!plainTop)want.push(['back',`${t}-back`,tc],['tee',`${t}-tee`,w.tee]);
+  if(w.hat!==undefined&&w.hat!==false)want.push(['hat',`${w.cap??'beanie'}-hat`,w.hat]);
+  if(t!=='hoodie'&&!plainTop&&w.chain!==undefined&&w.chain!==false)want.push(['chain',`${t}-chain`,w.chain]);
   if(t==='beanie')want.push(['zip','beanie-zip',null]);
+  if(!portrait&&BODIES.includes(ls))want.push(['bare',`${ls}-skin`,w.skin,'skin']);
   if(!portrait)want.push(['legs',`${ls}-legs`,lc],['shoes',`${ls}-shoes`,w.shoes,'shoes'],['hands',`${t}-hands`,w.skin,'skin']);
-  await Promise.all(want.map(async([k,n,c,m])=>{L[k]=await layer(n+(k==='legs'||k==='shoes'||k==='hands'?'':p),c,m);}));
-  const size=portrait?PORTRAIT_SIZE:SPRITE_SIZE,out=canvas(size.width,size.height),x=out.getContext('2d'),fw=portrait?666:FW,fh=portrait?667:FH;
+  await Promise.all(want.map(async([k,n,c,m])=>{L[k]=await layer(n+(k==='legs'||k==='bare'||k==='shoes'||k==='hands'?'':p),c,m,calm?666:0);}));
+  const size=calm?{width:666,height:667}:portrait?PORTRAIT_SIZE:SPRITE_SIZE,out=canvas(size.width,size.height),x=out.getContext('2d'),fw=portrait?666:FW,fh=portrait?667:FH;
+  if(L.under){L.face.getContext('2d').drawImage(L.under,0,0);delete L.under;}
+  // Heads are not equally wide from the front: stretch the cut to this one.
+  if(!portrait&&CUTS[w.hair]&&HEAD_WIDTH[w.face])for(const [i,r]of [[0,0],[1,3]]){const k=HEAD_WIDTH[w.face][i]/HEAD_WIDTH[HA][i];if(Math.abs(k-1)<.02)continue;
+    for(let c=0;c<4;c++){const h=L.hair.getContext('2d'),t=canvas(fw,fh),q=ANCHORS[HA][r*4+c][0],nw=Math.round(fw*k);t.getContext('2d').drawImage(L.hair,c*fw,r*fh,fw,fh,0,0,fw,fh);h.save();h.beginPath();h.rect(c*fw,r*fh,fw,fh);h.clip();h.clearRect(c*fw,r*fh,fw,fh);h.imageSmoothingEnabled=false;h.drawImage(t,0,0,fw,fh,c*fw+Math.round(q-q*k),r*fh,nw,fh);h.restore();}}
+  // The beanie's close-up still has strands of the head it was painted on, by the far cheek.
+  if(portrait&&L.hat&&!w.cap&&w.face!=='beanie'){const h=L.hat.getContext('2d');for(let n=0;n<faces;n++)for(let i=430;i<520;i++)h.clearRect(n*fw+i,Math.round(122+(i-430)*.72),1,fh);}
   // A hat flattens the hair: nothing shows above its edge.
-  if(L.hat&&!hatOwn){
+  if(L.hat&&L.hair&&!hatOwn){
     const h=L.hair.getContext('2d'),hd=L.hat.getContext('2d').getImageData(0,0,L.hat.width,L.hat.height).data;
-    for(let n=0;n<(portrait?3:16);n++){const cx=portrait?n*fw:n%4*fw,cy=portrait?0:Math.floor(n/4)*fh,a=ANCHORS[w.hair][n],q=ANCHORS.beanie[n],dx=portrait?0:Math.round(a[0]-q[0]),dy=portrait?0:Math.round(a[1]-q[1]);let edge=-1;const col=[];
+    for(let n=0;n<(portrait?faces:16);n++){const cx=portrait?n*fw:n%4*fw,cy=portrait?0:Math.floor(n/4)*fh,a=ANCHORS[HA][n],q=ANCHORS.beanie[n],dx=portrait?0:Math.round(a[0]-q[0]),dy=portrait?0:Math.round(a[1]-q[1]);let edge=-1;const col=[];
       for(let i=0;i<fw;i++){let y=-1;for(let j=fh-1;j>=0;j--)if(hd[((cy+j)*L.hat.width+cx+i)*4+3]>60){y=j;break;}col[i]=y;edge=Math.max(edge,y);}
       const first=col.findIndex(y=>y>=0),last=fw-1-[...col].reverse().findIndex(y=>y>=0);
-      for(let i=0;i<fw;i++){const j=i-dx,y=j>=first&&j<=last?col[j]:j<first?col[first]:col[last];const to=y+dy-2;if(j<first||j>last)h.clearRect(cx+i,cy,1,fh);else if(to>0)h.clearRect(cx+i,cy,1,to);}}
+      // Hair wider than the hat curves down from its edge instead of ending in a square corner.
+      const hh=wide?h.getImageData(cx,cy,fw,fh).data:null,has=i=>{for(let y=0;y<fh;y++)if(hh[(y*fw+i)*4+3]>120)return true;return false;};let lo=first+dx,hi=last+dx;if(wide){while(lo>0&&has(lo-1))lo--;while(hi<fw-1&&has(hi+1))hi++;}
+      const drop=j=>{const d=j<first?first-j:j-last,E=(j<first?first+dx-lo:hi-last-dx)+1;return d<=0?0:Math.round(E*1.8*(1-Math.sqrt(Math.max(0,1-(d/E)**2))));};
+      for(let i=0;i<fw;i++){const j=i-dx,y=j>=first&&j<=last?col[j]:j<first?col[first]:col[last];const to=y+dy-2+(wide?drop(j):0);if(!wide&&(j<first||j>last))h.clearRect(cx+i,cy,1,fh);else if(to>0){h.clearRect(cx+i,cy,1,to);if(wide&&(j<first||j>last)){h.globalCompositeOperation='source-atop';h.fillStyle='#1a1412';h.fillRect(cx+i,cy+to,1,portrait?3:2);h.globalCompositeOperation='source-over';}}}}
   }
   // Somebody else's hair, or none of their own hat: the top of the head must not stick out above it.
-  if(w.hair!==w.face||w.face==='beanie'||L.hat){
-    const fc=L.face.getContext('2d'),tops=[L.hair,L.hat].filter(Boolean).map((c,i)=>[c.getContext('2d').getImageData(0,0,c.width,c.height).data,i?'beanie':w.hair]);
-    for(let n=0;n<(portrait?3:16);n++){const cx=portrait?n*fw:n%4*fw,cy=portrait?0:Math.floor(n/4)*fh,a=ANCHORS[w.face][n],line=portrait?190:Math.round(a[1])-44;
+  if((L.hair&&(HA!==FA||CUTS[w.hair]))||w.face==='beanie'||L.hat){
+    const fc=L.face.getContext('2d'),tops=[[L.hair,HA],[L.hat,'beanie']].filter(([c])=>c).map(([c,k])=>[c.getContext('2d').getImageData(0,0,c.width,c.height).data,k]);
+    for(let n=0;n<(portrait?faces:16);n++){const cx=portrait?n*fw:n%4*fw,cy=portrait?0:Math.floor(n/4)*fh,a=ANCHORS[FA][n],line=portrait?190:Math.round(a[1])-44;
       for(let i=0;i<fw;i++){let top=1e4;for(const [d,k]of tops){const q=ANCHORS[k][n],dx=portrait?0:Math.round(a[0]-q[0]),dy=portrait?0:Math.round(a[1]-q[1]),j=i-dx;if(j<0||j>=fw)continue;for(let y=0;y<fh;y++)if(d[((cy+y)*size.width+cx+j)*4+3]>120){top=Math.min(top,y+dy+2);break;}}
-        const to=Math.min(top,line);if(to>0)fc.clearRect(cx+i,cy,1,to);}}
+        if(top===1e4&&CUTS[w.hair]&&!L.hat)continue;const to=Math.min(top,line);if(to>0)fc.clearRect(cx+i,cy,1,to);}}
   }
-  for(let n=0;n<(portrait?3:16);n++){
+  for(let n=0;n<(portrait?faces:16);n++){
     const cx=portrait?n*fw:n%4*fw,cy=portrait?0:Math.floor(n/4)*fh,A=k=>portrait?[0,0,0,0]:ANCHORS[k][n],G=A(ls),T=A(t),tx=G[2]-T[2];let ty=G[3]-T[3];const nx=T[0]+tx;
     // Long in the body and high in the step: settle down into the trousers rather than out of the picture.
-    if(!portrait){const hatTop=L.hat?T[1]+ty-A('beanie')[1]+topOf(L.hat,cx,cy,fw,fh):99,hairTop=T[1]+ty-A(w.hair)[1]+topOf(L.hair,cx,cy,fw,fh);ty+=Math.max(0,3-Math.min(hatTop,hairTop));}
+    if(!portrait){const hatTop=L.hat?T[1]+ty-A('beanie')[1]+topOf(L.hat,cx,cy,fw,fh):99,hairTop=T[1]+ty-A(HA)[1]+topOf(L.hair??L.face,cx,cy,fw,fh);ty+=Math.max(0,3-Math.min(hatTop,hairTop));}
     const ny=T[1]+ty;
     const put=(k,dx=0,dy=0)=>{if(!L[k])return;x.save();x.beginPath();x.rect(cx,cy,fw,fh);x.clip();x.drawImage(L[k],cx,cy,fw,fh,cx+Math.round(dx),cy+Math.round(dy),fw,fh);x.restore();},at=k=>{const a=A(k);return [nx-a[0],ny-a[1]];};
-    put('shoes');put('legs');put('back',tx,ty);put('face',...at(w.face));put('hair',...at(w.hair));put('hat',...at('beanie'));put('tee',tx,ty);put('chain',tx,ty);put('top',tx,ty);put('zip',tx,ty);put('hands',tx,ty);
+    put('shoes');put('bare');put('legs');put('back',tx,ty);put('face',...at(FA));if(!over){put('hair',...at(HA));put('hat',...at('beanie'));}put('tee',tx,ty);put('chain',tx,ty);put('top',tx,ty);put('zip',tx,ty);if(over){put('hair',...at(HA));put('hat',...at('beanie'));}put('hands',tx,ty);
   }
-  tidyEdges(x,size,fw,fh,portrait?3:4,portrait?1:4,portrait?260:60,portrait?500:46);
+  tidyEdges(x,size,fw,fh,portrait?faces:4,portrait?1:4,portrait?260:60,portrait?500:46);
   return out;
 }
 function topOf(c,cx,cy,fw,fh){const d=c.getContext('2d').getImageData(cx,cy,fw,fh).data;for(let i=3;i<d.length;i+=4)if(d[i]>60)return Math.floor((i>>2)/fw);return fh;}
@@ -86,7 +113,13 @@ function tidyEdges(x,size,fw,fh,cols,rows,crumb,pin){
     }}
   x.putImageData(data,0,0);
 }
-const FEET={hoodie:372,beanie:377,flannel:371};
+// The close-up alone, small, for a card to choose from.
+const busts=new Map();
+export async function bust(w){
+  const key=wearKey(w);if(!busts.has(key))busts.set(key,compose(w,true,true).then(c=>{const o=canvas(200,200),x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,666,667,0,0,200,200);return o.toDataURL();}));
+  if(busts.size>60)busts.delete(busts.keys().next().value);return busts.get(key);
+}
+const FEET={hoodie:372,beanie:377,flannel:371,m1:376,f1:377};
 // Make what this build wears ready to draw. Safe to call as often as you like. If the art can't load, the old look stands in.
 export function ready(build){
   if(!build?.wear)return Promise.resolve(lookFor(build));const key=wearKey(build.wear);
@@ -102,7 +135,7 @@ function tidy(now){for(const [k,v]of DRESSED){if(DRESSED.size<=14)break;if(k===n
 
 // ---------- small pictures ----------
 // One garment as it is worn, for a card on the wardrobe page. box: where it is in the first frame.
-const THUMB={top:[28,84,200,170],legs:[48,216,160,150],shoes:[56,318,144,64],hat:[72,14,116,84],chain:[318,420,190,160],tee:[300,440,170,227]};
+const THUMB={top:[28,84,200,170],legs:[48,216,160,150],shoes:[56,318,144,64],hat:[62,10,136,98],chain:[318,420,190,160],tee:[300,440,170,227]};
 const thumbs=new Map();
 // Most of a worn chain sits under a collar, so its picture is drawn: links hanging in a curve, in pixels like the rest.
 function chainPicture(colour){
@@ -114,9 +147,10 @@ function chainPicture(colour){
 export async function thumb(kind,shape,colour){
   if(kind==='chain')return chainPicture(colour);
   const key=[kind,shape,colour].join();if(thumbs.has(key))return thumbs.get(key);
-  const t=src(shape),name={top:`${t}-${shape==='plain'?'plain':'top'}`,legs:`${shape}-legs`,shoes:'hoodie-shoes',hat:'beanie-hat',chain:'beanie-chain-p',tee:'beanie-tee-p'}[kind],[bx,by,bw,bh]=THUMB[kind],out=canvas(bw,bh),x=out.getContext('2d');
+  const bare=shape==='tee'||shape==='short',t=bare?'m1':src(shape),name={top:`${t}-${shape==='plain'?'plain':'top'}`,legs:`${bare?'m1':shape}-legs`,shoes:'hoodie-shoes',hat:`${!shape||shape==='-'?'beanie':shape}-hat`,chain:'beanie-chain-p',tee:'beanie-tee-p'}[kind],[bx,by,bw,bh]=kind==='hat'&&shape&&shape!=='-'?[48,770,184,112]:THUMB[kind],out=canvas(bw,bh),x=out.getContext('2d');
   const put=async(n,c,m)=>{const img=await load(n),k=canvas(bw,bh),q=k.getContext('2d',{willReadFrequently:true});q.drawImage(img,bx,by,bw,bh,0,0,bw,bh);if(c){const d=q.getImageData(0,0,bw,bh);paint(d.data,ramp(c,MID[n]??90,m==='shoes'));q.putImageData(d,0,0);}x.drawImage(k,0,0);};
-  if(kind==='top'){await put(`${t}-back`,colour);if(t!=='hoodie')await put(`${t}-tee`,null);}
+  if(kind==='top'&&!bare){await put(`${t}-back`,colour);if(t!=='hoodie')await put(`${t}-tee`,null);}
+  if(shape==='tee')await put('m1-hands','#96592f','skin');if(shape==='short')await put('m1-skin','#96592f','skin');
   await put(name,colour,kind);if(kind==='top'&&t==='beanie')await put('beanie-zip',null);
   const url=out.toDataURL();thumbs.set(key,url);return url;
 }

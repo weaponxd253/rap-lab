@@ -7,7 +7,7 @@ const list=a=>a.length<2?a.join(''):`${a.slice(0,-1).join(', ')} and ${a.at(-1)}
 export function askCard(state,act,face){
   const e=F.ask(state);if(!e)return null;
   return el('section',{class:'fa-ask','aria-label':'Waiting for your answer'},e.kind==='image'?face('assets/npcs/stylist/portraits.webp','pleased','fa-face'):null,el('div',{},el('strong',{text:e.title}),el('p',{text:e.text}),
-    el('div',{class:'wd-row'},...e.options.map(o=>el('button',{type:'button',class:'choice small',onclick:()=>act(()=>F.answer(state,o.id),said=>said)},el('span',{class:'wd-words'},el('strong',{text:o.label}),el('span',{text:o.detail}))))),
+    el('div',{class:'wd-row'},...e.options.map(o=>el('button',{type:'button',class:'choice small',disabled:!!o.why,onclick:()=>act(()=>F.answer(state,o.id),said=>said)},el('span',{class:'wd-words'},el('strong',{text:o.label}),el('span',{text:o.why??o.detail}))))),
     el('p',{class:'muted',text:e.left<=1?'Answer this month, or it answers itself.':'No hurry. It can wait until next month.'})));
 }
 export function trendLine(state){
@@ -23,6 +23,7 @@ export function imagePage({state,act,face,view,onRender}){
     el('section',{class:'fa-head'},el('div',{},el('span',{class:'eyebrow',text:'YOUR IMAGE'}),el('h3',{text:id?id.label:'No name for it yet'}),el('p',{text:id?id.line:v.near[0].score>=F.KNOWN?`People are starting to say ${v.near[0].label.toLowerCase()}. Keep it up for a few months.`:`Closest so far: ${v.near[0].label.toLowerCase()}. ${v.near[0].how}`})),
       el('div',{class:'fa-stand'},el('strong',{text:String(v.prestige)}),el('span',{text:'Fashion standing'}),el('span',{class:'wd-own',text:v.word}))),
     v.signature?el('p',{class:'sh-offer'},el('strong',{text:v.signature.item.name}),document.createTextNode(` · your signature, worn for ${plural(v.signature.months,'month')}`)):el('p',{class:'muted',text:'No signature yet. Wear one piece for six months, whatever it cost.'}),
+    ...v.collabs.map(x=>el('p',{class:'sh-offer'},el('strong',{text:x.item.name}),document.createTextNode(` · $${Math.round(x.earned).toLocaleString('en-US')} so far · ${x.left?`${plural(x.left,'month')} left`:'last month'}`))),
     el('ul',{class:'fa-metrics'},...v.metrics.map(m=>el('li',{},el('div',{class:'fa-row'},el('strong',{text:m.label}),el('b',{text:String(m.value)})),el('div',{class:'wd-bar'},el('i',{style:{width:`${m.value}%`}})),el('span',{class:'muted',text:m.how})))),
     el('h3',{text:'In fashion now'}),trendLine(state),el('p',{class:'muted',text:`It changes every six months. ${v.tastes.map(t=>`${t.who} ${t.who===F.region(state)?.name?'likes':'like'} ${W.READS[t.read].toLowerCase()}`).join('. ')}. Following any of it is up to you.`}),
     el('h3',{text:'Where you\'re heading'}),

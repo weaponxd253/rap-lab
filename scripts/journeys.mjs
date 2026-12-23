@@ -44,8 +44,8 @@ const engine=async(body,reload=true)=>{const r=await page.evaluate(async([body,r
   if(reload){await page.reload();await page.waitForTimeout(2300);}return r;};
 async function newCareer(era){
   await fresh();await page.goto(base+'#new');await page.waitForTimeout(400);
-  await page.click('#create-next');await page.fill('#stage-name','Nova Kane');await page.click(`.era-card[data-era="${ERA_CARD[era]}"]`);await page.click('#create-next');await page.click('.preset-card:has-text("Hitmaker")');
-  for(let k=0;k<3;k++){await page.click('#create-next');await page.waitForTimeout(150);}
+  for(let k=0;k<3;k++){await page.click('#create-next');await page.waitForTimeout(80);}await page.fill('#stage-name','Nova Kane');await page.click(`.era-card[data-era="${ERA_CARD[era]}"]`);await page.click('.preset-card:has-text("Hitmaker")');
+  for(let k=0;k<2;k++){await page.click('#create-next');await page.waitForTimeout(150);}
   await page.waitForTimeout(800);if(await page.isVisible('#intro-skip'))await page.click('#intro-skip');
   await page.waitForSelector('#talk:not([hidden])',{timeout:15000});await page.click('#talk .ghost-button');await page.waitForTimeout(600);
   const n=await careerCount();if(n!==1)throw new Error('expected one career, found '+n);

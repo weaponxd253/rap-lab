@@ -1,6 +1,7 @@
 // What you own and what you wear (docs/fashion.md). Plain rules on `state`; wardrobe-ui.js draws it, artist-wear.js paints it.
 //   state.wardrobe: {items: {id: {since, paid}}, fav: [id], looks: {occasion: outfit}, saved: [{name, outfit}], body}
 //   an outfit: {top, tee, legs, shoes, hat, chain}, each {id, c} with c a colour's name or null for how it was made. hat and chain can be null.
+//   build.start: {outfit, body}: what somebody chose when they made their artist (create.js). Without it, the clothes of the look they picked.
 //   body: {face, skin, hair, hairColor}: null for how the artist you chose was drawn.
 // Clothes are free to look at, try on and change: no action, no energy. They never touch how well you write, rap or perform.
 import * as Books from './finance.js';
@@ -18,18 +19,25 @@ export const READS={street:'Street',luxury:'Luxury',classic:'Classic',bold:'Bold
 const read=s=>{const o={street:0,luxury:0,classic:0,bold:0,sharp:0};s.split(' ').forEach(x=>{const k=Object.keys(o).find(k=>k[0]===x[0]&&(x[0]!=='s'||k[1]===x[1]));o[k]=+x.at(-1);});return o;};
 // id | name | kind | shape | colours, the first as sold | first year | last year in the shops | brand | rarity | price in 1997 money | how it reads (st lu cl bo sh, 0 to 5)
 // Shapes are the pieces there's walking art for: hoodie (closed), beanie (a zip jacket), flannel (a checked shirt), plain (the shirt without checks);
-// hoodie (cargo), beanie (straight), flannel (slim) for trousers.
+// tee (a T-shirt on its own, drawn for each body); hoodie (cargo), beanie (straight), flannel (slim), short (shorts, drawn for each body) for trousers;
+// cap, flat, bucket, field for hats, - for the knit cap. A - among the colours is the colour it was painted in.
 const RAW=`
-start-hoodie|Burgundy hoodie|top|hoodie||0|0|Yours already|common|0|st4 cl2
-start-jacket|Olive flight jacket|top|beanie||0|0|Yours already|common|0|st4 cl3
-start-shirt|Charcoal check shirt|top|flannel||0|0|Yours already|common|0|st2 cl3 sh2
+start-hoodie|Everyday hoodie|top|hoodie|- black grey navy|0|0|Yours already|common|0|st4 cl2
+start-jacket|Flight jacket|top|beanie|- black burgundy navy|0|0|Yours already|common|0|st4 cl3
+start-shirt|Check shirt|top|flannel|- red olive navy|0|0|Yours already|common|0|st2 cl3 sh2
 start-tee|White T-shirt|tee|-|white cream black|0|0|Yours already|common|0|cl2 sh1
-start-cargo|Black cargos|legs|hoodie||0|0|Yours already|common|0|st4
-start-straight|Black straight jeans|legs|beanie||0|0|Yours already|common|0|cl2 sh2
-start-slim|Black slim trousers|legs|flannel||0|0|Yours already|common|0|sh3
-start-shoes|Everyday sneakers|shoes|-||0|0|Yours already|common|0|st2 cl2
+start-plain|Plain T-shirt|top|tee|black white grey burgundy|0|0|Yours already|common|0|st2 cl2
+start-cargo|Cargos|legs|hoodie|- olive sand|0|0|Yours already|common|0|st4
+start-straight|Straight jeans|legs|beanie|- denim grey|0|0|Yours already|common|0|cl2 sh2
+start-slim|Slim trousers|legs|flannel|- grey sand|0|0|Yours already|common|0|sh3
+start-shorts|Everyday shorts|legs|short|grey black navy olive|0|0|Yours already|common|0|st2 cl1
+start-shoes|Everyday sneakers|shoes|-|- white black red|0|0|Yours already|common|0|st2 cl2
 start-hat|Black knit cap|hat|-|black|0|0|Yours already|common|0|st3 cl2
-start-chain|Thin chain|chain|-||0|0|Yours already|common|0|st1 lu1
+start-cap|Curved-brim cap|hat|cap|navy black burgundy sand|0|0|Yours already|common|0|st2 cl3
+start-flat|Flat-brim cap|hat|flat|black burgundy royal|0|0|Yours already|common|0|st4 cl1
+start-bucket|Bucket hat|hat|bucket|black sand olive|0|0|Yours already|common|0|st3 cl2
+start-field|Field cap|hat|field|olive black sand|0|0|Yours already|common|0|st2 cl2
+start-chain|Thin chain|chain|-|- gold silver|0|0|Yours already|common|0|st1 lu1
 track-zip|Zip track jacket|top|beanie|red navy green black royal|1984|1989|Stride Athletics|common|55|st4 cl4 bo2
 leather-short|Short leather jacket|top|beanie|black brown burgundy|1984|1994|Ridgeway Leather|limited|260|st3 lu2 cl4 bo2
 boom-fleece|Heavy fleece hoodie|top|hoodie|grey navy red black|1984|1992|Stride Athletics|common|38|st4 cl3
@@ -91,6 +99,10 @@ heirloom|Heirloom rope chain|chain|-|gold|1984|9999|Castellan Jewelers|rare|4200
 custom-silver|Your own chain, in silver|chain|-|silver|1984|9999|Castellan Jewelers|rare|0|st3 lu3 bo3
 custom-gold|Your own chain, in gold|chain|-|gold|1984|9999|Castellan Jewelers|rare|0|st4 lu5 bo4 cl2
 custom-platinum|Your own chain, in platinum|chain|-|platinum|1984|9999|Castellan Jewelers|rare|0|lu5 bo5 st2
+own-hood|Your own label's hoodie|top|hoodie|black cream burgundy green navy|1984|9999|Your own label|limited|0|st5 cl2 bo2
+own-jacket|Your own label's jacket|top|beanie|black burgundy cream navy gold|1984|9999|Your own label|limited|0|st4 lu3 bo3 sh2
+sig-shoe|Your signature Stride|shoes|-|red white black gold teal|1984|9999|Stride Athletics|limited|0|st5 bo4 lu2
+capsule|Your Verrin jacket|top|beanie|burgundy black cream gold|1984|9999|Maison Verrin|limited|0|lu5 bo4 sh4
 chunky|Chunky sneakers|shoes|-|white grey black|2016|2022|Stride Athletics|common|95|st4 bo3
 lux-runner|Italian leather sneakers|shoes|-|white black cream|2016|2030|Maison Verrin|limited|480|lu5 sh4
 curb-chain|Heavy curb chain|chain|-|gold platinum|2016|2024|Castellan Jewelers|rare|7800|st4 lu5 bo5
@@ -103,29 +115,50 @@ tech-cargo|Technical cargos|legs|hoodie|black grey olive|2021|9999|Halden Techni
 trail|Trail runners|shoes|-|grey black orange teal|2021|9999|Halden Technical|common|110|st3 bo3
 merino-cap|Merino cap|hat|-|cream black brown green|2021|9999|Halden Technical|common|32|sh3 cl2
 boxy-tee|Boxy T-shirt|tee|-|cream black white brown|2010|9999|Offcut Studio|common|28|sh2 cl1 st1`;
-export const ITEMS=RAW.trim().split('\n').map(l=>{const [id,name,kind,shape,colours,from,to,brand,rarity,price,reads]=l.split('|');return {id,name,kind,shape,colours:colours?colours.split(' '):[],from:+from,to:+to,brand,rarity,price:+price,reads:read(reads)};});
+export const ITEMS=RAW.trim().split('\n').map(l=>{const [id,name,kind,shape,colours,from,to,brand,rarity,price,reads]=l.split('|');return {id,name,kind,shape,colours:colours?colours.split(' ').map(c=>c==='-'?null:c):[],from:+from,to:+to,brand,rarity,price:+price,reads:read(reads)};});
 const BY=Object.fromEntries(ITEMS.map(x=>[x.id,x]));
 export const item=id=>BY[id]??null;
 export const BRANDS=[...new Set(ITEMS.map(x=>x.brand))].filter(b=>b!=='Yours already').sort();
 export const eraOf=x=>ERAS.find(e=>x.from>=e.from&&x.from<=e.to)??null;
 export const colourName=c=>COLOURS[c]?.[0]??'As it came';
+export const AS_MADE='repeating-linear-gradient(45deg,#8d9097 0 5px,#4a4b52 5px 10px)';
 const hexOf=c=>COLOURS[c]?.[1]??null;
 
 // ---------- who you are ----------
-// The skin each of the three was painted with, so hands and face match whatever they wear.
-const OWN={hoodie:{skin:'#9f5530',hair:'hoodie'},beanie:{skin:'#8b5630',hair:'flannel'},flannel:{skin:'#c4794d',hair:'flannel'}};
-export const FACES=[['hoodie','Clean shaven'],['beanie','Full goatee'],['flannel','Trimmed goatee']].map(([id,label])=>({id,label}));
+// The skin each face was painted with, so hands and face match whatever they wear.
+const OWN={hoodie:{skin:'#9f5530',hair:'hoodie'},beanie:{skin:'#8b5630',hair:'flannel'},flannel:{skin:'#c4794d',hair:'flannel'},m1:{skin:'#7d4a2a',hair:'buzz'},m2:{skin:'#96592f',hair:'buzz'},f1:{skin:'#b0713f',hair:'buzz'},
+  m3:{skin:'#ab6136',hair:'buzz'},m4:{skin:'#5a2e19',hair:'buzz'},m5:{skin:'#ce855d',hair:'buzz'},m6:{skin:'#9f5732',hair:'buzz'},f2:{skin:'#cc7a4a',hair:'buzz'},f3:{skin:'#7a4020',hair:'buzz'},f4:{skin:'#aa592b',hair:'buzz'},f5:{skin:'#d88f63',hair:'buzz'},f6:{skin:'#b36337',hair:'buzz'}};
+export const drawnSkin=face=>OWN[face].skin;
+// fit: the body the face goes with. beard: facial hair is part of the painting. plain: painted without hair, so every cut fits it.
+export const FITS={M1:'Male',F1:'Female'};
+export const FACES=[['hoodie','Narrow jaw','M1','None'],['beanie','Full goatee','M1','Full goatee'],['flannel','Trimmed goatee','M1','Trimmed goatee'],['m1','Square jaw','M1','None',true],['m2','High cheekbones','M1','None',true],
+  ['m3','Long jaw','M1','None',true],['m4','Cheek scar','M1','None',true],['m5','Blue eyes','M1','None',true],['m6','Full lips','M1','None',true],['f1','Arched brows','F1','None',true],['f2','Slim nose','F1','None',true],['f3','Full cheeks','F1','None',true],['f4','Freckles','F1','None',true],['f5','Green eyes','F1','None',true],['f6','Soft brows','F1','None',true]].map(([id,label,fit,beard,plain=false])=>({id,label,fit,beard,plain}));
+const faceOf=id=>FACES.find(f=>f.id===id);
 export const SKINS=['#4a2c1c','#63391f','#7d4a2a','#96592f','#b0713f','#c98a58','#dda578','#ecc19a'];
-export const HAIRS=[['hoodie','Short locs'],['flannel','Swept back']].map(([id,label])=>({id,label}));
+export const HAIRS=[['hoodie','Short locs'],['flannel','Swept back'],['buzz','Buzz cut',true],['shaved','Shaved',true],
+  ['waves','Waves',true],['taper','Curly taper',true],['flattop','Flat top',true],['afro','Short afro',true],['cornrows','Cornrows',true],['twists','Twists',true],['wavy','Wavy',true],['slick','Slick back',true],['coils','Coils',true],['bigafro','Big afro',true],['crop','Textured crop',true],['curls','Shoulder curls',true],['lob','Long bob',true],['bob','Side-part bob',true],['bun','Top bun',true],['braids','Box braids',true],['longlocs','Long locs',true],['longbraids','Long braids',true],['longcurls','Long curls',true],['straight','Long straight',true]].map(([id,label,plain=false])=>({id,label,plain}));
+export const hairBlocked=(face,hair)=>HAIRS.find(h=>h.id===hair)?.plain&&!faceOf(face)?.plain?'Not drawn for this face yet.':null;
 export const HAIR_COLOURS=[['Dark brown','#33241d'],['Black','#201e21'],['Brown','#6b452c'],['Auburn','#7c3520'],['Blond','#c9a45c'],['Silver','#a9adb5'],['Burgundy','#6b1f35'],['Blue','#2b4f8f']].map(([label,hex])=>({label,hex}));
 
 // ---------- the closet ----------
-const lookId=state=>OWN[state.build?.look]?state.build.look:LOOKS[0].id;
+const lookId=state=>STARTS[state.build?.look]?state.build.look:LOOKS[0].id;
 const STARTS={hoodie:['start-hoodie','start-cargo',false,false],beanie:['start-jacket','start-straight',true,true],flannel:['start-shirt','start-slim',false,true]};
-export function starting(state){const [top,legs,hat,chain]=STARTS[lookId(state)],p=(id,c=null)=>({id,c});return {top:p(top),tee:p('start-tee'),legs:p(legs),shoes:p('start-shoes'),hat:hat?p('start-hat'):null,chain:chain?p('start-chain'):null};}
+export const BASICS=ITEMS.filter(x=>x.id.startsWith('start-'));
+function ofLook(state){const [top,legs,hat,chain]=STARTS[lookId(state)],p=(id,c=null)=>({id,c});return {top:p(top),tee:p('start-tee'),legs:p(legs),shoes:p('start-shoes'),hat:hat?p('start-hat'):null,chain:chain?p('start-chain'):null};}
+// What you chose when you made your artist, if you did and it still makes sense.
+const fits=o=>!!o&&['top','tee','legs','shoes'].every(k=>o[k])&&['top','tee','legs','shoes','hat','chain'].every(k=>!o[k]||BASICS.some(x=>x.id===o[k].id&&x.kind===k&&(o[k].c==null||x.colours.includes(o[k].c))));
+export const starting=state=>fits(state.build?.start?.outfit)?copy(state.build.start.outfit):ofLook(state);
+const startBody=state=>Object.fromEntries(Object.entries(state.build?.start?.body??{}).filter(([k,v])=>v!=null&&OK[k]?.(v)));
+const OK={face:v=>!!faceOf(v),skin:v=>SKINS.includes(v),hair:v=>HAIRS.some(h=>h.id===v),hairColor:v=>HAIR_COLOURS.some(h=>h.hex===v)};
+// The build a new career starts from. Same clothes for everybody to choose from, so nobody starts ahead.
+export function startBuild(build,outfit,body){
+  const {wear,start,...b}=build,s={build:{...b,start:{outfit:copy(outfit),body:{...body}}}},w=painted(s,starting(s));return w?{...s.build,wear:w}:b;
+}
+// What to paint for these choices, even when the original art would do: the pictures to choose from need every part named.
+export const startWear=(build,outfit,body)=>paint({build},copy(outfit),{...body});
 // Two more pieces everybody has in the drawer, from the first day.
 const DRAWER=['start-hat','start-chain'];
-const fresh=state=>({items:Object.fromEntries([...Object.values(starting(state)).filter(Boolean).map(x=>x.id),...DRAWER].map(id=>[id,{since:0,paid:0}])),fav:[],looks:{},saved:[],body:{}});
+const fresh=state=>({items:Object.fromEntries([...Object.values(starting(state)).filter(Boolean).map(x=>x.id),...(state.build?.start?BASICS.map(x=>x.id):DRAWER)].map(id=>[id,{since:0,paid:0}])),fav:[],looks:{},saved:[],body:startBody(state)});
 // Read it without touching the save; `closet` makes it, the first time something changes.
 export const view=state=>state.wardrobe??fresh(state);
 function closet(state){return state.wardrobe??=fresh(state);}
@@ -175,7 +208,7 @@ export const OCCASIONS={
   everyday:{on:'every day',label:'Everyday',where:'At home and on the menu.',want:{street:1,classic:.5}},
   studio:{on:'in the studio',label:'Studio',where:'While you write and record.',want:{street:1,sharp:.2}},
   performance:{on:'on stage',label:'On stage',where:'Shows, tours, battles and showcases.',want:{bold:1.2,street:.6,luxury:.3}},
-  video:{on:'in a video',label:'Music video',where:'Kept ready. No scene shows it yet.',want:{bold:1,luxury:.8,street:.4}},
+  video:{on:'on camera',label:'On camera',where:'Photo shoots for sponsors. Music videos have no scene yet.',want:{bold:1,luxury:.8,street:.4}},
   media:{on:'for the press',label:'Press',where:'Interviews and radio.',want:{sharp:.8,street:.5,luxury:.4}},
   business:{on:'for business',label:'Business',where:'Contract talks.',want:{sharp:1.5,luxury:.4},bare:true},
   awards:{on:'for awards night',label:'Awards night',where:'Fashion week, in February and September.',want:{luxury:1.2,bold:.6,sharp:.6},bare:true},
@@ -209,7 +242,7 @@ export function dropOutfit(state,name){const w=closet(state);w.saved=w.saved.fil
 export function suggest(state,occasion){
   const spec=OCCASIONS[occasion],score=x=>Object.entries(spec.want).reduce((n,[k,v])=>n+v*x.reads[k],0)+(isFav(state,x.id)?.75:0),mine=ITEMS.filter(x=>owns(state,x.id)),o=copy(starting(state));
   for(const k of SLOTS){const best=mine.filter(x=>x.kind===k).sort((a,b)=>score(b)-score(a)||(a.id<b.id?-1:1))[0];if(best)o[k]={id:best.id,c:best.colours[0]??null};}
-  if(spec.bare)o.hat=null;if(item(o.top.id).shape==='hoodie')o.chain=null;
+  if(spec.bare)o.hat=null;if(covers(o))o.chain=null;
   // One piece can shout; two in different bright colours argue.
   const LOUD=['red','orange','yellow','royal','purple','pink','teal','green'],t=o.top.c;
   if(LOUD.includes(t)){const x=item(o.legs.id),calm=x.colours.includes(t)?t:x.colours.find(c=>!LOUD.includes(c));if(calm)o.legs.c=calm;const s=item(o.shoes.id),q=s.colours.find(c=>!LOUD.includes(c));if(q&&LOUD.includes(o.shoes.c))o.shoes.c=q;}
@@ -218,8 +251,8 @@ export function suggest(state,occasion){
 export function dressAll(state){for(const k of Object.keys(OCCASIONS))if(k!=='everyday')wear(state,suggest(state,k),k);}
 // How it reads, 0 to 10 each. What shows most counts most.
 const WEIGH={top:4,legs:2.5,shoes:2,chain:1.5,hat:1.2,tee:.8};
-// A closed hoodie covers a chain, so it says nothing.
-export const covers=o=>item(o.top.id).shape==='hoodie';
+// A closed hoodie covers a chain, and there's no chain drawn over a T-shirt on its own, so it says nothing.
+export const covers=o=>['hoodie','tee'].includes(item(o.top.id).shape);
 export function reads(o){const out={};for(const k of Object.keys(READS)){let n=0,d=0;for(const s of SLOTS)if(o[s]&&!(s==='chain'&&covers(o))){n+=WEIGH[s]*item(o[s].id).reads[k];d+=WEIGH[s];}out[k]=Math.round(n/d*2*10)/10;}return out;}
 export function summary(o){const r=Object.entries(reads(o)).sort((a,b)=>b[1]-a[1]);return r[0][1]<1?'Plain':r[1][1]>=r[0][1]*.75?`${READS[r[0][0]]} and ${READS[r[1][0]].toLowerCase()}`:READS[r[0][0]];}
 
@@ -232,17 +265,19 @@ export function suits(o,occasion){
 }
 
 // ---------- you ----------
-export const ownHair=(state,who=body(state))=>who.hair??OWN[who.face??lookId(state)].hair;
+export const ownHair=(state,who=body(state))=>{const f=who.face??lookId(state);return who.hair&&!hairBlocked(f,who.hair)?who.hair:OWN[f].hair;};
 export function setBody(state,change){
-  const ok={face:v=>FACES.some(f=>f.id===v),skin:v=>SKINS.includes(v),hair:v=>HAIRS.some(h=>h.id===v),hairColor:v=>HAIR_COLOURS.some(h=>h.hex===v)},b=closet(state).body;
-  for(const [k,v]of Object.entries(change)){if(!ok[k]||(v!==null&&!ok[k](v)))throw new Error('That isn\'t one of the choices.');if(v===null)delete b[k];else b[k]=v;}
+  const b=closet(state).body;
+  for(const [k,v]of Object.entries(change)){if(!OK[k]||(v!==null&&!OK[k](v)))throw new Error('That isn\'t one of the choices.');if(v===null)delete b[k];else b[k]=v;}
   sync(state);
 }
 // What artist-wear.js needs to paint it, or undefined when it's exactly how the artist was drawn: then the original art is used, untouched.
 export function painted(state,o,who=body(state)){
-  const base=lookId(state);if(same(o,starting(state))&&!Object.values(who).some(v=>v!=null))return undefined;
-  const face=who.face??base,own=OWN[face],hair=who.hair??(face==='beanie'&&o.hat?'beanie':own.hair),c=k=>o[k]?hexOf(o[k].c):null;
-  return {face,skin:who.skin??own.skin,hair,hairColor:who.hairColor??null,...(o.hat?{hat:c('hat')}:{}),top:[item(o.top.id).shape,c('top')],tee:c('tee'),...(o.chain?{chain:c('chain')}:{}),legs:[item(o.legs.id).shape,c('legs')],shoes:c('shoes')};
+  const base=lookId(state);if(same(o,ofLook(state))&&!Object.values(who).some(v=>v!=null))return undefined;return paint(state,o,who);
+}
+function paint(state,o,who){
+  const base=lookId(state),face=who.face??base,own=OWN[face],fit=faceOf(face).fit.toLowerCase(),shape=id=>({tee:fit,short:fit})[item(id).shape]??item(id).shape,cap=o.hat&&item(o.hat.id).shape,hair=(who.hair&&!hairBlocked(face,who.hair)?who.hair:null)??(face==='beanie'&&o.hat?'beanie':own.hair),c=k=>o[k]?hexOf(o[k].c):null;
+  return {face,skin:who.skin??own.skin,hair,hairColor:who.hairColor??null,...(o.hat?{hat:c('hat')}:{}),...(cap&&cap!=='-'?{cap}:{}),top:[shape(o.top.id),c('top')],tee:c('tee'),...(o.chain?{chain:c('chain')}:{}),legs:[shape(o.legs.id),c('legs')],shoes:c('shoes')};
 }
 export function buildFor(state,occasion='everyday'){const w=painted(state,outfit(state,occasion)),{wear,...b}=state.build;return w?{...b,wear:w}:b;}
 // The menu and the saves list only have the build, so it carries the everyday outfit.
