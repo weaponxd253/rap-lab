@@ -61,7 +61,7 @@ export function topSingles(state,n=10){
 export function releases(state){
   const latest=[...state.songs.filter(s=>s.status==='released'&&!s.album&&state.month-s.releasedMonth<6).map(s=>({kind:'single',title:s.title,month:s.releasedMonth,you:true})),
     ...(state.albums??[]).filter(a=>state.month-a.month<6).map(a=>({kind:'album',title:a.title,month:a.month,you:true}))].sort((a,b)=>b.month-a.month);
-  const upcoming=[...state.songs.filter(s=>s.status==='scheduled').map(s=>({kind:'single',title:s.title,month:(s.prep?.announced??state.month-1)+1,you:true})),
+  const upcoming=[...state.songs.filter(s=>s.status==='scheduled').map(s=>({kind:'single',title:s.title,month:s.prep?.rollout?s.prep.month:(s.prep?.announced??state.month-1)+1,you:true})),...(state.rollout?.kind==='project'?[{kind:'album',title:state.rollout.title,month:Math.floor(state.rollout.release/4),you:true}]:[]),
     ...CAST.filter(r=>state.rivals?.cast?.[r.id]?.nextDrop!=null).map(r=>({kind:dropKind(r.id,(state.rivals.cast[r.id].releases??0)+1),name:r.name,portraits:r.portraits,month:state.rivals.cast[r.id].nextDrop}))
       .filter(x=>x.month>=state.month&&x.month<=state.month+3)].sort((a,b)=>a.month-b.month);
   return {latest,upcoming};

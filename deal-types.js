@@ -46,13 +46,17 @@ export const CLAUSES=[
   {id:'renew',label:'Renewal',kind:'choice',icon:'renewal',options:['label','mutual','artist'],names:{label:'Their option',mutual:'Both agree',artist:'Your option'},
     does:{label:'If you still owe them at the end, they can keep you another 12 months.',mutual:'It only goes on if you both want it.',artist:'If you want to stay, you name it: they have to offer a better rate.'}},
   {id:'exit',label:'Way out',kind:'choice',icon:'termination',options:['costly','standard','fair'],names:{costly:'Expensive',standard:'Standard',fair:'Fair'},
-    does:{costly:'Leaving early costs what you owe plus half of the advance paid so far.',standard:'Leaving early costs what you owe plus a quarter of the advance paid so far.',fair:'Leaving early costs only what you owe, and nothing if they\'re caught paying you short.'}}
+    does:{costly:'Leaving early costs what you owe plus half of the advance paid so far.',standard:'Leaving early costs what you owe plus a quarter of the advance paid so far.',fair:'Leaving early costs only what you owe, and nothing if they\'re caught paying you short.'}},
+  {id:'after',label:'After the deal',kind:'choice',icon:'reversion',options:['theirs','standard','early'],names:{theirs:'They keep it',standard:'Ten years',early:'Five years'},
+    does:{theirs:'They keep their masters for good. You can record the songs again after five years.',standard:'Their masters come back to you ten years after the deal. You can record the songs again after three.',early:'Their masters come back to you five years after the deal. You can record the songs again after one.'}}
 ];
+// Who gets the masters back only matters if they have them.
+export const matters=(id,masters)=>id!=='after'||masters!=='artist';
 export const clauseOf=id=>CLAUSES.find(c=>c.id===id);
 // What a deal says about a clause. Deals and offers from before these clauses existed read the way they always worked.
 export function clause(deal,id){
   if(!deal)return null;if(deal[id]!=null)return deal[id];
-  return {approval:deal.control==='low'?'label':'consult',recoup:'recording',exclusive:runsOwn(deal)?'side':'full',renew:'mutual',exit:'standard'}[id]??null;
+  return {approval:deal.control==='low'?'label':'consult',recoup:'recording',exclusive:runsOwn(deal)?'side':'full',renew:'mutual',exit:'standard',after:'standard'}[id]??null;
 }
 export const canHold=deal=>clause(deal,'approval')==='label';
 // An advance on albums comes in parts: half now, the rest split across the albums still to deliver. Nobody gets paid in

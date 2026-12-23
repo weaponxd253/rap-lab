@@ -3,6 +3,7 @@
 // Appointments are the dates with someone waiting on you: an interview, a showcase, a meeting at your label.
 // You can say yes (it goes on the plan, and missing it costs more) or cancel (a little goodwill, and it's gone).
 // Pure rules: no DOM.
+import * as Roll from './rollout.js';
 import * as C from './career.js';
 import * as Box from './inbox.js';
 import * as I from './interview.js';
@@ -127,7 +128,9 @@ export function entries(state){
   const add=x=>{if(x.week>=now-(C.weekOf(state))&&x.week<end)out.push(x);};
   for(const a of appointments(state))add({id:a.id,week:Math.max(now,a.last),kind:a.kind,title:a.title,detail:`${a.who} · the last week to go · ${a.cost}`,appointment:a,spot:a.kind==='interview'?'phone':a.kind==='showcase'?'labels':a.kind==='producer'?'beats':'meeting'});
   for(const x of Box.openInvites(state))if(x.kind==='gig')add({id:`gig:${x.id}`,week:x.expiresWeek??now,kind:'show',title:'Open slot at the Underground',detail:`This week only · ${Nx.cost(state,'perform')}`,spot:'exit'});
-  for(const s of state.songs??[])if(s.status==='scheduled'){const rm=s.prep?.month??m;add({id:`release:${s.id}`,week:rm*WPM,kind:'release',title:`"${s.title}" comes out`,detail:'On the first day of the month.',spot:'laptop'});}
+  for(const s of state.songs??[])if(s.status==='scheduled'&&!s.prep?.rollout){const rm=s.prep?.month??m;add({id:`release:${s.id}`,week:rm*WPM,kind:'release',title:`"${s.title}" comes out`,detail:'On the first day of the month.',spot:'laptop'});}
+  const ro=state.rollout;if(ro){add({id:'rollout',week:ro.release,kind:'release',title:`"${ro.title}" comes out`,detail:'The last day of the rollout.',spot:'laptop'});
+    for(const x of ro.steps)if(!x.done)add({id:`roll:${x.w}:${x.id}`,week:ro.start+x.w,kind:'release',title:`${Roll.name(state,x.id)}: "${ro.title}"`,detail:Roll.STEPS[x.id].own?'You do this one yourself.':'Part of the rollout.',spot:Roll.STEPS[x.id].own==='shows'?'exit':Roll.STEPS[x.id].own?'phone':'laptop'});}
   const life=state.deal?D.life(state):null,l=state.deal?L.label(state.deal.label):null;
   for(const o of life?.open??[])add({id:`deal:${o.kind}:${o.n??o.created}`,week:o.due*WPM+WPM-1,kind:'deadline',title:`Due to ${l?.short??'your label'}: ${o.label.toLowerCase()}`,detail:'Missing it costs satisfaction.',spot:'laptop'});
   if(state.deal?.ends!=null)add({id:'deal:ends',week:state.deal.ends*WPM,kind:'deadline',title:`Your deal with ${l?.short??'your label'} ends`,detail:life?.bidding?'Other labels can bid now.':'Renew, or go your own way.',spot:'phone'});

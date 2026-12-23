@@ -60,10 +60,10 @@ test('recording and marketing land where the contract says',()=>{
 });
 
 test('a label that pays by the quarter owes you until the statement, then pays once',()=>{
-  const s=signed('foundation','traditional');Object.assign(s.deal,{balance:0,audited:true});s.manager=null;D.monthly(s,never);const song=s.songs[0];Object.assign(song,{monthlyStreams:4e6,fanStreams:4e6,decay:.999,label:'foundation'});s.deal.nextAsk=999;
+  const s=signed('foundation','traditional');Object.assign(s.deal,{balance:0,audited:true});s.manager=null;D.monthly(s,never);const song=s.songs[0];Object.assign(song,{monthlyStreams:4e6,fanStreams:4e6,decay:.999,label:'foundation',releasedMonth:s.month});s.deal.nextAsk=999;
   const got=()=>F.entries(s,{kind:'streaming'}).reduce((n,e)=>n+e.amount,0);let owed=0;
   for(let i=0;i<3;i++){C.endMonth(s);D.monthly(s,never);owed=Math.max(owed,s.deal.unpaid);}
-  assert.equal(got(),0);assert.equal(s.deal.unpaid,0,'the statement closed the quarter');const inv=s.finance.due.find(x=>x.kind==='streaming');assert.ok(inv.amount>owed*.9);
+  assert.ok(got()<100,'only the old songs, which were never theirs');assert.equal(s.deal.unpaid,0,'the statement closed the quarter');const inv=s.finance.due.find(x=>x.kind==='streaming');assert.ok(inv.amount>owed*.9);
   assert.ok(F.netWorth(s).owed>=inv.amount);const f=F.forecast(s);assert.ok(f.months.slice(0,1).some(m=>m.owed>=inv.amount),'the forecast knows when it lands');
   C.endMonth(s);C.endMonth(s);assert.equal(F.entries(s,{kind:'streaming'}).filter(e=>e.amount===inv.amount).length,1);assert.equal(F.check(s).personal,0);
   // The last quarter isn't lost when the deal ends.

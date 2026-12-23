@@ -21,6 +21,9 @@ import * as Camp from '../campaigns.js';
 import * as Music from '../music-world.js';
 import * as Art from '../artistry.js';
 import * as Arc from '../career-arc.js';
+import * as Rights from '../rights.js';
+import * as Team from '../team.js';
+import * as Roll from '../rollout.js';
 import {ATTRIBUTES,PRESETS} from '../model.js';
 import {installCatalogue} from '../audio-catalogue.js';
 import fs from 'fs';
@@ -46,7 +49,7 @@ export function buyLight(s,id){
 export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,track=false,keep=false}={}){
   const full=ARCHETYPES[id],a={...full,rate:full.rate*effort,shows:full.shows*effort,every:full.every/effort,channels:effort<1?full.channels.slice(0,1):full.channels},r=B.seeded(`balance:${id}:${run}`),start=[1988,1996,2004,2012,2020,2024][run%6],home=['New York','Atlanta','Houston','Los Angeles','Chicago','Memphis'][(run*5)%6];
   const s=C.startCareer({name:'Test Artist',picks:{...a.picks},scene:home,era:'2020s'},{ambition:a.ambition,artistId:`balance-${id}-${run}`,startYear:start,difficulty});R.ensure(s);L.ensure(s);
-  const did={write:0,record:0,release:0,shows:0,projects:0,diss:0,rests:0,breaks:0,books:0,varied:0,campaigns:0,deals:0,turns:0,beats:0};let n=0,style=a,lastProject=0,lowest=s.cash;
+  const did={write:0,record:0,release:0,shows:0,projects:0,diss:0,rests:0,breaks:0,books:0,varied:0,campaigns:0,deals:0,turns:0,beats:0,hires:0,rollouts:0,surprises:0};let n=0,style=a,lastProject=0,lowest=s.cash;
   const attempt=(what,f)=>{try{const out=f();if(did[what]!=null)did[what]++;return out??true;}catch(e){if(!/action|energy|Costs|cash|\$|recover|month|week|record|release|studio|battle|offer|room/i.test(e.message))throw e;return null;}};
   const can=x=>!C.blocked(s,x);
   const gig=()=>{const booked=Book.tonightBooking(s);
@@ -68,21 +71,31 @@ export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,
     const week=C.weekOf(s),due=k=>(s.month*4+week)*k/4;
     if(a.turns&&s.month>=48&&s.month%60===48&&week===0){const t=a.turns[did.turns%a.turns.length];for(const g of Music.trends(s).map(x=>x.id)){const mode=['personal','underground','commercial','earlier','emerging'].find(m=>!Music.reinventionBlocked(s,{mode:m,genre:g}));if(mode){if(attempt('turns',()=>C.reinvent(s,{mode,genre:g}))){style={...a,...t};break;}}}}
     if(careful&&week===0)respond();
+    // A team, one seat at a time, when two years of the salary is a small part of what's in the bank. They do what they can alone.
+    if(careful&&week===0&&!s.ended){for(const m of Team.asking(s))Team.answerRaise(s,m.role,m.ask.want*24<s.cash*.3?'yes':'half');
+      for(const role of Object.keys(Team.ROLES)){if(Team.hireBlocked(s,role))continue;const p=Team.candidates(s,role).filter(x=>!x.blocked&&(Team.wages(s)+x.pay)*24<s.cash*.3).sort((a,b)=>b.pay-a.pay)[0];
+        if(p&&attempt('hires',()=>Team.hire(s,role,p.id))){for(const t of Team.tasksOf(role))Team.setTask(s,role,t.id,'do');break;}}}
+    // Songs: say yes to people who want to use one, and let somebody collect the publishing.
+    if(week===0){for(const q of [...Rights.ensure(s).requests])Rights.answer(s,q.id,'yes');if(careful&&!s.rights.publisher&&!Rights.publishingBlocked(s,'ledger-lane'))attempt('x',()=>Rights.signPublisher(s,'ledger-lane'));}
     // A deal, if that's the plan and one is on the table.
     if(a.signs&&!s.deal)for(const o of [...(s.labels?.offers??[])]){if(attempt('deals',()=>{K.open(s,o.id??o.label,r);K.sign(s,o.id??o.label,r);}))break;}
     for(const o of Book.openOffers(s))if(o.kind==='headline'?Book.expectedDoor(o)>o.hire*.1:o.kind!=='private'||s.cash<2000)attempt('x',()=>Book.accept(s,o.id));
     for(const g of C.GEAR)if(s.cash>g.cost*4&&!C.gearBlocked(s,g.id))C.buyGear(s,g.id);
     for(let k=0;k<14&&s.actionsLeft>0;k++){
-      const before=s.actionsLeft,ready=s.songs.filter(x=>x.status==='recorded'),written=s.songs.filter(x=>x.status==='written');
+      const before=s.actionsLeft,held=new Set(s.rollout?.kind==='project'?Art.Album.project(s,s.rollout.id).items.map(i=>i.songId):[]),ready=s.songs.filter(x=>x.status==='recorded'&&!held.has(x.id)),written=s.songs.filter(x=>x.status==='written');
       if(Art.Studio.pending(s)){const c=Art.Studio.pending(s).choices;attempt('x',()=>Art.Studio.choose(s,c[Math.floor(r()*c.length)].id));}
       if(Book.tonightBooking(s)&&s.energy>=30&&can('perform')){gig();if(s.actionsLeft<before)continue;}
       if(s.energy<30){if(!attempt('rests',()=>C.rest(s)))break;continue;}
       const broke=s.cash<500;
       if((did.shows<due(a.shows)||broke)&&can('perform')){gig();if(s.actionsLeft<before)continue;}
       // A project when there is enough for one: the best of a few running orders, as a player would try.
-      if(s.month-lastProject>=a.every&&ready.length>=(a.project==='ep'?4:8)&&can('release')){
-        const ok=attempt('projects',()=>{promote();const p=Art.Album.create(s,{type:a.project,title:`Project ${did.projects+1}`});for(const x of [...ready].sort((x,y)=>y.quality-x.quality).slice(0,a.project==='ep'?5:9))Art.Album.addSong(s,p.id,x.id);
-          const live=Art.Album.project(s,p.id);let best=null;for(let t=0;t<12;t++){const v=Art.Album.evaluate(s,live).score;if(!best||v>best.v)best={v,items:[...live.items]};live.items=[...best.items].sort(()=>r()-.5);}live.items=best.items;C.releaseProject(s,p.id,r);});
+      if(!s.rollout&&s.month-lastProject>=a.every&&ready.length>=(a.project==='ep'?4:8)&&can('release')){
+        const ok=attempt('projects',()=>{if(!careful)promote();const p=Art.Album.create(s,{type:a.project,title:`Project ${did.projects+1}`});for(const x of [...ready].sort((x,y)=>y.quality-x.quality).slice(0,a.project==='ep'?5:9))Art.Album.addSong(s,p.id,x.id);
+          const live=Art.Album.project(s,p.id);let best=null;for(let t=0;t<12;t++){const v=Art.Album.evaluate(s,live).score;if(!best||v>best.v)best={v,items:[...live.items]};live.items=[...best.items].sort(()=>r()-.5);}live.items=best.items;
+          // A surprise when it would be an event, a rollout when there's money for one, else straight out.
+          if(careful&&!Roll.surpriseBlocked(s,'project',p.id)&&Roll.surprise(s,'project',p.id).power>.6){Roll.surpriseDrop(s,'project',p.id,r);did.surprises++;return;}
+          const ro=Roll.suggest(s,'project',p.id,6,s.cash*.15);if(careful&&ro.steps.length>=5&&!Roll.planBlocked(s,ro)){Roll.start(s,ro);did.rollouts++;return;}
+          C.releaseProject(s,p.id,r);});
         lastProject=s.month;if(ok)continue;}
       if(ready.length&&did.release<due(a.rate*.55)&&can('release')){const x=[...ready].sort((x,y)=>y.quality-x.quality)[0];promote();
         if(attempt('release',()=>x.type==='diss'?R.releaseDiss(s,x.id,r):C.release(s,x.id,r))){if(x.quality>=55)attempt('x',()=>Live.addToSet(s,x.id));continue;}}

@@ -30,6 +30,8 @@ import * as Dialogue from './dialogue.js';
 import {DIFFICULTIES,DEFAULT as NORMAL,level} from './difficulty.js';
 import {projectType} from './artistry-data.js';
 import * as Books from './finance.js';
+import * as Rights from './rights.js';
+import * as Team from './team.js';
 import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS,advanceLeft} from './deal-types.js';
 
 // Time moves in weeks, four to a month (docs/career-mode.md 16K). Money, streams and reports stay monthly.
@@ -312,7 +314,7 @@ export function release(state,songId,random=Math.random,{scheduled=false}={}){
   if(!scheduled)spend(state,'release',songId);
   const song=state.songs.find(s=>s.id===songId),t=songType(song);
   // Critics compare the song with what they now expect from you.
-  song.critic=Math.round(clamp(criticScore(song,random)+Rel.criticBonus(state,song)+Camp.critic(state)+Art.launchEffects(state,song).critic+Arc.critics(state),0,100));
+  song.critic=Math.round(clamp(criticScore(song,random)+Rel.criticBonus(state,song)+Camp.critic(state)+(state.rolling?.critic??0)+Art.launchEffects(state,song).critic+Arc.critics(state),0,100));
   // A release crowded by others gets less of the critics' attention too.
   const att=attention(state),expectation=expected(state),respectChange=clamp((song.critic-expectation)/8,-6,8)*att;
   changeRespect(state,respectChange);
@@ -355,7 +357,8 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   // First-month streams come from two places. Fans stream it, but only new listeners can become new fans.
   // New listeners hear the hook and the production first; fans hear the whole song.
   const quality=(q/70)**2,catchy=(reach(song,p)/70)**2;
-  const fanStreams=state.fans*state.loyalty/100*(.5+state.hype/100)*3*quality*fanShare*Arc.interest(state);
+  const live=state.rolling;   // a rollout's last day, or a surprise (rollout.js)
+  const fanStreams=(live?.fans??1)*state.fans*state.loyalty/100*(.5+state.hype/100)*3*quality*fanShare*Arc.interest(state);
   // New listeners: local and playlist reach, plus word of mouth from your fans.
   let discovery=(2000*(1+state.hype/25)*era.reach+Audience.talkers(state.fans)*.25*(1+state.hype/50))*catchy*discShare;
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
@@ -367,12 +370,13 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   // Independent (or distributed): a campaign you paid for, and a manager pitching playlists.
   if(side)Object.assign(song,{masters:'artist',label:null});
   if(runsOwn(deal)){const cp=Camp.push(state,song);discovery*=1+cp+(state.manager?.05:0);if(cp)song.campaignPush=cp;}
+  if(live&&!side){discovery*=1+live.push;if(runsOwn(deal)&&live.push>0)song.campaignPush=live.push;}
   // A breakout puts the song in front of a huge new audience. Hitmaking drives the odds.
-  const breakoutChance=breakout?skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(reach(song,p)/80)*Camp.breakout(state,song)*Arc.luck(state)*odds:0;
+  const breakoutChance=breakout?skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(reach(song,p)/80)*Camp.breakout(state,song)*(live?.breakout??1)*Arc.luck(state)*odds:0;
   if(random()<breakoutChance){discovery+=1e5*10**random()*era.virality*catchy;song.breakout=true;state.stats.breakouts++;state.hype=clamp(state.hype+20,0,100);}
   song.fanStreams=Math.round(fanStreams);song.discoveryStreams=Math.round(discovery);song.monthlyStreams=song.fanStreams+song.discoveryStreams;song.launchStreams=song.monthlyStreams;
   song.decay=.55+.3*q/100+art.decay;song.status='released';song.releasedMonth=state.month;
-  Music.onRelease(state,song);
+  Music.onRelease(state,song);Rights.onRelease(state,song);
   return push;
 }
 
@@ -404,12 +408,13 @@ export function releaseAlbum(state,songIds,random=Math.random,title=null){
   return putOut(state,songs,random,{title,critic:p.quality+p.cohesion+p.length,cohesion:Art.Album.evaluateSongs(state,songs),loyalty:3,decay:.06,reach:1,commit:true});
 }
 // Put out a project from the album studio: its order, its singles and how well it holds together all count (album-studio.js).
-export function releaseProject(state,projectId,random=Math.random){
+// paid: it was rolled out (rollout.js), and the release was paid for when the plan was made.
+export function releaseProject(state,projectId,random=Math.random,{paid=false}={}){
   Art.ensure(state);const p=Art.Album.project(state,projectId);if(!p||p.status!=='draft')throw new Error('That project is gone.');
-  const why=Art.Album.releaseBlocked(state,p);if(why)throw new Error(why);
+  const why=paid?Art.Album.contentBlocked(state,p):Art.Album.releaseBlocked(state,p);if(why)throw new Error(why);
   const type=projectType(p.type),report=Art.Album.evaluate(state,p),order=p.items.filter(i=>i.kind==='song').map(i=>state.songs.find(s=>s.id===i.songId)),q=albumPreview(state,order.map(s=>s.id)),gain=Art.Album.rewards(report,q.quality);
   const sweet=order.length>=type.sweet[0]&&order.length<=type.sweet[1]?2:0,fresh=order.filter(s=>s.status==='recorded');
-  const album=putOut(state,order,random,{title:p.title||null,critic:q.quality+gain.critic+sweet,cohesion:report,loyalty:gain.loyalty,decay:gain.decay,reach:type.reach,respect:gain.respect,singles:p.singles,
+  const album=putOut(state,order,random,{title:p.title||null,critic:q.quality+gain.critic+sweet,cohesion:report,loyalty:gain.loyalty,decay:gain.decay,reach:type.reach,respect:gain.respect,singles:p.singles,paid,
     // A label counts a full album of mostly new songs. A mixtape, an EP and a compilation are yours to give away.
     commit:type.commit&&order.length>=ALBUM_MIN&&fresh.length>=order.length/2,side:!type.commit&&sideProjects(state),compilation:!!type.catalogue,
     extra:{type:type.id,vision:p.vision,partner:p.partner,sequence:report.tracks.map(t=>t.kind==='interlude'?{interlude:t.interlude,title:t.title}:{songId:t.songId,role:t.role}),singles:[...p.singles],depth:Math.round(report.tracks.filter(t=>t.kind==='song').reduce((n,t)=>n+t.emotion,0)/order.length)}});
@@ -420,9 +425,9 @@ export function releaseProject(state,projectId,random=Math.random){
 }
 // A label deal that leaves room for side projects: mixtapes and EPs are yours, and the label doesn't push them.
 const sideProjects=state=>!runsOwn(state.deal)&&clause(state.deal,'exclusive')==='side';
-function putOut(state,songs,random,{title,critic:base,cohesion,loyalty,decay,reach=1,respect=0,singles=[],commit=false,compilation=false,side=false,extra={}}){
-  spend(state,'release');
-  const critic=Math.round(clamp(base+normal(random)*5,0,100));
+function putOut(state,songs,random,{title,critic:base,cohesion,loyalty,decay,reach=1,respect=0,singles=[],commit=false,compilation=false,side=false,paid=false,extra={}}){
+  if(!paid)spend(state,'release');
+  const critic=Math.round(clamp(base+(state.rolling?.critic??0)+normal(random)*5,0,100));
   const expectation=expected(state),respectChange=clamp((critic-expectation)/6,-8,11)*(compilation?.35:1)+respect;
   changeRespect(state,respectChange);
   // The single you chose can break out; without one, it's the strongest commercial track.
@@ -460,7 +465,19 @@ export function marketingPush(deal,song){
   return reach+.5*deal.marketing/(deal.marketing+2e5)*(full?1:.4)*(deal.priority&&deal.priority!=='you'?.67:1);
 }
 // What streams pay you this month: everything after the distributor independent, or your royalty under a deal, which first pays back what you owe.
-export function payout(state,streams){
+// plays: the month's plays by song. A deal pays for what came out under it; older songs are paid by who owns them (rights.js).
+export function payout(state,streams,plays=null){
+  if(plays){
+    const rate=GROSS_PER_STREAM*Music.revenueFactor(state)*level(state).pay,by={},older={};let mine=0,rest=0;
+    for(const s of state.songs){const n=plays[s.id];if(!n)continue;
+      if(Rights.covered(state.deal,s))mine+=by[s.id]=n*(1-(s.sold??0));else rest+=older[s.id]=n*rate*Rights.recordingShare(s);}
+    const deal=state.deal?payout(state,Math.round(mine)):{income:0,recouped:0},cut=state.manager&&rest?managerTake(state,Math.round(rest)):0,outside={income:Math.round(rest)-cut,cut};
+    // What each song brought in for you, before your manager and your advance.
+    const share=deal.income+(deal.cut??0)+deal.recouped,songs={},paid={};
+    for(const id in by){songs[id]=mine?share*by[id]/mine:0;paid[id]=mine?deal.income*by[id]/mine:0;}
+    for(const id in older){songs[id]=older[id];paid[id]=rest?outside.income*older[id]/rest:0;}
+    return {income:deal.income+outside.income,recouped:deal.recouped,cut:(deal.cut??0)+cut,deal,outside,songs,paid};
+  }
   const deal=state.deal;
   const musicalRevenue=Music.revenueFactor(state)*level(state).pay;
   // A manager takes his cut of independent and distributed money.
@@ -531,8 +548,9 @@ export function finishShow(state,result,random=Math.random,terms=null){
   const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show)*Live.setFactor(state)*Live.supportFactor(state)*(terms?.fans??1)*Audience.room(state)*Arc.pull(state));
   const cut=fee>0?managerTake(state,fee):0;
   const taken=fee>0?Money.take(state,fee):0;   // a 360 deal's cut
+  const agent=state.pendingBooking?Team.commission(state,fee):0;   // your booking agent's share of a booked date
   const night=state.pendingTour?'touring':'live-show',where=state.tour?.dates?.find(d=>d.n===state.pendingTour)?.city??Live.tonight(state)?.name??'a show';
-  Books.post(state,fee,fee<0?'tour-costs':night,where,{earn:fee-cut-taken});if(cut)Books.post(state,-cut,'manager','Share of a show');if(taken)Books.post(state,-taken,'label-cut','Share of a show');
+  Books.post(state,fee,fee<0?'tour-costs':night,where,{earn:fee-cut-taken-agent});if(cut)Books.post(state,-cut,'manager','Share of a show');if(agent)Books.post(state,-agent,'team','Your booking agent\'s share of a show');if(taken)Books.post(state,-taken,'label-cut','Share of a show');
   Music.onShow(state,state.tour?.dates?.find(d=>d.n===state.pendingTour)?.city??state.build.scene,newFans,result.grade);
   Pol.onShow(state,crowd);   // a date Curtis booked: his crowd, and whether he pays (politics.js)
   state.hype=clamp(state.hype+result.hype,0,100);changeRespect(state,result.respect>0?result.respect*stageRespect(state):result.respect);
@@ -552,7 +570,7 @@ export function finishShow(state,result,random=Math.random,terms=null){
   }
   Dialogue.onShow(state,{grade:result.grade,venue:venue.name});
   addLog(state,`Show at ${venue.name}: ${crowd} people, grade ${result.grade}. +${newFans} fans, ${fee<0?"−":""}$${Math.abs(fee)}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
-  return {crowd,fee:fee-cut,cut,newFans,venue:venue.id,met,played};
+  return {crowd,fee:fee-cut-agent,cut,agent,newFans,venue:venue.id,met,played};
 }
 export function cancelShow(state){if(state.pendingShow){state.pendingShow=false;addLog(state,'You left before the show. The slot is gone.','bad');}}
 // Rehearse tonight's set (live.js): one action, and the songs come easier on stage.
@@ -581,7 +599,10 @@ export const weekShare=decay=>decay>=1?1/WEEKS_PER_MONTH:(1-decay**(1/WEEKS_PER_
 function weekTick(state){
   let streams=0,newListeners=0;
   for(const s of state.songs){
-    if(s.status!=='released'||s.monthlyStreams<1)continue;
+    if(s.status!=='released')continue;
+    // However long ago it came out, a few people still play it. They already know you, so nobody new comes of it.
+    const least=Rights.tail(state,s);if(s.monthlyStreams<least){s.fanStreams=least-Math.min(least,s.discoveryStreams??0);s.monthlyStreams=least;}
+    if(!(s.monthlyStreams>=1))continue;
     const d=s.decay??.7,w=weekShare(d),f=d**(1/WEEKS_PER_MONTH),played=Math.round(s.monthlyStreams*w);
     streams+=played;s.totalStreams=(s.totalStreams??0)+played;newListeners+=s.discoveryStreams*w*(.004+.02*s.quality/100);
     Production.trackPlays(state,s,played);const plays=state.monthPlays??={};plays[s.id]=(plays[s.id]??0)+played;
@@ -590,7 +611,7 @@ function weekTick(state){
   const newFans=newListeners*Audience.room(state)**2;   // the fewer left who'd like this, the fewer you win
   state.fans+=Math.round(newFans);state.monthStreams=(state.monthStreams??0)+streams;
   Music.syncFans(state);
-  state.hype=Math.round(state.hype*HYPE_WEEK*10)/10;state.energy=clamp(state.energy+WEEK_RECOVERY,0,100);
+  state.hype=Math.round(state.hype*HYPE_WEEK*10)/10;state.energy=clamp(state.energy+WEEK_RECOVERY+Team.recovery(state),0,100);
   state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);
   return streams;
 }
@@ -617,13 +638,13 @@ function chartWeek(state){Production.advance(state);const n=Charts.weekly(state)
 // The month's money and the turn of the month: pay for the month's streams, rent, and everything monthly.
 function closeMonth(state){
   if(state.ended)return;
-  const streams=state.monthStreams??0;state.monthStreams=0;
-  const {income,recouped,cut=0}=payout(state,streams);
-  Books.royalties(state,{streams,income,recouped,cut,rate:Music.revenueFactor(state)*level(state).pay});
+  const streams=state.monthStreams??0,plays=state.monthPlays??{},rate=Music.revenueFactor(state)*level(state).pay;state.monthStreams=0;
+  const pay=payout(state,streams,plays),{income,recouped}=pay;
+  Books.royalties(state,{streams,pay,rate});Rights.monthPlays(state,plays,rate);
   Music.recordRevenue(state,income,streams);
   const rent=livingCost(state);Books.post(state,-rent,'living','Rent and bills',{key:`rent:${state.month}`});state.stats.lifetimeStreams+=streams;
   const {lost}=Arc.monthly(state,{income});
-  Books.producersPaid(state,Production.settleRoyalties(state,{period:state.month,artistIncome:income,streams}).total);
+  Books.producersPaid(state,Production.settleRoyalties(state,{period:state.month,artistIncome:income,streams,paid:pay.paid}).total);
   const lastRelease=Math.max(-99,...state.songs.filter(s=>s.status==='released').map(s=>s.releasedMonth));
   if(state.month-lastRelease>3)state.fans=Math.round(state.fans*(.97+.02*state.loyalty/100));
   // Too many commercial releases in a row wears down respect, less so for versatile artists.
@@ -638,7 +659,7 @@ function closeMonth(state){
   // The month's magazine and newspaper go to print with everything above in them (print.js).
   Print.publish(state);
   state.month++;state.week=0;state.actionsLeft=ACTIONS_PER_WEEK;state.showsThisMonth=0;
-  Books.monthly(state);
+  Books.monthly(state);Rights.monthly(state);
   Music.advance(state);Art.monthly(state);
   dealMonth(state);B.monthly(state);Dialogue.monthly(state);
   Img.monthly(state);Feed.monthly(state);

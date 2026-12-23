@@ -1,6 +1,7 @@
 // What to do next: the objectives card, the one recommended action, the alerts on the HUD and on the objects,
 // and what every activity costs. Pure functions on the career state, like career.js.
 // docs/career-mode.md section 16A.
+import * as Roll from './rollout.js';
 import * as C from './career.js';
 import * as G from './guide.js';
 import * as Box from './inbox.js';
@@ -69,6 +70,8 @@ export function candidates(state){
     add({id:`record:${best.id}`,goal:`Record ${quote(best.title)}`,detail:written.length>1?`${written.length} written songs are waiting.`:'Written. Lay it down at the mic.',spot:'mic',action:'record',song:best.id,urgency:46});}
   if(written.length+recorded.length<2)add({id:'write',goal:'Write a song',detail:songs.length?'Keep the pipeline full.':'Start at the notebook.',spot:'notebook',action:'write',urgency:songs.length?40:60});
   if((state.stats?.releases??0)>0)add({id:'perform',goal:'Play a show',detail:`About ${C.expectedCrowd(state)} people. Fans, hype and cash.`,spot:'exit',action:'perform',urgency:28});
+  // This week's part of a rollout, if it's one only you can do.
+  for(const x of Roll.yours(state))add(x.what==='shows'?{id:'roll:show',goal:'Play a show this week',detail:`The rollout for ${quote(state.rollout.title)} counts on it.`,spot:'exit',action:'perform',urgency:58}:{id:'roll:talk',goal:'Do an interview this week',detail:`The rollout for ${quote(state.rollout.title)} counts on it.`,spot:'phone',action:'interview',urgency:57});
   // The phone.
   const unread=Box.unreadMessages(state);
   if(unread)add({id:'phone',goal:'Check your messages',detail:`${unread} unread.`,spot:'phone',action:'phone',urgency:33});

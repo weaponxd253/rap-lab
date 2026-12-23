@@ -9,6 +9,7 @@ import * as Press from './media.js';
 import * as Img from './image.js';
 import * as Books from './finance.js';
 import {exitCost} from './deal-types.js';
+import * as Rights from './rights.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -121,24 +122,27 @@ export function masters(state){
 }
 // What a label asks for your masters: three times what they'd add to your catalogue, at least $2,000 a song,
 // more from a greedy head, and half again while you're still signed to them.
-export function buybackPrice(state,owner){
-  const songs=state.songs.filter(s=>s.status==='released'&&ownerOf(s)===owner);if(!songs.length)return 0;
-  const base=Math.max(2000*songs.length,3*songs.reduce((n,s)=>n+(s.totalStreams??0)*MASTERS_VALUE_PER_STREAM,0));
+// What you sold costs more than you got for it (four times its worth), so selling and buying back is never free money.
+// They come cheaper as the day they'd return to you anyway gets closer. id: one song instead of all of them.
+const heldBy=(state,owner,id=null)=>state.songs.filter(s=>s.status==='released'&&ownerOf(s)===owner&&(id==null||s.id===id));
+export function buybackPrice(state,owner,id=null){
+  const songs=heldBy(state,owner,id);if(!songs.length)return 0;
+  const base=Math.max(2000*songs.length,songs.reduce((n,s)=>n+(s.sold?Math.max(3,5*s.sold):3)*(s.totalStreams??0)*MASTERS_VALUE_PER_STREAM*(s.reverts==null?1:clamp(.3+.7*(s.reverts-state.month)/120,.3,1)),0));
   const greed=trait(state,Ind.head(owner,state),'greed');
-  return round(base*(1+(greed-50)/100)*(state.deal?.label===owner?1.5:1)/500)*500;
+  return round(base*Math.max(songs.some(s=>s.sold)?1:0,1+(greed-50)/100)*(state.deal?.label===owner?1.5:1)/500)*500;
 }
-export function buybackBlocked(state,owner){
-  const price=buybackPrice(state,owner);if(!price)return 'They don\'t own any of your music.';
+export function buybackBlocked(state,owner,id=null){
+  const price=buybackPrice(state,owner,id);if(!price)return 'They don\'t own any of your music.';
   if(state.deal?.label===owner&&(state.deal.satisfaction??60)<50)return 'Not while they\'re unhappy with you.';
   if(trait(state,Ind.head(owner,state),'vindictiveness')>=80&&Ind.rel(state,Ind.head(owner,state))?.resentment>=30)return `${Ind.person(Ind.head(owner,state))?.short??'They'} won't sell to you.`;
   return state.cash<price?`They want ${cash(price)}.`:null;
 }
-export function buyBack(state,owner){
-  const why=buybackBlocked(state,owner);if(why)throw new Error(why);
-  const price=buybackPrice(state,owner),l=label(owner),songs=state.songs.filter(s=>s.status==='released'&&ownerOf(s)===owner);
-  Books.post(state,-price,'rights-bought',`Your masters back from ${l.short}`);
-  for(const s of songs){s.masters='artist';s.owner=null;}
-  if(state.deal?.label===owner)state.deal.masters='artist';
+export function buyBack(state,owner,id=null){
+  const why=buybackBlocked(state,owner,id);if(why)throw new Error(why);
+  const price=buybackPrice(state,owner,id),l=label(owner),songs=heldBy(state,owner,id);
+  Books.post(state,-price,'rights-bought',id==null?`Your masters back from ${l.short}`:`The master of "${songs[0].title}" back from ${l.short}`);
+  for(const s of songs)Rights.yoursAgain(s);
+  if(id==null&&state.deal?.label===owner)state.deal.masters='artist';
   if(Ind.head(owner,state))Ind.change(state,Ind.head(owner,state),{trust:2},'Sold you back your masters.');
   changeRespect(state,1);Press.event(state,'masters',{label:l.short,songs:songs.length});
   addLog(state,`You bought back ${songs.length} master${songs.length===1?'':'s'} from ${l.short} for ${cash(price)}. They're yours.`,'good');
@@ -164,7 +168,7 @@ export function sell(state,half=false){
   const why=saleBlocked(state);if(why)throw new Error(why);
   const to=buyer(state),price=salePrice(state,half),songs=yours(state),l=label(to);
   Books.post(state,price,'catalog-sale',`${half?'Half your':'Your'} masters, sold to ${l.short}`);
-  for(const s of songs){s.masters=half?'shared':'label';s.owner=to;}
+  for(const s of songs){s.masters=half?'shared':'label';s.owner=to;Rights.onSale(state,s,half?.5:1);}
   if(!half)changeRespect(state,-2);
   if(state.media?.stances?.label?.side==='independent'){changeRespect(state,-3);addLog(state,'You said on air you\'d never sell your masters. People remember.','bad');}
   Press.event(state,'catalogue',{label:l.short,price:cash(price),half});
@@ -176,7 +180,7 @@ export function sell(state,half=false){
 // A record the label shelved goes in its vault. When the deal ends, it comes back to you if you owned your masters;
 // otherwise the label keeps it, and will sell it back.
 export function onEnd(state,d){
-  payOut(state,d);
+  payOut(state,d);Rights.onDealEnd(state,d);
   for(const s of state.songs){
     if(s.held&&s.status==='shelved'){s.status='recorded';s.held=false;}
     if(s.vault===d.label&&s.status==='shelved'&&d.masters==='artist'){s.status='recorded';s.vault=null;}

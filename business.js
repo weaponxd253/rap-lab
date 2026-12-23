@@ -6,6 +6,9 @@ import * as R from './rivals.js';
 import * as Pol from './politics.js';
 import * as Moves from './moves.js';
 import * as Lev from './leverage.js';
+import * as Rights from './rights.js';
+import * as Team from './team.js';
+import * as Roll from './rollout.js';
 
 const round=Math.round;
 const cash=n=>`$${round(n).toLocaleString('en-US')}`;
@@ -35,6 +38,16 @@ export function open(state){
   if(held.length)add({id:'held',title:`${plural(held.length,'record')} held by the label`,detail:held.length===1?`"${held[0].title}" until it's changed or the deal ends.`:'Until they\'re changed or the deal ends.',icon:icon.doc('warning'),go:{panel:'laptop'}});
   // Offers on the table.
   for(const o of state.labels?.offers??[]){const left=o.expires-m;add({id:`offer:${o.id}`,title:`An offer from ${L.label(o.label).short}`,detail:left<=1?'It runs out this month.':`It runs out in ${plural(left,'month')}.`,icon:icon.doc('offer'),urgent:left<=1,go:{panel:'labels'}});}
+  // Somebody wants to use a song.
+  for(const q of Rights.ensure(state).requests){const s=state.songs.find(x=>x.id===q.songId),left=q.expires-m;
+    add({id:`rights:${q.id}`,title:q.type==='sample'?`${q.who} wants to sample "${s.title}"`:`${Rights.asked(q)} wants "${s.title}"`,detail:`${cash(Rights.cutOf(state,q))} for you. ${left<=1?'They need an answer this month.':`They'll wait ${plural(left,'month')}.`}`,icon:`assets/business/rights/${q.type==='sample'?'sample':'sync'}.webp`,urgent:left<=1,go:{panel:'rights',page:'requests'}});}
+  // A rollout that's running.
+  const ro=Roll.current(state);
+  if(ro){const n=Roll.left(state),gap=Roll.empty(state).length;add({id:'rollout',title:`"${ro.title}" comes out ${n<=1?'next week':`in ${n} weeks`}`,detail:Roll.yours(state).length?'This week needs you: a show or an interview.':gap?`${plural(gap,'week')} with nothing planned.`:'Every week has something in it.',icon:'assets/business/campaigns/announce-icon.webp',urgent:!!Roll.yours(state).length,go:{panel:'rollout'}});}
+  // Your team: raises to answer, and what they'd like you to say yes to.
+  for(const x of Team.asking(state))add({id:`raise:${x.role}`,title:`${x.name} wants a raise`,detail:`${cash(x.ask.want)} a month. It's ${cash(x.pay)} now.`,icon:`assets/business/roles/${Team.ROLES[x.role].art}.webp`,urgent:x.ask.by-m<=1,go:{panel:'team'}});
+  const ideas=Team.proposals(state);
+  if(ideas.length)add({id:'team',title:ideas.length===1?ideas[0].title:`Your team has ${ideas.length} things for you to approve`,detail:ideas.length===1?`${ideas[0].name}: ${ideas[0].why}`:ideas.map(x=>x.title).slice(0,2).join('. ')+'.',icon:'assets/business/badges/team.webp',go:{panel:'team'}});
   // Curtis's dates and his money.
   const f=Pol.ensure(state).flags;
   if(f.curtisShow)add({id:'curtis-show',title:'Curtis\'s date',detail:`Your next show is his: ${cash(f.curtisShow.fee)} promised.`,icon:icon.doc('settlement'),go:{panel:'exit'}});

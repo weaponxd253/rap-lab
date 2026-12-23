@@ -1,5 +1,6 @@
 // Release day: cover art, the release date, features, and what everyone says afterwards.
 // Pure rules on the career state. docs/career-mode.md section 14 (step 5) has the plan.
+import * as Team from './team.js';
 import * as C from './career.js';
 import {rival,relation,change,news,history,level,CAST,message,DAY_ONE} from './rivals.js';
 import {labelmates} from './roster.js';
@@ -33,7 +34,7 @@ export const LAYOUTS=['center','corner','band','tile'];
 // Commissioned covers: a photo from the city, duotoned in a palette, with real type.
 export const SCENES=['venue','city-map','bedroom','booth','radio-local','label-loft','studio-elite','podcast-red','beat-lab','writing-desk'];
 export const GENERATED_HYPE=1,COMMISSIONED_HYPE=4,COMMISSION_COST=800;
-export const commissionCost=state=>C.discounted(state,COMMISSION_COST*C.stature(state)**.5);
+export const commissionCost=state=>C.discounted(state,COMMISSION_COST*C.stature(state)**.5*(1-.5*Team.power(state,'creative')));
 // Four generated covers for a song, the same every time you look.
 export function covers(song){
   const r=seeded(`cover:${song.id}:${song.title}`),out=[],used=new Set();
@@ -125,7 +126,7 @@ export function schedule(state,songId,plan){
   C.addLog(state,`Announced "${song.title}" for next month. Fans are pre-saving it.`,'good');
   return song;
 }
-function payFor(state,song){
+export function payFor(state,song){
   const p=song.prep;if(!p||p.paid)return;
   Books.post(state,-p.price,'marketing',`Release plan for "${song.title}"`);p.paid=true;if(p.price)state.stats.marketing=(state.stats.marketing??0)+p.price;
 }
@@ -133,8 +134,9 @@ function payFor(state,song){
 export function onRelease(state,song){
   const p=song.prep??{cover:covers(song)[0],month:state.month,feature:null,price:0};
   payFor(state,song);song.cover=p.cover;
-  state.hype=clamp(state.hype+(p.cover.kind==='commissioned'?COMMISSIONED_HYPE:GENERATED_HYPE),0,100);
+  state.hype=clamp(state.hype+(p.cover.kind==='commissioned'?COMMISSIONED_HYPE:GENERATED_HYPE)+4*Team.power(state,'creative'),0,100);
   if(p.announced!=null){const extra=round(song.fanStreams*PRESAVE);song.fanStreams+=extra;song.monthlyStreams+=extra;song.presaved=true;}
+  if(state.rolling?.want>=30)song.presaved=true;   // a rollout brings its own fans (rollout.js)
   const c=clash(state,state.month);
   if(c.who.length){const lost=round(song.discoveryStreams*(1-c.keep));song.discoveryStreams-=lost;song.monthlyStreams-=lost;song.dropClash=c.who;}
   if(p.feature){
@@ -152,7 +154,7 @@ export function criticBonus(state,song){
   const id=song.prep?.feature;return id?clamp(round((rival(id).respect-50)/10),-2,4):0;
 }
 // Songs announced last month come out now.
-export function dueNow(state){return state.songs.filter(s=>s.status==='scheduled'&&s.prep?.month<=state.month);}
+export function dueNow(state){return state.songs.filter(s=>s.status==='scheduled'&&!s.prep?.rollout&&s.prep?.month<=state.month);}
 const you=s=>s.build.name.trim()||'THE UNKNOWN';
 
 // ---------- reactions ----------

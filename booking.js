@@ -20,6 +20,7 @@ import * as V from './voice.js';
 import * as E from './era.js';
 import * as Pol from './politics.js';
 import * as Books from './finance.js';
+import * as Team from './team.js';
 
 const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n));
 const pick=(list,r)=>list[Math.floor(r()*list.length)];
@@ -62,9 +63,10 @@ const trust=(state,id)=>Ind.rel(state,id)?.trust??50;
 // Reggie's word moves Vega's, and Vega's moves Curtis's.
 export function standing(state,id){
   const own=trust(state,id);
-  if(id==='marcus-vega')return Math.round(own+.3*(trust(state,'reggie-knox')-50));
-  if(id==='curtis-walker')return Math.round(own+.3*(standing(state,'marcus-vega')-50));
-  return own;
+  const agent=PROMOTERS[id]?12*Team.power(state,'booking'):0;   // a promoter takes your agent's call
+  if(id==='marcus-vega')return Math.round(own+agent+.3*(trust(state,'reggie-knox')-50));
+  if(id==='curtis-walker')return Math.round(own+agent+.3*(standing(state,'marcus-vega')-50));
+  return Math.round(own+agent);
 }
 export const burned=(state,id)=>standing(state,id)<30||(Ind.rel(state,id)?.resentment??0)>=50;
 const hostile=(state,id)=>(state.rivals?.rel?.[id]?.intensity??0)>=50;
@@ -97,6 +99,9 @@ export function offer(state,kind,from,{artist=null,week},r=Math.random){
   }
   if(kind==='private'){o.crowd=Math.round(80+r()*240);o.fee=Math.round((1500*Live.tonight(state).tier+state.fans*.01)/50)*50;o.fans=0;}
   if(kind==='hometown'){o.crowd=Math.round(Math.min(Math.max(cap,Live.tonight(state).max),mine*1.3));o.fans=1.2;}
+  // Your agent gets more for the same night.
+  const better=.2*Team.power(state,'booking');
+  if(better){if(o.fee)o.fee=Math.round(o.fee*(1+better));if(o.share)o.share=Math.round(o.share*(1+better)*100)/100;if(o.hire)o.hire=Math.round(o.hire*(1-better*.75));}
   o.venue??=room(o.crowd).id;
   o.expiresWeek=Math.min(week-1,weekIndex(state)+OFFER_WEEKS-1);
   return o;
@@ -155,14 +160,20 @@ export const unread=state=>openOffers(state).filter(o=>!o.seen).length;
 export function markSeen(state){for(const o of ensure(state).offers)o.seen=true;}
 
 // ---------- answering ----------
-export function accept(state,id){
+const weeksOf=o=>o.kind==='support'?Array.from({length:SUPPORT_DATES},(_,i)=>o.week+i):[o.week];
+export function acceptBlocked(state,id){
   const b=refresh(state),o=b.offers.find(x=>x.id===id);
-  if(!o||o.status!=='open')throw new Error('That offer is gone.');
-  const weeks=o.kind==='support'?Array.from({length:SUPPORT_DATES},(_,i)=>o.week+i):[o.week];
+  if(!o||o.status!=='open')return 'That offer is gone.';
+  const weeks=weeksOf(o);
   const clash=weeks.find(w=>b.booked.some(x=>x.status==='booked'&&x.week===w));
-  if(clash!=null)throw new Error('You already have a show that week.');
-  const t=state.tour;if(t?.status==='road'&&weeks.some(w=>w>=t.start&&w<t.start+t.weeks))throw new Error('You\'re on tour that week.');
-  if((state.festivals?.editions??[]).some(e=>e.status==='accepted'&&weeks.includes(e.week)))throw new Error('You\'re playing a festival that week.');
+  if(clash!=null)return 'You already have a show that week.';
+  const t=state.tour;if(t?.status==='road'&&weeks.some(w=>w>=t.start&&w<t.start+t.weeks))return 'You\'re on tour that week.';
+  if((state.festivals?.editions??[]).some(e=>e.status==='accepted'&&weeks.includes(e.week)))return 'You\'re playing a festival that week.';
+  return null;
+}
+export function accept(state,id){
+  const why=acceptBlocked(state,id);if(why)throw new Error(why);
+  const b=refresh(state),o=b.offers.find(x=>x.id===id),weeks=weeksOf(o);
   o.status='accepted';
   weeks.forEach((w,i)=>b.booked.push({...o,id:`${o.id}:${i}`,offer:o.id,week:w,date:i+1,dates:weeks.length,status:'booked'}));
   addLog(state,`Booked: ${title(state,o)}, ${when(state,o.week)}.`,'info');

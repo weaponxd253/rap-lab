@@ -7,6 +7,7 @@ import * as Img from './image.js';
 import * as Feed from './feed.js';
 import {discounted,stature,changeRespect,addLog} from './career.js';
 import * as Books from './finance.js';
+import * as Team from './team.js';
 import {runsOwn} from './deal-types.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -54,12 +55,13 @@ export const LABEL_PLANS={
 export const open=(state,id,year=E.year(state))=>{const c=CHANNELS[id];return year>=c.from&&(c.to==null||year<=c.to);};
 export const available=state=>Object.keys(CHANNELS).filter(id=>open(state,id));
 export const independent=state=>runsOwn(state.deal);
-export const channelCost=(state,id,level='standard')=>discounted(state,CHANNELS[id].base*LEVELS[level].cost*stature(state),250);
+export const channelCost=(state,id,level='standard')=>discounted(state,CHANNELS[id].base*LEVELS[level].cost*stature(state)*(1-.15*Team.power(state,'marketing')),250);
 // The total is the sum of the channels' prices: exactly what's charged.
 export const cost=(state,channels,level='standard')=>channels.reduce((n,id)=>n+channelCost(state,id,level),0);
 
 export function blocked(state,channels,level='standard'){
   if(!independent(state))return 'Your label handles marketing.';
+  if(state.rollout)return `You're rolling out "${state.rollout.title}". That is the campaign.`;
   if(state.campaign)return 'A campaign is already booked for your next release.';
   if(!channels.length)return 'Pick at least one channel.';
   if(!LEVELS[level])return 'Pick a budget.';
@@ -92,7 +94,7 @@ const timing=song=>song?.status==='scheduled'||song?.prep?1.15:1;
 export function pushFor(state,song,channels,level='standard'){
   const each=channels.map(id=>CHANNELS[id].push*fit(state,id,song)).sort((a,b)=>b-a);
   const sum=each.reduce((n,p,i)=>n+p*Math.max(.5,1-.1*i),0);
-  return sum*quality(song)*size(state)*timing(song)*LEVELS[level].effect;
+  return sum*quality(song)*size(state)*timing(song)*LEVELS[level].effect*(1+.25*Team.power(state,'marketing'));
 }
 export function breakoutFor(state,song,channels,level='standard'){
   return channels.reduce((m,id)=>{const b=CHANNELS[id].breakout;return b?m*(1+(b-1)*fit(state,id,song)*LEVELS[level].effect):m;},1);

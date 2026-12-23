@@ -314,11 +314,11 @@ function pickType(state,id){
 // How each label writes the small clauses. The big machines hold on to what they can.
 const HARD=['sterling','iron-crown'],KIND=['foundation','freehold','crossline'];
 function clausesFor(id,type,control){
-  if(type==='distribution')return {approval:'artist',recoup:'advance',exclusive:'side',renew:'mutual',exit:'fair',pays:'month'};
-  if(type==='partnership')return {approval:'artist',recoup:'advance',exclusive:'side',renew:'mutual',exit:'standard',pays:'month'};
+  if(type==='distribution')return {approval:'artist',recoup:'advance',exclusive:'side',renew:'mutual',exit:'fair',after:'early',pays:'month'};
+  if(type==='partnership')return {approval:'artist',recoup:'advance',exclusive:'side',renew:'mutual',exit:'standard',after:'early',pays:'month'};
   const kind=KIND.includes(id);
   return {approval:control==='low'?'label':type==='licensing'||control==='high'&&kind?'artist':'consult',recoup:type==='licensing'?'advance':type==='joint'?'all':'recording',
-    exclusive:type==='single'?'side':'full',renew:HARD.includes(id)?'label':'mutual',exit:HARD.includes(id)?'costly':kind&&type!=='traditional'?'fair':'standard',pays:'quarter'};
+    exclusive:type==='single'?'side':'full',renew:HARD.includes(id)?'label':'mutual',exit:HARD.includes(id)?'costly':kind&&type!=='traditional'?'fair':'standard',after:HARD.includes(id)?'theirs':kind?'early':'standard',pays:'quarter'};
 }
 // The terms a label would write for one kind of deal right now.
 export function termsFor(state,id,type){

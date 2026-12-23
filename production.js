@@ -155,10 +155,12 @@ export function onRelease(state,song,{npc=false}={}){
   return true;
 }
 export function trackPlays(state,song,played){if(!song.producerCredits?.some(c=>c.royaltyRate>0))return;const p=ensure(state),a=p.accruals[state.month]??={};a[song.id]=(a[song.id]??0)+played;}
-export function settleRoyalties(state,{period=state.month,artistIncome=0,streams=0}={}){
+export function settleRoyalties(state,{period=state.month,artistIncome=0,streams=0,paid=null}={}){
   const p=ensure(state);if(p.settlements[period])return p.settlements[period];
   const receipts=Math.max(0,Math.floor(artistIncome)),accruals=p.accruals[period]??{},due={};
-  for(const song of state.songs){const share=streams>0?(accruals[song.id]??0)/streams:0;
+  // A producer's points are on what this song paid you, whoever owns the recording.
+  const all=paid?Object.values(paid).reduce((n,x)=>n+x,0):0;
+  for(const song of state.songs){const share=paid?(accruals[song.id]&&all>0?(paid[song.id]??0)/all:0):streams>0?(accruals[song.id]??0)/streams:0;
     for(const credit of song.producerCredits??[])if(credit.royaltyRate>0)due[credit.producerId]=(due[credit.producerId]??0)+receipts*share*credit.royaltyRate;}
   let total=0;const payments=[];
   for(const [id,raw] of Object.entries(due)){const amount=Math.min(receipts-total,Math.round(raw));if(amount<=0)continue;
