@@ -6,12 +6,14 @@ import {LOOKS,NPCS,lookFor} from './looks.js';
 import {crossBishop,bishopStatus} from './roster.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
+import * as Books from './finance.js';
+import {runsOwn,clause} from './deal-types.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
 const pick=(list,random)=>list[Math.floor(random()*list.length)];
 
-export const IMPRINT_COST=100000;
+export const IMPRINT_COST=100000,START_CASH=50000;   // half sets the company up, half starts its account
 export const NEEDS={fans:250000,respect:50};
 const TERM=36,OVERHEAD=800,SCOUT_EVERY=6,REFUSED_COOLDOWN=6;
 // New faces from the city: names and sounds. Portraits come from the looks you didn't pick.
@@ -29,7 +31,7 @@ export const OFFERS={
 // ---------- founding ----------
 export function foundBlocked(state){
   if(state.imprint)return 'You already have a label.';
-  if(state.deal&&state.deal.type!=='distribution')return 'Not while you\'re signed to someone else\'s label.';
+  if(!runsOwn(state.deal)&&clause(state.deal,'exclusive')!=='side')return 'Your contract is exclusive. Not while you\'re signed to someone else\'s label.';
   if(state.fans<NEEDS.fans)return `You need ${NEEDS.fans.toLocaleString('en-US')} fans.`;
   if(state.respect<NEEDS.respect)return `You need ${NEEDS.respect} respect.`;
   if(state.cash<IMPRINT_COST)return `Starting a label costs $${IMPRINT_COST.toLocaleString('en-US')}.`;
@@ -38,7 +40,7 @@ export function foundBlocked(state){
 export function found(state,name,random=Math.random){
   const why=foundBlocked(state);if(why)throw new Error(why);
   const title=(name??'').trim().slice(0,40)||`${(state.build.name.trim()||'Unknown').split(' ')[0]} Records`;
-  state.cash-=IMPRINT_COST;
+  Books.post(state,-(IMPRINT_COST-START_CASH),'setup',`Setting up ${title}`);Books.openCompany(state);Books.invest(state,START_CASH,`Starting money for ${title}`);
   state.imprint={name:title,founded:state.month,roster:[],past:[],prospects:[],nextScout:state.month,refused:{},value:0,earned:0,spent:IMPRINT_COST,faces:0};
   addLog(state,`You started your own label: ${title}. Now you're on the other side of the desk.`,'good');
   Press.event(state,'imprint',{imprint:title});Img.onDeal(state,'imprint');
@@ -106,7 +108,7 @@ export function terms(state,p,offer){
 export const chance=(state,p,offer)=>clamp(OFFERS[offer].base+appeal(state,p),.05,.97);
 export function offerBlocked(state,p,offer){
   if(state.imprint.roster.length>=5)return 'Five artists is all you can run.';
-  const t=terms(state,p,offer);return state.cash<t.advance?`The advance is $${t.advance.toLocaleString('en-US')}.`:null;
+  const t=terms(state,p,offer);return !Books.covers(state,t.advance)?`The advance is $${t.advance.toLocaleString('en-US')}.`:null;
 }
 // Make an offer. They sign, or they walk and won't hear from you for six months.
 export function offer(state,prospectId,offerKind,random=Math.random){
@@ -120,7 +122,7 @@ export function offer(state,prospectId,offerKind,random=Math.random){
     addLog(state,`${p.name} turned down ${I.name}.${offerKind==='low'?' The offer was too low.':''}`,'bad');
     return {signed:false,chance:c,name:p.name};
   }
-  state.cash-=t.advance;I.spent+=t.advance;
+  Books.companyPays(state,t.advance,'artist-advance',`${p.name}'s advance`);I.spent+=t.advance;
   const a={id:p.id,kind:p.kind,rival:p.rival??null,name:p.name,portraits:p.portraits,sound:p.sound??null,talent:p.talent,fans:p.rival?null:p.fans,
     signed:state.month,ends:state.month+TERM,advance:t.advance,royalty:t.royalty,balance:t.advance,startFans:fansOf(state,p),monthly:0,streams:0,earned:0,releases:0};
   I.roster.push(a);
@@ -140,7 +142,7 @@ export function offer(state,prospectId,offerKind,random=Math.random){
 export function monthly(state,random=Math.random){
   const I=state.imprint;if(!I)return null;
   const m=state.month,cosign=.02*clamp(Math.log10(Math.max(1,state.fans)/1e4),0,3);
-  let net=0;
+  let net=0;const books={gross:0,paid:0,overhead:0};
   for(const a of [...I.roster]){
     let f=fansOf(state,a);
     // Growth: new faces on talent and your co-sign. Rivals already have careers; you add the co-sign.
@@ -153,10 +155,15 @@ export function monthly(state,random=Math.random){
     a.monthly=round(a.monthly*.6+f*1.5+(out?f*4*(a.talent/70)**2:0));a.streams+=a.monthly;
     const gross=a.monthly*GROSS_PER_STREAM,theirs=gross*a.royalty/100,recouped=Math.min(a.balance,theirs);
     a.balance=round(a.balance-recouped);
-    const yours=gross-theirs+recouped-OVERHEAD;a.earned+=round(yours);net+=yours;
+    const yours=gross-theirs+recouped-OVERHEAD;books.gross+=gross;books.paid+=theirs-recouped;books.overhead+=OVERHEAD;a.earned+=round(yours);net+=yours;
     if(m>=a.ends)endContract(state,a,random);
   }
-  net=round(net);state.cash+=net;I.earned+=net;state.stats.earnings+=Math.max(0,net);I.lastNet=net;
+  net=round(net);
+  // The company's books. The month's profit counts as earned here, once, whether or not you take it out.
+  const paid=round(books.paid),gross=net+paid+books.overhead,key=k=>`label:${k}:${m}`;Books.openCompany(state);
+  Books.post(state,gross,'label-revenue','Your artists\' plays',{account:'company',earn:Math.max(0,net),key:key('in')});
+  Books.post(state,-paid,'royalties-paid','Royalties to your artists',{account:'company',key:key('royalties')});Books.post(state,-books.overhead,'overhead','Running the label',{account:'company',key:key('overhead')});
+  I.earned+=net;I.lastNet=net;
   I.value=round([...I.roster,...I.past].reduce((n,a)=>n+a.streams*MASTERS_VALUE_PER_STREAM,0));
   if(m>=I.nextScout)scout(state,random);
   return net;

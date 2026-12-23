@@ -3,6 +3,7 @@
 // The Static Awards are run by Static Magazine, one of the review outlets (release.js); the name is fictional.
 import * as V from './voice.js';
 import {label as labelOf,message as labelMessage} from './labels.js';
+import {runsOwn} from './deal-types.js';
 
 export const MONTHS_PER_QUARTER=3;
 // What the industry wants this quarter: releases of that kind reach a few more new listeners.
@@ -57,7 +58,7 @@ export function monthly(state,say=()=>{}){
 // behind the next single; a bad one is a warning.
 export function review(state){
   const d=state.deal,s=ensure(state),q=s.quarterStart;
-  if(!d||d.type==='distribution'||d.satisfaction==null)return null;
+  if(runsOwn(d)||d.satisfaction==null)return null;
   const l=labelOf(d.label),releases=state.stats.releases-q.releases,streams=state.stats.lifetimeStreams-q.streams,sat=Math.round(d.satisfaction);
   const mood=sat>=70?'good':sat<40?'bad':'fine';
   const r={month:state.month,label:d.label,releases,streams,satisfaction:sat,mood};

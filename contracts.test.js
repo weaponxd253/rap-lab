@@ -4,6 +4,7 @@ import {freshBuild} from './model.js';
 import * as C from './career.js';
 import * as L from './labels.js';
 import * as K from './contracts.js';
+import * as T from './deal-types.js';
 
 function seeded(seed=1){return ()=>((seed=(seed*16807)%2147483647)-1)/2147483646;}
 function career(ids=[],{fans=100000,respect=60,hype=60}={}){
@@ -93,9 +94,9 @@ test('the lawyer finds hidden clauses for a fee, and striking one counts as a co
 test('signing pays the advance, takes the other offers off the table and sets up the deal',()=>{
   const s=career(),o=offer(s,'sterling');offer(s,'neon');
   const cash=s.cash;K.sign(s,o.id);
-  assert.equal(s.cash,cash+o.terms.advance);
+  assert.equal(s.cash,cash+T.advanceParts(o.terms.advance,'album',s.deal.commit.n).now,'half on signing');
   assert.equal(s.labels.offers.length,0);assert.ok(s.labels.rel.neon.cooldown>0);
-  assert.equal(s.deal.balance,o.terms.advance);assert.equal(s.deal.studio,'pro');
+  assert.equal(s.deal.balance,s.cash-cash,'only what is paid is owed');assert.equal(s.deal.studio,'pro');
   assert.equal(L.card(s,'sterling').stage,'signed');
   assert.throws(()=>K.sign(s,o.id));
   // No new offers while signed.

@@ -12,7 +12,7 @@ const career=()=>C.startCareer({...freshBuild(),name:'Test'},{startYear:2024});
 const song=(type,extra={})=>({id:Math.random(),type,quality:75,status:'released',parts:{lyrics:75,hook:75,delivery:75,production:75,mix:75},...extra});
 
 test('seven ways to have a career: each survives, each ends somewhere different, none leads everywhere',()=>{
-  const rows=Object.keys(ARCHETYPES).flatMap(id=>[1,4].map(run=>play(id,run,{years:8,effort:.5}))),s=summary(rows);
+  const rows=Object.keys(ARCHETYPES).flatMap(id=>[1,3,4].map(run=>play(id,run,{years:8,effort:.5}))),s=summary(rows);
   assert.ok(rows.every(r=>!r.ended),'nobody goes broke with a sensible plan');
   assert.deepEqual(verdict(s,{years:8}).filter(x=>!/on its own terms/.test(x)),[]);
   assert.ok(Object.values(s).every(x=>x.own>=38),JSON.stringify(Object.values(s).map(x=>[x.label,x.own])));

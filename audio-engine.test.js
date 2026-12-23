@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AudioEngine,CHANNELS} from './audio-engine.js';
+import {AudioEngine,CHANNELS,followPage} from './audio-engine.js';
 
 class Param{
   value=1;events=[];
@@ -25,6 +25,7 @@ class Context{
   createBufferSource(){const s=new Source();this.sources.push(s);return s;}
   createOscillator(){const s=new Source();this.sources.push(s);return s;}
   async resume(){this.state='running';}
+  async suspend(){this.state='suspended';}
   async close(){this.state='closed';}
   async decodeAudioData(){return {duration:100};}
 }
@@ -108,4 +109,15 @@ test('a completed or fading transport retains elapsed time instead of resetting 
   ctx.currentTime=t.startAt+20;ctx.sources[0].end();assert.equal(t.state,'stopped');assert.equal(t.elapsed(),20);assert.equal(t.position(),20);
   const fading=await e.play('music');ctx.currentTime=fading.startAt+5;fading.stop(.5);ctx.currentTime+=.5;assert.equal(fading.elapsed(),5.5);
   ctx.sources[1].end();assert.equal(fading.elapsed(),5.5);
+});
+
+test('Leaving the page silences the game, and coming back carries on',async()=>{
+  const ctx=new Context(),e=new AudioEngine({contextFactory:()=>ctx,storage:null,fetcher:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(1)})});
+  const page=Object.assign(new EventTarget(),{hidden:false}),win=new EventTarget(),turn=async hidden=>{page.hidden=hidden;page.dispatchEvent(new Event('visibilitychange'));await null;};
+  followPage(e,page,win);await turn(true);assert.equal(e.ctx,null,'leaving never starts audio');await turn(false);
+  const track=await e.play('a.mp3',{loop:true});assert.equal(ctx.state,'running');
+  await turn(true);assert.equal(ctx.state,'suspended');assert.equal(track.state,'playing');
+  await e.unlock();await e.play('b.mp3',{scope:'x'});assert.equal(ctx.state,'suspended','nothing that finishes loading while away makes a sound');
+  await turn(false);assert.equal(ctx.state,'running');win.dispatchEvent(new Event('pagehide'));await null;assert.equal(ctx.state,'suspended');win.dispatchEvent(new Event('pageshow'));await null;assert.equal(ctx.state,'running');
+  ctx.state='interrupted';await e.unlock();assert.equal(ctx.state,'running','iOS after a phone call');
 });

@@ -13,7 +13,7 @@ export class AudioEngine{
     try{if(!this.storage?.getItem(KEY))saved.muted=JSON.parse(this.storage?.getItem('raplab-sound-v1')??'{}').on===false;}catch{}
     this.prefs={master:level(saved.master,.8),muted:!!saved.muted,latencyMs:clamp(Number(saved.latencyMs)||0,-500,500),
       channels:Object.fromEntries(Object.keys(CHANNELS).map(k=>[k,level(saved.channels?.[k],k==='music'?.45:1)]))};
-    this.ctx=null;this.tracks=new Set();this.buffers=new Map();this.pending=new Map();this.revisions=new Map();this.channelRevisions=new Map();this.musicFocus=new Set();this.exclusive=0;this.generation=0;this.lastError=null;
+    this.ctx=null;this.tracks=new Set();this.buffers=new Map();this.pending=new Map();this.revisions=new Map();this.channelRevisions=new Map();this.musicFocus=new Set();this.exclusive=0;this.generation=0;this.lastError=null;this.away=false;
   }
   settings(){return {...this.prefs,channels:{...this.prefs.channels}};}
   set(change){
@@ -32,7 +32,12 @@ export class AudioEngine{
     this.buses=Object.fromEntries(Object.keys(CHANNELS).map(k=>{const g=ctx.createGain();g.gain.value=k==='music'&&this.musicFocus.size?0:this.prefs.channels[k];g.connect(this.master);return [k,g];}));
     return ctx;
   }
-  async unlock(){try{const ctx=this.context();if(ctx.state==='suspended')await ctx.resume();return ctx.state!=='closed';}catch(e){this.lastError=e;return false;}}
+  async unlock(){try{const ctx=this.context();if(!this.away&&ctx.state!=='running'&&ctx.state!=='closed')await ctx.resume();return ctx.state!=='closed';}catch(e){this.lastError=e;return false;}}
+  // Leaving the page (another app, the home screen, another tab) freezes everything, its clock included, so nothing plays on
+  // in the background and a beat carries on from the same place. Phones keep web audio running unless they're told not to.
+  async leave(){this.away=true;try{if(this.ctx&&this.ctx.state!=='closed')await this.ctx.suspend?.();}catch(e){this.lastError=e;}}
+  // iOS can refuse this until the next tap; the tap listener below tries again.
+  async back(){if(!this.away)return;this.away=false;try{if(this.ctx&&this.ctx.state!=='closed')await this.ctx.resume();}catch(e){this.lastError=e;}}
   bus(channel){this.context();if(!this.buses[channel])throw new Error(`Unknown audio channel: ${channel}`);return this.buses[channel];}
   // Temporary activity focus never changes saved volume preferences. Concurrent owners keep
   // music silent until the final owner returns to its environment.
@@ -105,7 +110,8 @@ export class AudioEngine{
       return (...args)=>{const n=value.apply(target,args);if(String(key).startsWith('create')&&n?.disconnect){nodes.push(n);if(n.start&&n.stop)sources.push(n);}return n;};}});
     const handle={channel,scope,stop:()=>{if(stopped)return;stopped=true;clearTimeout(timer);result?.stop?.();for(const n of sources)try{n.stop();}catch{}for(const n of nodes)try{n.disconnect();}catch{}output.disconnect();this.tracks.delete(handle);}};
     this.tracks.add(handle);try{result=factory(proxy,output)??{};Object.assign(handle,{length:result.length,root:result.root});
-      if(Number.isFinite(result.length))timer=setTimeout(handle.stop,(result.length+.5)*1000);return handle;
+      // Measured on the audio clock, which stands still while the player is away.
+      if(Number.isFinite(result.length)){const end=ctx.currentTime+result.length+.5,check=()=>{const left=end-ctx.currentTime;if(left>.05&&ctx.state!=='running'||left>.5)timer=setTimeout(check,Math.max(250,left*1000));else handle.stop();};timer=setTimeout(check,(result.length+.5)*1000);}return handle;
     }catch(e){handle.stop();throw e;}
   }
   stopChannel(channel,fade=0){this.channelRevisions.set(channel,(this.channelRevisions.get(channel)??0)+1);for(const t of [...this.tracks])if(t.channel===channel)t.stop(fade);}
@@ -114,4 +120,12 @@ export class AudioEngine{
   dispose(){this.generation++;this.exclusive++;for(const scope of this.revisions.keys())this.stopScene(scope);for(const t of [...this.tracks])t.stop();this.musicFocus.clear();this.buffers.clear();const ctx=this.ctx;this.ctx=null;return ctx?.close();}
 }
 export const audioEngine=new AudioEngine();
-if(typeof addEventListener==='function')for(const ev of ['pointerdown','keydown'])addEventListener(ev,()=>{void audioEngine.unlock();},{once:true,capture:true});
+export function followPage(engine,page=globalThis.document,win=globalThis){
+  const follow=()=>void(page.hidden?engine.leave():engine.back());page.addEventListener('visibilitychange',follow);
+  win.addEventListener('pagehide',()=>void engine.leave());win.addEventListener('pageshow',follow);follow();
+}
+if(typeof addEventListener==='function'&&typeof document!=='undefined'){
+  followPage(audioEngine);
+  // Every tap, not only the first: after a call or another app, iOS leaves the sound off until one.
+  for(const ev of ['pointerdown','pointerup','keydown'])addEventListener(ev,()=>{if(audioEngine.ctx?.state!=='running')void audioEngine.unlock();},{capture:true});
+}

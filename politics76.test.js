@@ -25,7 +25,7 @@ test('a revision request: with low control the label can hold the record; with h
   // The deal ends: the held record comes back.
   C.endDeal(s,'expired');assert.equal(song.status,'recorded');assert.equal(song.held,false);
 
-  const t=signed();t.deal.control='high';const keep=recorded(t);const before=t.deal.satisfaction;
+  const t=signed();t.deal.control='high';t.deal.approval='artist';const keep=recorded(t);const before=t.deal.satisfaction;
   meet(t,'revision',{song:keep.id,title:keep.title,control:'high'});
   const r2=D.attend(t,'refuse');
   assert.equal(keep.status,'recorded','high control: nothing they can do about it');assert.ok(t.deal.satisfaction<before);assert.match(r2.line,/contract/);
@@ -71,7 +71,7 @@ test('favoritism: a handshake promise from a low-integrity head can break; one i
 });
 
 test('Andrea: her fee, her read of the contract, a sharper Business IQ check, once per meeting',()=>{
-  const s=signed();s.deal.control='high';const song=recorded(s);
+  const s=signed();s.deal.control='high';s.deal.approval='artist';const song=recorded(s);
   let view=meet(s,'revision',{song:song.id,title:song.title,control:'high'});
   const opt=view.options.find(o=>o.id==='andrea');assert.ok(opt);assert.equal(opt.fee,D.adviceFee(s));
   const chance=view.options.find(o=>o.id==='negotiate').chance,cash=s.cash;

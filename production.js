@@ -8,6 +8,8 @@ import {styleFor} from './audio-catalogue.js';
 import {onReleased as rememberReleasedLyrics} from './song-drafts.js';
 import * as Music from './music-world.js';
 import * as Art from './artistry.js';
+import * as Books from './finance.js';
+import {labelStudio} from './deal-types.js';
 export {LICENSE_TYPES};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const player=s=>s.artistId??'player';
@@ -33,7 +35,7 @@ export function availability(state,id,{npc=false,fans=0}={}){
   const r=p.requirements??{},checks=[];
   if(r.respect)checks.push(state.respect>=r.respect);
   if(r.fans)checks.push(state.fans>=r.fans);
-  if(r.deal)checks.push(!!state.deal&&state.deal.type!=='distribution');
+  if(r.deal)checks.push(labelStudio(state.deal?.type));
   if(r.critic)checks.push(state.songs.some(s=>s.status==='released'&&(s.critic??0)>=r.critic));
   if(r.regional)checks.push(Music.regionalRating(state,p.marketId)>=r.regional);
   if(!checks.length||(r.all?checks.every(Boolean):checks.some(Boolean)))return null;
@@ -69,7 +71,7 @@ export function purchaseBlocked(state,beat,type='nonexclusive',{commissionId=nul
   if(kind==='promo'&&!beat.promo)return 'This instrumental is not a free promotional offer.';
   if(kind==='partnership'&&!Relations.unlocks(state,producer.id).partnership)return 'Build trust, chemistry and at least two completed collaborations for a royalty partnership.';
   if(kind==='custom'&&!commissioned)return 'Custom production must be requested and delivered through a commission.';
-  if(kind==='label'&&(!state.deal||state.deal.type==='distribution'))return 'A recording-label contract is required for label funding.';
+  if(kind==='label'&&!labelStudio(state.deal?.type))return 'A recording-label contract is required for label funding.';
   if(B.unused(state).length>=B.STASH)return `You're sitting on ${B.STASH} beats. Use one first.`;
   const q=quote(state,beat,kind);
   if(kind==='label'&&labelBudget(state)<q.cost)return `The label's remaining production budget is $${labelBudget(state)} this month.`;
@@ -94,7 +96,7 @@ function acquireOnDraft(state,beat,type,options={}){
   if(!options.npc){
     if(!options.commissionId)C.spend(state,'beat');
     if(kind==='label'){p.labelFunding[fundingKey(state)]=(p.labelFunding[fundingKey(state)]??0)+q.cost;state.deal.balance=(state.deal.balance??0)+q.cost;state.deal.productionSpend=(state.deal.productionSpend??0)+q.cost;}
-    else if(!options.prepaid)state.cash-=q.cost;
+    else if(!options.prepaid)Books.post(state,-q.cost,'beats',`${beat.name}: ${q.label}`,{ref:id});
     state.stats.beats=(state.stats.beats??0)+q.cost;
   }
   const right={id:`right:${p.nextId++}`,beatId:beat.id,producerId:beat.producer,artistId:actor,kind,signature:q.signature,month:state.month,status:'valid',
@@ -160,7 +162,7 @@ export function settleRoyalties(state,{period=state.month,artistIncome=0,streams
     for(const credit of song.producerCredits??[])if(credit.royaltyRate>0)due[credit.producerId]=(due[credit.producerId]??0)+receipts*share*credit.royaltyRate;}
   let total=0;const payments=[];
   for(const [id,raw] of Object.entries(due)){const amount=Math.min(receipts-total,Math.round(raw));if(amount<=0)continue;
-    state.cash-=amount;state.stats.earnings-=amount;total+=amount;producerCareer(state,id);p.producers[id].earned+=amount;
+    Books.post(state,-amount,'royalties-paid',`${producerDefinition(id).name}'s share`,{earn:-amount,key:`producer:${period}:${id}`});total+=amount;producerCareer(state,id);p.producers[id].earned+=amount;
     audit(state,{id:`royalty:${period}:${id}`,kind:'producer-royalty',amount:-amount,producerId:id,period,basis:'artist-streaming-receipts'});payments.push({producerId:id,amount});
     Relations.event(state,id,'payment',`royalty:${period}`,`Paid $${amount} in producer royalties.`);
   }
@@ -179,7 +181,7 @@ export function requestCommission(state,{producerId,genre,mood='',bpm,budget,wee
     if(!candidates.length){const alt=B.library(draft,producerId).filter(b=>b.file).sort((a,b)=>Math.abs(a.bpm-bpm)-Math.abs(b.bpm-bpm))[0];
       throw new Error(`No available audio matches this genre, mood, tempo and budget.${alt?` Alternative to review: ${alt.name}, ${alt.genre}, ${alt.bpm} BPM. Change the brief to request it.`:' This producer has no suitable catalog audio.'}`);}
     const {beat,cost}=candidates[0];if(!Number.isFinite(draft.cash)||draft.cash<cost)throw new Error(`This request needs $${cost} held in refundable escrow.`);
-    const blocked=C.blocked(draft,'beat');if(blocked)throw new Error(blocked);C.spend(draft,'beat');draft.cash-=cost;
+    const blocked=C.blocked(draft,'beat');if(blocked)throw new Error(blocked);C.spend(draft,'beat');Books.post(draft,-cost,'beats','A commissioned beat, held until it\'s delivered');
     const c={id:`commission:${p.nextId++}`,producerId,genre,mood,bpm,budget,weeks,beat:structuredClone(beat),cost,escrow:cost,status:'pending',requestedWeek:C.weekIndex(draft),dueWeek:C.weekIndex(draft)+weeks};p.commissions.push(c);
     audit(draft,{id:`${c.id}:escrow`,kind:'commission-escrow',amount:-cost,producerId,commissionId:c.id,beatId:beat.id});
     C.addLog(draft,`Requested catalog-based production from ${producerDefinition(producerId).name}: ${genre}, ${bpm} BPM${mood?`, ${mood}`:''}. $${cost} in escrow, due in ${weeks} weeks.`,'info');return c;
@@ -193,7 +195,7 @@ export function respondCommission(state,id,response,options={}){
       acquireOnDraft(draft,c.beat,'custom',{commissionId:c.id,prepaid:true,transactionId:`${c.id}:accept`});c.status='accepted';c.escrow=0;
     }else if(response==='declined'||response==='canceled'){
       if(!['pending','completed'].includes(c.status)||(response==='declined'&&c.status!=='completed'))throw new Error('This commission cannot be changed again.');
-      const refund=c.escrow;draft.cash+=refund;c.escrow=0;c.status=response;
+      const refund=c.escrow;Books.post(draft,refund,'refund','A commission that didn\'t go ahead');c.escrow=0;c.status=response;
       audit(draft,{id:`${c.id}:refund`,kind:'commission-refund',amount:refund,producerId:c.producerId,commissionId:c.id});
       Relations.event(draft,c.producerId,response==='declined'?'disagreement':'commitment',c.id,response==='declined'?'Declined delivered catalog production.':'Canceled a production commitment.');
     }else throw new Error('Choose accept, decline or cancel.');

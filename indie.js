@@ -3,6 +3,7 @@
 import * as V from './voice.js';
 import {addLog,bizSkill,discounted,stature,MANAGER_CUT} from './career.js';
 import * as Camp from './campaigns.js';
+import {runsOwn} from './deal-types.js';
 
 const round=Math.round;
 
@@ -21,7 +22,7 @@ function message(state,text,choice=null){const I=ensure(state);I.messages.unshif
 export const unread=state=>(state.indie?.messages??[]).filter(m=>m.unread).length;
 export function readMessages(state){for(const m of state.indie?.messages??[])m.unread=false;}
 // Independent, or on a distribution deal: the business is yours to run.
-export const independent=state=>!state.deal||state.deal.type==='distribution';
+export const independent=state=>runsOwn(state.deal);
 export const offerOpen=state=>(state.indie?.messages??[]).some(m=>m.choice==='hire'&&!m.answered)&&!state.manager;
 
 // ---------- Julian ----------

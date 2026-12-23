@@ -6,6 +6,7 @@ import {addLog,spend,blocked} from './career.js';
 import * as Ind from './industry.js';
 import {OFFERS_360,cut360} from './money.js';
 import {seeded} from './voice.js';
+import {DEAL_TYPES} from './deal-types.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -270,36 +271,84 @@ export function temperament(state,id){
   if(!t)return {money:1,royalty:0,traps:1};
   return {money:1+(t.generosity-base.generosity)/100,royalty:-Math.round((t.greed-base.greed)/5),traps:1+(t.greed-base.greed)/50};
 }
-export const DEAL_TYPES={
-  single:{label:'Single deal',blurb:'One or two singles. Small money, short commitment, and the label pushes the release.'},
-  distribution:{label:'Distribution deal',blurb:'They get your music everywhere. You keep the masters and most of the money, but there\'s no advance to speak of and no marketing.'},
-  traditional:{label:'Traditional recording deal',blurb:'An advance, a royalty and albums owed. The label pays for recording and marketing, then recoups it from your share.'},
-  '360':{label:'360 deal',blurb:'A bigger advance and a bigger push. In return they take a cut of everything else: shows and brand deals too.'}
-};
+export {DEAL_TYPES};
 // How long a deal runs: months for each album or single owed.
-export function termMonths(type,unit,n){return n*(type==='distribution'?24:unit==='single'?6:16);}
+export function termMonths(type,unit,n){return n*(type==='distribution'||type==='licensing'?24:unit==='single'?6:16);}
 const roundTo=(n,step)=>Math.max(step,Math.round(n/step)*step);
-export function makeOffer(state,id){
-  const l=label(id),st=STYLE[id],worth=marketValue(state)*(.6+.6*state.labels.rel[id].interest/100);
-  let type='traditional';
-  if(id==='neon'&&state.fans<20000)type='single';
-  if(id==='dynasty-cash'&&state.fans<8000)type='single';   // Big Bank signs early, on a single, before anyone else bids
-  if((id==='foundation'||id==='crossline')&&skill(ratingOf(state,'business'))>=.6&&state.fans>=5000)type='distribution';
-  if(id==='freehold'&&skill(ratingOf(state,'business'))>=.5)type='distribution';
+// The kinds of deal each label is willing to write at all. The first one is what it reaches for.
+export const WRITES={
+  sterling:['traditional','360','partnership'],crown:['traditional','joint'],crossline:['traditional','joint','distribution','licensing'],
+  neon:['traditional','single','licensing','partnership'],foundation:['traditional','distribution','licensing'],
+  'iron-crown':['traditional','360'],'dynasty-cash':['traditional','single','360'],freehold:['traditional','distribution','licensing','partnership']
+};
+const PARTNER_FANS=100000,JOINT_FANS=20000;
+const year=state=>(state.startYear??2024)+Math.floor(state.month/12);
+const owned=state=>state.songs.filter(s=>s.status==='released'&&(!s.masters||s.masters==='artist')).length;
+// Why a label won't write you this kind of deal yet, or null.
+export function typeBlocked(state,id,type){
+  if(!WRITES[id].includes(type))return `${label(id).short} doesn't do those.`;
+  const biz=skill(ratingOf(state,'business'));
+  if(type==='360')return OFFERS_360[id]&&year(state)>=OFFERS_360[id]&&state.fans>=20000?null:year(state)<(OFFERS_360[id]??2006)?'Nobody writes those yet.':'You\'d need 20,000 fans.';
+  if(type==='joint')return state.fans<JOINT_FANS?`You'd need ${JOINT_FANS.toLocaleString('en-US')} fans to be a partner.`:null;
+  if(type==='partnership')return state.imprint||state.fans>=PARTNER_FANS&&biz>=.5?null:'That takes your own label, or 100,000 fans and a head for business.';
+  if(type==='distribution')return state.fans>=5000||id==='freehold'?null:'You\'d need 5,000 fans.';
+  if(type==='licensing')return owned(state)>=3?null:'You\'d need three released songs you own.';
+  return null;
+}
+// The kind of deal a label puts on the table without being asked.
+function pickType(state,id){
+  const biz=skill(ratingOf(state,'business')),roll=k=>seeded(`${k}:${state.artistId??''}:${id}:${state.month}`)(),open=t=>!typeBlocked(state,id,t);
+  if(id==='neon'&&state.fans<20000)return 'single';
+  if(id==='dynasty-cash'&&state.fans<8000)return 'single';   // Big Bank signs early, on a single, before anyone else bids
+  // Someone who already runs a label, or is big enough to, gets talked to like an owner.
+  if(open('partnership')&&roll('partner')<(state.imprint?.8:.12))return 'partnership';
+  if(open('joint')&&roll('joint')<(id==='crossline'?.5:state.fans>=150000?.4:0))return 'joint';
+  if((id==='foundation'||id==='crossline')&&biz>=.6&&state.fans>=5000)return 'distribution';
+  if(id==='freehold'&&biz>=.5)return 'distribution';
+  if(open('licensing')&&owned(state)>=6&&roll('license')<(id==='freehold'?.5:.25))return 'licensing';
   // From 2006 the biggest machines want a piece of everything (money.js).
-  const year=(state.startYear??2024)+Math.floor(state.month/12);
   // Big Bank always does; Victoria and Titan about half the time.
-  if(type==='traditional'&&OFFERS_360[id]&&year>=OFFERS_360[id]&&state.fans>=20000&&(id==='dynasty-cash'||seeded(`360:${state.artistId??''}:${id}:${state.month}`)()<.5))type='360';
-  const mood=temperament(state,id),value=worth*mood.money;
-  const [lo,hi]=st.royalty,royalty=clamp(round(lo+(hi-lo)*fit(state,id))+mood.royalty,5,60);
-  const terms=type==='single'?{advance:roundTo(value*st.money*.25,1000),royalty,commit:{n:2,unit:'single'},masters:'label',marketing:roundTo(value*.15,1000),control:'medium',months:termMonths('single','single',2)}
-    :type==='distribution'?{advance:roundTo(value*.08,500),royalty:id==='freehold'?85:80,commit:{n:1,unit:'album'},masters:'artist',marketing:0,control:'high',months:termMonths('distribution','album',1)}
-    :type==='360'?{advance:roundTo(value*st.money*1.3,5000),royalty,commit:{...st.commit},masters:st.masters,marketing:roundTo(value*st.marketing*1.4,5000),control:st.control,months:termMonths('traditional',st.commit.unit,st.commit.n),cut:cut360(state,id)}
-    :{advance:roundTo(value*st.money,5000),royalty,commit:{...st.commit},masters:st.masters,marketing:roundTo(value*st.marketing,5000),control:st.control,months:termMonths('traditional',st.commit.unit,st.commit.n)};
-  const benefits=type==='distribution'?['Worldwide distribution','Release scheduling']:type==='360'?[`They take ${terms.cut}% of shows and brand deals`,...st.benefits]:st.benefits;
-  const money=n=>n>=1e6?`$${(n/1e6).toFixed(1)}M`:`$${round(n/1000)}K`;
-  return {id:`${id}-${state.month}`,label:id,type,month:state.month,expires:state.month+OFFER_MONTHS,terms,benefits,
-    summary:`${DEAL_TYPES[type].label}: ${terms.advance?money(terms.advance)+' advance, ':''}${terms.royalty}% royalty.`};
+  if(open('360')&&(id==='dynasty-cash'||roll('360')<.5))return '360';
+  return 'traditional';
+}
+// How each label writes the small clauses. The big machines hold on to what they can.
+const HARD=['sterling','iron-crown'],KIND=['foundation','freehold','crossline'];
+function clausesFor(id,type,control){
+  if(type==='distribution')return {approval:'artist',recoup:'advance',exclusive:'side',renew:'mutual',exit:'fair',pays:'month'};
+  if(type==='partnership')return {approval:'artist',recoup:'advance',exclusive:'side',renew:'mutual',exit:'standard',pays:'month'};
+  const kind=KIND.includes(id);
+  return {approval:control==='low'?'label':type==='licensing'||control==='high'&&kind?'artist':'consult',recoup:type==='licensing'?'advance':type==='joint'?'all':'recording',
+    exclusive:type==='single'?'side':'full',renew:HARD.includes(id)?'label':'mutual',exit:HARD.includes(id)?'costly':kind&&type!=='traditional'?'fair':'standard',pays:'quarter'};
+}
+// The terms a label would write for one kind of deal right now.
+export function termsFor(state,id,type){
+  const st=STYLE[id],mood=temperament(state,id),value=marketValue(state)*(.6+.6*state.labels.rel[id].interest/100)*mood.money;
+  const [lo,hi]=st.royalty,f=fit(state,id),royalty=clamp(round(lo+(hi-lo)*f)+mood.royalty,5,60),album=n=>({n,unit:'album'});
+  const terms={
+    single:()=>({advance:roundTo(value*st.money*.25,1000),royalty,commit:{n:2,unit:'single'},masters:'label',marketing:roundTo(value*.15,1000),control:'medium'}),
+    distribution:()=>({advance:roundTo(value*.08,500),royalty:id==='freehold'?85:80,commit:album(1),masters:'artist',marketing:0,control:'high'}),
+    licensing:()=>({advance:roundTo(value*st.money*.5,1000),royalty:clamp(round(54+8*f)+mood.royalty,40,68),commit:album(1),masters:'artist',marketing:roundTo(value*st.marketing*.6,1000),control:'high'}),
+    joint:()=>({advance:roundTo(value*st.money*.65,5000),royalty:50,commit:album(2),masters:'shared',marketing:roundTo(value*st.marketing*.6,5000),control:'medium'}),
+    partnership:()=>({advance:0,royalty:clamp(round(70+6*f)+mood.royalty,60,80),commit:album(2),masters:'artist',marketing:roundTo(value*.08,2000),control:'high'}),
+    '360':()=>({advance:roundTo(value*st.money*1.3,5000),royalty,commit:{...st.commit},masters:st.masters,marketing:roundTo(value*st.marketing*1.4,5000),control:st.control,cut:cut360(state,id)}),
+    traditional:()=>({advance:roundTo(value*st.money,5000),royalty,commit:{...st.commit},masters:st.masters,marketing:roundTo(value*st.marketing,5000),control:st.control})
+  }[type]();
+  return {...terms,months:termMonths(type,terms.commit.unit,terms.commit.n),...clausesFor(id,type,terms.control)};
+}
+function describe(state,id,type,terms){
+  const st=STYLE[id],money=n=>n>=1e6?`$${(n/1e6).toFixed(1)}M`:`$${round(n/1000)}K`;
+  return {benefits:{distribution:['Worldwide distribution','Release scheduling'],licensing:['Worldwide distribution','The rights come back to you',...st.benefits.slice(-1)],joint:['Half of the profit','A say in every plan',...st.benefits],
+      partnership:['Worldwide distribution','Half of the marketing paid','Your name on the label'],'360':[`They take ${terms.cut}% of shows and brand deals`,...st.benefits]}[type]??st.benefits,
+    summary:`${DEAL_TYPES[type].label}: ${terms.advance?money(terms.advance)+' advance, ':''}${terms.royalty}% ${type==='joint'?'of the profit':type==='partnership'?'share':'royalty'}.`};
+}
+export function makeOffer(state,id,type=pickType(state,id)){
+  const terms=termsFor(state,id,type);
+  return {id:`${id}-${state.month}`,label:id,type,month:state.month,expires:state.month+OFFER_MONTHS,terms,...describe(state,id,type,terms)};
+}
+// The same offer, rewritten as another kind of deal (contracts.js restructure).
+export function rewrite(state,offer,type){
+  const terms=termsFor(state,offer.label,type),d=describe(state,offer.label,type,terms),keep=offer.buyout?offer.benefits.slice(0,1):[];
+  return Object.assign(offer,{type,terms,...d,benefits:[...keep,...d.benefits]});
 }
 
 // ---------- what the screens show ----------

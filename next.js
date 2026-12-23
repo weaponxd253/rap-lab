@@ -8,6 +8,7 @@ import * as D from './deals.js';
 import * as I from './interview.js';
 import {label as labelOf} from './labels.js';
 import * as Arc from './career-arc.js';
+import {runsOwn} from './deal-types.js';
 
 // Which object (or HUD control) each activity happens at. 'phone' and 'end' aren't apartment objects.
 export const SPOT={write:'notebook',record:'mic',release:'laptop',rest:'bed',perform:'exit',interview:'phone',phone:'phone',end:'end',calendar:'phone'};
@@ -127,7 +128,7 @@ export function alerts(state){
 // The status words for the HUD: unsigned, signed or independent.
 export function status(state){
   const d=state.deal,imp=state.imprint;
-  if(d&&d.type!=='distribution')return {word:`Signed · ${labelOf(d.label)?.name??'a label'}`,kind:'signed'};
+  if(!runsOwn(d))return {word:`Signed · ${labelOf(d.label)?.name??'a label'}`,kind:'signed'};
   if(d)return {word:`Independent · ${labelOf(d.label)?.name??'distribution'}${imp?` · ${imp.name}`:''}`,kind:'independent'};
   if(imp)return {word:`Independent · ${imp.name}`,kind:'independent'};
   if(state.manager)return {word:'Independent · managed',kind:'independent'};

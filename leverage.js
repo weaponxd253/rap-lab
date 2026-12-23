@@ -2,6 +2,7 @@
 // situation each time it's asked for, never stored. Shown as a word, never a number. Pure rules: no DOM.
 // - Against a person's influence it sets the odds and the tone of negotiations and label meetings.
 import * as Ind from './industry.js';
+import {runsOwn} from './deal-types.js';
 
 const clamp=(n,lo=0,hi=1)=>Math.max(lo,Math.min(hi,n));
 export const BURN=1500;   // what a working artist spends in a month to keep making music
@@ -37,7 +38,7 @@ export function parts(state){
   // Contract: free to talk, or how much of a deal is still ahead of you. The last months are a free agent's.
   const d=state.deal;let contract=.7;
   if(d){const left=Math.max(0,(d.ends??state.month)-state.month),total=Math.max(1,(d.ends??state.month)-(d.signed??state.month));
-    contract=left<=4?.8:d.type==='distribution'?.6:.1+.3*(1-left/total);}
+    contract=left<=4?.8:runsOwn(d)?.6:.1+.3*(1-left/total);}
   // Ownership: the share of your released music whose masters are yours (half for shared).
   const out=released(state),ownership=out.length?out.reduce((n,s)=>n+(s.masters==='label'?0:s.masters==='shared'?.5:1),0)/out.length:0;
   // Offers on the table right now.

@@ -19,6 +19,7 @@ import * as R from './rivals.js';
 import * as V from './voice.js';
 import * as E from './era.js';
 import * as Pol from './politics.js';
+import * as Books from './finance.js';
 
 const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n));
 const pick=(list,r)=>list[Math.floor(r()*list.length)];
@@ -255,7 +256,7 @@ export function afterShow(state,result,fin,random=Math.random){
   // Curtis's money is never certain (politics.js): sometimes it comes next month.
   if(x.from==='curtis-walker'&&fin.fee>0){
     const integrity=Ind.traits(state,'curtis-walker')?.integrity??50;
-    if(random()<(100-integrity)/200){state.cash-=fin.fee;state.stats.earnings-=fin.fee;Pol.ensure(state).flags.curtisLate={fee:fin.fee,month:state.month+1};lines.push(`Curtis says the money is "coming next month".`);}
+    if(random()<(100-integrity)/200){Books.post(state,-fin.fee,'live-show','Curtis kept the fee until next month',{earn:-fin.fee});Pol.ensure(state).flags.curtisLate={fee:fin.fee,month:state.month+1};lines.push(`Curtis says the money is "coming next month".`);}
   }
   addLog(state,`${KINDS[x.kind].label}: ${title(state,x)}, grade ${result.grade}.`,g<=1?'good':g>=3?'bad':'info');
   return {kind:x.kind,label:KINDS[x.kind].label,title:title(state,x),grade:result.grade,lines,poster:posterFrame(E.year(state)),venue:x.venue,artist:artist?.name??null,artistId:x.artist??null,date:x.date,dates:x.dates};

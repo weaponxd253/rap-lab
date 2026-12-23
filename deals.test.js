@@ -121,9 +121,9 @@ test('low satisfaction or two missed albums gets you dropped',()=>{
   const t=signed('sterling');t.deal.missed=2;D.monthly(t,()=>.99);assert.equal(t.deal,null);
 });
 
-test('buying out costs what you owe plus a quarter of the advance',()=>{
+test('buying out costs what you owe plus a quarter of the advance paid so far',()=>{
   const s=signed('neon'),d=s.deal,cost=D.buyoutCost(s);
-  assert.equal(cost,d.balance+Math.round(d.advance*.25/1000)*1000);
+  assert.equal(cost,d.balance+Math.round((d.advance-d.later.reduce((n,x)=>n+x.amount,0))*.25/1000)*1000);
   s.cash=cost-1;assert.ok(D.buyoutBlocked(s));
   s.cash=cost+10;D.buyout(s);
   assert.equal(s.deal,null);assert.equal(s.cash,10);assert.equal(s.pastDeals.at(-1).reason,'bought');

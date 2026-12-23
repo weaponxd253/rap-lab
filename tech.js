@@ -2,6 +2,7 @@
 // formats that arrive on their own. This is the other half: devices you buy, one phone and one computer at a time.
 // Pure rules: no DOM, and nothing here imports the systems that use it.
 import * as E from './era.js';
+import * as Books from './finance.js';
 
 // A device: its slot, the year it's in the shops, its price, the year most people have one (`standard`),
 // and what it can do. `tier` orders the phones and computers. Prices and years are game values.
@@ -79,7 +80,7 @@ export function buyBlocked(state,id){
 export function buy(state,id){
   const why=buyBlocked(state,id);if(why)throw new Error(why);
   const d=device(id),t=ensure(state);
-  state.cash-=d.price;t.owned[d.slot]=id;(state.stats.tech??=0);state.stats.tech+=d.price;
+  Books.post(state,-d.price,'equipment',d.label);t.owned[d.slot]=id;(state.stats.tech??=0);state.stats.tech+=d.price;
   for(const n of t.notices)if(n.id===id)n.seen=true;
   return d;
 }

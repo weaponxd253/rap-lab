@@ -5,6 +5,7 @@
 import * as E from './era.js';
 import * as V from './voice.js';
 import * as Press from './media.js';
+import * as Books from './finance.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round1=n=>Math.round(n*10)/10;
@@ -141,7 +142,7 @@ export function monthly(state){
   if(img.brand){
     const b=BRANDS.find(x=>x.id===img.brand.id);
     if(img.sentiment<=-15||img.controversy>=60){out.lost=b.name;note(img,state.month,`${b.name} ended your deal.`,'down');img.brand=null;Press.event(state,'brandLost',{brand:b.name});}
-    else{const pay=Math.round(state.fans*b.pay/50)*50,taken=state.deal?.cut?Math.round(pay*state.deal.cut/100):0;if(taken)state.deal.taken=(state.deal.taken??0)+taken;state.cash+=pay-taken;state.stats.earnings+=pay-taken;img.brand.earned+=pay;out.paid=pay;
+    else{const pay=Math.round(state.fans*b.pay/50)*50,taken=state.deal?.cut?Math.round(pay*state.deal.cut/100):0;if(taken)state.deal.taken=(state.deal.taken??0)+taken;Books.invoice(state,{kind:'endorsement',amount:pay-taken,from:b.name,note:`${b.name} campaign${taken?', after your label\'s cut':''}`,key:`brand:${b.id}:${state.month}`});img.brand.pay=pay-taken;img.brand.earned+=pay;out.paid=pay;
       if(state.month>=img.brand.ends){note(img,state.month,`Your ${b.name} deal ended. Paid ${pay*b.months>0?`$${img.brand.earned.toLocaleString('en-US')}`:'nothing'}.`,'up');img.brand=null;}}
   }else if(!img.offers.length&&brandReady(state)&&r()<.25){
     const year=E.year(state),list=BRANDS.filter(b=>year>=b.from),b=list[Math.floor(r()*list.length)];
