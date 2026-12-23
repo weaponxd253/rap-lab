@@ -8,6 +8,7 @@ import * as Live from './live.js';
 import * as B from './beats.js';
 import * as Hold from './holdings.js';
 import * as Living from './living.js';
+import * as Fashion from './fashion.js';
 import * as Disputes from './disputes.js';
 import * as Standing from './standing.js';
 import * as Charts from './charts.js';
@@ -43,7 +44,7 @@ const TREE=[
     {id:'rivals',label:'Rivalries',icon:'pins/battle',detail:()=>'Who has a problem with you'}]},
   {id:'lifestyle',label:'Lifestyle',icon:'activities/rest',items:[
     {id:'bed',label:'Rest',icon:'activities/rest',action:'rest',spot:'bed'},
-    {id:'wardrobe',label:'Wardrobe',icon:'pins/merch',spot:'wardrobe',detail:()=>'What you\'re wearing'},
+    {id:'wardrobe',label:'Wardrobe',icon:'pins/merch',spot:'wardrobe',detail:s=>Fashion.view(s).identity?.label??'What you\'re wearing'},
     {id:'barber',label:'Barbershop',icon:'pins/downtown',detail:()=>'A cut, a color, the news'},
     {id:'calendar',label:'Calendar',icon:'activities/calendar',spot:'calendar',detail:()=>'Three months ahead'},
     {id:'magazines',label:'Magazines',icon:'apps/news',spot:'magazines',detail:()=>'Reviews and press'},
@@ -57,7 +58,7 @@ const TREE=[
     {id:'studios',label:'Studios',icon:'pins/studio',action:'record'},
     {id:'labels',label:'Record labels',icon:'pins/label-hq',detail:()=>'Who\'s watching you'},
     {id:'merch',label:'Merch and sponsors',icon:'pins/merch',detail:()=>'What you sell, who pays you'},
-    {id:'shops',label:'Fashion district',icon:'pins/merch',detail:()=>'Clothes, shoes, jewelry, a stylist'},
+    {id:'shops',label:'Fashion district',icon:'pins/merch',detail:s=>Fashion.weekBlocked(s)===null?'Fashion week is on':'Clothes, shoes, jewelry, a stylist'},
     {id:'shop',label:'Electronics store',icon:'pins/downtown',detail:()=>'Phones and computers'}]}
 ];
 const name=(state,id)=>A.objects(state).find(o=>o.id===id)?.label??id;

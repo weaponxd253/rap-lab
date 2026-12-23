@@ -5,6 +5,7 @@ import * as C from './career.js';
 import * as Books from './finance.js';
 import * as Img from './image.js';
 import * as W from './wardrobe.js';
+import * as Fashion from './fashion.js';
 import {seeded} from './voice.js';
 
 const usd=n=>`$${Math.round(n).toLocaleString('en-US')}`,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -41,7 +42,7 @@ export function offer(state,id){
 }
 export function price(state,x){
   const id=shopOf(x),o=id?offer(state,id):null;if(o?.id===x.id&&o.off===1)return 0;
-  const p=W.price(state,x)*(1-(o?.id===x.id?o.off:0))*(1-discount(state,id)),step=p<100?1:p<1000?5:50;return Math.max(1,Math.round(p/step)*step);
+  const p=W.price(state,x)*Fashion.demand(state,x.id)*(1-(o?.id===x.id?o.off:0))*(1-discount(state,id)),step=p<100?1:p<1000?5:50;return Math.max(1,Math.round(p/step)*step);
 }
 export const buyBlocked=(state,id)=>W.buyBlocked(state,id,W.item(id)?price(state,W.item(id)):null);
 export function buy(state,id){

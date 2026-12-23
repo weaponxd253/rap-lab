@@ -32,6 +32,7 @@ import {renderLiving} from './living-ui.js';
 import * as Wardrobe from './wardrobe.js';
 import {renderWardrobe,fresh as freshWardrobe} from './wardrobe-ui.js';
 import * as Shops from './shops.js';
+import {weekCard} from './fashion-ui.js';
 import {renderStreet,renderShop,fresh as freshShops} from './shops-ui.js';
 import {ready as dressed,KEEP} from './artist-wear.js';
 import * as Disputes from './disputes.js';
@@ -1600,7 +1601,7 @@ const ROUTES={
   rollout:a=>{openPanel('laptop');a?openRollout('song',+a):openRollout();},campaign:()=>{openPanel('laptop');openRollout();},
   contracts:()=>openPanel('labels'),labels:()=>openPanel('labels'),compare:()=>openPanel('compare'),offer:a=>{offerView=state.labels.offers.find(o=>String(o.id)===a)?.id??null;openPanel('offer');},
   lawyer:a=>{const o=state.labels.offers.find(o=>String(o.id)===a);if(o){enterNegotiation(o.id);setTimeout(()=>{const d=$('ng-box').querySelector('.ng-other');if(d){d.open=true;d.scrollIntoView({block:'center'});}},500);}},
-  rights:()=>{openPanel('laptop');openRights();},team:()=>{Object.assign(teamView,{page:'desk',note:null});openPanel('team');},house:()=>openHouse(),holdings:()=>openHoldings(),disputes:()=>openPanel('disputes'),shops:a=>openShops(a),barber:()=>openShops('barber'),living:a=>{Object.assign(livingView,{page:a??'home',id:null,how:null});openPanel('living');},
+  rights:()=>{openPanel('laptop');openRights();},team:()=>{Object.assign(teamView,{page:'desk',note:null});openPanel('team');},house:()=>openHouse(),holdings:()=>openHoldings(),disputes:()=>openPanel('disputes'),shops:a=>openShops(a),wardrobe:a=>{wardrobeView=freshWardrobe();if(a)wardrobeView.tab=a;openPanel('wardrobe');},barber:()=>openShops('barber'),living:a=>{Object.assign(livingView,{page:a??'home',id:null,how:null});openPanel('living');},
   phone:()=>openPanel('phone'),feed:()=>{hubTab='feed';hubThread=null;openPanel('phone');},media:()=>openPanel('media'),interview:a=>bookInterview(a),people:()=>{netTab='people';openPanel('network');},rivals:()=>openPanel('rivals'),
   bed:()=>openPanel('bed'),rest:()=>rest(),venue:a=>{venueRoom=a??'outside';Live.visit(state);save();openPanel('venue');},tour:()=>{tourDraft=null;openPanel('tour');},
   sponsors:()=>openMerch('sponsors'),merch:()=>openMerch('shop'),shop:()=>openPanel('shop'),meeting:()=>enterMeeting()
@@ -1894,7 +1895,7 @@ const PANELS={
   house:()=>frame(state.imprint?.name??'Your label',state.imprint?`${House.tier(state).label} · since ${monthName(state.imprint.founded)}`:'',housePage()),
   merch:()=>frame('Merch and sponsors','What you sell, who pays you to be seen, and your own clothes.',merchPage()),
   disputes:()=>frame('Disputes','Who has a problem with you, and how the others ended.',disputesPage()),
-  shops:()=>frame('Fashion district','Six doors. Looking, buying and a haircut cost no action.',renderStreet({state,open:id=>openShops(id)})),
+  shops:()=>frame('Fashion district','Six doors. Looking, buying and a haircut cost no action.',weekCard({state,act:dressAct}),renderStreet({state,open:id=>openShops(id)})),
   store:()=>frame(Shops.SHOPS[shopView.at].label,Shops.SHOPS[shopView.at].kind,renderShop({state,view:shopView,face,onRender:()=>renderPanel(),act:dressAct}),panelBack.includes('shops')?null:el('button',{type:'button',class:'ghost-button sh-back',text:'See the other shops',onclick:()=>openShops()})),
   living:()=>frame('Where you live','Rent, buy, move or sell. Looking is free.',livingPage()),
   holdings:()=>frame('Investments','What you own besides your own music.',holdingsPage()),
@@ -2022,7 +2023,7 @@ function livingPage(){return renderLiving({state,view:livingView,face,onRender:(
 let wardrobeView=freshWardrobe();
 let shopView=freshShops();
 function openShops(at=null){if(at){shopView={...freshShops(),at};sub('store');$('panel').scrollTop=0;}else sub('shops');}
-function wardrobePage(){return renderWardrobe({state,view:wardrobeView,onRender:()=>renderPanel(),toBarber:()=>openShops('barber'),act:dressAct});}
+function wardrobePage(){return renderWardrobe({state,view:wardrobeView,onRender:()=>renderPanel(),toBarber:()=>openShops('barber'),portrait:face,act:dressAct});}
 function dressAct(run,done){
   let r;try{r=run();}catch(e){toast(e.message);return null;}
   save();const said=typeof done==='function'?done(r):done;render();renderPanel();if(said)toast(said);

@@ -14,7 +14,7 @@ What you wear, where you wear it, and what people make of it. Clothes never chan
 | Save and switch whole outfits | High | Built |
 | Prestige and suiting the event | Medium | Half built: the page shows how an outfit reads and how well it suits, but it has no effect on the career yet |
 | Shops, barber, jeweler and the five characters | Medium | Done |
-| Trends, artist image and fashion events | Medium | Next |
+| Trends, artist image and fashion events | Medium | Done. Four of the ten events need endorsements and come with them |
 | Endorsements and your own clothing company | Later | Builds on `sponsors.js` and `merch.js` |
 | Twelve achievements | Last | The badges are ready |
 
@@ -35,7 +35,8 @@ Everything here costs no action and no energy. Only buying costs money.
 | On stage | Shows, tours, festivals, battles and showcases |
 | Press | Interviews and radio |
 | Business | Contract talks |
-| Music video, awards night, formal | Nowhere yet: no scene has the artist in it |
+| Awards night | Fashion week, which has no scene of its own yet |
+| Music video, formal | Nowhere yet: no scene has the artist in it |
 
 ## Eras and prices
 
@@ -90,3 +91,37 @@ The easiest to use is a whole character in plain, clearly different colors: one 
 - The stylist never picks an outfit that suits the occasion less than yours, and won't charge if she can't improve it. A session moves how people see you by one or two points. Nothing here touches talent.
 - `state.shops` is made the first time something happens in a shop. The wardrobe page buys at the same prices.
 - A chain under a closed hoodie doesn't count toward how an outfit reads.
+
+## In fashion
+
+`fashion.js` has the rules and `fashion-ui.js` the Image page in the wardrobe.
+
+- Every six months there's a feeling, a piece and a color in fashion, and in some years an old piece on its way back. They depend on the year and the career.
+- Your city and three age groups like different things. Who listens to you decides how much each counts.
+- Following a trend helps an outfit a little. Suiting the occasion counts most. Price counts for nothing.
+- An old piece that's back in fashion costs 40% more.
+
+## Your image
+
+It starts with the first change you make in the wardrobe. A career that never opens it has none, and plays as it did before.
+
+- Eight numbers move a sixth of the way each month toward what you were seen in: streetwear identity, cultural authenticity, luxury prestige, visual originality, professional presentation, trend influence, era authenticity and signature style.
+- Nine images. One is yours when it scores 55, leads, and holds for three months. Each moves how people see you by the same small amount a month, in its own direction, and stops at 75.
+- A signature is one piece worn for six months or more. A chain from 1984 can still be it in 2026.
+- Aim for another image, and getting there counts as a reinvention.
+- Fashion standing, 0 to 100, comes from your strongest side, your influence and your signature.
+
+| Seen | A good fit gives |
+| --- | --- |
+| On stage | Mainstream appeal, and 1 hype if people talk about it |
+| Interviews | Public sentiment |
+| Signing a contract | Industry reputation |
+| Fashion week, February and September: 2 actions, 20 energy | Trend influence, industry reputation, mainstream appeal |
+
+A poor fit costs nothing by itself, though the press may mention it.
+
+## Things that happen
+
+At most one every three months, and the same one not again for a year and a half: Nia proposes a new image, people copy your signature, the press writes about an outfit, a rival criticizes it, an old piece of yours comes back, or people connect you with an era. Two of them ask you something. If you don't answer in two months, the first answer stands.
+
+Still to come with endorsements and the clothing company: a sneaker collaboration, a designer's request, a campaign that beats expectations, and two sponsors in conflict.

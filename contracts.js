@@ -8,6 +8,7 @@ import {CLAUSES,clause,runsOwn,labelStudio,advanceParts,offerProceeds,crossover}
 import {seeded} from './voice.js';
 import {start as startLife} from './deals.js';
 import * as Press from './media.js';
+import * as Fashion from './fashion.js';
 import * as Img from './image.js';
 import {onSign,passedOver,crossBishop,mentorBonus} from './roster.js';
 import * as Ind from './industry.js';
@@ -380,7 +381,7 @@ export function sign(state,offerId,random=Math.random){
   if(said==='independent'&&t.masters!=='artist'){changeRespect(state,-4);called='You said on air you\'d never sell your masters. People remember.';}
   addLog(state,`Signed a ${DEAL_TYPES[o.type].label.toLowerCase()} with ${l.name}${t.advance?` for a $${t.advance.toLocaleString('en-US')} advance`:''}.`,'good');
   if(called)addLog(state,called,'bad');
-  Press.onSigned(state,l,DEAL_TYPES[o.type].label,t,traps.length);Img.onDeal(state,'signed',o.label);
+  Press.onSigned(state,l,DEAL_TYPES[o.type].label,t,traps.length);Img.onDeal(state,'signed',o.label);Fashion.appear(state,'business');
   if(passed.includes('crown'))crossBishop(state,'rejected');
   Ind.change(state,Ind.head(o.label,state),{trust:6,respect:4},'Signed you.');
   for(const id of passed)Ind.change(state,Ind.head(id,state),{resentment:4},'Watched you sign somewhere else.');

@@ -143,6 +143,10 @@ export const STORIES={
     daily:[S('Rapper Sparks Debate','{what} has people arguing far beyond the music crowd.')],
     spotlight:[S('{you}: Famous for the Wrong Reasons?','{what} made {you} a household name this month. The Spotlight wonders if it lasts.')]
   },
+  outfit:{
+    spotlight:[S('What {you} Wore','The {piece} {where}. The Spotlight wants one.','up'),S('{you} Had the Look of the Month','{piece} {where}, and nobody looked at anything else.','up')],
+    flashline:[S('Who Dressed {you}?','The {piece} {where} was a choice. Flashline has questions.','down'),S('{you}, Talk to a Mirror','The {piece} {where}. Flashline has seen better.','down')]
+  },
   backlash:{
     flashline:[S('The Public Turns on {you}','The talk caught up with them. Flashline counts the people who aren\'t laughing anymore.','down'),S('Has {you} Gone Too Far?','The backlash is here, and it\'s loud.','down')],
     culturewire:[S('The Cost of Controversy','Culture Wire on how {you} spent their goodwill, and who\'s keeping score.','down')],
@@ -292,6 +296,7 @@ function coverage(state,kind,f){
   if(kind==='public'){add('public','flashline');add('public','culturewire',state.fans>=1e4);}
   if(kind==='bought'){add('bought','business');add('bought','culturewire');}
   if(kind==='viral'){add('viral','flashline');add('viral','daily',!f.local);add('viral','spotlight',!f.local&&state.fans>=2e4);}
+  if(kind==='outfit')add('outfit',f.good?'spotlight':'flashline');
   if(kind==='backlash'){add('backlash','flashline');add('backlash','culturewire',state.fans>=2e4);add('backlash','business',!!state.deal||!!state.sponsors?.deals.length);}
   if(kind==='brandLost'){add('brandLost','business');add('brandLost','flashline');}
   if(kind==='sponsor'){add('sponsor','business');add('sponsor','spotlight',state.fans>=1e5);add('sponsor','vinylBrand',state.respect>=50);}

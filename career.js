@@ -39,6 +39,7 @@ import * as Books from './finance.js';
 import * as Week from './week.js';
 import * as Living from './living.js';
 import * as Shops from './shops.js';
+import * as Fashion from './fashion.js';
 import * as Rights from './rights.js';
 import * as Team from './team.js';
 import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS,advanceLeft} from './deal-types.js';
@@ -47,7 +48,7 @@ import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS,advanceLeft} from 
 export const WEEKS_PER_MONTH=4;
 export const ACTIONS_PER_WEEK=7;
 // What each activity costs in actions. Looking at messages, charts and news is free.
-export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1,night:1,tour:2,merch:1,promo:1,label:1,invest:1,move:1,appointment:1};
+export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1,night:1,tour:2,merch:1,promo:1,label:1,invest:1,move:1,appointment:1,fashionweek:2};
 export const actionCost=action=>ACTION_COST[action]??1;
 export const WEEK_RECOVERY=45;   // energy back at the end of every week, without spending an action on it
 export const RETIRE_AFTER_MONTHS=36;
@@ -72,7 +73,7 @@ function managerTake(state,income){const m=manager(state);if(!m)return 0;const c
 export const BROKE_MONTHS_LIMIT=6;
 export const brokeLimit=state=>level(state).broke;
 export const livingCost=state=>Arc.upkeep(state)+Living.monthlyCost(state);   // plus the rent or the bills of a home of your own (living.js)
-export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-30,rehearse:10,night:15,tour:20,merch:5,promo:10,label:5,invest:5,move:10,appointment:5};
+export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-30,rehearse:10,night:15,tour:20,merch:5,promo:10,label:5,invest:5,move:10,appointment:5,fashionweek:20};
 
 // Attribute recipes from docs/career-mode.md.
 export const SONG_TYPES={
@@ -549,7 +550,7 @@ export function finishShow(state,result,random=Math.random,terms=null){
   const set=Live.setSongs(state);   // tonight's set, before the crowd changes the room
   const prevGrade=state.lastShow?.grade??null;
   state.pendingShow=false;state.stats.shows++;state.lastShow={month:state.month,grade:result.grade};
-  Img.onShow(state,result.grade);
+  Img.onShow(state,result.grade);Fashion.appear(state,'performance');
   const crowd=terms?.crowd??expectedCrowd(state),show=roll(state.build,SHOW_RECIPE,random);
   House.onShow(state,crowd);
   if(!state.pendingTour)Merch.crowd(state,crowd);   // a tour carries its own boxes
@@ -678,7 +679,7 @@ function closeMonth(state){
   Books.monthly(state);Rights.monthly(state);Standing.monthly(state);
   Music.advance(state);Art.monthly(state);
   dealMonth(state);B.monthly(state);Dialogue.monthly(state);
-  Img.monthly(state);Spon.monthly(state);Feed.monthly(state);
+  Img.monthly(state);Fashion.monthly(state);Spon.monthly(state);Feed.monthly(state);
   // New technology and a new era arrive with the new year.
   eraNews(state);
   // Devices: arrivals told once, and a label wants to be able to reach you.

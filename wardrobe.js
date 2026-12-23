@@ -178,7 +178,7 @@ export const OCCASIONS={
   video:{on:'in a video',label:'Music video',where:'Kept ready. No scene shows it yet.',want:{bold:1,luxury:.8,street:.4}},
   media:{on:'for the press',label:'Press',where:'Interviews and radio.',want:{sharp:.8,street:.5,luxury:.4}},
   business:{on:'for business',label:'Business',where:'Contract talks.',want:{sharp:1.5,luxury:.4},bare:true},
-  awards:{on:'for awards night',label:'Awards night',where:'Kept ready. No scene shows it yet.',want:{luxury:1.2,bold:.6,sharp:.6},bare:true},
+  awards:{on:'for awards night',label:'Awards night',where:'Fashion week, in February and September.',want:{luxury:1.2,bold:.6,sharp:.6},bare:true},
   formal:{on:'for formal nights',label:'Formal',where:'Kept ready. No scene shows it yet.',want:{sharp:1.3,luxury:1},bare:true}
 };
 const SLOTS=['top','tee','legs','shoes','hat','chain'];
@@ -224,8 +224,10 @@ export function reads(o){const out={};for(const k of Object.keys(READS)){let n=0
 export function summary(o){const r=Object.entries(reads(o)).sort((a,b)=>b[1]-a[1]);return r[0][1]<1?'Plain':r[1][1]>=r[0][1]*.75?`${READS[r[0][0]]} and ${READS[r[1][0]].toLowerCase()}`:READS[r[0][0]];}
 
 // How well it suits the occasion. Prestige alone doesn't do it: a rope chain says one thing on stage and another across a contract.
+// Some occasions ask for things few clothes have at once. This puts the best of any year at about the same place on all of them.
+const EVEN={performance:1.45,video:1.5,media:1.4,awards:1.25};
 export function suits(o,occasion){
-  const want=OCCASIONS[occasion].want,r=reads(o),n=Object.entries(want).reduce((t,[k,v])=>t+v*r[k],0)/Object.values(want).reduce((a,b)=>a+b,0)-(OCCASIONS[occasion].bare&&o.hat?1:0),score=Math.max(0,Math.min(10,Math.round(n*10)/10));
+  const want=OCCASIONS[occasion].want,r=reads(o),n=Object.entries(want).reduce((t,[k,v])=>t+v*r[k],0)/Object.values(want).reduce((a,b)=>a+b,0)-(OCCASIONS[occasion].bare&&o.hat?1:0),score=Math.max(0,Math.min(10,Math.round(n*(EVEN[occasion]??1)*10)/10));
   return {score,word:score>=6?'made for it':score>=4?'a good fit':score>=2.2?'fine':'out of place'};
 }
 

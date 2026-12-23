@@ -14,6 +14,7 @@ import * as House from './house.js';
 import * as Hold from './holdings.js';
 import * as Living from './living.js';
 import * as Shops from './shops.js';
+import * as Fashion from './fashion.js';
 import * as Disputes from './disputes.js';
 
 const round=Math.round;
@@ -57,6 +58,7 @@ export function open(state){
   for(const x of Disputes.waitingOnYou(state))add({id:`dispute:${x.id}`,title:x.title,detail:x.left<=1?'They want an answer this month.':'They\'re waiting for you.',icon:x.icon,urgent:x.left<=1,go:{panel:'disputes'}});
   // A home you could lose.
   {const n=Living.risk(state);if(n)add({id:'home',title:'You could lose your home',detail:`${n===1?'One more month':`${n} more months`} in the red and it goes. Bring money in, or move somewhere cheaper.`,icon:'assets/homes/icons/payment.webp',urgent:true,go:'living'});}
+  {const e=Fashion.ask(state);if(e)add({id:`fashion:${e.kind}`,title:e.title,detail:e.left<=1?'They want an answer this month.':'It can wait until next month.',icon:'assets/ui/pins/merch.webp',urgent:e.left<=1,go:'wardrobe:image'});}
   if(Shops.orderReady(state))add({id:'chain',title:'Your chain is ready',detail:'Marco Castellan has it at the counter.',icon:'assets/ui/pins/merch.webp',urgent:false,go:'shops:jeweler'});
   // What you own: people who want something from it.
   for(const x of Hold.asks(state))add({id:`holding:${x.id}`,title:x.title,detail:x.left<=1?'They want an answer this month.':'They\'ll wait a while for an answer.',icon:x.icon,urgent:x.left<=1,go:{panel:'holdings'}});
