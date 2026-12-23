@@ -44,6 +44,7 @@ const TREE=[
   {id:'lifestyle',label:'Lifestyle',icon:'activities/rest',items:[
     {id:'bed',label:'Rest',icon:'activities/rest',action:'rest',spot:'bed'},
     {id:'wardrobe',label:'Wardrobe',icon:'pins/merch',spot:'wardrobe',detail:()=>'What you\'re wearing'},
+    {id:'barber',label:'Barbershop',icon:'pins/downtown',detail:()=>'A cut, a color, the news'},
     {id:'calendar',label:'Calendar',icon:'activities/calendar',spot:'calendar',detail:()=>'Three months ahead'},
     {id:'magazines',label:'Magazines',icon:'apps/news',spot:'magazines',detail:()=>'Reviews and press'},
     {id:'radio',icon:'pins/radio',spot:'radio',label:s=>name(s,'radio'),detail:s=>`News and ${Charts.form(s).name}`},
@@ -56,6 +57,7 @@ const TREE=[
     {id:'studios',label:'Studios',icon:'pins/studio',action:'record'},
     {id:'labels',label:'Record labels',icon:'pins/label-hq',detail:()=>'Who\'s watching you'},
     {id:'merch',label:'Merch and sponsors',icon:'pins/merch',detail:()=>'What you sell, who pays you'},
+    {id:'shops',label:'Fashion district',icon:'pins/merch',detail:()=>'Clothes, shoes, jewelry, a stylist'},
     {id:'shop',label:'Electronics store',icon:'pins/downtown',detail:()=>'Phones and computers'}]}
 ];
 const name=(state,id)=>A.objects(state).find(o=>o.id===id)?.label??id;

@@ -104,7 +104,15 @@ function tidy(now){for(const [k,v]of DRESSED){if(DRESSED.size<=14)break;if(k===n
 // One garment as it is worn, for a card on the wardrobe page. box: where it is in the first frame.
 const THUMB={top:[28,84,200,170],legs:[48,216,160,150],shoes:[56,318,144,64],hat:[72,14,116,84],chain:[318,420,190,160],tee:[300,440,170,227]};
 const thumbs=new Map();
+// Most of a worn chain sits under a collar, so its picture is drawn: links hanging in a curve, in pixels like the rest.
+function chainPicture(colour){
+  const out=canvas(48,48),x=out.getContext('2d'),[r,g,b]=[1,3,5].map(i=>parseInt((colour??'#c9a24a').slice(i,i+2),16)),tone=k=>`rgb(${[r,g,b].map(v=>Math.round(Math.min(255,Math.max(0,k>1?v+(255-v)*(k-1):v*k)))).join()})`;
+  for(let i=0;i<=18;i++){const t=i/18,px=Math.round(9+30*t),py=Math.round(5+35*Math.sin(Math.PI*t)**.75),flat=i%2;
+    x.fillStyle='#17120e';x.fillRect(px-3,py-3,6,6);x.fillStyle=tone(flat?.72:1);x.fillRect(px-2,py-2,4,4);x.fillStyle=tone(flat?1.15:1.6);x.fillRect(px-2,py-2,2,1);x.fillStyle=tone(.5);x.fillRect(px,py+1,2,1);}
+  const big=canvas(192,192),q=big.getContext('2d');q.imageSmoothingEnabled=false;q.drawImage(out,0,0,192,192);return big.toDataURL();
+}
 export async function thumb(kind,shape,colour){
+  if(kind==='chain')return chainPicture(colour);
   const key=[kind,shape,colour].join();if(thumbs.has(key))return thumbs.get(key);
   const t=src(shape),name={top:`${t}-${shape==='plain'?'plain':'top'}`,legs:`${shape}-legs`,shoes:'hoodie-shoes',hat:'beanie-hat',chain:'beanie-chain-p',tee:'beanie-tee-p'}[kind],[bx,by,bw,bh]=THUMB[kind],out=canvas(bw,bh),x=out.getContext('2d');
   const put=async(n,c,m)=>{const img=await load(n),k=canvas(bw,bh),q=k.getContext('2d',{willReadFrequently:true});q.drawImage(img,bx,by,bw,bh,0,0,bw,bh);if(c){const d=q.getImageData(0,0,bw,bh);paint(d.data,ramp(c,MID[n]??90,m==='shoes'));q.putImageData(d,0,0);}x.drawImage(k,0,0);};

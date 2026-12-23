@@ -61,7 +61,7 @@ chambray|Chambray shirt|top|plain|sky denim white|2010|2016|Northline Apparel|co
 skate-check|Soft check shirt|top|flannel|red teal purple yellow|2010|2016|Corner Stitch|common|40|st3 bo3
 slim-denim|Slim denim|legs|flannel|indigo black denim grey|2010|2018|Northline Apparel|common|60|sh3 st2
 chino|Slim chinos|legs|flannel|sand olive navy burgundy|2010|2017|Northline Apparel|common|48|sh4
-colour-pop|Colour-pop sneakers|shoes|-|yellow pink teal purple red|2010|2016|Stride Athletics|limited|120|st3 bo5
+colour-pop|Color-pop sneakers|shoes|-|yellow pink teal purple red|2010|2016|Stride Athletics|limited|120|st3 bo5
 slouch-cap|Slouch knit cap|hat|-|grey burgundy teal yellow black|2010|2018|Corner Stitch|common|18|st3 bo2
 steel-chain|Blackened steel chain|chain|-|blackened|2010|2020|Castellan Jewelers|common|140|st3 bo2 sh1
 satin-bomber|Silk-lined bomber|top|beanie|burgundy black green gold|2016|2022|Maison Verrin|rare|1500|lu5 bo3 sh3
@@ -69,6 +69,28 @@ lux-hood|Cashmere-blend hoodie|top|hoodie|cream black sand charcoal|2016|2024|Ma
 paint-denim|Washed denim jacket|top|plain|sky black white|2016|2021|Offcut Studio|limited|320|st4 lu2 bo4
 washed-denim|Washed slim denim|legs|beanie|sky grey black white|2016|2021|Offcut Studio|limited|210|st4 lu2 bo3
 tailored-jogger|Tailored joggers|legs|flannel|black charcoal cream|2016|2023|Maison Verrin|limited|340|lu4 sh4
+suede-court|Suede court shoes|shoes|-|burgundy navy grey green|1984|1995|Stride Athletics|common|48|st3 cl4
+canvas|Canvas sneakers|shoes|-|black white red navy|1984|2020|Corner Stitch|common|28|st2 cl3
+leather-snk|Leather sneakers|shoes|-|white black navy|1996|2009|Stride Athletics|common|75|st4 cl1
+retro-court|Retro court shoes|shoes|-|red royal green grey|2003|2018|Stride Athletics|limited|140|st4 cl4 bo2
+mesh|Mesh runners|shoes|-|grey navy black teal|2009|2022|Stride Athletics|common|70|st2 sh1
+silver-fine|Fine silver chain|chain|-|silver|1984|9999|Castellan Jewelers|common|90|sh2 lu1 cl1
+herringbone|Herringbone chain|chain|-|gold|1988|2004|Castellan Jewelers|limited|620|lu3 cl3 st2
+gold-slim|Slim gold chain|chain|-|gold|1996|9999|Castellan Jewelers|common|480|lu3 sh2 st1
+suede-zip|Suede zip jacket|top|beanie|brown black burgundy|1984|1996|Maison Verrin|limited|900|lu5 cl3 sh2
+silk-over|Silk overshirt|top|plain|burgundy black cream gold|1988|1999|Maison Verrin|limited|640|lu5 bo3 sh2
+cashmere-over|Cashmere overshirt|top|plain|charcoal sand navy black|1996|2020|Maison Verrin|common|980|lu4 sh5
+quilted|Quilted leather jacket|top|beanie|black white burgundy|2000|2012|Maison Verrin|rare|2400|lu5 bo4 st2
+dress-trouser|Wool dress trousers|legs|flannel|black charcoal navy|1984|9999|Maison Verrin|common|280|sh5 lu3
+polished|Polished leather shoes|shoes|-|black brown|1984|9999|Maison Verrin|common|320|sh5 lu3
+fine-tee|Fine cotton T-shirt|tee|-|white black|1984|9999|Maison Verrin|common|70|sh3 lu2
+stitch-ten|Corner Stitch crew jacket|top|beanie|black green burgundy|1986|9999|Corner Stitch|rare|380|st5 cl3 bo2
+gold-sole|Gold-trim court shoes|shoes|-|gold white|1988|9999|Stride Athletics|rare|420|st3 bo4 lu3
+midnight|Midnight silk jacket|top|beanie|navy black|1984|9999|Maison Verrin|rare|3200|lu5 sh4 bo2
+heirloom|Heirloom rope chain|chain|-|gold|1984|9999|Castellan Jewelers|rare|4200|cl5 lu4 st3
+custom-silver|Your own chain, in silver|chain|-|silver|1984|9999|Castellan Jewelers|rare|0|st3 lu3 bo3
+custom-gold|Your own chain, in gold|chain|-|gold|1984|9999|Castellan Jewelers|rare|0|st4 lu5 bo4 cl2
+custom-platinum|Your own chain, in platinum|chain|-|platinum|1984|9999|Castellan Jewelers|rare|0|lu5 bo5 st2
 chunky|Chunky sneakers|shoes|-|white grey black|2016|2022|Stride Athletics|common|95|st4 bo3
 lux-runner|Italian leather sneakers|shoes|-|white black cream|2016|2030|Maison Verrin|limited|480|lu5 sh4
 curb-chain|Heavy curb chain|chain|-|gold platinum|2016|2024|Castellan Jewelers|rare|7800|st4 lu5 bo5
@@ -114,25 +136,38 @@ export const body=state=>({face:null,skin:null,hair:null,hairColor:null,...view(
 const year=state=>state.startYear+Math.floor(state.month/12);
 const PRICES=[[1984,.72],[1997,1],[2010,1.35],[2024,1.95]];
 const curve=y=>{if(y<=PRICES[0][0])return PRICES[0][1];for(let i=1;i<PRICES.length;i++){const [a,p]=PRICES[i-1],[b,q]=PRICES[i];if(y<=b)return p+(q-p)*(y-a)/(b-a);}return PRICES.at(-1)[1];};
+// Kept behind the counter for people the shop knows (shops.js). Always there once they'll show you.
+export const HELD={'stitch-ten':['street',45],'gold-sole':['sneakers',45],midnight:['designer',45],heirloom:['jeweler',45]};
+// Before clothes were sold online, a limited piece reached its own city first and the rest two years later.
+const FROM={'Corner Stitch':'New York',Blockwork:'Detroit','Ridgeway Leather':'Chicago',Crownline:'Atlanta'};
+export const arrives=(state,x)=>x.rarity==='limited'&&x.from<2008&&FROM[x.brand]&&FROM[x.brand]!==state.build?.scene?x.from+2:x.from;
+export const homeOf=x=>FROM[x.brand]??null;
 export const VINTAGE=12;   // years after it left the shops that it comes back
 // 'new', 'vintage', or null when nobody has it. Limited and rare pieces come and go with the seasons.
-export function stock(state,x){
-  if(!x.price)return null;const y=year(state),q=Math.floor(state.month/3);if(y<x.from)return null;
+export function stock(state,x,ahead=0){
+  if(!x.price)return null;const y=state.startYear+Math.floor((state.month+ahead)/12),q=Math.floor((state.month+ahead)/3);if(y<arrives(state,x))return null;
+  if(HELD[x.id])return (state.shops?.standing?.[HELD[x.id][0]]??0)>=HELD[x.id][1]?'new':null;
   const vintage=y>x.to;if(vintage&&y<x.to+VINTAGE)return null;
   const odds=RARITY[x.rarity].odds*(vintage?.5:1);
   return odds>=1||seeded(`${state.artistId??state.build?.name}:cloth:${x.id}:${q}`)()<odds?vintage?'vintage':'new':null;
 }
+export const times=state=>curve(year(state));
 export function price(state,x){const p=x.price*curve(year(state))*(year(state)>x.to?1.7:1),step=p<100?1:p<1000?5:50;return Math.round(p/step)*step;}
 export const forSale=state=>ITEMS.filter(x=>!owns(state,x.id)&&stock(state,x));
-export function buyBlocked(state,id){
+// at: what this shop is asking (shops.js), when it isn't the usual price.
+export function buyBlocked(state,id,at=null){
   const x=item(id);if(!x)return 'No such thing.';if(owns(state,id))return 'You own it.';if(!stock(state,x))return 'Not in the shops this season.';
   if(state.ended)return 'This career is over.';
-  const p=price(state,x);return state.cash<p?`You need $${p.toLocaleString('en-US')}.`:null;
+  const p=at??price(state,x);return state.cash<p?`You need $${p.toLocaleString('en-US')}.`:null;
 }
-export function buy(state,id){
-  const why=buyBlocked(state,id);if(why)throw new Error(why);const x=item(id),p=price(state,x),kind=stock(state,x);
-  Books.post(state,-p,'clothes',x.name,{ref:`cloth-${id}`});closet(state).items[id]={since:state.month,paid:p,...(kind==='vintage'?{vintage:true}:{})};return {item:x,paid:p};
+export function buy(state,id,at=null){
+  const why=buyBlocked(state,id,at);if(why)throw new Error(why);const x=item(id),p=at??price(state,x),kind=stock(state,x);
+  if(p)Books.post(state,-p,'clothes',x.name,{ref:`cloth-${id}`});closet(state).items[id]={since:state.month,paid:p,...(kind==='vintage'?{vintage:true}:{})};return {item:x,paid:p};
 }
+
+// Something made for you, or handed to you: nothing to do with the shelves.
+export function receive(state,id,more={}){const x=item(id);if(!x)throw new Error('No such thing.');closet(state).items[id]={since:state.month,paid:0,...more};return x;}
+export const engraving=(state,id)=>view(state).items[id]?.engraving??null;
 
 // ---------- outfits ----------
 // where: the scenes that show it. art: the picture in assets/fashion/occasions.
@@ -174,7 +209,7 @@ export function dropOutfit(state,name){const w=closet(state);w.saved=w.saved.fil
 export function suggest(state,occasion){
   const spec=OCCASIONS[occasion],score=x=>Object.entries(spec.want).reduce((n,[k,v])=>n+v*x.reads[k],0)+(isFav(state,x.id)?.75:0),mine=ITEMS.filter(x=>owns(state,x.id)),o=copy(starting(state));
   for(const k of SLOTS){const best=mine.filter(x=>x.kind===k).sort((a,b)=>score(b)-score(a)||(a.id<b.id?-1:1))[0];if(best)o[k]={id:best.id,c:best.colours[0]??null};}
-  if(spec.bare)o.hat=null;
+  if(spec.bare)o.hat=null;if(item(o.top.id).shape==='hoodie')o.chain=null;
   // One piece can shout; two in different bright colours argue.
   const LOUD=['red','orange','yellow','royal','purple','pink','teal','green'],t=o.top.c;
   if(LOUD.includes(t)){const x=item(o.legs.id),calm=x.colours.includes(t)?t:x.colours.find(c=>!LOUD.includes(c));if(calm)o.legs.c=calm;const s=item(o.shoes.id),q=s.colours.find(c=>!LOUD.includes(c));if(q&&LOUD.includes(o.shoes.c))o.shoes.c=q;}
@@ -183,7 +218,9 @@ export function suggest(state,occasion){
 export function dressAll(state){for(const k of Object.keys(OCCASIONS))if(k!=='everyday')wear(state,suggest(state,k),k);}
 // How it reads, 0 to 10 each. What shows most counts most.
 const WEIGH={top:4,legs:2.5,shoes:2,chain:1.5,hat:1.2,tee:.8};
-export function reads(o){const out={};for(const k of Object.keys(READS)){let n=0,d=0;for(const s of SLOTS)if(o[s]){n+=WEIGH[s]*item(o[s].id).reads[k];d+=WEIGH[s];}out[k]=Math.round(n/d*2*10)/10;}return out;}
+// A closed hoodie covers a chain, so it says nothing.
+export const covers=o=>item(o.top.id).shape==='hoodie';
+export function reads(o){const out={};for(const k of Object.keys(READS)){let n=0,d=0;for(const s of SLOTS)if(o[s]&&!(s==='chain'&&covers(o))){n+=WEIGH[s]*item(o[s].id).reads[k];d+=WEIGH[s];}out[k]=Math.round(n/d*2*10)/10;}return out;}
 export function summary(o){const r=Object.entries(reads(o)).sort((a,b)=>b[1]-a[1]);return r[0][1]<1?'Plain':r[1][1]>=r[0][1]*.75?`${READS[r[0][0]]} and ${READS[r[1][0]].toLowerCase()}`:READS[r[0][0]];}
 
 // How well it suits the occasion. Prestige alone doesn't do it: a rope chain says one thing on stage and another across a contract.

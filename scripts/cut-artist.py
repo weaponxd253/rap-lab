@@ -238,3 +238,8 @@ def cells(name,cols,rows,names,size,folder):
 cells('occasions',4,2,'everyday studio performance video media business awards formal',(220,220),'occasions')
 cells('icons-kinds',4,4,'tee hoodie jacket legs shorts shoes boots hat hair beard chain watch glasses bag suit outfit',(96,96),'icons')
 cells('icons-states',4,3,'worn owned sale locked favourite save swap colour era rare stage sponsored',(96,96),'icons')
+# The six places and the five people in them.
+for n in 'street sneakers designer jeweler barber studio'.split():
+  (F/'shops').mkdir(exist_ok=True);Image.open(SRC/f'shop-{n}.webp').convert('RGB').resize((1254,706),Image.LANCZOS).save(F/'shops'/f'{n}.webp','WEBP',quality=82,method=6)
+for n,to in dict(street='street-owner',consultant='consultant',jeweler='jeweler',barber='barber',stylist='stylist').items():
+  p=Path('assets/npcs')/to;p.mkdir(parents=True,exist_ok=True);Image.open(SRC/f'npc-{n}.webp').convert('RGBA').save(p/'portraits.webp','WEBP',quality=86,method=6)

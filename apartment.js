@@ -69,6 +69,7 @@ export const PLACES=[
   {id:'electronics',label:'Electronics store',pin:'downtown',x:71,y:62},
   {id:'studio',label:'Pro studio',pin:'studio',x:17,y:68},
   {id:'beats',label:'Beat Lab',pin:'beat-lab',x:62,y:23},
+  {id:'fashion',label:'Fashion district',pin:'merch',x:31,y:49},
   {id:'store',label:'Record store',pin:'record-store',x:57,y:59,later:'Coming later'},
   {id:'merch',label:'Merch shop',pin:'merch',x:87,y:70},
   {id:'arena',label:'The Arena',pin:'arena',x:81,y:33,locked:state=>state.fans<250000?'Opens at 250K fans':null,later:'Coming later'}

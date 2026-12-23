@@ -2,6 +2,7 @@
 // Trying on is free, for things you don't own too: view.draft is what's on in the mirror, and nothing is kept until you say so.
 import {el,money} from './ui.js';
 import * as W from './wardrobe.js';
+import * as Shops from './shops.js';
 import {ready,thumb} from './artist-wear.js';
 import {lookFor,SPRITE} from './looks.js';
 
@@ -10,7 +11,8 @@ export const fresh=()=>({tab:'clothes',occasion:'everyday',kind:'top',show:'all'
 const hex=c=>W.COLOURS[c]?.[1]??null;
 
 // act(run, message): change, save and redraw. onRender: redraw only.
-export function renderWardrobe({state,view,act,onRender,say}){
+// side: what stands next to the mirror, when it isn't the wardrobe's own pages (shops-ui.js). toBarber: the way to the chair.
+export function renderWardrobe({state,view,act,onRender,side=null,toBarber=null}){
   const now=W.outfit(state,view.occasion),on=view.draft??now,who=view.who??W.body(state),occ=W.OCCASIONS[view.occasion],dirty=!!view.draft&&!W.same(view.draft,now),need=W.missing(state,on);
   const set=change=>{Object.assign(view,change);onRender();},wearing=x=>on[x.kind]?.id===x.id;
   const btn=(text,run,{why=null,sub=null,cls='',icon=null}={})=>el('button',{type:'button',class:`choice small ${cls}`,disabled:!!why,onclick:run},icon?ICON(icon):null,el('span',{class:'wd-words'},el('strong',{text}),why||sub?el('span',{text:why??sub}):null));
@@ -24,8 +26,8 @@ export function renderWardrobe({state,view,act,onRender,say}){
   const bars=el('ul',{class:'wd-reads','aria-label':'How it reads'},...Object.entries(W.READS).map(([k,label])=>{const d=Math.round((b[k]-a[k])*10)/10;
     return el('li',{},el('span',{text:label}),el('div',{class:'wd-bar'},el('i',{style:{width:`${b[k]*10}%`}}),dirty?el('b',{style:{left:`${a[k]*10}%`}}):null),el('em',{class:d>0?'up':d<0?'down':'',text:dirty&&d?`${b[k].toFixed(1)} (${d>0?'+':'−'}${Math.abs(d).toFixed(1)})`:b[k].toFixed(1)}));}));
   const fit=W.suits(on,view.occasion),fitWas=W.suits(now,view.occasion);
-  const cost=need.reduce((n,x)=>n+(W.stock(state,x)?W.price(state,x):0),0),gone=need.find(x=>!W.stock(state,x));
-  const keep=()=>act(()=>{for(const x of need)W.buy(state,x.id);W.wear(state,on,view.occasion);},()=>{view.draft=null;return need.length?`Bought for ${usd(cost)}. It's on.`:view.occasion==='everyday'?'You\'re wearing it.':`You'll wear it ${occ.on}.`;});
+  const cost=need.reduce((n,x)=>n+(W.stock(state,x)?Shops.price(state,x):0),0),gone=need.find(x=>!W.stock(state,x));
+  const keep=()=>act(()=>{for(const x of need)Shops.buy(state,x.id);W.wear(state,on,view.occasion);},()=>{view.draft=null;return need.length?`Bought for ${usd(cost)}. It's on.`:view.occasion==='everyday'?'You\'re wearing it.':`You'll wear it ${occ.on}.`;});
   const mirror=el('section',{class:'wd-mirror','aria-label':'The mirror'},
     el('div',{class:'wd-glass'},walk,face),
     el('div',{class:'wd-say'},el('strong',{text:W.summary(on)}),el('span',{class:'muted',text:`${occ.on[0].toUpperCase()+occ.on.slice(1)}: ${fit.word}${dirty&&fit.word!==fitWas.word?`, was ${fitWas.word}`:''}`})),bars,
@@ -35,14 +37,14 @@ export function renderWardrobe({state,view,act,onRender,say}){
   // ---------- clothes ----------
   const seg=(items,key,label)=>el('div',{class:'ng-seg wd-seg',role:'radiogroup','aria-label':label},...items.map(([id,text])=>el('button',{type:'button',role:'radio','aria-checked':String(view[key]===id),text,onclick:()=>set({[key]:id,open:null})})));
   const pick=(label,key,items)=>el('label',{class:'wd-pick'},el('span',{text:label}),el('select',{onchange:e=>set({[key]:e.target.value})},...items.map(([v,t])=>el('option',{value:v,selected:String(view[key])===String(v),text:t}))));
-  const status=x=>W.owns(state,x.id)?'Yours':W.stock(state,x)?`${usd(W.price(state,x))}${W.stock(state,x)==='vintage'?' · vintage':''}`:'Not in the shops now';
+  const status=x=>W.owns(state,x.id)?'Yours':W.stock(state,x)?`${Shops.price(state,x)?usd(Shops.price(state,x)):'On the house'}${W.stock(state,x)==='vintage'?' · vintage':''}`:'Not in the shops now';
   function card(x){
     const mine=W.owns(state,x.id),worn=wearing(x),c=worn?on[x.kind].c:x.colours[0]??null,open=view.open===x.id,era=W.eraOf(x);
     const pic=el('span',{class:`wd-pic k-${x.kind}`});void thumb(x.kind,x.shape,hex(c)).then(u=>{pic.style.backgroundImage=`url("${u}")`;}).catch(()=>{});
     const put=c2=>set({draft:W.withItem(on,x.id,c2),open:x.id});
     return el('li',{class:`wd-card${open?' open':''}${worn?' on':''}`},
       el('button',{type:'button',class:'wd-try','aria-pressed':String(worn),onclick:()=>worn?set({open:open?null:x.id}):put(c),'aria-label':`${worn?'On':'Try on'}: ${x.name}, ${status(x)}`},pic,
-        el('span',{class:'wd-name'},el('strong',{text:x.name}),el('span',{class:'muted',text:[x.price?x.brand:null,era?.label,x.rarity!=='common'?W.RARITY[x.rarity].label:null].filter(Boolean).join(' · ')||'From the start'}),
+        el('span',{class:'wd-name'},el('strong',{text:x.name}),W.engraving(state,x.id)?el('span',{text:`“${W.engraving(state,x.id)}”`}):null,el('span',{class:'muted',text:[x.price?x.brand:null,era?.label,x.rarity!=='common'?W.RARITY[x.rarity].label:null].filter(Boolean).join(' · ')||'From the start'}),
           el('span',{class:mine?'wd-own':'wd-cost'},ICON(worn&&mine?'worn':mine?'owned':W.stock(state,x)?'sale':'locked'),document.createTextNode(worn&&mine?'Wearing':status(x))))),
       el('button',{type:'button',class:'wd-star','aria-pressed':String(W.isFav(state,x.id)),'aria-label':`${W.isFav(state,x.id)?'Remove from':'Add to'} favorites: ${x.name}`,text:W.isFav(state,x.id)?'★':'☆',onclick:()=>act(()=>W.favourite(state,x.id))}),
       worn&&(x.colours.length>1||x.id.startsWith('start-')&&x.colours.length)?el('div',{class:'wd-colours',role:'radiogroup','aria-label':`Color of the ${x.name.toLowerCase()}`},...x.colours.map(q=>el('button',{type:'button',class:'wd-dot',role:'radio','aria-checked':String(on[x.kind].c===q),title:W.colourName(q),'aria-label':W.colourName(q),style:{background:hex(q)},onclick:()=>put(q)})),el('span',{class:'muted',text:W.colourName(on[x.kind].c)})):null,
@@ -80,11 +82,13 @@ export function renderWardrobe({state,view,act,onRender,say}){
   function you(){
     const own=W.body(state),change=c=>set({who:{...who,...c}}),changed=Object.keys(who).some(k=>who[k]!==own[k]);
     const dots=(label,key,items)=>el('fieldset',{class:'wd-body'},el('legend',{text:label}),el('button',{type:'button',class:'wd-asis',role:'radio','aria-checked':String(who[key]===null),text:'As drawn',onclick:()=>change({[key]:null})}),...items.map(([v,t])=>el('button',{type:'button',class:'wd-dot',role:'radio','aria-checked':String(who[key]===v),title:t,'aria-label':t,style:{background:v},onclick:()=>change({[key]:v})})));
-    const words=(label,key,items)=>el('fieldset',{class:'wd-body'},el('legend',{text:label}),...items.map(x=>{const cur=who[key]??(key==='face'?W.FACES.find(f=>f.id===state.build.look)?.id??'hoodie':W.ownHair(state,who));return el('button',{type:'button',class:'wd-asis',role:'radio','aria-checked':String(cur===x.id),text:x.label,onclick:()=>change({[key]:x.id})});}));
-    return [words('Face','face',W.FACES),words('Hair','hair',W.HAIRS),dots('Hair color','hairColor',W.HAIR_COLOURS.map(h=>[h.hex,h.label])),dots('Skin tone','skin',W.SKINS.map((s,i)=>[s,`Tone ${i+1} of ${W.SKINS.length}`])),
+    const words=(label,key,items)=>el('fieldset',{class:'wd-body'},el('legend',{text:label}),...items.map(x=>{const cur=who[key]??(W.FACES.find(f=>f.id===state.build.look)?.id??'hoodie');return el('button',{type:'button',class:'wd-asis',role:'radio','aria-checked':String(cur===x.id),text:x.label,onclick:()=>change({[key]:x.id})});}));
+    return [words('Face','face',W.FACES),dots('Skin tone','skin',W.SKINS.map((s,i)=>[s,`Tone ${i+1} of ${W.SKINS.length}`])),
       el('div',{class:'wd-row'},btn('Keep this',()=>act(()=>W.setBody(state,who),()=>{view.who=null;return 'That\'s you.';}),{cls:'primary',why:changed?null:'Nothing changed yet.'}),el('button',{type:'button',class:'ghost-button',text:'Undo',disabled:!changed,onclick:()=>set({who:null})})),
+      el('div',{class:'wd-row'},btn('Go to the barber',toBarber,{icon:'swap',sub:'For a new cut or color'})),
       el('p',{class:'muted',text:'Free, any time. It shows in every room, on every stage and in every conversation.'})];
   }
+  if(side)return el('div',{class:'wd'},mirror,el('section',{class:'wd-side'},...side({card}).filter(Boolean)));
   const tabs=el('div',{class:'hub-tabs'},...[['clothes','Clothes'],['outfits','Outfits'],['you','You']].map(([id,text])=>el('button',{type:'button',class:`hub-tab${view.tab===id?' on':''}`,'aria-pressed':String(view.tab===id),text,onclick:()=>set({tab:id})})));
   return el('div',{class:'wd'},mirror,el('section',{class:'wd-side'},tabs,view.occasion!=='everyday'&&view.tab==='clothes'?el('p',{class:'wd-for'},el('span',{text:`Dressing for: ${occ.label}`}),el('button',{type:'button',class:'ghost-button',text:'Back to everyday',onclick:()=>set({occasion:'everyday',draft:null})})):null,...({clothes,outfits,you}[view.tab]()).filter(Boolean)));
 }

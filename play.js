@@ -31,6 +31,8 @@ import * as Living from './living.js';
 import {renderLiving} from './living-ui.js';
 import * as Wardrobe from './wardrobe.js';
 import {renderWardrobe,fresh as freshWardrobe} from './wardrobe-ui.js';
+import * as Shops from './shops.js';
+import {renderStreet,renderShop,fresh as freshShops} from './shops-ui.js';
 import {ready as dressed,KEEP} from './artist-wear.js';
 import * as Disputes from './disputes.js';
 import {renderDisputes} from './disputes-ui.js';
@@ -1598,7 +1600,7 @@ const ROUTES={
   rollout:a=>{openPanel('laptop');a?openRollout('song',+a):openRollout();},campaign:()=>{openPanel('laptop');openRollout();},
   contracts:()=>openPanel('labels'),labels:()=>openPanel('labels'),compare:()=>openPanel('compare'),offer:a=>{offerView=state.labels.offers.find(o=>String(o.id)===a)?.id??null;openPanel('offer');},
   lawyer:a=>{const o=state.labels.offers.find(o=>String(o.id)===a);if(o){enterNegotiation(o.id);setTimeout(()=>{const d=$('ng-box').querySelector('.ng-other');if(d){d.open=true;d.scrollIntoView({block:'center'});}},500);}},
-  rights:()=>{openPanel('laptop');openRights();},team:()=>{Object.assign(teamView,{page:'desk',note:null});openPanel('team');},house:()=>openHouse(),holdings:()=>openHoldings(),disputes:()=>openPanel('disputes'),living:a=>{Object.assign(livingView,{page:a??'home',id:null,how:null});openPanel('living');},
+  rights:()=>{openPanel('laptop');openRights();},team:()=>{Object.assign(teamView,{page:'desk',note:null});openPanel('team');},house:()=>openHouse(),holdings:()=>openHoldings(),disputes:()=>openPanel('disputes'),shops:a=>openShops(a),barber:()=>openShops('barber'),living:a=>{Object.assign(livingView,{page:a??'home',id:null,how:null});openPanel('living');},
   phone:()=>openPanel('phone'),feed:()=>{hubTab='feed';hubThread=null;openPanel('phone');},media:()=>openPanel('media'),interview:a=>bookInterview(a),people:()=>{netTab='people';openPanel('network');},rivals:()=>openPanel('rivals'),
   bed:()=>openPanel('bed'),rest:()=>rest(),venue:a=>{venueRoom=a??'outside';Live.visit(state);save();openPanel('venue');},tour:()=>{tourDraft=null;openPanel('tour');},
   sponsors:()=>openMerch('sponsors'),merch:()=>openMerch('shop'),shop:()=>openPanel('shop'),meeting:()=>enterMeeting()
@@ -1713,11 +1715,11 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel'),fresh=p.hidden||p.getAttribute('aria-label')!==panel;p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='wardrobe'||panel==='living'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='compare'||panel==='dna'||panel==='studio'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'||panel==='rights'||panel==='team'||panel==='rollout'||panel==='merch'||panel==='house'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='wardrobe'||panel==='shops'||panel==='store'||panel==='living'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='compare'||panel==='dna'||panel==='studio'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'||panel==='rights'||panel==='team'||panel==='rollout'||panel==='merch'||panel==='house'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));if(fresh)p.scrollTop=0;
 }
-const PANEL_NAMES={wardrobe:'the wardrobe',living:'your home',house:'your label',merch:'the merch shop',rollout:'the rollout',team:'your team',rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'what needs you',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
+const PANEL_NAMES={wardrobe:'the wardrobe',shops:'the shops',store:'the shop',living:'your home',house:'your label',merch:'the merch shop',rollout:'the rollout',team:'your team',rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'what needs you',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
 const PANELS={
   venue:()=>venuePanel(),
   tour:()=>tourPanel(),
@@ -1892,6 +1894,8 @@ const PANELS={
   house:()=>frame(state.imprint?.name??'Your label',state.imprint?`${House.tier(state).label} · since ${monthName(state.imprint.founded)}`:'',housePage()),
   merch:()=>frame('Merch and sponsors','What you sell, who pays you to be seen, and your own clothes.',merchPage()),
   disputes:()=>frame('Disputes','Who has a problem with you, and how the others ended.',disputesPage()),
+  shops:()=>frame('Fashion district','Six doors. Looking, buying and a haircut cost no action.',renderStreet({state,open:id=>openShops(id)})),
+  store:()=>frame(Shops.SHOPS[shopView.at].label,Shops.SHOPS[shopView.at].kind,renderShop({state,view:shopView,face,onRender:()=>renderPanel(),act:dressAct}),panelBack.includes('shops')?null:el('button',{type:'button',class:'ghost-button sh-back',text:'See the other shops',onclick:()=>openShops()})),
   living:()=>frame('Where you live','Rent, buy, move or sell. Looking is free.',livingPage()),
   holdings:()=>frame('Investments','What you own besides your own music.',holdingsPage()),
   rollout:()=>frame('Rollout','Build up to a release week by week, or drop it with no warning.',rolloutPage()),
@@ -2016,11 +2020,14 @@ function livingPage(){return renderLiving({state,view:livingView,face,onRender:(
   if(Living.home(state)!==was){closePanel();fadeThrough(()=>{if(active)switchTo('home',homeData('door'));render();},150).then(()=>caption(Living.kind(Living.home(state)).label.toUpperCase(),Living.current(state).area??said));}else{render();renderPanel();toast(said);}
   return r;}});}
 let wardrobeView=freshWardrobe();
-function wardrobePage(){return renderWardrobe({state,view:wardrobeView,onRender:()=>renderPanel(),act:(run,done)=>{
+let shopView=freshShops();
+function openShops(at=null){if(at){shopView={...freshShops(),at};sub('store');$('panel').scrollTop=0;}else sub('shops');}
+function wardrobePage(){return renderWardrobe({state,view:wardrobeView,onRender:()=>renderPanel(),toBarber:()=>openShops('barber'),act:dressAct});}
+function dressAct(run,done){
   let r;try{r=run();}catch(e){toast(e.message);return null;}
   save();const said=typeof done==='function'?done(r):done;render();renderPanel();if(said)toast(said);
   // The artist in the room changes too, and the other outfits get ready.
-  const b=as('everyday');void dressed(b).then(l=>home()?.dress(l)).then(warm);return r??true;}});}
+  const b=as('everyday');void dressed(b).then(l=>home()?.dress(l)).then(warm);return r??true;}
 function openHoldings(page='own'){Object.assign(holdView,{page,id:null,said:null,gone:null});sub('holdings');}
 function holdingsPage(){return renderHoldings({state,view:holdView,face,onRender:()=>renderPanel(),act:(run,done)=>{let r;try{r=run();}catch(e){toast(e.message);return null;}save();render();renderPanel();const t=typeof done==='function'?done(r):done;if(t)toast(t);return r??true;}});}
 function standingLine(){
@@ -2675,6 +2682,7 @@ const PLACE_DO={
   studio:{detail:()=>C.labelStudio(state)?'Your label books it':`Sessions · ${money(C.proSessionCost(state))} a song`,go:()=>sub('mic')},
   beats:{detail:()=>`Beats · ${B.unused(state).length} in your stash`,go:()=>openBeats({back:'exit'})},
   electronics:{detail:()=>{const n=Tech.unseen(state).length;return n?`Phones and computers · ${n} new`:'Phones and computers';},go:()=>sub('shop')},
+  fashion:{detail:()=>Shops.orderReady(state)?'Your chain is ready':'Shops, barber and stylist',go:()=>openShops()},
   merch:{detail:()=>{const o=Spon.ensure(state).offers.length,n=Merch.ensure(state).lines.filter(l=>l.left).length;return o?`Merch · ${o} sponsor${o>1?'s':''} waiting`:n?`Merch · ${n} on sale`:'Merch and sponsors';},go:()=>openMerch(Spon.ensure(state).offers.length?'sponsors':'shop')},
   labels:{detail:()=>{const c=L.cards(state),n=c.filter(x=>x.stage!=='unknown').length,o=c.filter(x=>x.offer).length;return o?`Labels · ${o} offer${o>1?'s':''} waiting`:n?`Labels · ${n} watching`:'Labels · nobody watching yet';},go:()=>sub('labels')}
 };
