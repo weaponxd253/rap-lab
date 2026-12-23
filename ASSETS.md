@@ -50,6 +50,8 @@ All rooms are 1672×941 and drawn front-on. Scenes use them at 1:1, so character
 
 ## Characters
 
+**New character art follows [docs/character-system/MASTER_SPRITE_SPEC.md](docs/character-system/MASTER_SPRITE_SPEC.md)**, and passes `python3 scripts/check-sprites.py`.
+
 Player looks are in `assets/looks/<id>/`, other characters in `assets/npcs/<id>/`. Each is listed in `looks.js`, and `looks.test.js` checks every file's size.
 
 | Folder | Character | In use |

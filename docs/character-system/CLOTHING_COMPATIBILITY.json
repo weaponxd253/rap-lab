@@ -1,0 +1,80 @@
+{
+ "note": "What goes with what. status: working = in the game now; planned = no art yet. Checked against the code and the art by character-spec.test.js.",
+ "version": 1,
+ "layerOrder": ["shoes", "legs", "back", "face", "hair", "hat", "tee", "chain", "top", "zip", "hands"],
+ "layers": {
+  "shoes": {"joins": "legs", "portrait": false, "recolour": "shoes", "rule": "A shoe belongs to the trousers it was painted with, because a walking foot only meets its own leg. Colors change; the shape comes with the trousers."},
+  "legs": {"joins": "waist", "portrait": false, "recolour": "cloth", "rule": "The waistband is painted at least 14 px above the waist join, so no top leaves a gap."},
+  "back": {"joins": "with top", "portrait": true, "recolour": "cloth", "rule": "The inside of the collar, behind the neck. Every top needs one."},
+  "face": {"joins": "neck", "portrait": true, "recolour": "skin", "rule": "Skin, features, facial hair and earrings. The neck runs at least 16 px below the join. No scalp hair above the hairline."},
+  "hair": {"joins": "neck", "portrait": true, "recolour": "cloth", "rule": "Everything above and behind the hairline."},
+  "hat": {"joins": "neck", "portrait": true, "recolour": "cloth", "rule": "Made for one head size. Covers the hair by its own lower edge."},
+  "tee": {"joins": "with top", "portrait": true, "recolour": "cloth", "rule": "What shows between the open sides of the top."},
+  "chain": {"joins": "with top", "portrait": true, "recolour": "cloth", "rule": "Over the T-shirt, under the top. Hidden by a closed hoodie."},
+  "top": {"joins": "waist, and carries the neck", "portrait": true, "recolour": "cloth", "rule": "Shirt or jacket with both sleeves. The hem covers the waist join."},
+  "zip": {"joins": "with top", "portrait": true, "recolour": "none", "rule": "Metal and trim that keeps its own color."},
+  "hands": {"joins": "with top", "portrait": false, "recolour": "skin", "rule": "Hands belong to the sleeves they were painted with."}
+ },
+ "fits": {
+  "M1": {"label": "Slim and average male", "status": "working", "masters": ["hoodie", "beanie", "flannel"], "heads": ["H1", "H2"], "bodyReference": "bodies-1.webp, top left and top middle"},
+  "M2": {"label": "Muscular and broad-shouldered male", "status": "planned", "masters": [], "heads": ["H1"], "bodyReference": "bodies-1.webp, top right and bottom left"},
+  "M3": {"label": "Heavyset male", "status": "planned", "masters": [], "heads": ["H1"], "bodyReference": "bodies-1.webp, bottom middle"},
+  "F1": {"label": "Slim and average female", "status": "planned", "masters": [], "heads": ["H1"], "bodyReference": "bodies-2.webp, top left and top middle"},
+  "F2": {"label": "Athletic and curvy female", "status": "planned", "masters": [], "heads": ["H1"], "bodyReference": "bodies-2.webp, top right and bottom left"},
+  "F3": {"label": "Full-figured female", "status": "planned", "masters": [], "heads": ["H1"], "bodyReference": "bodies-2.webp, bottom middle"}
+ },
+ "tall": {"rule": "The tall bodies (bottom right in both reference sheets) are not a fit yet. A frame has 9 to 21 px above the hair, so a taller figure doesn't fit the canvas. Draw height as slimmer proportions inside the same height, or leave it out.", "status": "planned"},
+ "sharing": {"head, hair, hat, chain": "Shared by every fit with the same head size.", "top, tee, back, zip, hands, legs, shoes": "Shared only inside one fit. Never stretch a piece to another."},
+ "heads": {
+  "H1": {"use": "The standard for all new characters, male and female.", "characters": ["hoodie", "flannel"]},
+  "H2": {"use": "The beanie character only: about a fifth larger. No new characters on this head.", "characters": ["beanie"]}
+ },
+ "faces": {
+  "hoodie": {"label": "Clean shaven", "head": "H1", "status": "working"},
+  "beanie": {"label": "Full goatee", "head": "H2", "status": "working"},
+  "flannel": {"label": "Trimmed goatee", "head": "H1", "status": "working"}
+ },
+ "hatModes": {
+  "standard": "Hair under the hat's edge shows as it is. Nothing is cut.",
+  "compress": "Hair above the hat's lower edge, and outside its sides, is not drawn. What the renderer does today for every haircut.",
+  "variant": "The haircut has a second drawing, <hair>-under, used whenever a hat is on.",
+  "split": "The haircut has two layers. The upper one is not drawn; the hanging one, <hair>-hang, is always drawn, behind the top from the front and over it from the back.",
+  "restrict": "Hats listed under not can't be worn with this haircut. The page says so before you choose."
+ },
+ "hair": {
+  "hoodie": {"label": "Short locs", "status": "working", "hatMode": "compress"},
+  "flannel": {"label": "Swept back", "status": "working", "hatMode": "compress"},
+  "shaved": {"label": "Shaved head", "status": "planned", "hatMode": "standard"},
+  "buzz": {"label": "Buzz cut", "status": "planned", "hatMode": "standard"},
+  "low-fade": {"label": "Low fade", "status": "planned", "hatMode": "standard"},
+  "afro": {"label": "Afro", "status": "planned", "hatMode": "variant"},
+  "short-twists": {"label": "Short twists", "status": "planned", "hatMode": "variant"},
+  "long-locs": {"label": "Long locs", "status": "planned", "hatMode": "split"},
+  "ponytail": {"label": "Ponytail", "status": "planned", "hatMode": "split", "not": ["fitted", "bucket"]},
+  "high-bun": {"label": "High bun", "status": "planned", "hatMode": "restrict", "not": ["knit", "fitted", "snapback", "bucket"]}
+ },
+ "hats": {
+  "knit": {"label": "Knit cap", "status": "working", "art": {"H2": "beanie-hat"}, "note": "No H1 drawing yet: on H1 heads the H2 cap is used and sits too wide."},
+  "fitted": {"label": "Fitted cap", "status": "planned", "art": {}},
+  "snapback": {"label": "Snapback", "status": "planned", "art": {}},
+  "bucket": {"label": "Bucket hat", "status": "planned", "art": {}}
+ },
+ "tops": {
+  "hoodie": {"label": "Closed hoodie", "fit": "M1", "status": "working", "hides": ["chain"], "art": "hoodie"},
+  "beanie": {"label": "Zip jacket", "fit": "M1", "status": "working", "hides": [], "art": "beanie"},
+  "flannel": {"label": "Checked open shirt", "fit": "M1", "status": "working", "hides": [], "art": "flannel"},
+  "plain": {"label": "Plain open shirt", "fit": "M1", "status": "working", "hides": [], "art": "flannel"}
+ },
+ "legs": {
+  "hoodie": {"label": "Cargo", "fit": "M1", "status": "working", "feetY": 372},
+  "beanie": {"label": "Straight", "fit": "M1", "status": "working", "feetY": 377},
+  "flannel": {"label": "Slim", "fit": "M1", "status": "working", "feetY": 371}
+ },
+ "limits": {
+  "about": "What scripts/check-sprites.py allows. Set a little outside what the working art measures.",
+  "softPixels": 0.05, "edgePixels": 3, "crumb": 60,
+  "M1": {"standingHeight": [340, 370], "frontWidth": [130, 165], "crownRow": [6, 24], "standFloor": 6, "stepFloor": 8},
+  "standsAlike": 0.93, "stepsDiffer": 0.93, "headRigid": 0.9, "expressionsBody": 0.95, "portraitBottom": 660,
+  "hatFit": 8
+ }
+}
