@@ -220,8 +220,70 @@ def hat(name):
       b=BEANIE[r*4+k];ox={0:-55,3:-55,1:-(150-64),2:-64}[r];oy=-12;x=round(b[0]+(skull[0]-m[0])+ox);y=round(b[1]+(skull[1]-m[1])+oy);cell=np.zeros((384,256,4),np.uint8)
       sy,sx=max(0,-y),max(0,-x);ey,ex=min(hh,384-y),min(hw,256-x);cell[y+sy:y+ey,x+sx:x+ex]=h[sy:ey,sx:ex];sheet[r*384:r*384+384,k*256:k*256+256]=cell
   save(f'{name}-hat',sheet)
+# ---------- haircuts ----------
+# Twenty cuts, each a walking sheet and a place on a close-up sheet. The sheets are painted at different sizes. size: how big the cut is here,
+# from the side and behind; over: how far it stands above the skull. From the front the opening for the face has to meet the temples.
+MEN='waves taper flattop afro cornrows twists wavy slick'.split();WOMEN='coils bigafro crop curls lob bob bun braids'.split();LONG='longlocs longbraids longcurls straight'.split()
+CUT=dict(waves=(.87,1),taper=(.81,7),flattop=(.74,12),afro=(.76,8),cornrows=(.90,4),twists=(.78,9),wavy=(.76,8),slick=(.78,7),coils=(.84,8),bigafro=(.70,24),crop=(.92,3),curls=(.84,9),lob=(.88,7),bob=(.80,7),bun=(.88,28),braids=(.84,6),longlocs=(.80,7),longbraids=(.84,6),longcurls=(.82,8),straight=(.82,6))
+FADE={'waves','taper','flattop','cornrows'}   # scalp shows through these
+COVER={'curls','lob','bob','braids','bigafro',*LONG};SWAY={'curls','lob','bob','braids',*LONG}
+def scale(a,s):im=Image.fromarray(a);return np.array(im.convert('RGBa').resize((round(im.width*s),round(im.height*s)),Image.LANCZOS).convert('RGBA'))
+def crisp(a,fade):
+  a=a.copy();on=a[...,3]>120;a[...,3]=np.where(on,255,0)
+  if fade:   # painted scalp becomes thin hair, so the skin underneath is the artist's own
+    c=a[...,:3].astype(float);l=lum(a);k=np.clip((l-72)/45,0,1)*np.clip((c[...,0]-c[...,2]-34)/26,0,1);k=nd.gaussian_filter(k,.6);t=np.clip(62/np.maximum(l,1),0,1)*k+(1-k)
+    a[...,:3]=np.clip(c*t[...,None],0,255);a[...,3]=np.where(on,np.clip(255*(1-k*.95),0,255),0)
+  return a
+def trim(a):y,x=np.where(a[...,3]>0);return a[y.min():y.max()+1,x.min():x.max()+1],x.min(),y.min()
+def solo(a):a=a.copy();a[~bits(a[...,3]>110,200)]=0;return a
+def opening(m):
+  """The opening for the face, from the front: its middle, and its width where it is widest."""
+  x=np.where(m)[1];c=(x.min()+x.max())//2;best=(0,0)
+  for row in m:
+    z=np.where(row)[0]
+    if (z<c).any() and (z>c).any() and not (np.abs(z-c)<14).any():l,r=z[z<c].max(),z[z>c].min();best=max(best,(r-l,(l+r)/2))
+  return best
+def haircut(n):   # the long ones were supplied at two sizes: the larger is used
+  from scipy.signal import fftconvolve
+  man=n in MEN;b='m1' if man else 'f1';A=ANCHORS[b];s,over=CUT[n];sheet=read('hair-'+n+('-2' if n in LONG else ''));out=np.zeros((1536,1024,4),np.uint8);F,H=(np.array(Image.open(OUT/f'{b}-{k}.webp').convert('RGBA'))[...,3]>60 for k in('face','hair'))
+  for r in range(4):
+    f=F[r*384:r*384+384,:256]&(Y<122);h=H[r*384:r*384+384,:256];top=np.where(f)[0].min();z=np.where(f[top+10:top+30].any(0))[0];l,e=z.min(),z.max();src=solo(sheet[r*384:r*384+384,:256]);q,qx,qy=trim(src);fs=s
+    if r==0:
+      gw,gx=opening(src[...,3]>0)
+      if n not in COVER:fs=min(s,(e-l-5)/gw)
+      q=scale(q,fs);x=round((l+e)/2-(gx-qx)*fs)-(3 if n=='bob' else 0);y=round(top-over*fs/s)
+    elif r==3:q=scale(q,s);x=round((l+e)/2-q.shape[1]/2);y=round(top-over)
+    else:   # slide it to where it covers the most scalp and the least face
+      q=scale(q,s);W=np.where(h,1.,0)-np.where(f&~h,.35 if n in COVER else .9,0)-(~f)*(.03 if n in COVER else .1);c=fftconvolve(W,(q[::-1,::-1,3]>120).astype(float));y0,x0=q.shape[0]-1+round(top-over-3),q.shape[1]-1+20
+      c=c[y0:y0+7,x0:x0+110];y,x=np.unravel_index(c.argmax(),c.shape);y+=round(top-over-3);x+=20
+      if n in('coils','crop','bigafro'):x+=3 if r==2 else -3
+      if r==1:x-={'curls':6,'flattop':4,'longlocs':5,'longbraids':5,'longcurls':6,'straight':5}.get(n,0)
+    for k in range(4):
+      p,dx,dy=q,0,0
+      if k and n in SWAY:   # long hair moves with the step; the top of the head shows how far the painter's head did
+        o=solo(sheet[r*384:r*384+384,k*256:k*256+256]);p,_,_=trim(o);p=scale(p,fs);half=q.shape[0]//3;c=fftconvolve((q[:half,:,3]>120)*2.-1,((p[:half,:,3]>120)*2.-1)[::-1,::-1]);v,u=np.unravel_index(c.argmax(),c.shape);dy,dx=v-(half-1),u-(p.shape[1]-1)
+      p=crisp(p,n in FADE);a=A[r*4+k];x1=round(x+dx+a[0]-A[r*4][0]);y1=y+dy+a[1]-A[r*4][1];cell=np.zeros((384,256,4),np.uint8);sx,sy=max(0,-x1),max(0,-y1);ph,pw=p.shape[:2];ex,ey=min(pw,256-x1),min(ph,384-y1);cell[y1+sy:y1+ey,x1+sx:x1+ex]=p[sy:ey,sx:ex]
+      if n=='bob' and r in(1,2):   # the lock on the far side belongs behind the face
+        front=(X<a[0]-8) if r==1 else (X>a[0]+8);cell[front&(Y>top+30)&~bits(cell[...,3]>0,1500)]=0;far=(a[0]-10-X) if r==1 else (X-a[0]-20);cell[(far>0)&(Y>top+34-far*.5)]=0;cell[front&(Y>108)]=0
+      out[r*384:r*384+384,k*256:k*256+256]=cell
+  if n=='waves':out[...,:3]=(out[...,:3]*.72).astype(np.uint8)   # painted lighter than its close-up
+  save(f'{n}-hair',out)
+  if n in LONG:   # close up, the lower row frames the face. It ends at the sheet's edge, just short of the picture's: the last rows are turned over to fill it
+    k=LONG.index(n);x=round(k*443.5);q=solo(read('hair-closeup-long')[443:886,x:x+443]);q=crisp(scale(q,1.35),n in('longlocs','longbraids'));q=q[:np.where(q[...,3].any(1))[0].max()-4];q=np.vstack([q,q[::-1][1:120]]);o=np.zeros((667,666,4),np.uint8);w=min(q.shape[1],664);o[22:,2:2+w]=q[:645,:w];y,x=np.mgrid[:667,:666];o[(y>350)&(y<440)&(x>370)&(x<470)&(x-384+(y-362)*.55<34)]=0;save(f'{n}-hair-p',strip([o]*3));return
+  # Close up, all eight on a sheet are painted over the same head, so they are all placed alike.
+  k=(MEN if man else WOMEN).index(n);x=round(k%4*443.5);q=solo(read('hair-closeup-'+('short' if man else 'shoulder'))[k//4*443:k//4*443+443,x:x+443]);ps,px,py=(.86,124,12) if man else (1.0,92,-17);q=crisp(scale(q,ps),n in FADE);t=np.where(q[...,3]>0)[0].min()+py
+  if t<5:   # a bun taller than the picture
+    cut=130-py;up=Image.fromarray(q[t-py:cut]).convert('RGBa').resize((q.shape[1],125),Image.LANCZOS).convert('RGBA');q=np.vstack([np.zeros((5-py,q.shape[1],4),np.uint8),crisp(np.array(up),False),q[cut:]])
+  o=np.zeros((667,666,4),np.uint8);sy=max(0,-py);q=q[sy:];y=max(0,py);o[y:y+q.shape[0],px:px+q.shape[1]]=q[:667-y];save(f'{n}-hair-p',strip([o]*3))
+def widths():
+  """How wide each plain head is at the temples, from the front and from behind. A cut is stretched to match."""
+  o={}
+  for n in WALK:
+    a=np.array(Image.open(OUT/f'{n}-face.webp').convert('RGBA'))[...,3]>60;o[n]=[]
+    for r in (0,3):f=a[r*384:r*384+384,:256];t=np.where(f)[0].min();z=np.where(f[t+10:t+30].any(0))[0];o[n].append(int(z.max()-z.min()+1))
+  return o
 def job(j):
-  k,n=j;MID.clear();out={'body':lambda:body(n,BODY[n]),'closeup':lambda:closeup(n),'bust':lambda:bust(n),'hat':lambda:hat(n),'head':lambda:heads(n)}[k]();return out,dict(MID)
+  k,n=j;MID.clear();out={'body':lambda:body(n,BODY[n]),'closeup':lambda:closeup(n),'bust':lambda:bust(n),'hat':lambda:hat(n),'head':lambda:heads(n),'cut':lambda:haircut(n)}[k]();return out,dict(MID)
 if __name__=='__main__':
   from multiprocessing import Pool
   with Pool(4) as p:
@@ -234,6 +296,9 @@ if __name__=='__main__':
     for _,mid in p.map(job,[*(('hat',n) for n in HAT),*(('head',n) for n in WALK if n!=WALK[n])],1):whole.update(mid)
   with Pool(2) as p:   # last, because the others borrow these two necks
     for _,mid in p.map(job,[('head',n) for n in WALK if n==WALK[n]],1):whole.update(mid)
+  with Pool(4) as p:
+    for _,mid in p.map(job,[('cut',n) for n in CUT],1):whole.update(mid)
   MID.clear();MID.update(whole)
-  Path('body-art.js').write_text('// Made by scripts/cut-bodies.py: the plain bodies and the hats, in the same terms as artist-art.js.\nexport const BODY_ANCHORS='+json.dumps(ANCHORS,separators=(',',':'))+';\nexport const BODY_MID='+json.dumps(MID,separators=(',',':'))+';\n')
+  Path('body-art.js').write_text('// Made by scripts/cut-bodies.py: the plain bodies and the hats, in the same terms as artist-art.js.\nexport const BODY_ANCHORS='+json.dumps(ANCHORS,separators=(',',':'))+';\nexport const HEAD_WIDTH='+json.dumps(widths(),separators=(',',':'))+';\nexport const BODY_MID='+json.dumps(MID,separators=(',',':'))+';\n')
+  __import__('subprocess').run([__import__('sys').executable,'scripts/mark-eyes.py'],check=True,stdout=-3)   # the whites of the eyes keep their color
   print(len(MID),'pictures')

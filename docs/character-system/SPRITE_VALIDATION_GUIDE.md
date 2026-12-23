@@ -5,7 +5,7 @@
 | `python3 scripts/check-sprites.py` | Checks all working art, or the files you name |
 | `python3 scripts/character-spec.py --check` | Says whether the anchors still match the art |
 | `node scripts/character-compat.mjs` | Draws 32 combinations with the game's renderer, for looking at |
-| `node scripts/artist-check.mjs` | Dresses 132 combinations and checks all 2,508 pictures: whole, on the floor, not cut off |
+| `node scripts/artist-check.mjs` | Dresses 212 combinations and checks all 4,028 pictures: whole, on the floor, not cut off |
 | `node --test character-spec.test.js` | Says whether this standard matches the code |
 
 The Python scripts need Pillow, numpy and scipy.
@@ -30,7 +30,8 @@ python3 scripts/check-sprites.py new/sprite.webp --fit M1 --floor 372
 | Size of the figure | M1: 340–370 tall, 130–165 wide, crown at row 6–24 |
 | Direction | A side row facing the wrong way |
 | Animation | Frames 0 and 2 less than 93% alike, or a step more than 93% like standing |
-| Heads, hair, hats | Less than 90% alike across a row: they only slide |
+| Heads, hair, hats | Less than 90% alike across a row: they only slide. For hair that hangs and swings, the top 36 rows |
+| Eyes | A face whose whites aren't marked. `scripts/mark-eyes.py` marks them, so a new skin tone leaves them white |
 | Hat fit | Sides or lower edge more than 8 px from the fitting line |
 | Close-ups | Floating off the bottom, body moving between expressions, or two expressions the same |
 | Names | Not `<shape>-<layer>.webp` |

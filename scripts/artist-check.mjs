@@ -9,6 +9,8 @@ let n=0;for(const s of sets){const top=['hoodie','beanie','flannel','plain'][n%4
 // The plain heads: every cut, hat, top and trousers on both bodies.
 const HATS=[undefined,null,'cap','flat','bucket','field'];let m=0;for(let i=0;i<12;i++)for(const cap of HATS){const face='mf'[i>>1&1?1:0]+(1+(i>>2)*2+(i&1)),hair=['buzz','shaved','hoodie','flannel'][(i+HATS.indexOf(cap))%4],own=face[0]+'1',tops=[own,'hoodie','beanie','flannel','plain'],legs=[own,'hoodie','beanie','flannel'];sets.push({face,hair,skin:'#b0713f',hairColor:null,...(cap===undefined?{}:{hat:'#7d1c2c'}),...(cap?{cap}:{}),top:[tops[m%5],'#e9e7e1'],tee:null,chain:'#d9a83a',legs:[legs[(m+Math.floor(m/5))%4],null],shoes:null});m++;}
 for(const face of ['hoodie','beanie','flannel'])for(const cap of ['cap','flat','bucket','field'])sets.push({face,hair:'flannel',skin:'#96592f',hairColor:null,hat:null,cap,top:['m1',null],tee:null,legs:['m1',null],shoes:null});
+// The painted haircuts, on both bodies, without a hat and with each kind in turn.
+'waves taper flattop afro cornrows twists wavy slick coils bigafro crop curls lob bob bun braids longlocs longbraids longcurls straight'.split(' ').forEach((hair,i)=>['m','f'].forEach((s,j)=>[0,1].forEach(on=>sets.push({face:s+(1+(i+j*3)%6),hair,skin:'#b0713f',hairColor:on?'#c9a45c':null,...(on?{hat:null}:{}),...(on&&(i+j)%5?{cap:HATS[1+(i+j)%5]}:{}),top:[[s+'1','hoodie','beanie','flannel','plain'][(i+on+j)%5],null],tee:null,legs:[s+'1',null],shoes:null}))));
 const b=await chromium.launch(),bad=[];
 try{await Promise.all([0,1,2,3].map(async k=>{
   const p=await b.newPage();p.on('pageerror',e=>bad.push(e.message));await p.goto(`http://localhost:${PORT}/`);

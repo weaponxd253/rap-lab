@@ -65,7 +65,7 @@ test('a suggestion uses only what you own, and dearer isn\'t better everywhere',
 });
 test('everything there is to wear has its layers, for walking and for portraits',()=>{
   const has=n=>assert.ok(n in MID&&fs.existsSync(`assets/artist/${n}.webp`),n);
-  for(const f of W.FACES){const walk=f.plain?f.id[0]+'1':f.id;has(`${f.id}-face`);has(`${f.id}-face-p`);assert.equal(ANCHORS[walk].length,16);if(f.plain){has(`${f.id}-hair`);has(`${f.id}-hair-p`);}}for(const h of W.HAIRS)if(!h.plain){has(`${h.id}-hair`);has(`${h.id}-hair-p`);}
+  for(const f of W.FACES){const walk=f.plain?f.id[0]+'1':f.id;has(`${f.id}-face`);has(`${f.id}-face-p`);assert.equal(ANCHORS[walk].length,16);if(f.plain){has(`${f.id}-hair`);has(`${f.id}-hair-p`);}}for(const h of W.HAIRS)if(!['buzz','shaved'].includes(h.id)){has(`${h.id}-hair`);has(`${h.id}-hair-p`);}
   for(const x of W.ITEMS){for(const c of x.colours)assert.ok(c===null||W.COLOURS[c],`${x.id} ${c}`);if(x.kind==='hat'&&x.shape!=='-'){has(`${x.shape}-hat`);has(`${x.shape}-hat-p`);}if(['tee','short'].includes(x.shape)){for(const b of ['m1','f1'])for(const l of x.shape==='tee'?['top','hands','top-p','back-p']:['legs','skin','shoes'])has(`${b}-${l}`);continue;}if(x.kind==='top'){const t=x.shape==='plain'?'flannel':x.shape,g=x.shape==='plain'?'plain':'top';for(const p of ['','-p']){has(`${t}-${g}${p}`);has(`${t}-back${p}`);has(`${t}-tee${p}`);}}if(x.kind==='legs'){has(`${x.shape}-legs`);has(`${x.shape}-shoes`);}}
   assert.equal(new Set(W.ITEMS.map(x=>x.id)).size,W.ITEMS.length);for(const k of Object.keys(W.OCCASIONS))assert.ok(fs.existsSync(`assets/fashion/occasions/${k}.webp`),k);
 });
@@ -90,4 +90,8 @@ test('clipped cuts only go on heads painted for them, and a broken choice falls 
 test('there are as many clean faces for women as for men, and every one is different',()=>{
   const of=f=>W.FACES.filter(x=>x.fit===f&&x.plain);assert.equal(of('M1').length,6);assert.equal(of('F1').length,6);assert.equal(new Set(W.FACES.map(x=>x.label)).size,W.FACES.length);
   const seen=new Set(W.FACES.filter(f=>f.plain).flatMap(f=>['face','face-p'].map(k=>fs.readFileSync(`assets/artist/${f.id}-${k}.webp`).toString('base64'))));assert.equal(seen.size,24);
+});
+test('a new skin tone leaves the whites of the eyes alone',()=>{
+  // The pictures are marked by scripts/mark-eyes.py, and check-sprites.py looks for the marks. Here: the paint skips them.
+  assert.match(fs.readFileSync('artist-wear.js','utf8'),/d\[i\+3\]===254/);for(const p of['scripts/cut-bodies.py','scripts/cut-artist.py'])assert.match(fs.readFileSync(p,'utf8'),/mark-eyes\.py/);
 });

@@ -25,7 +25,7 @@ Open **Lifestyle → Wardrobe**, or walk to it.
 
 - **Clothes.** Try on anything, owned or not. The mirror shows the artist as the game draws them, and the bars show what would change. Filter by kind, era, brand, rarity, yours, for sale and favorites. Most pieces come in several colors, and changing color is free.
 - **Outfits.** One for each of eight occasions. An occasion with none wears your everyday outfit. The game can pick for you from what you own. Save up to eight by name.
-- **You.** Three faces, two haircuts, eight hair colors and eight skin tones, free at any time.
+- **You.** Fifteen faces, 24 haircuts (two for the faces painted with their hair on), eight hair colors and eight skin tones, free at any time.
 
 Everything here costs no action and no energy. Only buying costs money.
 

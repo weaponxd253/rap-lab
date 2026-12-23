@@ -10,6 +10,9 @@ from PIL import Image
 from scipy import ndimage as nd
 D=Path(__file__).resolve().parent.parent/'docs/character-system';A=json.loads((D/'CHARACTER_ANCHORS.json').read_text());K=json.loads((D/'CLOTHING_COMPATIBILITY.json').read_text());LIM=K['limits'];DIRS=list(A['sheet']['directions'])
 FW,FH,PW,PH=256,384,666,667;SLOTS=[*K['layers'],'skin','plain','under','hang'];HEADWORN={'face','hair','hat','under','hang'}
+def crown(m):y=np.where(m)[0].min();return m[y:y+36]   # hair that hangs: only the top of the head has to hold still
+HANGS={'curls-hair','lob-hair','bob-hair','braids-hair','longlocs-hair','longbraids-hair','longcurls-hair','straight-hair'}   # swing with the step
+CUTS='waves taper flattop afro cornrows twists wavy slick coils bigafro crop curls lob bob bun braids longlocs longbraids longcurls straight'.split()
 def box(m):y=np.where(m.any(1))[0];x=np.where(m.any(0))[0];return (int(x[0]),int(y[0]),int(x[-1]),int(y[-1])) if len(x) else None
 def iou(a,b):u=(a|b).sum();return float((a&b).sum()/u) if u else 1.
 def slid(a,b,n=10):
@@ -69,14 +72,16 @@ def layer(R,im,slot,head,port,brim=False):
     if a is None:return
     R.need(slot in SLOTS,f'"{slot}" isn\'t a layer: {", ".join(SLOTS)}');m=a[...,3]>60;c=a[...,:3][m].astype(float)
     if len(c):mid=float(np.percentile(c@[.299,.587,.114],60));R.facts['lightness']=round(mid);R.look(18<=mid<=235 or slot=='hair','very dark or very pale: a new color will lose the folds')
+    if port and slot=='face':R.need(all((a[:,k*PW:k*PW+PW,3]==254).sum()>=60 for k in range(3)),'the whites of the eyes are not marked: run scripts/mark-eyes.py')
     if port:R.need(all(m[:,k*PW:k*PW+PW].any() for k in range(3)),'missing from one of the three expressions');return
+    if slot=='face':R.need(all((a[r*FH:r*FH+FH,k*FW:k*FW+FW,3]==254).sum()>=3 for r in range(3) for k in range(4)),'the whites of the eyes are not marked: run scripts/mark-eyes.py')
     F=[[m[r*FH:r*FH+FH,k*FW:k*FW+FW] for k in range(4)] for r in range(4)]
     if slot in HEADWORN:
         for r,d in enumerate(DIRS):
             if F[r][0].sum()<300:continue
             for k in (1,2,3):
                 R.need(F[r][k].any(),f'{d} {k}: missing')
-                if slot!='hair' or F[r][0].sum()>1500:s=slid(F[r][0],F[r][k]);R.need(s>=LIM['headRigid'],f'{d} {k}: changes shape as they walk ({s:.0%} alike). Heads only slide')
+                if slot!='hair' or F[r][0].sum()>1500:s=slid(*(crown(f) if Path(R.name).stem in HANGS else f for f in (F[r][0],F[r][k])));R.need(s>=LIM['headRigid'],f'{d} {k}: changes shape as they walk ({s:.0%} alike). Heads only slide')
     if slot=='hat':
         fit=A['hatFit'].get(head)
         if brim:return   # a brim goes where it likes; the knit cap is the one the fitting line is for
@@ -94,7 +99,7 @@ def check(path,kind=None,slot=None,head='H1',fit='M1',floor=None):
     if kind=='look':sprite(R,im,fit,floor)
     elif kind=='portrait':portrait(R,im)
     else:
-        name=re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*?-([a-z]+?)(-p)?',n);R.need(name,'name should be <shape>-<layer>.webp, small letters, -p at the end for a close-up');layer(R,im,slot or (name and name.group(1)) or '',head,port,p.stem.split('-')[0] in ('cap','flat','bucket','field'))
+        name=re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*?-([a-z]+?)(-p)?',n);R.need(name,'name should be <shape>-<layer>.webp, small letters, -p at the end for a close-up');layer(R,im,slot or (name and name.group(1)) or '',head,port,p.stem.split('-')[0] in ('cap','flat','bucket','field',*CUTS))
     return R
 SCRAPS={'flannel-zip','flannel-zip-p'}   # left over from cutting; the game never draws them
 def everything():

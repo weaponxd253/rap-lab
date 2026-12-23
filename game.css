@@ -411,6 +411,7 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint,body.inte
 .cr-card[aria-checked=true]{border-color:var(--lime);background:var(--lime-dark);color:var(--lime)}.cr-card:hover:not(:disabled){border-color:#5d7043}.cr-card small{font-size:12px;color:var(--muted)}.cr-card:disabled{opacity:.6}
 .cr-pic{width:100%;max-width:110px;aspect-ratio:1;border-radius:6px;background:#2b2f29 center/contain no-repeat}
 .cr-dots{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.cr-now{font-size:12px;color:var(--muted);margin-left:4px}
+.cr-more{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:10px}.cr-more .cr-note{margin:0}
 .cr-note{font-size:12px;color:var(--muted);margin:8px 0 0;max-width:60ch}
 .cr-dna{border:1px solid var(--line);border-radius:8px;padding:4px 16px;margin-top:16px}.cr-dna summary{min-height:44px;display:list-item;padding:12px 0;font-weight:700;cursor:pointer}.cr-dna[open]{padding-bottom:16px}
 @media(max-width:640px){.cr-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.create-nav{gap:8px}.create-nav .cta{padding-left:14px;padding-right:14px}}

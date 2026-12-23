@@ -50,7 +50,7 @@ export function renderShop({state,view,act,face,onRender}){
   }
   function chair(){
     const now=W.body(state),who=m.who??now,hair=who.hair??W.ownHair(state,who),change=c=>{m.who={...who,...c};onRender();},p=S.cutPrice(state,hair,who.hairColor),why=S.cutBlocked(state,hair,who.hairColor);
-    return [el('fieldset',{class:'wd-body'},el('legend',{text:'The cut'}),...W.HAIRS.map(h=>el('button',{type:'button',class:'wd-asis',role:'radio','aria-checked':String(hair===h.id),disabled:!!W.hairBlocked(who.face??state.build.look,h.id),title:W.hairBlocked(who.face??state.build.look,h.id),text:h.label,onclick:()=>change({hair:h.id})}))),
+    return [el('fieldset',{class:'wd-body'},el('legend',{text:'The cut'}),...W.HAIRS.filter(h=>!W.hairBlocked(who.face??state.build.look,h.id)).map(h=>el('button',{type:'button',class:'wd-asis',role:'radio','aria-checked':String(hair===h.id),text:h.label,onclick:()=>change({hair:h.id})}))),
       el('fieldset',{class:'wd-body'},el('legend',{text:'The color'}),el('button',{type:'button',class:'wd-asis',role:'radio','aria-checked':String(who.hairColor==null),text:'Natural',onclick:()=>change({hairColor:null})}),
         ...W.HAIR_COLOURS.map(h=>el('button',{type:'button',class:'wd-dot',role:'radio','aria-checked':String(who.hairColor===h.hex),title:h.label,'aria-label':h.label,style:{background:h.hex},onclick:()=>change({hairColor:h.hex})}))),
       W.outfit(state).hat?el('p',{class:'muted',text:'You\'re wearing a hat, so most of it is covered.'}):null,

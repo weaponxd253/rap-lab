@@ -129,13 +129,14 @@ const hexOf=c=>COLOURS[c]?.[1]??null;
 const OWN={hoodie:{skin:'#9f5530',hair:'hoodie'},beanie:{skin:'#8b5630',hair:'flannel'},flannel:{skin:'#c4794d',hair:'flannel'},m1:{skin:'#7d4a2a',hair:'buzz'},m2:{skin:'#96592f',hair:'buzz'},f1:{skin:'#b0713f',hair:'buzz'},
   m3:{skin:'#ab6136',hair:'buzz'},m4:{skin:'#5a2e19',hair:'buzz'},m5:{skin:'#ce855d',hair:'buzz'},m6:{skin:'#9f5732',hair:'buzz'},f2:{skin:'#cc7a4a',hair:'buzz'},f3:{skin:'#7a4020',hair:'buzz'},f4:{skin:'#aa592b',hair:'buzz'},f5:{skin:'#d88f63',hair:'buzz'},f6:{skin:'#b36337',hair:'buzz'}};
 export const drawnSkin=face=>OWN[face].skin;
-// fit: the body the face goes with. beard: facial hair is part of the painting. plain: painted without hair, so clipped cuts fit it.
+// fit: the body the face goes with. beard: facial hair is part of the painting. plain: painted without hair, so every cut fits it.
 export const FITS={M1:'Male',F1:'Female'};
 export const FACES=[['hoodie','Narrow jaw','M1','None'],['beanie','Full goatee','M1','Full goatee'],['flannel','Trimmed goatee','M1','Trimmed goatee'],['m1','Square jaw','M1','None',true],['m2','High cheekbones','M1','None',true],
   ['m3','Long jaw','M1','None',true],['m4','Cheek scar','M1','None',true],['m5','Blue eyes','M1','None',true],['m6','Full lips','M1','None',true],['f1','Arched brows','F1','None',true],['f2','Slim nose','F1','None',true],['f3','Full cheeks','F1','None',true],['f4','Freckles','F1','None',true],['f5','Green eyes','F1','None',true],['f6','Soft brows','F1','None',true]].map(([id,label,fit,beard,plain=false])=>({id,label,fit,beard,plain}));
 const faceOf=id=>FACES.find(f=>f.id===id);
 export const SKINS=['#4a2c1c','#63391f','#7d4a2a','#96592f','#b0713f','#c98a58','#dda578','#ecc19a'];
-export const HAIRS=[['hoodie','Short locs'],['flannel','Swept back'],['buzz','Buzz cut',true],['shaved','Shaved',true]].map(([id,label,plain=false])=>({id,label,plain}));
+export const HAIRS=[['hoodie','Short locs'],['flannel','Swept back'],['buzz','Buzz cut',true],['shaved','Shaved',true],
+  ['waves','Waves',true],['taper','Curly taper',true],['flattop','Flat top',true],['afro','Short afro',true],['cornrows','Cornrows',true],['twists','Twists',true],['wavy','Wavy',true],['slick','Slick back',true],['coils','Coils',true],['bigafro','Big afro',true],['crop','Textured crop',true],['curls','Shoulder curls',true],['lob','Long bob',true],['bob','Side-part bob',true],['bun','Top bun',true],['braids','Box braids',true],['longlocs','Long locs',true],['longbraids','Long braids',true],['longcurls','Long curls',true],['straight','Long straight',true]].map(([id,label,plain=false])=>({id,label,plain}));
 export const hairBlocked=(face,hair)=>HAIRS.find(h=>h.id===hair)?.plain&&!faceOf(face)?.plain?'Not drawn for this face yet.':null;
 export const HAIR_COLOURS=[['Dark brown','#33241d'],['Black','#201e21'],['Brown','#6b452c'],['Auburn','#7c3520'],['Blond','#c9a45c'],['Silver','#a9adb5'],['Burgundy','#6b1f35'],['Blue','#2b4f8f']].map(([label,hex])=>({label,hex}));
 

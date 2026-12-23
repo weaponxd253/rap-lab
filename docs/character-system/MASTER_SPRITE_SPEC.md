@@ -15,9 +15,8 @@ The reference for every playable character, haircut, hat and garment. The three 
 ## What needs making next
 
 1. **Walking sheets for the other builds.** Slim, muscular, broad, heavyset and curvy have a front view and a close-up body. To walk they need the same sixteen frames the plain male and female bodies have.
-2. **Haircuts for the plain heads**, so twelve faces have more than four cuts between them. Each is a walking sheet and one close-up.
-3. **Hats from the front and from behind.** The four new hats were supplied as close-ups. Their sides come from that picture; `scripts/cut-bodies.py` draws the front and back. Painted ones can replace them, file for file.
-4. **Walking art for the leather jacket, team jacket, blazer and track top.** Their close-ups are in `content/art/phase11/characters/tops-closeup.webp`.
+2. **Hats from the front and from behind.** The four new hats were supplied as close-ups. Their sides come from that picture; `scripts/cut-bodies.py` draws the front and back. Painted ones can replace them, file for file.
+3. **Walking art for the leather jacket, team jacket, blazer and track top.** Their close-ups are in `content/art/phase11/characters/tops-closeup.webp`.
 
 ## 1. Files and frames
 
@@ -133,12 +132,14 @@ Hats go on the head, not on the hair. A brim may pass the sides; a crown must st
 | --- | --- | --- |
 | Short locs, swept back | Compress | Working |
 | Shaved, buzz cut | Standard. Only on plain heads: the first three faces have no bare scalp painted | Working |
-| Low fade | Standard | Planned |
-| Afro, short twists | A second drawing for under hats | Planned |
-| Long locs | Split: upper hair hidden, hanging locs stay | Planned |
+| Waves, curly taper, flat top, short afro, cornrows, twists, wavy, slick back, coils, textured crop, top bun | Compress. Plain heads only | Working |
+| Big afro, shoulder curls, long bob, side-part bob, box braids, long locs, long braids, long curls, long straight | Curve. Plain heads only | Working |
 | Ponytail | Split, and not with fitted caps or bucket hats | Planned |
-| High bun | Restricted: no caps, no bucket hats | Planned |
 
+- **Every cut fits all twelve plain heads**, male and female. From the front and behind it is stretched to the head's width at the temples (`HEAD_WIDTH` in `body-art.js`).
+- **Hair that hangs** (shoulder curls, both bobs, box braids and the four long styles) is drawn over the clothes. It swings with the step, so those eight keep their sixteen drawings.
+- **Fades and partings** are thin hair, not painted scalp: the artist's own skin shows through.
+- **Curve**: beside the hat the hair curves down from its edge instead of ending in a square corner.
 - **Compress** (what the renderer does): no hair is drawn above the hat's lower edge or outside its sides.
 - **Split** needs a new layer, `hang`: behind the top from the front, over it from behind.
 - If two pieces can't be worn together, the page says so before you pick. Nothing is taken off without telling you.
@@ -231,8 +232,8 @@ It needs:
 
 | Change in `artist-wear.js` | For |
 | --- | --- |
-| Read the hat rule for each haircut | Afro, twists, bun |
-| Add the `hang` layer | Long locs, ponytail |
+| Read the hat rule for each haircut | Ponytail |
+| Add the `hang` layer | Ponytail |
 
 ### Asset Studio
 

@@ -22,13 +22,14 @@ test('every anchor is inside its frame, and the body is in order from top to flo
     assert.ok(f.crown<f.join.neck[1]&&f.join.neck[1]<f.shoulders[0][1]&&f.shoulders[0][1]<f.join.waist[1]&&f.join.waist[1]<f.baseline,at);assert.ok(f.hands.length&&f.feet.length,at);}
 });
 test('layers are drawn in the order written down',()=>{
-  const line=wear.split('\n').find(l=>l.includes("put('shoes')")),order=[...line.matchAll(/put\('(\w+)'/g)].map(m=>m[1]);assert.deepEqual(order,K.layerOrder);assert.deepEqual(Object.keys(K.layers).sort(),[...order].sort());
+  const line=wear.split('\n').find(l=>l.includes("put('shoes')")),order=[...line.matchAll(/put\('(\w+)'/g)].map(m=>m[1]);assert.deepEqual([...new Set(order)],K.layerOrder);
+  const over=wear.match(/OVER=new Set\((\[.*?\])\)/)[1].replaceAll("'",'"');assert.deepEqual(JSON.parse(over).sort(),Object.entries(K.hair).filter(([,h])=>h.hangs).map(([id])=>id).sort());assert.deepEqual(Object.keys(K.layers).sort(),[...K.layerOrder].sort());
 });
 test('everything called working has its art, and everything in the wardrobe is in the table',()=>{
   const has=n=>assert.ok(existsSync(`assets/artist/${n}.webp`)&&n in MID,n);
   for(const [id,t]of Object.entries(K.tops))if(each(t))for(const b of each(t)){has(`${b}-top`);has(`${b}-hands`);has(`${b}-top-p`);has(`${b}-back-p`);}else if(t.status==='working'){has(id==='plain'?'flannel-plain':`${id}-top`);has(`${t.art}-back`);has(`${t.art}-hands`);}
   for(const [id,t]of Object.entries(K.legs))if(each(t))for(const b of each(t)){has(`${b}-legs`);has(`${b}-skin`);has(`${b}-shoes`);}else if(t.status==='working'){has(`${id}-legs`);has(`${id}-shoes`);assert.equal(t.feetY,LOOKS.find(l=>l.id===id).feetY);}
-  for(const [id,h]of Object.entries(K.hair))if(id==='buzz')for(const [f,x]of Object.entries(K.faces)){if(x.plain)has(`${f}-hair-p`);if(x.plain)has(`${f}-hair`);}else if(h.status==='working'&&!h.needs){has(`${id}-hair`);has(`${id}-hair-p`);}
+  for(const [id,h]of Object.entries(K.hair))if(id==='buzz')for(const [f,x]of Object.entries(K.faces)){if(x.plain)has(`${f}-hair-p`);if(x.plain)has(`${f}-hair`);}else if(h.status==='working'&&id!=='shaved'){has(`${id}-hair`);has(`${id}-hair-p`);}
   for(const h of Object.values(K.hats)){assert.equal(h.status==='working',Object.keys(h.art).length>0);for(const n of Object.values(h.art)){has(n);has(`${n}-p`);}}
   for(const x of ITEMS){if(x.kind==='top')assert.equal(K.tops[x.shape]?.status,'working',x.id);if(x.kind==='legs')assert.equal(K.legs[x.shape]?.status,'working',x.id);}
   for(const h of HAIRS)assert.equal(K.hair[h.id]?.status,'working');for(const f of FACES){assert.equal(K.faces[f.id]?.status,'working');assert.ok(K.heads[K.faces[f.id].head].characters.includes(f.id));assert.equal(!!K.faces[f.id].plain,f.plain);assert.equal(K.fits[f.fit].status,'working');}

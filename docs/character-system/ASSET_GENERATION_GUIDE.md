@@ -6,15 +6,18 @@ Read [MASTER_SPRITE_SPEC.md](MASTER_SPRITE_SPEC.md) for the numbers. This is the
 
 | | Art | Why |
 | --- | --- | --- |
-| 1 | Haircuts for the plain heads: afro (with its under-hat drawing), low fade, braids, ponytail | Twelve faces share four cuts. Four drawings and one close-up each |
-| 2 | Walking sheets for the slim, muscular, heavyset, athletic, curvy and full-figured bodies | The front views and close-up bodies are done |
-| 3 | Goatees and beards on the plain heads | Today a goatee brings its own face |
-| 4 | The four new hats from the front and from behind | A script draws those views now |
-| 5 | The leather, team, blazer and track jackets, walking | Their close-ups are done |
+| 1 | Walking sheets for the slim, muscular, heavyset, athletic, curvy and full-figured bodies | The front views and close-up bodies are done |
+| 2 | Goatees and beards on the plain heads | Today a goatee brings its own face |
+| 3 | The four new hats from the front and from behind | A script draws those views now |
+| 4 | The leather, team, blazer and track jackets, walking | Their close-ups are done |
 
 ### Another face
 
 Two pictures, named for the face: `face-f7.webp`, the bald head close up with the three expressions, and `head-f7.webp`, the same head from the front, left, right and behind on a walking sheet. Any size will do: `scripts/cut-bodies.py` finds the jaw and brings the head to the body. Keep the same framing as the twelve that are there, and put marks like moles and scars in both pictures.
+
+### Another haircut
+
+Two pictures: the cut alone, no head, on a walking sheet (`hair-<name>.webp`), and its close-up in a row of eight painted over the same head. Paint the scalp of a fade or a parting in a plain warm brown: the script thins it, so the artist's own skin shows. A long style's close-up is painted larger, framing the face and running off the bottom of the picture. Then give `CUT` in `scripts/cut-bodies.py` its size and how far it stands above the skull.
 
 ## How much each piece takes
 

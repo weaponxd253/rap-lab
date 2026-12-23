@@ -151,11 +151,12 @@ async function figure(c){const l=await ready(built(c)),i=new Image();i.src=l.spr
 function renderGrooming(){
   const now=faceInfo(),h=hairNow(),hc=wearing().hairColor??null,beards=W.FACES.filter(f=>f.fit===now.fit&&f.beard!=='None'),clean=d.clean??(now.beard==='None'?now.id:'hoodie'),bare=W.without(d.outfit,'hat');
   return [...heading('Fresh out of the chair','Pick a cut and a color. The barber in town can change both later.'),
-    field('Hairstyle',cards('Hairstyle',...W.HAIRS.map(x=>{const why=W.hairBlocked(now.id,x.id);return card({key:`hair-${x.id}`,label:x.label,on:h===x.id,why,run:()=>{d.body={...d.body,hair:x.id};},pic:why?null:()=>bust(wearing({outfit:bare,body:{hair:x.id}}))});}))),
+    field('Hairstyle',cards('Hairstyle',...W.HAIRS.filter(x=>!W.hairBlocked(now.id,x.id)).map(x=>{return card({key:`hair-${x.id}`,label:x.label,on:h===x.id,run:()=>{d.body={...d.body,hair:x.id};},pic:()=>bust(wearing({outfit:bare,body:{hair:x.id}}))});})),
+      now.plain?null:el('div',{class:'cr-more'},el('p',{class:'cr-note',text:`This face was painted with its hair on. The other faces can wear ${W.HAIRS.filter(x=>x.plain).length} more cuts.`}),el('button',{type:'button',class:'ghost-button','data-key':'hair-more',text:'Change face and see them all',onclick:()=>change(()=>setFace('m2'))}))),
     h==='shaved'?null:field('Hair color',dots('Hair color','color',[[null,'As drawn',W.AS_MADE],...W.HAIR_COLOURS.map(c=>[c.hex,c.label,c.hex])],hc,v=>{d.body={...d.body,hairColor:v};})),
     beards.length?field('Facial hair',cards('Facial hair',card({key:'beard-none',label:'None',on:now.beard==='None',run:()=>setFace(clean),pic:()=>bust(wearing({outfit:bare,body:{face:clean,hair:W.hairBlocked(clean,h)?null:h}}))}),
       ...beards.map(f=>card({key:`beard-${f.id}`,label:f.beard,on:now.id===f.id,run:()=>{const back=now.beard==='None'?now.id:d.clean;setFace(f.id);d.clean=back;},pic:()=>bust(wearing({outfit:bare,body:{face:f.id,hair:W.hairBlocked(f.id,h)?null:h}}))}))),
-      el('p',{class:'cr-note',text:'A goatee is painted on its own face, so the face changes with it. Clipped cuts aren\'t drawn for those faces yet.'})):null,
+      el('p',{class:'cr-note',text:'A goatee is painted on its own face, so the face changes with it, and there are fewer cuts to choose from.'})):null,
     d.outfit.hat?el('p',{class:'cr-note',text:'You\'re wearing a hat, so the pictures here leave it off.'}):null];
 }
 
