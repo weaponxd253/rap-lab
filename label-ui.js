@@ -6,7 +6,6 @@ import * as P from './imprint.js';
 import * as F from './finance.js';
 import * as C from './career.js';
 import * as Music from './music-world.js';
-import * as V from './voice.js';
 
 const quiet=text=>el('p',{class:'muted',text}),n=x=>Math.round(x).toLocaleString('en-US'),usd=x=>`${x<0?'−':''}$${n(Math.abs(x))}`,plural=(x,w)=>`${n(x)} ${w}${x===1?'':'s'}`,pct=x=>`${Math.round(x*100)}%`;
 const NS='http://www.w3.org/2000/svg',svg=(tag,props,...kids)=>{const x=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(props))x.setAttribute(k,v);x.append(...kids);return x;};
@@ -57,7 +56,7 @@ export function renderLabel({state,view,act,onRender,face}){
   }
   const needs=x=>el('ul',{class:'lb-needs'},...x.needs.map(k=>el('li',{class:k.ok?'ok':''},el('span',{text:`${k.ok?'✓ ':''}${k.label}`}),el('small',{text:k.id==='made'?usd(k.have):n(k.have)}),el('i',{'aria-hidden':'true'},el('b',{style:{width:`${Math.min(100,100*k.have/k.want)}%`}})))));
   const record=p=>{const made=(p.earned??0)-p.cost,s=I.songs.find(x=>x.id===`label:${p.id}`);return el('li',{},s?el('img',{src:`assets/covers/art/${s.cover}.webp`,alt:''}):el('span',{class:'lb-blank'}),el('div',{},el('strong',{text:p.title}),el('span',{text:[p.name,p.shelved?'Shelved':`${H.KINDS[p.kind].label}, ${date(p.out)}`].join(' · ')}),
-    p.shelved?null:el('span',{text:[`Critics ${p.q}`,`${n(p.plays??0)} ${V.term(state,'plays')}`,p.hit?p.hit[0].toUpperCase()+p.hit.slice(1):null,p.broke?'Broke through':null].filter(Boolean).join(' · ')})),el('b',{class:made>=0?'up':'down',text:p.shelved?`−${usd(p.cost)}`:made>=0?`${money(made)} profit`:`${money(-made)} to earn back`}));};
+    p.shelved?null:el('span',{text:[`Critics ${p.q}`,`${n(p.plays??0)} plays`,p.hit?p.hit[0].toUpperCase()+p.hit.slice(1):null,p.broke?'Broke through':null].filter(Boolean).join(' · ')})),el('b',{class:made>=0?'up':'down',text:p.shelved?`−${usd(p.cost)}`:made>=0?`${money(made)} profit`:`${money(-made)} to earn back`}));};
 
   // ---------- one artist ----------
   function artist(a){
