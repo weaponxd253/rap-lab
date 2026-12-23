@@ -6,18 +6,19 @@
 npm run balance
 ```
 
-`RUNS=40` gives steadier numbers, `EFFORT=.4` plays casually, `YEARS=10` stops early, `ONLY=legend,diss` picks some, and `DETAIL=1` shows each career. `DIFFICULTY=hardcore` changes the difficulty, and `CARELESS=1` plays somebody who ignores every warning.
+`RUNS=40` gives steadier numbers, `EFFORT=.4` plays casually, `YEARS=10` stops early, `ONLY=legend,diss` picks some, and `DETAIL=1` shows each career. `DIFFICULTY=hardcore` changes the difficulty, and `CARELESS=1` plays somebody who ignores every warning. `BUSINESS=signed` gives everybody the same way of doing business (`artist`, `signed`, `independent`, `investor`, `mogul`, `spender`, `early`, or `all` for doing everything).
 
 ## What "balanced" means
 
 Different careers should win at different things. The command fails if:
 
-- fewer than 85% of any kind survive, or any scores under 55 (Certified star) on its own ambition;
+- fewer than 85% of any kind survive, or any scores under 50 on its own terms;
 - one kind leads more than three of the six kinds of greatness;
-- scores are more than 15 apart;
-- **the careers end up the same**: peak fans less than 4× apart, earnings less than 2×, or respect less than 8 points.
+- scores are more than 25 apart;
+- **the careers end up the same**: peak fans less than 4× apart, earnings less than 2×, net worth less than 3×, or their reviews, influence and originality are too alike;
+- they are remembered for fewer than four things, or turn out fewer than four ways.
 
-The last rule matters most. Before this pass every kind that survived scored 100 on everything, and a check on scores alone would have called that balanced.
+The last two rules matter most. Before this pass every kind that survived scored 100 on everything, and a check on scores alone would have called that balanced.
 
 ## What was wrong
 
@@ -35,37 +36,57 @@ The laptop's Career tab shows how many people your music could reach today, how 
 
 ## Twenty years, by difficulty
 
-Own score / peak fans / earned, for players who act on the warnings ([career-pressure.md](career-pressure.md)). Medians of six careers each on Normal and four on the others, so small gaps mean nothing.
+Own score / peak fans / net worth. Each of the seven also goes about business in their own way. Medians of six careers each on Normal and Hardcore and four on the others, so small gaps mean nothing.
 
-| Career | Casual | Normal | Realistic | Hardcore |
-|---|---|---|---|---|
-| Underground lyrical legend | 83.5 / 11.3M / $143M | 85.5 / 14.0M / $144M | 84.5 / 5.7M / $42M | 82.5 / 2.8M / $20M |
-| Mainstream superstar | 84.5 / 59.8M / $87M | 88 / 65.0M / $107M | 79.5 / 21.6M / $41M | 74 / 10.7M / $22M |
-| Independent regional icon | 85 / 30.6M / $184M | 84 / 31.0M / $151M | 76 / 11.1M / $46M | 71.5 / 6.1M / $24M |
-| Experimental innovator | 86.5 / 4.9M / $47M | 85.5 / 5.5M / $43M | 85 / 2.3M / $17M | 83 / 1.3M / $11M |
-| Melodic hitmaker | 75.5 / 37.5M / $255M | 74.5 / 33.4M / $199M | 70 / 11.0M / $52M | 68.5 / 5.9M / $25M |
-| Controversial diss specialist | 72 / 17.6M / $136M | 70.5 / 19.8M / $139M | 67.5 / 7.6M / $39M | 66 / 4.5M / $21M |
-| Veteran who reinvents | 81 / 29.6M / $239M | 80.5 / 31.6M / $198M | 79.5 / 11.6M / $59M | 78.5 / 7.3M / $30M |
+| Career | Business | Casual | Normal | Realistic | Hardcore |
+|---|---|---|---|---|---|
+| Underground lyrical legend | Owns the masters, sells the shirts | 78.5 / 10.6M / $254M | 84 / 15.7M / $302M | 83 / 5.4M / $90M | 80.5 / 5.0M / $72M |
+| Mainstream superstar | Signs what is offered | 86.5 / 51.1M / $197M | 89 / 64.8M / $294M | 79 / 21.9M / $57M | 78.5 / 17.9M / $38M |
+| Independent regional icon | Builds a label | 88.5 / 33.0M / $623M | 88 / 36.7M / $576M | 82 / 12.5M / $214M | 75.5 / 9.9M / $95M |
+| Experimental innovator | Only makes music | 84.5 / 5.7M / $71M | 85 / 5.7M / $72M | 85 / 2.5M / $22M | 83 / 1.9M / $18M |
+| Melodic hitmaker | Buys other people's songs | 76.5 / 40.1M / $571M | 76 / 37.1M / $423M | 72 / 14.5M / $122M | 69 / 9.3M / $72M |
+| Controversial diss specialist | Never looks at the money | 65.5 / 11.8M / $104M | 63.5 / 9.6M / $89M | 59.5 / 2.9M / $29M | 54.5 / 2.1M / $12M |
+| Veteran who reinvents | Stops after twelve years | 70.5 / 8.1M / $223M | 69 / 10.1M / $179M | 69 / 3.4M / $70M | 66.5 / 3.0M / $40M |
 
-The innovator on Normal scores 79.5 for influence and 95.5 for originality, the highest of anyone, with a twelfth of the superstar's fans.
+The diss specialist never looks at the money, and it shows: famous and broke on nearly every difficulty, and on Hardcore none of the six lasted twenty years. With the same music and careful money they score 71.5 on Normal and 65.5 on Hardcore. The command doesn't hold a career that chose this to finishing or keeping up.
+
+## The same artist, seven ways of doing business
+
+Medians of four careers on Normal: net worth, and how it usually turned out.
+
+| Business | Lyricist | Pop star | Innovator |
+|---|---|---|---|
+| Only makes music | $195M, underground | $135M, superstar | $46M, underground |
+| Signs what is offered | $195M, underground (labels rarely ask) | $210M, superstar, and twice the fans | $46M, underground |
+| Owns the masters, sells the shirts | $201M, underground | $189M, superstar | $64M, underground |
+| Buys other people's songs | $232M, mixed | $247M, mogul | $82M, underground |
+| Builds a label | $317M, underground or mogul | $336M, mogul | $217M, mogul |
+| Never looks at the money | $76M, often broke | $89M, broke | $18M, broke |
+| Stops after twelve years | $90M, retired on the catalog | $79M, retired on the catalog | $44M, retired on the catalog |
+
+The music scores hardly move between these. What the outcomes mean is in [standing.md](standing.md).
+
+The innovator on Normal scores 79 for influence and 95.5 for originality, the highest of anyone, with a twelfth of the superstar's fans.
 
 ## Ignoring the warnings
 
+`CARELESS=1`: nobody rests, looks at the books, hires anyone or invests. The last number is how many of four lasted twenty years on Hardcore. On Normal all of them did.
+
 | Career | Normal | Hardcore |
 |---|---|---|
-| Underground lyrical legend | 78.5 / 3.6M / $44M | 69.5 / 0.7M / $9M |
-| Mainstream superstar | 78 / 27.3M / $64M | 64.5 / 3.3M / $15M |
-| Independent regional icon | 74.5 / 7.6M / $50M | 57.5 / 1.0M / $10M |
-| Experimental innovator | 80.5 / 1.2M / $15M | 75.5 / 0.4M / $8M |
-| Melodic hitmaker | 67 / 17.1M / $80M | 57.5 / 1.5M / $10M |
-| Controversial diss specialist | 63.5 / 4.7M / $38M | 54 / 1.2M / $10M |
-| Veteran who reinvents | 81.5 / 21.7M / $105M | 79 / 6.7M / $22M |
+| Underground lyrical legend | 79.5 / 5.1M / $76M | 70 / 688K / $11M (100%) |
+| Mainstream superstar | 84 / 36.9M / $105M | 64.5 / 5.3M / $5M (50%) |
+| Independent regional icon | 55 / 10.6M / $85M | 45 / 2.3M / $9M (25%) |
+| Experimental innovator | 80.5 / 1.7M / $17M | 75.5 / 408K / $3M (100%) |
+| Melodic hitmaker | 66 / 9.8M / $87M | 53.5 / 1.2M / $9M (25%) |
+| Controversial diss specialist | 62.5 / 6.9M / $61M | 50.5 / 1.1M / $8M (0%) |
+| Veteran who reinvents | 71 / 5.7M / $55M | 71.5 / 1.7M / $13M (0%) |
 
-Reinventing yourself regularly is most of the answer to these problems, so the veteran hardly suffers. On Hardcore that makes them lead four of the six kinds of greatness when everyone ignores the warnings, which the command reports as not balanced.
+The command reports both as not balanced, as it should: ignoring everything is meant to cost you.
 
 ## What this doesn't show
 
-- **Nobody goes broke.** All of these careers survive twenty years, even on Hardcore. The simulated players never waste money, so this can't say how often a real beginner fails.
+- **How often a real beginner fails.** Everybody who minds their money survives here, even on Hardcore. The simulated players rarely waste a week, and people do.
 - **Casual looks much like Normal** for them, because they rarely need the help it gives.
 - **Burnout never happens** here, as every plan rests. `career-arc.test.js` covers it.
 

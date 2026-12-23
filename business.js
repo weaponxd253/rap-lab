@@ -9,6 +9,13 @@ import * as Lev from './leverage.js';
 import * as Rights from './rights.js';
 import * as Team from './team.js';
 import * as Roll from './rollout.js';
+import * as Spon from './sponsors.js';
+import * as House from './house.js';
+import * as Hold from './holdings.js';
+import * as Living from './living.js';
+import * as Shops from './shops.js';
+import * as Fashion from './fashion.js';
+import * as Disputes from './disputes.js';
 
 const round=Math.round;
 const cash=n=>`$${round(n).toLocaleString('en-US')}`;
@@ -44,6 +51,20 @@ export function open(state){
   // A rollout that's running.
   const ro=Roll.current(state);
   if(ro){const n=Roll.left(state),gap=Roll.empty(state).length;add({id:'rollout',title:`"${ro.title}" comes out ${n<=1?'next week':`in ${n} weeks`}`,detail:Roll.yours(state).length?'This week needs you: a show or an interview.':gap?`${plural(gap,'week')} with nothing planned.`:'Every week has something in it.',icon:'assets/business/campaigns/announce-icon.webp',urgent:!!Roll.yours(state).length,go:{panel:'rollout'}});}
+  // Your own label: people who want an answer, and records waiting for one.
+  for(const x of House.asks(state))add({id:`artist:${x.id}`,title:x.title,detail:x.left<=1?'They want an answer this month.':'They\'ll wait a while for an answer.',icon:`assets/business/${x.kind==='renew'||x.kind==='raise'?'dispute/renegotiation':x.kind==='late'?'dispute/release-delay':'dispute/company-talk'}.webp`,urgent:x.left<=1,go:{panel:'house',page:'overview'}});
+  for(const p of House.ready(state))add({id:`project:${p.id}`,title:`"${p.title}" by ${p.name} is finished`,detail:'Hear it, choose how to launch it, or send it back.',icon:'assets/business/label/projects-icon.webp',go:{panel:'house',page:'projects'}});
+  // Disputes: who's waiting for you, and what a judge will decide.
+  for(const x of Disputes.waitingOnYou(state))add({id:`dispute:${x.id}`,title:x.title,detail:x.left<=1?'They want an answer this month.':'They\'re waiting for you.',icon:x.icon,urgent:x.left<=1,go:{panel:'disputes'}});
+  // A home you could lose.
+  {const n=Living.risk(state);if(n)add({id:'home',title:'You could lose your home',detail:`${n===1?'One more month':`${n} more months`} in the red and it goes. Bring money in, or move somewhere cheaper.`,icon:'assets/homes/icons/payment.webp',urgent:true,go:'living'});}
+  {const e=Fashion.ask(state);if(e)add({id:`fashion:${e.kind}`,title:e.title,detail:e.left<=1?'They want an answer this month.':'It can wait until next month.',icon:'assets/ui/pins/merch.webp',urgent:e.left<=1,go:'wardrobe:image'});}
+  if(Shops.orderReady(state))add({id:'chain',title:'Your chain is ready',detail:'Marco Castellan has it at the counter.',icon:'assets/ui/pins/merch.webp',urgent:false,go:'shops:jeweler'});
+  // What you own: people who want something from it.
+  for(const x of Hold.asks(state))add({id:`holding:${x.id}`,title:x.title,detail:x.left<=1?'They want an answer this month.':'They\'ll wait a while for an answer.',icon:x.icon,urgent:x.left<=1,go:{panel:'holdings'}});
+  // Sponsors: what you owe them this month, and who's asking.
+  for(const x of Spon.open(state).filter(x=>x.left<=1))add({id:`duty:${x.deal}:${x.n}`,title:`${x.name}: ${Spon.duty(x.k).label.toLowerCase()}`,detail:`${x.left<=0?'Due this month.':'Due next month.'} ${Spon.duty(x.k).how}`,icon:'assets/business/money/endorsement.webp',urgent:x.left<=0,go:{panel:'merch'}});
+  for(const o of Spon.ensure(state).offers){const left=o.expires-m;add({id:`sponsor:${o.id}`,title:`${Spon.sponsor(o.id).name} wants to work with you`,detail:`About ${cash(Spon.offerPay(state,o))} a month. ${left<=1?'It runs out this month.':`It runs out in ${plural(left,'month')}.`}`,icon:'assets/business/money/endorsement.webp',urgent:left<=1,go:{panel:'merch'}});}
   // Your team: raises to answer, and what they'd like you to say yes to.
   for(const x of Team.asking(state))add({id:`raise:${x.role}`,title:`${x.name} wants a raise`,detail:`${cash(x.ask.want)} a month. It's ${cash(x.pay)} now.`,icon:`assets/business/roles/${Team.ROLES[x.role].art}.webp`,urgent:x.ask.by-m<=1,go:{panel:'team'}});
   const ideas=Team.proposals(state);

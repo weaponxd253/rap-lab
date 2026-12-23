@@ -10,12 +10,14 @@ import {rating} from './freestyle.js';
 import {level} from './difficulty.js';
 import {seeded} from './beats.js';
 import * as Books from './finance.js';
+import * as Standing from './standing.js';
 
 const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n)),round=Math.round,mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:0;
 export const START_MOMENT=72;
 // A careful month: about this many working actions costs you nothing.
 export const PACE=8;
 export const WATCH={strain:35,fatigue:40,moment:52,leak:.1},NOW={strain:60,fatigue:62,moment:38,leak:.2};
+export const MOST_LEAK=.5;   // half of it, if nobody has looked in years
 export const BET_RELEASES=3,TURNAROUND=12;
 
 export function ensure(state){
@@ -142,7 +144,7 @@ export function heading(state){
 
 // ---------- each month ----------
 export function monthly(state,{income=0}={}){
-  const a=ensure(state),d=level(state),p=d.pressure;
+  const a=ensure(state),d=level(state),p=d.pressure;a.load+=Standing.desk(state).load;   // running your own companies is work too
   a.strain=clamp(a.strain+(a.load>PACE?(a.load-PACE)*1.15*p:(a.load-PACE)*1.4));a.load=0;
   const recent=out(state).some(s=>state.month-s.releasedMonth<=1);a.fatigue=clamp(a.fatigue-(recent?1:3.5));
   if(a.fatigue>NOW.fatigue){state.loyalty=clamp(state.loyalty-(a.fatigue-NOW.fatigue)/10);state.fans=round(state.fans*(1-(a.fatigue-NOW.fatigue)*.0004*p));}
@@ -151,9 +153,9 @@ export function monthly(state,{income=0}={}){
   if(a.moment<START_MOMENT-10)state.loyalty=clamp(state.loyalty-Math.max(0,state.loyalty-50)*(START_MOMENT-10-a.moment)/700);
   if(a.moment<LOW)a.low??=state.month;
   if(a.moment<FADE)state.fans=round(state.fans*(1-(FADE-a.moment)/FADE*.11*(1-.6*state.loyalty/100)*p));
-  // Money nobody watches. A manager and a head for business slow it down.
-  const lost=income>0?round(income*a.leak):0;a.lost+=lost;Books.post(state,-lost,'leak','Money nobody was watching',{earn:-lost});
-  if(income>5000)a.leak=Math.min(.35,a.leak+.011*p*(1-.75*C.bizSkill(state))*(state.manager?.6:1)*(1-.7*Team.power(state,'business')));else a.leak=Math.max(0,a.leak-.004);
+  // Money nobody watches: all of it, not only the royalties. A manager and a head for business slow it down.
+  income=Math.max(income,Books.earnedIn(state,state.month));const lost=income>0?round(income*a.leak):0;a.lost+=lost;Books.post(state,-lost,'leak','Money nobody was watching',{earn:-lost});
+  if(income>5000)a.leak=Math.min(MOST_LEAK,a.leak+.011*p*(1-.75*C.bizSkill(state))*(state.manager?.6:1)*(1-.7*Team.power(state,'business')));else a.leak=Math.max(0,a.leak-.004);
   a.track.push(state.fans);a.track.splice(0,Math.max(0,a.track.length-13));
   tell(state);return {lost};
 }

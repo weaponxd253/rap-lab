@@ -27,7 +27,8 @@ async function newCareer(){
   await page.waitForTimeout(800);if(await page.isVisible('#intro-skip'))await page.click('#intro-skip');
   await page.waitForSelector('#talk:not([hidden])',{timeout:15000});await page.click('#talk .ghost-button');await page.waitForTimeout(600);
 }
-const dismiss=async()=>{for(const sel of ['#call .ghost-button:has-text("Later")','#call .ghost-button:has-text("Let it ring")','#talk .ghost-button','#report[open] .cta'])if(await page.isVisible(sel))await page.click(sel,{force:true}).catch(()=>{});};
+const menuTo=async go=>{await page.click(`.cat-item[data-cat="${go==='exit'?'city':'career'}"]`,{force:true});await page.click(`.hub-item[data-go="${go}"]`,{force:true});};
+const dismiss=async()=>{for(const sel of ['#call .ghost-button:has-text("Later")','#call .ghost-button:has-text("Let it ring")','#talk .ghost-button','#report[open] .cta','#flow[open] .flow-home'])if(await page.isVisible(sel))await page.click(sel,{force:true}).catch(()=>{});};
 const close=async()=>{for(let k=0;k<4&&await page.isVisible('#panel');k++){await page.keyboard.press('Escape');await page.waitForTimeout(250);}};
 // Play journey i on the save, in the page, then reload so the game picks the career up.
 async function play(i){
@@ -44,13 +45,13 @@ async function play(i){
   return r;
 }
 async function careerTab(){
-  await page.click('.hot-item[data-spot="laptop"]',{force:true});await page.waitForSelector('#panel:not([hidden])');await page.waitForTimeout(500);
+  await menuTo('desk');await page.waitForSelector('#panel:not([hidden])');await page.waitForTimeout(500);
   await page.click('#panel .tabs [role=tab]:has-text("Career")');await page.waitForTimeout(500);
   await page.locator('#panel .live-career').scrollIntoViewIfNeeded();await page.waitForTimeout(200);
   return text('#panel .live-career');
 }
 async function venue(tab=null){
-  await page.click('.hot-item[data-spot="exit"]',{force:true});await page.waitForTimeout(1000);
+  await menuTo('exit');await page.waitForTimeout(1000);
   await page.click('#panel .pin:has-text("Underground")',{force:true});await page.waitForTimeout(700);
   if(tab){await page.click(`#panel .hub-tab:has-text("${tab}")`);await page.waitForTimeout(500);}
   return text('#panel');
@@ -65,7 +66,7 @@ const SCREENS=[
   async r=>{const c=await careerTab();check('the tour is on the profile',/Tours \/ 1/.test(c)&&/Best tour/.test(c),c.slice(0,260));await shot('lj4-career.png');},
   async r=>{const v=await venue('Ticket office');check('the ticket office still offers dates',/Accept|Book/.test(v),v.slice(0,160));const cards=await page.$$eval('#panel .booking-card:not(.fest-card)',a=>a.map(e=>e.innerText).join(' '));check('no offer from the artist you\'re beefing with',!cards.includes(r.numbers.foe),cards.includes(r.numbers.foe)?JSON.stringify(cards.slice(Math.max(0,cards.indexOf(r.numbers.foe)-300),cards.indexOf(r.numbers.foe)+100)):r.numbers.foe);await shot('lj5-office.png');},
   async r=>{const c=await careerTab();check('the profile has the festival headline set',/Highest on a festival bill: headliner/.test(c),c.match(/Highest[^/]*/)?.[0]);await shot('lj6-career.png');await close();
-    await page.click('.hot-item[data-spot="laptop"]',{force:true});await page.waitForTimeout(500);await page.click('#panel .tabs [role=tab]:has-text("Career")');await page.waitForTimeout(400);
+    await menuTo('desk');await page.waitForTimeout(500);await page.click('#panel .tabs [role=tab]:has-text("Career")');await page.waitForTimeout(400);
     await page.click('#panel .link-button:has-text("Achievements")');await page.waitForTimeout(700);await page.locator('#panel .live-badges li:has-text("Festival headliner")').scrollIntoViewIfNeeded();
     const shelf=await text('#panel .live-badges');check('the festival headliner badge is on the shelf',/Festival headliner \/ [A-Z][a-z]{2} \d{4}/.test(shelf));await shot('lj6-badges.png');},
   async r=>{const news=await page.evaluate(async()=>{const s=Object.values((await import('./storage.js')).careers)[0];return (s.rivals?.news??[]).map(n=>n.text).join(' | ');});check('the city news has the call-out',/called out/.test(news),news.slice(0,160));},

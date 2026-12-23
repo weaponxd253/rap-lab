@@ -29,6 +29,8 @@ At the start the player picks an **Ambition**, which weights the pillars in the 
 | Underground king | 10% | 45% | 15% | 30% |
 | Balanced | 25% | 25% | 25% | 25% |
 
+(The plan above is the first one. The game now weighs seven scores: see [career-pressure.md](career-pressure.md) and [standing.md](standing.md).)
+
 The Ambition is also how the player answers "what am I trying to do?" without a hard win condition. Each pillar is scored 0–100 against fixed benchmarks, so a Legacy score means the same thing across careers.
 
 **Career endings:**
@@ -1492,6 +1494,8 @@ Phases 1–7 built the systems: songs, labels, media, rivals, the inbox, the fee
 - **Done when** a new 1984 character can reach their first release using only the HUD's hints.
 
 **Built.** `next.js` (rules) and the HUD and objectives card in `play.js`.
+
+**Since replaced.** The objectives card and the object bar gave way to the weekly planner and the five menus. See [career-flow.md](career-flow.md).
 
 **How slice 1 plays.**
 - **The HUD** shows your status first: Unsigned, Signed and the label, or Independent with your distributor or imprint. Then the scene, the era and your age. Cash, fans, energy, hype and respect have icons (cut from `stats.webp` into `assets/ui/stats/`). Hovering one says what moves it.

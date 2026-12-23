@@ -16,7 +16,7 @@ test('nothing in the game is set under 12px, except text inside pictures',()=>{
 test('larger text scales the panels by 7/6, so 12px reads as 14px',()=>{
   const r=rules.find(x=>x.sel.includes('html.big-text .spot-panel,html.big-text #report'));
   assert.ok(r);assert.match(r.body,/zoom:1\.1667/);assert.ok(Math.round(12*1.1667)===14);
-  for(const s of ['#report','#objective','dialog.modal','.iv-box'])assert.ok(r.sel.includes(s),s);
+  for(const s of ['#report','#planner','dialog.modal','.iv-box'])assert.ok(r.sel.includes(s),s);
 });
 
 test('reduced motion stops every animation, from the system or the game\'s own setting',()=>{

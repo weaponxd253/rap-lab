@@ -2,6 +2,10 @@
 // and what every activity costs. Pure functions on the career state, like career.js.
 // docs/career-mode.md section 16A.
 import * as Roll from './rollout.js';
+import * as Spon from './sponsors.js';
+import * as House from './house.js';
+import * as Hold from './holdings.js';
+import * as Disputes from './disputes.js';
 import * as C from './career.js';
 import * as G from './guide.js';
 import * as Box from './inbox.js';
@@ -20,7 +24,7 @@ const weeks=n=>n<=0?'this week':n===1?'next week':`in ${n} weeks`;
 
 // What an activity costs, as words: "1 action · −20 energy · $75".
 export function cost(state,action,{cash=null}={}){
-  if(action==='end')return C.lastWeek(state)?'Ends the month: pay, rent and the report':`Next week: ${C.ACTIONS_PER_WEEK} actions, +${C.WEEK_RECOVERY} energy`;
+  if(action==='end')return C.lastWeek(state)?'Ends the month: pay, rent and the report':`Next week: ${C.ACTIONS_PER_WEEK} actions, +${C.recovery(state)} energy`;
   if(action==='phone')return 'Free';
   const a=C.actionCost(action),e=C.ENERGY[action],parts=[a===1?'1 action':`${a} actions`];
   if(e)parts.push(e<0?`+${-e} energy`:`−${e} energy`);
@@ -44,7 +48,7 @@ export function candidates(state){
     const life=D.life(state);
     for(const o of life?.open??[])if(o.left<=2)add({id:`deal:${o.kind}:${o.n}`,goal:o.label,detail:`${labelOf(state.deal.label)?.name??'Your label'} wants it ${months(o.left)}.`,
       spot:o.kind==='interview'?'phone':o.kind==='show'?'phone':o.kind==='album'?'laptop':'laptop',action:o.kind==='interview'?'interview':o.kind==='show'?'perform':'release',urgency:o.left<=0?95:80-o.left*10,due:o.due});
-    if(life?.meeting&&!state.deal.meetingSeen)add({id:'deal:meeting',goal:'Go to the label meeting',detail:`${labelOf(state.deal.label)?.name??'Your label'} called you in.`,spot:'phone',action:'phone',urgency:75});
+    if(life?.meeting&&!state.deal.meetingSeen)add({id:'deal:meeting',goal:'Go to the label meeting',detail:`${labelOf(state.deal.label)?.name??'Your label'} called you in.`,spot:'phone',action:'negotiate',urgency:75});
   }
   // Invites that run out.
   for(const x of Box.openInvites(state)){
@@ -72,6 +76,14 @@ export function candidates(state){
   if((state.stats?.releases??0)>0)add({id:'perform',goal:'Play a show',detail:`About ${C.expectedCrowd(state)} people. Fans, hype and cash.`,spot:'exit',action:'perform',urgency:28});
   // This week's part of a rollout, if it's one only you can do.
   for(const x of Roll.yours(state))add(x.what==='shows'?{id:'roll:show',goal:'Play a show this week',detail:`The rollout for ${quote(state.rollout.title)} counts on it.`,spot:'exit',action:'perform',urgency:58}:{id:'roll:talk',goal:'Do an interview this week',detail:`The rollout for ${quote(state.rollout.title)} counts on it.`,spot:'phone',action:'interview',urgency:57});
+  // Your label: somebody on it needs you.
+  if(state.imprint?.roster){const x=House.asks(state).sort((a,b)=>a.left-b.left)[0],p=House.ready(state)[0];if(x)add({id:`artist:${x.id}`,goal:x.title,detail:'They want to hear it from you. Open your label.',spot:'laptop',action:'phone',urgency:x.left<=1?54:34});else if(p)add({id:`project:${p.id}`,goal:`Listen to "${p.title}"`,detail:`${p.name} finished it. Choose how it comes out.`,spot:'laptop',action:'phone',urgency:32});}
+  // A dispute doesn't wait for long.
+  {const x=Disputes.waitingOnYou(state).sort((a,b)=>a.left-b.left)[0];if(x)add({id:`dispute:${x.id}`,goal:x.title,detail:'Open Disputes in the Money tab and choose what you say.',spot:'laptop',action:'phone',urgency:x.left<=1?56:34});}
+  // What you own: somebody is waiting for an answer.
+  {const x=Hold.asks(state).sort((a,b)=>a.left-b.left)[0];if(x)add({id:`holding:${x.id}`,goal:x.title,detail:'Answer it from your investments, in the Money tab.',spot:'laptop',action:'phone',urgency:x.left<=1?53:30});}
+  // What you owe a sponsor this month.
+  for(const x of Spon.open(state))if(x.left<=0)add({id:`duty:${x.deal}:${x.n}`,goal:`${x.name}: ${Spon.duty(x.k).label.toLowerCase()}`,detail:'Due this month. Miss it and they hold back the money.',spot:x.k==='wear'?'exit':x.k==='talk'?'phone':'laptop',action:x.k==='wear'?'perform':x.k==='talk'?'interview':'phone',urgency:56,info:x.own});
   // The phone.
   const unread=Box.unreadMessages(state);
   if(unread)add({id:'phone',goal:'Check your messages',detail:`${unread} unread.`,spot:'phone',action:'phone',urgency:33});
@@ -110,7 +122,7 @@ export function next(state){
   const w=['phone','end'].includes(action)?null:why(state,action,o.song);
   if(w?.fix==='rest')return {text:'Rest',cost:cost(state,'rest'),spot:'bed',action:'rest',because:w.reason};
   if(w?.fix==='end')return {text:'End the week',cost:cost(state,'end'),spot:'end',action:'end',because:w.reason};
-  const verb={write:'Write a song',record:'Record',release:'Release',perform:'Play a show',rest:'Rest',interview:'Do the interview',phone:'Check the phone',end:'End the week'}[action];
+  const verb={write:'Write a song',record:'Record',release:'Release',perform:'Play a show',rest:'Rest',interview:'Do the interview',negotiate:'Go to the meeting',phone:'Check the phone',end:'End the week'}[action];
   const song=o.song!=null?state.songs.find(s=>s.id===o.song):null;
   return {text:song?`${verb} ${quote(song.title)}`:o.guide?o.goal:verb,cost:cost(state,action),spot:o.spot,action,song:o.song??null};
 }

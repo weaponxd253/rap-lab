@@ -9,6 +9,12 @@ import * as Audience from './audience.js';
 import * as E from './era.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
+import * as Merch from './merch.js';
+import * as House from './house.js';
+import * as Hold from './holdings.js';
+import * as Disputes from './disputes.js';
+import * as Standing from './standing.js';
+import * as Spon from './sponsors.js';
 import * as Feed from './feed.js';
 import * as Camp from './campaigns.js';
 import * as Charts from './charts.js';
@@ -30,6 +36,10 @@ import * as Dialogue from './dialogue.js';
 import {DIFFICULTIES,DEFAULT as NORMAL,level} from './difficulty.js';
 import {projectType} from './artistry-data.js';
 import * as Books from './finance.js';
+import * as Week from './week.js';
+import * as Living from './living.js';
+import * as Shops from './shops.js';
+import * as Fashion from './fashion.js';
 import * as Rights from './rights.js';
 import * as Team from './team.js';
 import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS,advanceLeft} from './deal-types.js';
@@ -38,9 +48,9 @@ import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS,advanceLeft} from 
 export const WEEKS_PER_MONTH=4;
 export const ACTIONS_PER_WEEK=7;
 // What each activity costs in actions. Looking at messages, charts and news is free.
-export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1,night:1,tour:2};
+export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1,night:1,tour:2,merch:1,promo:1,label:1,invest:1,move:1,appointment:1,fashionweek:2};
 export const actionCost=action=>ACTION_COST[action]??1;
-export const WEEK_RECOVERY=12;   // energy back at the end of every week
+export const WEEK_RECOVERY=45;   // energy back at the end of every week, without spending an action on it
 export const RETIRE_AFTER_MONTHS=36;
 export const START_CASH=1500;
 export const LIVING_COST=150;  // still living at home
@@ -62,8 +72,8 @@ export const managerShort=state=>manager(state)?.short??'Your manager';
 function managerTake(state,income){const m=manager(state);if(!m)return 0;const cut=Math.round(income*m.take),extra=Math.round(income*(m.take-m.cut));state.manager.earned+=cut;if(extra)state.manager.skimmed=(state.manager.skimmed??0)+extra;return cut;}
 export const BROKE_MONTHS_LIMIT=6;
 export const brokeLimit=state=>level(state).broke;
-export const livingCost=state=>Arc.upkeep(state);
-export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-20,rehearse:10,night:15,tour:20};
+export const livingCost=state=>Arc.upkeep(state)+Living.monthlyCost(state);   // plus the rent or the bills of a home of your own (living.js)
+export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-30,rehearse:10,night:15,tour:20,merch:5,promo:10,label:5,invest:5,move:10,appointment:5,fashionweek:20};
 
 // Attribute recipes from docs/career-mode.md.
 export const SONG_TYPES={
@@ -86,7 +96,7 @@ export const AMBITIONS={
   balanced:{label:'Balanced',weights:{commercial:.2,acclaim:.2,influence:.15,originality:.1,financial:.15,longevity:.2},blurb:'A bit of everything.'},
   superstar:{label:'Superstar',weights:{commercial:.6,financial:.2,longevity:.2},blurb:'Everyone knows your name.'},
   goat:{label:'Greatest of all time',weights:{acclaim:.3,influence:.3,originality:.2,longevity:.2},blurb:'The culture ranks you first.'},
-  mogul:{label:'Mogul',weights:{financial:.7,commercial:.15,longevity:.15},blurb:'Get paid, and own it.'},
+  mogul:{label:'Mogul',weights:{business:.55,financial:.25,commercial:.1,longevity:.1},blurb:'Get paid, and own it.'},
   underground:{label:'Underground king',weights:{acclaim:.45,longevity:.3,influence:.25},blurb:'Respected, loyal, uncompromised.'}
 };
 export {GREATNESS as TIERS} from './legacy-profile.js';
@@ -179,7 +189,7 @@ export const roomCeiling=(state,room)=>room==='home'?homeCeiling(state):ROOMS[ro
 export const eliteSessionCost=state=>discounted(state,ELITE_SESSION_COST*stature(state)**.8,250);
 export function roomCost(state,room){
   if(labelRoom(state)===room)return 0;
-  return room==='home'?HOME_RECORDING_COST:room==='local'?discounted(state,LOCAL_SESSION_COST):room==='pro'?proSessionCost(state):eliteSessionCost(state);
+  return Math.round((room==='home'?HOME_RECORDING_COST:room==='local'?discounted(state,LOCAL_SESSION_COST):room==='pro'?proSessionCost(state):eliteSessionCost(state))*Hold.roomPrice(state,room));   // your own studio costs you less, or nothing
 }
 // The rooms you could record in, best last.
 export function rooms(state){const l=labelRoom(state);return l?[l]:['home','local','pro','elite'];}
@@ -189,7 +199,7 @@ export function roomBlocked(state,songId,room){
   const lyrics=SongDrafts.recordingBlocked(state,state.songs.find(s=>s.id===songId));if(lyrics)return lyrics;
   const l=labelRoom(state);if(l&&room!==l)return 'Your label books the studio.';
   const why=blocked(state,'record',songId);if(why&&!/^Recording costs/.test(why))return why;
-  if(room==='elite'&&!l&&state.fans<1e5&&state.respect<50)return 'The elite studio books stars: 100K fans or 50 respect.';
+  if(room==='elite'&&!l&&!Hold.elite(state)&&state.fans<1e5&&state.respect<50)return 'The elite studio books stars: 100K fans or 50 respect.';
   const cost=roomCost(state,room);return cost&&state.cash<cost?`${room==='home'?'Recording':'A session'} costs $${cost.toLocaleString('en-US')}.`:null;
 }
 const softCeiling=(raw,ceiling)=>raw<=ceiling?raw:ceiling+(raw-ceiling)/3;
@@ -209,6 +219,7 @@ export function blocked(state,action,songId){
   if(state.actionsLeft<actionCost(action))return `Not enough actions: needs ${actionCost(action)}, you have ${state.actionsLeft}. End the week to start fresh.`;
   if(action!=='rest'&&state.energy<ENERGY[action])return `Not enough energy: needs ${ENERGY[action]}, you have ${Math.round(state.energy)}. Rest at the bed first.`;
   if(action==='rest'&&state.energy>=100)return 'Already fully rested (100 energy).';
+  if(action==='release'&&Disputes.frozen(state)&&state.songs.find(s=>s.id===songId)?.type!=='diss')return Disputes.frozenWhy(state);
   if((action==='record'||action==='release')&&songId!==undefined){
     const song=state.songs.find(s=>s.id===songId);
     if(!song)return 'Pick a song.';
@@ -220,7 +231,7 @@ export function blocked(state,action,songId){
 }
 export function spend(state,action){
   const reason=blocked(state,action,arguments[2]);if(reason)throw new Error(reason);
-  state.actionsLeft-=actionCost(action);state.energy=clamp(state.energy-ENERGY[action],0,100);Arc.onAction(state,action);
+  state.actionsLeft-=actionCost(action);state.energy=clamp(state.energy-ENERGY[action],0,100);Arc.onAction(state,action);Week.note(state,action,arguments[2]);
 }
 
 export function write(state,type,random=Math.random,{direction=null}={}){
@@ -250,7 +261,7 @@ export function startRecord(state,songId,{booked=false,beat=null,room=null}={}){
   if(beat==null&&song?.instrumental)beat=song.instrumental.id;
   if(!B.find(state,beat,song?.type))throw new Error('You don\'t have that beat.');
   const why=roomBlocked(state,songId,room);if(why)throw new Error(why);
-  state.actionsLeft-=actionCost('record');state.energy=clamp(state.energy-ENERGY.record,0,100);Arc.onAction(state,'record');
+  state.actionsLeft-=actionCost('record');state.energy=clamp(state.energy-ENERGY.record,0,100);Arc.onAction(state,'record');Week.note(state,'record',songId);
   const cost=roomCost(state,room);
   // Signed: the label books its studio and adds the cost to what you owe. Independent: you pay the room.
   if(labelRoom(state)&&clause(state.deal,'recoup')!=='advance')payLater(state.deal,state.deal.recording);
@@ -363,7 +374,7 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   let discovery=(2000*(1+state.hype/25)*era.reach+Audience.talkers(state.fans)*.25*(1+state.hype/50))*catchy*discShare;
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
   const deal=side?null:state.deal,push=deal?marketingPush(deal,song):0;
-  discovery*=Arc.reach(state);   // how fresh you still are to people, and how hard the industry is
+  discovery*=Arc.reach(state)*House.reach(state);   // how fresh you still are to people, and how hard the industry is
   discovery*=Img.reception(state)*Feed.teaser(song)*Live.favourite(song)*Seasons.trendBoost(state,song);   // the quarter's trend   // the public's mood: ±12.5% at the extremes
   discovery*=Music.evaluate(state,song).commercialMultiplier*art.reach;   // what the song is, and whether it did what it set out to do
   if(deal){discovery*=1+push+(deal.reviewBoost??0);deal.reviewBoost=0;song.masters=deal.masters;song.label=deal.label;}
@@ -539,8 +550,10 @@ export function finishShow(state,result,random=Math.random,terms=null){
   const set=Live.setSongs(state);   // tonight's set, before the crowd changes the room
   const prevGrade=state.lastShow?.grade??null;
   state.pendingShow=false;state.stats.shows++;state.lastShow={month:state.month,grade:result.grade};
-  Img.onShow(state,result.grade);
+  Img.onShow(state,result.grade);Fashion.appear(state,'performance');
   const crowd=terms?.crowd??expectedCrowd(state),show=roll(state.build,SHOW_RECIPE,random);
+  House.onShow(state,crowd);
+  if(!state.pendingTour)Merch.crowd(state,crowd);   // a tour carries its own boxes
   if(state.stats.shows===1)milestone(state,'first-show',{crowd});
   let fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
   if(terms?.fee!=null)fee=Math.round(terms.fee);else if(terms?.share)fee=Math.round(fee*terms.share);
@@ -611,10 +624,12 @@ function weekTick(state){
   const newFans=newListeners*Audience.room(state)**2;   // the fewer left who'd like this, the fewer you win
   state.fans+=Math.round(newFans);state.monthStreams=(state.monthStreams??0)+streams;
   Music.syncFans(state);
-  state.hype=Math.round(state.hype*HYPE_WEEK*10)/10;state.energy=clamp(state.energy+WEEK_RECOVERY+Team.recovery(state),0,100);
+  state.hype=Math.round(state.hype*HYPE_WEEK*10)/10;state.energy=clamp(state.energy+recovery(state),0,100);
   state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);
   return streams;
 }
+// Energy that comes back by itself when a week ends: more with people looking after you, less with a business to look after.
+export const recovery=state=>Math.max(0,WEEK_RECOVERY+Living.comfort(state)+Team.recovery(state)-Standing.desk(state).energy);
 export const HYPE_WEEK=.85**(1/WEEKS_PER_MONTH);   // hype cools 15% a month, a little every week
 // End the week: its streams and fans, then the next week, or on the last week the whole month.
 // Returns true when a month ended.
@@ -643,6 +658,7 @@ function closeMonth(state){
   Books.royalties(state,{streams,pay,rate});Rights.monthPlays(state,plays,rate);
   Music.recordRevenue(state,income,streams);
   const rent=livingCost(state);Books.post(state,-rent,'living','Rent and bills',{key:`rent:${state.month}`});state.stats.lifetimeStreams+=streams;
+  Merch.monthly(state);Hold.monthly(state);Disputes.monthly(state);
   const {lost}=Arc.monthly(state,{income});
   Books.producersPaid(state,Production.settleRoyalties(state,{period:state.month,artistIncome:income,streams,paid:pay.paid}).total);
   const lastRelease=Math.max(-99,...state.songs.filter(s=>s.status==='released').map(s=>s.releasedMonth));
@@ -652,6 +668,7 @@ function closeMonth(state){
   if(recent.length>=5&&recent.filter(s=>s.type==='commercial').length/recent.length>.7)state.respect=clamp(state.respect-(1-skill(rating(state.build,'versatility'))*.8),0,100);
   state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);state.stats.peakRespect=Math.max(state.stats.peakRespect,state.respect);
   state.monthsBroke=state.cash<0?state.monthsBroke+1:0;
+  Living.monthly(state);Shops.monthly(state);
   if(state.monthsBroke===1&&!(state.milestones??[]).some(m=>m.kind==='broke'&&state.month-m.month<12))milestone(state,'broke');
   // Plaques: certifications counted in the units of the year.
   for(const p of Charts.certify(state)){milestone(state,'certified',{title:p.title,level:p.level,of:p.kind});addLog(state,`"${p.title}" is certified ${p.label}: ${Math.round(p.units).toLocaleString('en-US')} ${p.word}.`,'good');}
@@ -659,10 +676,10 @@ function closeMonth(state){
   // The month's magazine and newspaper go to print with everything above in them (print.js).
   Print.publish(state);
   state.month++;state.week=0;state.actionsLeft=ACTIONS_PER_WEEK;state.showsThisMonth=0;
-  Books.monthly(state);Rights.monthly(state);
+  Books.monthly(state);Rights.monthly(state);Standing.monthly(state);
   Music.advance(state);Art.monthly(state);
   dealMonth(state);B.monthly(state);Dialogue.monthly(state);
-  Img.monthly(state);Feed.monthly(state);
+  Img.monthly(state);Fashion.monthly(state);Spon.monthly(state);Feed.monthly(state);
   // New technology and a new era arrive with the new year.
   eraNews(state);
   // Devices: arrivals told once, and a label wants to be able to reach you.
@@ -710,7 +727,7 @@ export function catalogue(state){
 // score is that last one. A career's title comes from its best path, not from the ambition.
 export function legacy(state){
   const p=Profile.profile(state),rivalries=state.rivals?.endings??[];
-  return {...p,score:Profile.weigh(AMBITIONS[state.ambition].weights,p.dimensions),tier:p.greatness,years:Math.floor(state.month/12),months:state.month,resurgences:Arc.ensure(state).resurgences,
+  return {...p,score:Profile.weigh(AMBITIONS[state.ambition].weights,{...p.dimensions,business:p.business}),tier:p.greatness,years:Math.floor(state.month/12),months:state.month,resurgences:Arc.ensure(state).resurgences,
     rivalries:rivalries.map(e=>({name:e.name,label:e.label,record:e.record}))};
 }
 

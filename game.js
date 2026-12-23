@@ -6,6 +6,7 @@
 import {DIMENSIONS} from './legacy-profile.js';
 import * as C from './career.js';
 import {lookFor} from './looks.js';
+import {ready} from './artist-wear.js';
 import {$,el,toast,fmt,money,artistName,cap,fadeThrough,EXPRESSION_X} from './ui.js';
 import {careers,byRecent,latestActive,onSaveProblem} from './storage.js';
 import {openSaves,saveNotice} from './save-ui.js';
@@ -44,6 +45,7 @@ function openMenu(){
     panel.replaceChildren(el('div',{class:'mc-portrait',style:{backgroundImage:`url("${look.portraits}")`,backgroundPosition:`${EXPRESSION_X.neutral} 0`},role:'img','aria-label':look.name}),
       el('div',{class:'mc-text'},el('span',{text:'LAST PLAYED'}),el('strong',{text:artistName(latest.build)}),el('small',{text:`${C.dateLabel(latest)} · ${fmt(latest.fans)} fans · ${money(latest.cash)}`})));
   }
+  if(latest?.build.wear)void ready(latest.build).then(l=>{const p=panel.querySelector('.mc-portrait');if(p)p.style.backgroundImage=`url("${l.portraits}")`;});
   $('menu-list').querySelector('.menu-item')?.focus({preventScroll:true});
   void saveNotice($('menu-foot'));
 }
@@ -55,7 +57,7 @@ export function openLegacy(state){
   const L=state.legacy??C.legacy(state),old=!L.dimensions,s=state.stats;   // careers that ended before the six kinds of greatness keep the score they were given
   $('legacy-eyebrow').textContent=state.ended==='broke'?'CAREER OVER · WENT BROKE':state.ended?`RETIRED AT ${C.age(state)}`:'IF YOU RETIRED TODAY';
   $('legacy-title').textContent=old?L.tier:`${L.greatness}`;
-  $('legacy-summary').textContent=`${artistName(state.build)} · ${C.dateLabel({startYear:state.startYear,month:0})} to ${C.dateLabel(state)}${old?'':` · remembered as ${/^[aeiou]/i.test(L.title)?'an':'a'} ${L.title.toLowerCase()}. ${L.line}`}`;
+  $('legacy-summary').textContent=`${artistName(state.build)} · ${C.dateLabel({startYear:state.startYear,month:0})} to ${C.dateLabel(state)}${old?'':` · remembered as ${/^[aeiou]/i.test(L.title)?'an':'a'} ${L.title.toLowerCase()}. ${L.line}${L.outcome&&L.outcome.id!=='working'?` How it turned out: ${L.outcome.label.toLowerCase()}. ${L.outcome.line}`:''}`}`;
   $('legacy-score').textContent=L.score;$('legacy-score').nextElementSibling.textContent=old?'LEGACY':`YOUR AMBITION: ${C.AMBITIONS[state.ambition].label.toUpperCase()}`;
   $('legacy-pillars').replaceChildren(...(old?Object.entries(L.pillars).map(([k,v])=>({label:cap(k),v})):DIMENSIONS.map(x=>({label:x.label,v:L.dimensions[x.id],title:x.blurb}))).map(x=>el('div',{class:'bar-row',title:x.title??null},
     el('span',{text:x.label}),el('div',{class:'track'},el('i',{style:{width:`${x.v}%`}})),el('b',{text:String(x.v)}))),

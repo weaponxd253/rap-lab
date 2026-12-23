@@ -62,20 +62,6 @@ test('a statement brings controversy down at a cost in respect, and works less e
   s.month+=3;s.image.controversy=50;
   assert.equal(Img.apologize(s,C.changeRespect),.7);assert.equal(s.image.controversy,29);
 });
-test('brands offer when you are liked and known, pay monthly, and walk when the public turns',()=>{
-  let s=null;
-  for(let i=0;i<60&&!s;i++){const t=career();t.artistId=`br${i}`;t.fans=200000;Img.ensure(t);Object.assign(t.image,{mainstream:60,sentiment:20});
-    for(let m=0;m<8&&!t.image.offers.length;m++){t.month++;Img.monthly(t);t.image.sentiment=20;}if(t.image.offers.length)s=t;}
-  assert.ok(s,'a known, liked artist gets an offer');
-  const id=s.image.offers[0].id,thread=Box.thread(s,`brand:${id}`);
-  assert.ok(thread&&thread.unread===1,'the offer arrives in the inbox');
-  assert.deepEqual(Box.replies(s,`brand:${id}`).map(r=>r.id),['brand-yes','brand-no']);
-  Img.acceptBrand(s,id);assert.equal(s.image.offers.length,0);
-  const cash=s.cash;s.month++;const out=Img.monthly(s);assert.ok(out.paid>0);assert.equal(s.cash,cash,'the brand is billed');
-  assert.equal(s.finance.due.reduce((n,x)=>n+x.amount,0),out.paid);
-  s.image.sentiment=-30;s.month++;assert.ok(Img.monthly(s).lost);assert.equal(s.image.brand,null);
-  const unknown=career();Img.ensure(unknown);assert.equal(Img.brandReady(unknown),false);
-});
 test('public moments move the right numbers',()=>{
   const s=career();Img.ensure(s);
   Img.onDeal(s,'signed','sterling');assert.ok(s.image.street<Img.ensure(career()).street);assert.equal(s.image.industry,40);

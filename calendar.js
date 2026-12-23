@@ -3,6 +3,10 @@
 // Appointments are the dates with someone waiting on you: an interview, a showcase, a meeting at your label.
 // You can say yes (it goes on the plan, and missing it costs more) or cancel (a little goodwill, and it's gone).
 // Pure rules: no DOM.
+import * as Spon from './sponsors.js';
+import * as House from './house.js';
+import * as Hold from './holdings.js';
+import * as Disputes from './disputes.js';
 import * as Roll from './rollout.js';
 import * as C from './career.js';
 import * as Box from './inbox.js';
@@ -12,6 +16,8 @@ import * as D from './deals.js';
 import * as R from './rivals.js';
 import * as Img from './image.js';
 import * as Nx from './next.js';
+import * as Book from './booking.js';
+import * as Tour from './tour.js';
 import * as S from './seasons.js';
 import * as B from './beats.js';
 import * as Fest from './festivals.js';
@@ -56,7 +62,7 @@ export function appointments(state){
   if(d?.meeting){
     const l=L.label(d.label);
     if(l)out.push({id:`meeting:${d.label}:${d.meeting.month}:${d.meeting.kind}`,kind:'meeting',ref:d.label,title:`Meeting at ${l.short}`,what:`the meeting at ${l.short}`,who:L.execOf(state,l).name,place:l.short,
-      last:d.meeting.expires*WPM-1,action:'phone',blocked:null});
+      last:d.meeting.expires*WPM-1,action:'negotiate',blocked:null});
   }
   return out.map(a=>({...a,accepted:c.accepted[a.id]!=null,cost:Nx.cost(state,a.action)})).sort((a,b)=>a.last-b.last);
 }
@@ -121,12 +127,22 @@ export function warning(state){
   return `Your ${list} ${open.length>1?'run':'runs'} out this week.${open[0].accepted?(open.length>1?' You said yes to the first.':' You said yes.'):''} End anyway?`;
 }
 
+// Shows you've agreed to play and haven't yet: bookings, festivals and the nights of a tour that need you, soonest first.
+export function shows(state){
+  const w=C.weekIndex(state),up=s=>s[0].toUpperCase()+s.slice(1),out=[];
+  for(const x of Book.upcoming(state))out.push({id:`booked:${x.id}`,week:x.week,title:up(Book.title(state,x)),action:'perform',go:'venue'});
+  for(const e of Fest.upcoming(state))out.push({id:`fest:${e.id}`,week:e.week,title:`${Fest.nameFor(state,Fest.festival(e.fest))}: the ${Fest.place(e.place).short}`,action:'perform',go:'venue'});
+  if(state.tour?.status==='road')for(const d of state.tour.dates)if(d.featured&&d.status==='pending')out.push({id:`tourdate:${d.n}`,week:d.week,title:`${state.tour.label}: ${Tour.title(state,d)}`,action:'tour',go:'tour'});
+  return out.filter(x=>x.week>=w).sort((a,b)=>a.week-b.week);
+}
+
 // ---------- everything with a date ----------
 // Each: {id, week, kind, title, detail, spot?, appointment?}. Sorted by week.
 export function entries(state){
   const out=[],now=C.weekIndex(state),m=state.month,end=(m+VIEW_MONTHS)*WPM;
   const add=x=>{if(x.week>=now-(C.weekOf(state))&&x.week<end)out.push(x);};
   for(const a of appointments(state))add({id:a.id,week:Math.max(now,a.last),kind:a.kind,title:a.title,detail:`${a.who} · the last week to go · ${a.cost}`,appointment:a,spot:a.kind==='interview'?'phone':a.kind==='showcase'?'labels':a.kind==='producer'?'beats':'meeting'});
+  for(const x of shows(state))if(!x.id.startsWith('fest:'))add({id:x.id,week:x.week,kind:'show',title:x.title,detail:`You agreed to play it · ${Nx.cost(state,x.action)}`,spot:'exit'});
   for(const x of Box.openInvites(state))if(x.kind==='gig')add({id:`gig:${x.id}`,week:x.expiresWeek??now,kind:'show',title:'Open slot at the Underground',detail:`This week only · ${Nx.cost(state,'perform')}`,spot:'exit'});
   for(const s of state.songs??[])if(s.status==='scheduled'&&!s.prep?.rollout){const rm=s.prep?.month??m;add({id:`release:${s.id}`,week:rm*WPM,kind:'release',title:`"${s.title}" comes out`,detail:'On the first day of the month.',spot:'laptop'});}
   const ro=state.rollout;if(ro){add({id:'rollout',week:ro.release,kind:'release',title:`"${ro.title}" comes out`,detail:'The last day of the rollout.',spot:'laptop'});
@@ -134,7 +150,12 @@ export function entries(state){
   const life=state.deal?D.life(state):null,l=state.deal?L.label(state.deal.label):null;
   for(const o of life?.open??[])add({id:`deal:${o.kind}:${o.n??o.created}`,week:o.due*WPM+WPM-1,kind:'deadline',title:`Due to ${l?.short??'your label'}: ${o.label.toLowerCase()}`,detail:'Missing it costs satisfaction.',spot:'laptop'});
   if(state.deal?.ends!=null)add({id:'deal:ends',week:state.deal.ends*WPM,kind:'deadline',title:`Your deal with ${l?.short??'your label'} ends`,detail:life?.bidding?'Other labels can bid now.':'Renew, or go your own way.',spot:'phone'});
-  for(const o of Img.ensure(state).offers??[]){const b=Img.BRANDS.find(x=>x.id===o.id);if(b)add({id:`brand:${o.id}`,week:o.expires*WPM+WPM-1,kind:'brand',title:`${b.name} offer runs out`,detail:'Answer it from your press page.',spot:'laptop'});}
+  if(state.imprint){const I=House.ensure(state);for(const p of I.projects)if(p.stage==='recording')add({id:`project:${p.id}`,week:p.due*WPM+2,kind:'deadline',title:`${p.name}: "${p.title}" is due`,detail:`${House.KINDS[p.kind].label} for ${I.name}.`,spot:'laptop'});
+    for(const a of I.roster)add({id:`contract:${a.id}`,week:a.ends*WPM+2,kind:'deadline',title:`${a.name}'s contract runs out`,detail:'They\'ll talk to you about it before then.',spot:'laptop'});}
+  for(const x of Disputes.view(state).open)add({id:`dispute:${x.id}`,week:(x.court?.until??x.by??state.month)*WPM+(x.court?0:2),kind:'deadline',title:x.title,detail:x.court?'A judge decides.':'They want an answer by then.',spot:'laptop'});
+  for(const x of Hold.asks(state))add({id:`holding:${x.id}`,week:x.by*WPM+2,kind:'deadline',title:x.title,detail:'They want an answer by then.',spot:'laptop'});
+  for(const o of Spon.ensure(state).offers)add({id:`brand:${o.id}`,week:o.expires*WPM-1,kind:'brand',title:`${Spon.sponsor(o.id).name} offer runs out`,detail:'Answer it from the merch shop.',spot:'laptop'});
+  for(const x of Spon.open(state))add({id:`duty:${x.deal}:${x.n}`,week:x.due*WPM+WPM-1,kind:'deadline',title:`${x.name}: ${Spon.duty(x.k).label.toLowerCase()}`,detail:Spon.duty(x.k).how,spot:x.k==='wear'?'exit':x.k==='talk'?'phone':'laptop'});
   for(const r of R.CAST){const c=state.rivals?.cast?.[r.id];if(c?.nextDrop==null)continue;const w=c.nextDrop*WPM+(c.dropWeek??0);
     add({id:`drop:${r.id}`,week:Math.max(w,now),kind:'rival',title:`${r.name} drops a new ${R.dropKind(r.id,(c.releases??0)+1)}`,detail:'Word around the city. Releasing the same week splits the attention.'});}
   for(let k=1;k<=VIEW_MONTHS;k++){const mm=m+k;
@@ -154,29 +175,6 @@ export function months(state){
 }
 // This week: what falls in it.
 export const thisWeek=state=>entries(state).filter(x=>x.week===C.weekIndex(state));
-
-// ---------- planning ----------
-// A plan for the rest of the week from next.js: the most pressing things that fit the actions and energy left,
-// with a rest where you'd run dry. Each step: {goal, action, spot, cost, actions}.
-export function plan(state){
-  let actions=state.actionsLeft,energy=state.energy;const out=[],used=new Set();
-  const fits=a=>C.actionCost(a)<=actions&&(C.ENERGY[a]??0)<=energy;
-  const take=(x,a)=>{actions-=C.actionCost(a);energy=Math.min(100,energy-(C.ENERGY[a]??0));out.push({goal:x.goal,action:a,spot:x.spot,cost:Nx.cost(state,a),actions:C.actionCost(a),song:x.song??null});};
-  // What you said yes to comes first.
-  for(const a of appointments(state).filter(a=>a.accepted&&!a.blocked)){
-    const act=a.action==='phone'?null:a.action;if(act&&!fits(act))continue;
-    used.add(a.kind==='interview'?`invite:${a.invite}`:a.id);
-    if(act)take({goal:a.title,spot:a.kind==='interview'?'phone':'labels'},act);else out.push({goal:a.title,action:'meeting',spot:'meeting',cost:'Free',actions:0,song:null});
-  }
-  const list=Nx.candidates(state).filter(x=>!x.info&&!['end','phone'].includes(x.action)&&x.action);
-  for(let guard=0;guard<12&&actions>0;guard++){
-    const x=list.find(c=>!used.has(c.id)&&c.action!=='rest'&&fits(c.action));
-    if(x){used.add(x.id);take(x,x.action);continue;}
-    if(fits('rest')&&energy<90){take({goal:'Rest',spot:'bed'},'rest');continue;}
-    break;
-  }
-  return {steps:out,left:actions,energy:Math.round(energy)};
-}
 
 // ---------- the month report ----------
 // What's coming in the month that's starting: appointments, releases, deadlines and rival drops.

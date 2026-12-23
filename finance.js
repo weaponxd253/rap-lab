@@ -6,6 +6,10 @@ import * as C from './career.js';
 import * as Music from './music-world.js';
 import * as Rights from './rights.js';
 import * as Team from './team.js';
+import * as Merch from './merch.js';
+import * as Spon from './sponsors.js';
+import * as Hold from './holdings.js';
+import * as Living from './living.js';
 import {level} from './difficulty.js';
 import {runsOwn,costsOffTop} from './deal-types.js';
 
@@ -20,17 +24,23 @@ export const KINDS={
   streaming:K('Records and streams','in','streaming',1),'live-show':K('Shows','in','live-show',1),touring:K('Touring','in','touring',1),merchandise:K('Merchandise','in','merchandise',1),
   endorsement:K('Brand deals','in','endorsement',1),advance:K('Label advances','in','advance',1),settlement:K('Recovered money','in','legal',1),'catalog-sale':K('Rights sold','in','licensing',1),
   publishing:K('Publishing','in','publishing',1),licensing:K('Licences and samples','in','licensing',1),'publishing-advance':K('Publishing advances','in','advance',1),
+  'brand-sales':K('Your clothing company','in','endorsement',1),'brand-sale':K('Selling a company','in','wealth',1),
   feature:K('Features, favours and songs for others','in','manager',1),prize:K('Prizes','in','wealth',1),refund:K('Refunds','in','wealth',-1),'label-revenue':K('Label releases','in','physical-sales',1),'other-income':K('Other income','in','wealth',1),
-  living:K('Rent and living','out','living'),studio:K('Studio time','out','studio',-1),beats:K('Beats','out','beats',-1),marketing:K('Marketing','out','marketing',-1),equipment:K('Equipment','out','studio',-1),
+  'catalog-income':K('Catalogs you own','in','licensing',1),'holding-income':K('Companies and studios you own','in','wealth',1),'backed-artists':K('Artists you backed','in','advance',1),'investment-gain':K('Profit on things you sold','in','wealth',1),
+  'holding-costs':K('Looking after what you own','out','overhead',-1),backing:K('Backing new artists','out','advance',-1),
+  living:K('Rent and living','out','living'),clothes:K('Clothes and jewelry','out','merchandise'),housing:K('Moving and buying a home','out','living'),'home-rent':K('Renting out a home','in','wealth',1),'home-gain':K('Profit on a home','in','wealth',1),studio:K('Studio time','out','studio',-1),beats:K('Beats','out','beats',-1),marketing:K('Marketing','out','marketing',-1),equipment:K('Equipment','out','studio',-1),
   manager:K('Manager\'s cut','out','manager',-1),'label-cut':K('Label\'s cut of shows and brands','out','recoupment',-1),'royalties-paid':K('Royalties you pay','out','royalties-paid',-1),'tour-costs':K('Tour and show costs','out','tour-costs',-1),
+  'merch-costs':K('Making merchandise','out','merchandise',-1),'brand-costs':K('Running your clothing company','out','overhead',-1),
   legal:K('Legal and audits','out','legal',-1),buyout:K('Contract buyouts','out','recoupment',-1),'rights-bought':K('Rights bought','out','licensing',-1),'artist-advance':K('Advances to your artists','out','advance',-1),
-  overhead:K('Company overhead','out','overhead',-1),setup:K('Starting the company','out','overhead',-1),staff:K('Keeping people','out','payroll',-1),team:K('Your team','out','payroll',-1),leak:K('Loose spending','out','low-funds'),'other-cost':K('Other costs','out','low-funds'),
+  overhead:K('Company overhead','out','overhead',-1),distribution:K('Distributor\'s cut','out','physical-sales',-1),'label-staff':K('The label\'s staff','out','payroll',-1),recording:K('Recording your artists','out','studio',-1),scouting:K('Looking for artists','out','touring',-1),setup:K('Starting the company','out','overhead',-1),staff:K('Keeping people','out','payroll',-1),team:K('Your team','out','payroll',-1),leak:K('Loose spending','out','low-funds'),'other-cost':K('Other costs','out','low-funds'),
   interest:K('Loan interest','out','recoupment',-1),taxes:K('Taxes','out','taxes'),
   opening:K('Balance brought forward','move','wealth'),adjust:K('Correction','move','wealth'),loan:K('Loan received','move','wealth'),repayment:K('Loan repaid','move','recoupment'),
+  invested:K('Investments you bought','move','wealth'),divested:K('Investments sold: what you paid','move','wealth'),
+  'home-bought':K('Homes you bought','move','wealth'),'home-sold':K('Homes sold: what you paid','move','wealth'),
   invest:K('Put into the company','move','overhead'),draw:K('Taken from the company','move','wealth')
 };
 export const icon=kind=>`assets/business/money/${KINDS[kind]?.icon??'wealth'}.webp`;
-export const KEEP=12000;            // entries kept one by one: more than forty busy years
+export const KEEP=12000;            // entries kept one by one: a whole ordinary career, or the last fifteen years of an empire. Older ones become each year's totals by kind.
 const KEEP_STATEMENTS=36,KEEP_KEYS=300;
 
 // ---------- the ledger ----------
@@ -82,6 +92,11 @@ export function invest(state,amount,note='Your money into the company'){
   post(state,-n,'invest',note);post(state,n,'invest',note,{account:'company'});return n;
 }
 export function putIn(state,amount){if(state.cash<amount)throw new Error('You don\'t have that much.');return invest(state,amount);}
+// What you were paid for work and records in a month, before costs. Your own account only.
+export function earnedIn(state,month){
+  const l=ensure(state).ledger;let n=0;for(let i=l.length-1;i>=0&&l[i].month>=month;i--)if(l[i].month===month&&l[i].account==='personal'&&WORK.has(l[i].kind))n+=l[i].amount;return n;
+}
+const WORK=new Set(['streaming','live-show','touring','merchandise','endorsement','advance','publishing','licensing','publishing-advance','feature','prize']);
 // Company money you take out was already counted as earned when the company made it, so it isn't earned twice.
 export function takeOut(state,amount,note='Paid out to you'){
   const n=round(amount);if(!(n>0))throw new Error('Choose an amount.');if(companyCash(state)<n)throw new Error('The company doesn\'t have that much.');
@@ -94,6 +109,7 @@ export function companyPays(state,amount,kind,note,options={}){
   return post(state,-amount,kind,note,{...options,account:'company'});
 }
 export function setPayout(state,on){ensure(state).company.payout=!!on;}
+export function setReserve(state,n){if(!(n>=0))throw new Error('Choose an amount.');ensure(state).company.reserve=round(n);}
 export function companyMonth(state){
   const c=ensure(state).company;if(!c)return 0;
   if(c.cash<0){invest(state,-c.cash,'You covered the company\'s shortfall');return 0;}
@@ -130,12 +146,12 @@ function luck(text){let h=2166136261;for(const c of text)h=Math.imul(h^c.charCod
 // ---------- loans ----------
 export const LOAN_MONTHS=24;
 export const loanRate=state=>.08+.04*level(state).pressure;   // a year
-const lastYear=state=>sum(entries(state,{account:'personal',from:state.month-12}).filter(e=>KINDS[e.kind].side==='in'&&!['advance','publishing-advance','catalog-sale','refund'].includes(e.kind)),e=>e.amount);
-export function borrowLimit(state){return Math.max(0,round((C.catalogue(state)*.3+lastYear(state)*.25-sum(ensure(state).loans,l=>l.left))/500)*500);}
-const payment=(amount,yearly)=>{const r=yearly/12;return Math.ceil(amount*r/(1-(1+r)**-LOAN_MONTHS));};
+export const lastYear=state=>sum(entries(state,{account:'personal',from:state.month-12}).filter(e=>KINDS[e.kind].side==='in'&&!['advance','publishing-advance','catalog-sale','refund'].includes(e.kind)),e=>e.amount);
+export function borrowLimit(state){return Math.max(0,round((C.catalogue(state)*.3+lastYear(state)*.25-sum(ensure(state).loans.filter(l=>!l.home),l=>l.left))/500)*500);}
+export const payment=(amount,yearly,months=LOAN_MONTHS)=>{const r=yearly/12;return Math.ceil(amount*r/(1-(1+r)**-months));};
 export function loanTerms(state,amount){const rate=loanRate(state),monthly=payment(amount,rate);return {amount,rate,monthly,months:LOAN_MONTHS,total:monthly*LOAN_MONTHS};}
 export function loanBlocked(state,amount){
-  if(state.ended)return 'Your career is over.';if(ensure(state).loans.length>=3)return 'Pay one off first. Three loans is the most a bank will carry.';
+  if(state.ended)return 'Your career is over.';if(ensure(state).loans.filter(l=>!l.home).length>=3)return 'Pay one off first. Three loans is the most a bank will carry.';
   const max=borrowLimit(state);if(max<1000)return 'The bank wants to see income or music you own first.';
   return !(amount>=500)?'Choose an amount.':amount>max?`The most they\'ll lend you is ${cash(max)}.`:null;
 }
@@ -146,16 +162,16 @@ export function borrow(state,amount){
 }
 export function repay(state,id){
   const f=ensure(state),l=f.loans.find(x=>x.id===id);if(!l)throw new Error('That loan is paid.');if(state.cash<l.left)throw new Error(`Paying it off takes ${cash(l.left)}.`);
-  post(state,-l.left,'repayment','Loan paid off early',{ref:`loan:${l.id}`});f.loans=f.loans.filter(x=>x!==l);C.addLog(state,'You paid off a loan early.','good');
+  post(state,-l.left,'repayment','Loan paid off early',{ref:`loan:${l.id}`});f.loans=f.loans.filter(x=>x!==l);C.addLog(state,l.home?'You paid off a mortgage early. That home is yours outright.':'You paid off a loan early.','good');
 }
 function loanMonth(state){
   const f=ensure(state);
   for(const l of [...f.loans]){
     if(l.month===state.month)continue;
     const interest=round(l.left*l.rate/12),part=Math.min(l.left,Math.max(1,l.monthly-interest));
-    if(!post(state,-part,'repayment','Loan payment',{ref:`loan:${l.id}`,key:`loan:${l.id}:${state.month}`}))continue;
-    post(state,-interest,'interest','Interest on your loan',{ref:`loan:${l.id}`});l.left-=part;
-    if(l.left<=0){f.loans=f.loans.filter(x=>x!==l);C.addLog(state,'Your loan is paid off.','good');}
+    if(!post(state,-part,'repayment',l.home?'Mortgage payment':'Loan payment',{ref:`loan:${l.id}`,key:`loan:${l.id}:${state.month}`}))continue;
+    post(state,-interest,'interest',l.home?'Interest on your mortgage':'Interest on your loan',{ref:`loan:${l.id}`});l.left-=part;
+    if(l.left<=0){f.loans=f.loans.filter(x=>x!==l);C.addLog(state,l.home?'Your mortgage is paid off. The home is yours outright.':'Your loan is paid off.','good');}
   }
 }
 
@@ -247,15 +263,15 @@ export function debts(state){
     total:sum(f.loans,l=>l.left)+sum(f.tax.bills,b=>b.left)+so.you+so.company};
 }
 export function netWorth(state){
-  const f=ensure(state),d=debts(state),owed=sum(f.due,x=>x.amount)+(state.deal?.unpaid??0)+round(state.rights?.pending??0),parts={cash:round(state.cash),company:round(companyCash(state)),owed,masters:C.catalogue(state),songs:Rights.songsWorth(state),label:state.imprint?.value??0,debts:-d.total};
+  const f=ensure(state),d=debts(state),owed=sum(f.due,x=>x.amount)+(state.deal?.unpaid??0)+round(state.rights?.pending??0),parts={cash:round(state.cash),company:round(companyCash(state)),owed,masters:C.catalogue(state),songs:Rights.songsWorth(state),label:state.imprint?.value??0,merch:Merch.worth(state),holdings:Hold.worth(state),homes:Living.worth(state),debts:-d.total};
   return {...parts,total:round(sum(Object.values(parts),x=>x))};
 }
 // The next months if you put out nothing new: plays fade, bills keep coming. A plan, not a promise.
 export function forecast(state,months=6){
   const f=ensure(state),d=state.deal,rate=Music.revenueFactor(state)*level(state).pay,m=state.manager,rent=C.livingCost(state),out=[],released=state.songs.filter(s=>s.status==='released'&&(s.monthlyStreams>=1||Rights.tail(state,s)>=1)),r=Rights.ensure(state);
-  const loans=f.loans.map(l=>({...l})),bills=f.tax.bills.map(b=>({...b}));let balance=state.cash,owe=d?.balance??0,pot=costsOffTop(d)?d.pot??0:0,held=d?.unpaid??0,from=d?.period?.from??state.month,coming=0;const later=d?.pays==='quarter';const brand=state.image?.brand;let songs=r.pending,since=r.since,due=0;
+  const loans=f.loans.map(l=>({...l})),bills=f.tax.bills.map(b=>({...b}));let balance=state.cash,owe=d?.balance??0,pot=costsOffTop(d)?d.pot??0:0,held=d?.unpaid??0,from=d?.period?.from??state.month,coming=0;const later=d?.pays==='quarter';let songs=r.pending,since=r.since,due=0;
   for(let i=0;i<months;i++){
-    const at=state.month+i,signed=d&&at<d.ends,rows={plays:0,owed:0,shows:0,rent:-rent,team:-Team.wages(state),loans:0,tax:0};
+    const at=state.month+i,signed=d&&at<d.ends,rows={plays:0,owed:0,shows:0,merch:round(Merch.expected(state,i)),holdings:Hold.expected(state)+Living.rentIn(state),rent:-rent,team:-Team.wages(state),loans:0,tax:0};
     let plays=0,older=0,producers=0,all=0;
     for(const s of released){const n=Math.max(s.monthlyStreams*(s.decay??.7)**i,Rights.tail(state,s)),inside=signed&&Rights.covered(d,s);all+=n;producers+=n*sum(s.producerCredits??[],c=>c.royaltyRate??0);
       if(inside)plays+=n*(1-(s.sold??0));else older+=n*C.GROSS_PER_STREAM*rate*(Rights.covered(d,s)?s.masters==='artist'?Rights.INDEPENDENT:s.masters==='shared'?Rights.INDEPENDENT/2:d.royalty/100:Rights.recordingShare(s));
@@ -267,14 +283,15 @@ export function forecast(state,months=6){
     // Paid by the quarter: it piles up until the statement and lands the month after.
     rows.owed+=round(coming);coming=0;if(later){if(signed){held+=income;income=0;}if(held&&(at+1-from>=3||at+1>=d.ends)){coming=held;held=0;from=at+1;}}
     income+=older;rows.owed+=round(due);due=0;if(at-since>=2){due=songs;songs=0;since=at+1;}
-    rows.plays=round(income*(1-(all?producers/all:0))*(1-(state.arc?.leak??0)));
+    rows.plays=round(income*(1-(all?producers/all:0)));
     rows.owed+=round(sum(f.due.filter(x=>Math.max(x.due-1,state.month)===at),x=>x.amount));
-    if(brand&&at<brand.ends-1&&i)rows.owed+=round(brand.pay??0);
+    if(i)rows.owed+=round(Spon.expected(state,at-1));   // each month's fee comes the month after
     rows.shows=round(sum((state.booking?.booked??[]).filter(x=>x.status==='booked'&&Math.floor(x.week/C.WEEKS_PER_MONTH)===at&&x.fee>0),x=>x.fee));
     // What lands on the first of next month is part of this month's closing balance, as in the reports.
     for(const l of loans){if(l.left<=0)continue;const n=Math.min(l.left*(1+l.rate/12),l.monthly);l.left=l.left*(1+l.rate/12)-n;rows.loans-=n;}
     for(const b of bills){if(b.account!=='personal'||b.left<=0)continue;const n=b.plan?Math.min(b.left,b.plan):at+1>=b.due?b.left:0;b.left-=n;rows.tax-=n;}
     rows.loans=round(rows.loans);
+    rows.leak=-round((state.arc?.leak??0)*sum(['plays','owed','shows','merch'],k=>Math.max(0,rows[k])));   // it reaches everything you're paid
     const net=sum(Object.values(rows),x=>x);balance+=net;out.push({month:at,...rows,net,end:round(balance)});
   }
   return {months:out,short:out.find(x=>x.end<0)??null,setAside:taxSoFar(state).you};

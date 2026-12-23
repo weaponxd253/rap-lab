@@ -7,6 +7,7 @@ import * as Ind from './industry.js';
 import {OFFERS_360,cut360} from './money.js';
 import {seeded} from './voice.js';
 import {DEAL_TYPES} from './deal-types.js';
+import {advanceFactor} from './disputes.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -333,6 +334,7 @@ export function termsFor(state,id,type){
     '360':()=>({advance:roundTo(value*st.money*1.3,5000),royalty,commit:{...st.commit},masters:st.masters,marketing:roundTo(value*st.marketing*1.4,5000),control:st.control,cut:cut360(state,id)}),
     traditional:()=>({advance:roundTo(value*st.money,5000),royalty,commit:{...st.commit},masters:st.masters,marketing:roundTo(value*st.marketing,5000),control:st.control})
   }[type]();
+  terms.advance=roundTo(terms.advance*advanceFactor(state),500);   // what your word is worth
   return {...terms,months:termMonths(type,terms.commit.unit,terms.commit.n),...clausesFor(id,type,terms.control)};
 }
 function describe(state,id,type,terms){

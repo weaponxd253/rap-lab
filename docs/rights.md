@@ -60,6 +60,6 @@ Every released song keeps a small audience for good, larger for hits and loved s
 
 ## Known limits
 
-- Unauthorised samples are left for the disputes slice (10.9).
+- Unauthorised samples are in [disputes.md](disputes.md).
 - The other artists don't sign publishers of their own.
 - Buying other people's catalogues comes with the investments slice.

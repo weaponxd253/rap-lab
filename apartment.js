@@ -69,8 +69,9 @@ export const PLACES=[
   {id:'electronics',label:'Electronics store',pin:'downtown',x:71,y:62},
   {id:'studio',label:'Pro studio',pin:'studio',x:17,y:68},
   {id:'beats',label:'Beat Lab',pin:'beat-lab',x:62,y:23},
+  {id:'fashion',label:'Fashion district',pin:'merch',x:31,y:49},
   {id:'store',label:'Record store',pin:'record-store',x:57,y:59,later:'Coming later'},
-  {id:'merch',label:'Merch shop',pin:'merch',x:87,y:70,later:'Coming later'},
+  {id:'merch',label:'Merch shop',pin:'merch',x:87,y:70},
   {id:'arena',label:'The Arena',pin:'arena',x:81,y:33,locked:state=>state.fans<250000?'Opens at 250K fans':null,later:'Coming later'}
 ];
 
@@ -83,6 +84,13 @@ export const ACHIEVEMENTS=[
   {id:'first-show',label:'First show',detail:'Play the Underground.',tier:'bronze',test:s=>s.stats.shows>0},
   {id:'battle-win',label:'Battle tested',detail:'Win a battle.',tier:'silver',test:s=>battleWins(s)>0},
   {id:'first-interview',label:'On air',detail:'Do an interview.',tier:'silver',test:s=>(s.stats.interviews??0)>0},
+  {id:'first-catalog',label:'Somebody else\'s songs',detail:'Buy a catalog of music you didn\'t make.',tier:'silver',art:'assets/business/badges/catalog-owned.webp',test:s=>!!s.holdings?.owned.some(x=>x.type==='catalog')||!!s.holdings?.history.some(x=>x.type==='catalog')},
+  {id:'peacemaker',label:'Let\'s talk',detail:'Settle five disputes without a judge.',tier:'silver',art:'assets/business/dispute/renegotiation.webp',test:s=>(s.disputes?.past??[]).filter(x=>!['over','lost','won'].includes(x.ending)).length>=5},
+  {id:'in-court',label:'So ordered',detail:'Win in front of a judge.',tier:'gold',art:'assets/business/dispute/masters.webp',test:s=>!!s.disputes?.past.some(x=>x.ending==='won')},
+  {id:'my-own-boss',label:'Nobody owns you',detail:'Be known as an independent millionaire.',tier:'gold',art:'assets/business/badges/own-masters.webp',test:s=>s.standing?.seen?.independent!=null},
+  {id:'industry-mogul',label:'Their records too',detail:'Be known as an industry mogul.',tier:'gold',art:'assets/business/badges/empire.webp',test:s=>s.standing?.seen?.mogul!=null},
+  {id:'back-on-feet',label:'Back on solid ground',detail:'Be famous and broke, and get out of it.',tier:'gold',art:'assets/business/badges/wealth.webp',test:s=>s.standing?.seen?.struggling!=null&&s.standing.id!=='struggling'},
+  {id:'investor',label:'It pays you back',detail:'Make $1M from things you own besides your music.',tier:'gold',art:'assets/business/badges/profit-growth.webp',test:s=>(s.holdings?.made??0)>=1e6},
   {id:'first-signing',label:'Talent scout',detail:'Sign an artist to your imprint.',tier:'silver',test:s=>(s.imprint?.roster?.length??0)>0},
   {id:'first-deal',label:'Signed',detail:'Sign a deal.',tier:'gold',test:s=>!!s.deal||(s.pastDeals?.length??0)>0},
   {id:'fans-10k',label:'10K fans',detail:'Reach 10,000 fans.',tier:'silver',test:s=>s.stats.peakFans>=10000},

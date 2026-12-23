@@ -35,5 +35,5 @@ Salaries follow how good they are and how big you are when you hire. Once the jo
 
 ## Known limits
 
-- Rivals don't poach your people yet, and no manager runs your affairs badly on purpose: both belong to the disputes slice (10.9).
+- Rivals poaching your people and managers who lose your money are in [disputes.md](disputes.md).
 - Staff work for you, not for your label. Label employees come with slice 7.

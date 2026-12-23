@@ -2,6 +2,12 @@
 
 Art lives in `assets/`, primarily as WebP. The supplied Phase 9.3 PNG artwork is preserved unchanged in `assets/songwriting/`. Sources: provided by the project owner. Before any public or commercial release, confirm the license or terms of the tool used to make each file, and that no character reads as a specific real person.
 
+## Homes
+
+`assets/homes/` holds five rooms (1672×941), six exteriors (800×450), property icons and small props. `assets/npcs/realtor/` is the real estate agent. Made by `scripts/cut-home-art.py` from the originals in `content/art/phase11/homes/`. All in use, apart from a few icons.
+
+`assets/artist/` holds the three walking artists cut into layers (face, hair, hat, top, T-shirt, chain, hands, trousers, shoes) for walking and for portraits. `assets/fashion/` holds the occasion pictures and wardrobe icons. Made by `scripts/cut-artist.py`, which also writes `artist-art.js`. The originals in `content/art/phase11/fashion/` also hold bodies, hair, clothes, shops, five characters and badges that are waiting for later slices.
+
 ## Backgrounds
 
 All rooms are 1672×941 and drawn front-on. Scenes use them at 1:1, so characters also draw at 1:1.

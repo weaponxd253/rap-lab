@@ -27,7 +27,6 @@ test('saying yes puts it on the plan; cancelling costs a little goodwill and the
   const s=career();interview(s);showcase(s);
   const iv=Cal.appointments(s).find(x=>x.kind==='interview');
   Cal.accept(s,iv.id);assert.ok(Cal.appointment(s,iv.id).accepted);
-  assert.equal(Cal.plan(s).steps[0].goal,iv.title);
   const respect=s.respect;Cal.cancel(s,iv.id);
   assert.ok(s.respect<respect);assert.equal(Cal.appointment(s,iv.id),null);assert.equal(s.calendar.accepted[iv.id],undefined);
   const sc=Cal.appointments(s).find(x=>x.kind==='showcase'),interest=s.labels.rel.neon.interest;
@@ -71,15 +70,6 @@ test('the views: three months of four weeks, with releases, rival drops, deadlin
   assert.equal(all.filter(x=>x.kind==='money').length,3);
   assert.ok(Cal.thisWeek(s).every(x=>x.week===0));
   s.month=1;assert.ok(Cal.upcoming(s).some(x=>x.kind==='release'));
-});
-
-test('the plan fits the actions and energy left, and rests where you\'d run dry',()=>{
-  const s=career();s.energy=30;
-  const p=Cal.plan(s);
-  const used=p.steps.reduce((n,x)=>n+x.actions,0);
-  assert.ok(used<=s.actionsLeft);assert.equal(p.left,s.actionsLeft-used);
-  assert.ok(p.steps.some(x=>x.action==='rest'));
-  s.actionsLeft=0;assert.equal(Cal.plan(s).steps.length,0);
 });
 
 // Slice 12 (section 16J): a producer's studio session, found missing by the journeys.

@@ -6,6 +6,7 @@
 // seeded from the song and the month, so nothing here moves the game's own.
 import * as C from './career.js';
 import * as Books from './finance.js';
+import * as Hold from './holdings.js';
 import * as Relations from './producer-relations.js';
 import * as Legacy from './catalog-legacy.js';
 import * as Music from './music-world.js';
@@ -51,7 +52,7 @@ export function recordingShare(s){
 export const TAIL=.008;
 const LASTS={forgotten:.3,underrated:.9,favorite:1.5,underground:1.5,anthem:1.6,cult:2,acclaimed:2,hit:2.6,rediscovered:1.8,influential:2.4,era:3.2,legendary:4};
 export function tail(state,s){
-  const base=s.lasting??s.launchStreams;if(!base)return 0;
+  const base=s.lasting??s.launchStreams;if(!base||s.withdrawn!=null)return 0;
   return round(base*TAIL*(LASTS[s.legacyRecord?.status]??1)*.99**Math.max(0,state.month-s.releasedMonth)*(s.replaced?.3:1));
 }
 
@@ -166,7 +167,7 @@ export function yearlyPublishing(state){
 }
 const steps=n=>round(n/500)*500;
 export function publishingTerms(state,id){
-  const p=publisherOf(id);return {id,advance:p.years?Math.max(1000,steps(yearlyPublishing(state)*p.years*(.8+.4*C.bizSkill(state)))):0,keep:p.keep,months:p.months,holds:p.holds};
+  const p=publisherOf(id);return {id,advance:p.years?Math.max(1000,steps(yearlyPublishing(state)*p.years*(.8+.4*C.bizSkill(state)))):0,keep:p.keep+(Hold.perk(state,id)?.05:0),months:p.months,holds:p.holds};
 }
 export function publishingBlocked(state,id){
   const r=ensure(state),p=publisherOf(id);if(!p)return 'Pick a publisher.';
@@ -252,6 +253,9 @@ export const MEDIA={
   game:{label:'Game',size:.7,from:1996,names:['Asphalt Kings','Hoop City','Night Courier','Street Circuit','Rooftop Legends','Block Party Blitz']},
   ad:{label:'Commercial',size:1.5,from:0,names:['a soda commercial','a bank commercial','a truck commercial','a phone company commercial','a fast-food commercial']}
 };
+// What each kind listens for in a song (its Song DNA). A story belongs in a film, a hook sells a truck.
+const EAR={film:['emotional','narrative','timeless'],tv:['regional','authenticity','cultural'],game:['energy','rhythm','production'],ad:['hook','commercial','melodic']};
+export function suits(s,medium){const a=s.dna?.attributes,l=EAR[medium];return a&&l?clamp(1+(sum(l,k=>a[k]??60)/l.length-68)/60,.6,1.4):1;}
 export const LICENCE_GAP=4,SAMPLE_GAP=7,ANSWER_MONTHS=2;
 // Your part of a licence fee: half goes to the recording, half to the song.
 export function licenceShare(state,s){
@@ -266,10 +270,11 @@ export const syncChance=state=>{const best=Math.max(0,...state.songs.filter(s=>s
 function findRequests(state){
   const r=state.rights,m=state.month,out=state.songs.filter(s=>s.status==='released'&&s.type!=='diss'&&!s.replaced);r.last.month=m;
   if(m-(r.last.sync??-99)>=LICENCE_GAP&&luck(state,`sync:${m}`)<syncChance(state)){
-    const list=out.filter(s=>m-s.releasedMonth>=4&&known(state,s)>=25&&!askedLately(r,s)).map(s=>({s,w:known(state,s)**2*Legacy.worth(s)}));
+    const kinds=Object.keys(MEDIA).filter(k=>E.year(state)>=MEDIA[k].from),kind=kinds[Math.floor(luck(state,`sync:kind:${m}`)*kinds.length)],M=MEDIA[kind];
+    const list=out.filter(s=>m-s.releasedMonth>=4&&known(state,s)>=25&&!askedLately(r,s)).map(s=>({s,w:known(state,s)**2*Legacy.worth(s)*suits(s,kind)**3}));
     if(list.length){
-      const s=pick(state,list,`sync:song:${m}`),kinds=Object.keys(MEDIA).filter(k=>E.year(state)>=MEDIA[k].from),kind=kinds[Math.floor(luck(state,`sync:kind:${m}`)*kinds.length)],M=MEDIA[kind];
-      const fee=Math.max(500,steps(10**(2.2+known(state,s)*.03)*M.size*Legacy.worth(s)*(.7+.6*luck(state,`sync:fee:${m}`))));
+      const s=pick(state,list,`sync:song:${m}`);
+      const fee=Math.max(500,steps(10**(2.2+known(state,s)*.03)*M.size*Legacy.worth(s)*suits(s,kind)*(.7+.6*luck(state,`sync:fee:${m}`))));
       add(state,{type:'sync',medium:kind,songId:s.id,who:M.names[Math.floor(luck(state,`sync:name:${m}`)*M.names.length)],fee});r.last.sync=m;
     }
   }

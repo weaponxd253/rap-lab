@@ -9,6 +9,7 @@ import {skill,rating} from './freestyle.js';
 import * as R from './rivals.js';
 import * as V from './voice.js';
 import * as Press from './media.js';
+import * as Fashion from './fashion.js';
 import * as Img from './image.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -384,7 +385,7 @@ export function finish(state,freestyle=null,random=Math.random){
     quote:best(p.answers)?.say??null};
   media.press.unshift(entry);media.press.length=Math.min(media.press.length,40);
   Press.onInterview(state,entry,p.answers,o.name);
-  entry.spread=Img.onInterview(state,p.answers,o);
+  entry.spread=Img.onInterview(state,p.answers,o);entry.dressed=Fashion.appear(state,'media')?.word??null;
   addLog(state,`${o.name}: "${headline}" +${fans} fans.`,landed>=.6||viral?'good':landed<.34?'bad':'info');
   state.pendingInterview=null;
   return {...entry,hype:round1(state.hype-before.hype),respect:round1(state.respect-before.respect),answers:p.answers,image:image(state)};

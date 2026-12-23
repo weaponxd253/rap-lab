@@ -141,7 +141,7 @@ export function buyBack(state,owner,id=null){
   const why=buybackBlocked(state,owner,id);if(why)throw new Error(why);
   const price=buybackPrice(state,owner,id),l=label(owner),songs=heldBy(state,owner,id);
   Books.post(state,-price,'rights-bought',id==null?`Your masters back from ${l.short}`:`The master of "${songs[0].title}" back from ${l.short}`);
-  for(const s of songs)Rights.yoursAgain(s);
+  for(const s of songs){Rights.yoursAgain(s);s.boughtFor=round(price/songs.length);s.boughtMonth=state.month;}
   if(id==null&&state.deal?.label===owner)state.deal.masters='artist';
   if(Ind.head(owner,state))Ind.change(state,Ind.head(owner,state),{trust:2},'Sold you back your masters.');
   changeRespect(state,1);Press.event(state,'masters',{label:l.short,songs:songs.length});
@@ -156,8 +156,9 @@ export function buyer(state){
 }
 const yours=state=>state.songs.filter(s=>s.status==='released'&&(!s.masters||s.masters==='artist'));
 export function salePrice(state,half=false){
-  const v=yours(state).reduce((n,s)=>n+(s.totalStreams??0)*MASTERS_VALUE_PER_STREAM,0);
-  return round(4*v*(half?.5:1)/500)*500;
+  // What you bought back lately sells for less than you paid: nobody makes money by carrying records across the street.
+  const v=yours(state).reduce((n,s)=>{const four=4*(s.totalStreams??0)*MASTERS_VALUE_PER_STREAM;return n+(s.boughtFor!=null&&state.month-s.boughtMonth<24?Math.min(four,s.boughtFor*.9):four);},0);
+  return round(v*(half?.5:1)/500)*500;
 }
 export function saleBlocked(state){
   if(yours(state).length<3)return 'You need at least three released songs you own.';
