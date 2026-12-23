@@ -5,6 +5,7 @@
 import * as C from './career.js';
 import * as Music from './music-world.js';
 import * as Rights from './rights.js';
+import * as Team from './team.js';
 import {level} from './difficulty.js';
 import {runsOwn,costsOffTop} from './deal-types.js';
 
@@ -23,7 +24,7 @@ export const KINDS={
   living:K('Rent and living','out','living'),studio:K('Studio time','out','studio',-1),beats:K('Beats','out','beats',-1),marketing:K('Marketing','out','marketing',-1),equipment:K('Equipment','out','studio',-1),
   manager:K('Manager\'s cut','out','manager',-1),'label-cut':K('Label\'s cut of shows and brands','out','recoupment',-1),'royalties-paid':K('Royalties you pay','out','royalties-paid',-1),'tour-costs':K('Tour and show costs','out','tour-costs',-1),
   legal:K('Legal and audits','out','legal',-1),buyout:K('Contract buyouts','out','recoupment',-1),'rights-bought':K('Rights bought','out','licensing',-1),'artist-advance':K('Advances to your artists','out','advance',-1),
-  overhead:K('Company overhead','out','overhead',-1),setup:K('Starting the company','out','overhead',-1),staff:K('Keeping people','out','payroll',-1),leak:K('Loose spending','out','low-funds'),'other-cost':K('Other costs','out','low-funds'),
+  overhead:K('Company overhead','out','overhead',-1),setup:K('Starting the company','out','overhead',-1),staff:K('Keeping people','out','payroll',-1),team:K('Your team','out','payroll',-1),leak:K('Loose spending','out','low-funds'),'other-cost':K('Other costs','out','low-funds'),
   interest:K('Loan interest','out','recoupment',-1),taxes:K('Taxes','out','taxes'),
   opening:K('Balance brought forward','move','wealth'),adjust:K('Correction','move','wealth'),loan:K('Loan received','move','wealth'),repayment:K('Loan repaid','move','recoupment'),
   invest:K('Put into the company','move','overhead'),draw:K('Taken from the company','move','wealth')
@@ -163,7 +164,7 @@ function loanMonth(state){
 export const BANDS=[[10000,0],[50000,.1],[200000,.2],[1000000,.28],[Infinity,.33]];
 export const COMPANY_RATE=.21,TAX_MONTHS=12,TAX_DUE=3;
 export function taxOn(profit){let tax=0,from=0;for(const [to,rate]of BANDS){if(profit<=from)break;tax+=(Math.min(profit,to)-from)*rate;from=to;}return round(tax);}
-export const claimShare=state=>.75+.25*C.bizSkill(state);   // a head for business (or a manager) finds more of what you can claim
+export const claimShare=state=>Math.min(1,.75+.25*C.bizSkill(state)+.15*Team.power(state,'business'));   // a head for business (or a manager) finds more of what you can claim
 export function taxable(state,account,from,to){
   const list=entries(state,{account,from,to}),income=sum(list.filter(e=>KINDS[e.kind].tax>0),e=>e.amount),costs=-sum(list.filter(e=>KINDS[e.kind].tax<0),e=>e.amount);
   const claimed=round(Math.max(0,costs)*(account==='company'?1:claimShare(state)));return {income,costs,claimed,profit:Math.max(0,income-claimed)};
@@ -254,7 +255,7 @@ export function forecast(state,months=6){
   const f=ensure(state),d=state.deal,rate=Music.revenueFactor(state)*level(state).pay,m=state.manager,rent=C.livingCost(state),out=[],released=state.songs.filter(s=>s.status==='released'&&(s.monthlyStreams>=1||Rights.tail(state,s)>=1)),r=Rights.ensure(state);
   const loans=f.loans.map(l=>({...l})),bills=f.tax.bills.map(b=>({...b}));let balance=state.cash,owe=d?.balance??0,pot=costsOffTop(d)?d.pot??0:0,held=d?.unpaid??0,from=d?.period?.from??state.month,coming=0;const later=d?.pays==='quarter';const brand=state.image?.brand;let songs=r.pending,since=r.since,due=0;
   for(let i=0;i<months;i++){
-    const at=state.month+i,signed=d&&at<d.ends,rows={plays:0,owed:0,shows:0,rent:-rent,loans:0,tax:0};
+    const at=state.month+i,signed=d&&at<d.ends,rows={plays:0,owed:0,shows:0,rent:-rent,team:-Team.wages(state),loans:0,tax:0};
     let plays=0,older=0,producers=0,all=0;
     for(const s of released){const n=Math.max(s.monthlyStreams*(s.decay??.7)**i,Rights.tail(state,s)),inside=signed&&Rights.covered(d,s);all+=n;producers+=n*sum(s.producerCredits??[],c=>c.royaltyRate??0);
       if(inside)plays+=n*(1-(s.sold??0));else older+=n*C.GROSS_PER_STREAM*rate*(Rights.covered(d,s)?s.masters==='artist'?Rights.INDEPENDENT:s.masters==='shared'?Rights.INDEPENDENT/2:d.royalty/100:Rights.recordingShare(s));

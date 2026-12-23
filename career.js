@@ -31,6 +31,7 @@ import {DIFFICULTIES,DEFAULT as NORMAL,level} from './difficulty.js';
 import {projectType} from './artistry-data.js';
 import * as Books from './finance.js';
 import * as Rights from './rights.js';
+import * as Team from './team.js';
 import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS,advanceLeft} from './deal-types.js';
 
 // Time moves in weeks, four to a month (docs/career-mode.md 16K). Money, streams and reports stay monthly.
@@ -544,8 +545,9 @@ export function finishShow(state,result,random=Math.random,terms=null){
   const newFans=Math.round(crowd*(.15+.5*result.performance)*(.5+show)*Live.setFactor(state)*Live.supportFactor(state)*(terms?.fans??1)*Audience.room(state)*Arc.pull(state));
   const cut=fee>0?managerTake(state,fee):0;
   const taken=fee>0?Money.take(state,fee):0;   // a 360 deal's cut
+  const agent=state.pendingBooking?Team.commission(state,fee):0;   // your booking agent's share of a booked date
   const night=state.pendingTour?'touring':'live-show',where=state.tour?.dates?.find(d=>d.n===state.pendingTour)?.city??Live.tonight(state)?.name??'a show';
-  Books.post(state,fee,fee<0?'tour-costs':night,where,{earn:fee-cut-taken});if(cut)Books.post(state,-cut,'manager','Share of a show');if(taken)Books.post(state,-taken,'label-cut','Share of a show');
+  Books.post(state,fee,fee<0?'tour-costs':night,where,{earn:fee-cut-taken-agent});if(cut)Books.post(state,-cut,'manager','Share of a show');if(agent)Books.post(state,-agent,'team','Your booking agent\'s share of a show');if(taken)Books.post(state,-taken,'label-cut','Share of a show');
   Music.onShow(state,state.tour?.dates?.find(d=>d.n===state.pendingTour)?.city??state.build.scene,newFans,result.grade);
   Pol.onShow(state,crowd);   // a date Curtis booked: his crowd, and whether he pays (politics.js)
   state.hype=clamp(state.hype+result.hype,0,100);changeRespect(state,result.respect>0?result.respect*stageRespect(state):result.respect);
@@ -565,7 +567,7 @@ export function finishShow(state,result,random=Math.random,terms=null){
   }
   Dialogue.onShow(state,{grade:result.grade,venue:venue.name});
   addLog(state,`Show at ${venue.name}: ${crowd} people, grade ${result.grade}. +${newFans} fans, ${fee<0?"−":""}$${Math.abs(fee)}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
-  return {crowd,fee:fee-cut,cut,newFans,venue:venue.id,met,played};
+  return {crowd,fee:fee-cut-agent,cut,agent,newFans,venue:venue.id,met,played};
 }
 export function cancelShow(state){if(state.pendingShow){state.pendingShow=false;addLog(state,'You left before the show. The slot is gone.','bad');}}
 // Rehearse tonight's set (live.js): one action, and the songs come easier on stage.
@@ -606,7 +608,7 @@ function weekTick(state){
   const newFans=newListeners*Audience.room(state)**2;   // the fewer left who'd like this, the fewer you win
   state.fans+=Math.round(newFans);state.monthStreams=(state.monthStreams??0)+streams;
   Music.syncFans(state);
-  state.hype=Math.round(state.hype*HYPE_WEEK*10)/10;state.energy=clamp(state.energy+WEEK_RECOVERY,0,100);
+  state.hype=Math.round(state.hype*HYPE_WEEK*10)/10;state.energy=clamp(state.energy+WEEK_RECOVERY+Team.recovery(state),0,100);
   state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);
   return streams;
 }

@@ -2,6 +2,7 @@
 // passes, money that leaks, a new sound that doesn't land, and the way back from each.
 // Nothing here is a random punishment. Every condition comes from something you did, gives an early warning, says why,
 // and names what helps. Pure rules on the career, like career.js; it never uses the game's dice.
+import * as Team from './team.js';
 import * as C from './career.js';
 import * as Music from './music-world.js';
 import * as Audience from './audience.js';
@@ -26,7 +27,7 @@ const remember=(state,kind,text,tone='info')=>{const a=ensure(state);a.history.p
 
 // ---------- what you do ----------
 // Every action you take. Rest gives some of it back.
-export function onAction(state,action){const a=ensure(state);if(action==='rest')a.strain=clamp(a.strain-1.5);else a.load+=C.actionCost(action);}
+export function onAction(state,action){const a=ensure(state);if(action==='rest')a.strain=clamp(a.strain-1.5);else a.load+=C.actionCost(action)*Team.load(state);}
 // A week off, with nothing in it. It takes most of a week's actions, and people do notice you're gone.
 export const breakBlocked=state=>state.ended?'This career has ended.':state.pendingShow||state.pendingTake||state.pendingBattle||state.pendingShowcase?'Finish what you started first.':(state.actionsLeft??0)<5?'Needs 5 of this week\'s actions.':null;
 export function takeBreak(state){
@@ -152,7 +153,7 @@ export function monthly(state,{income=0}={}){
   if(a.moment<FADE)state.fans=round(state.fans*(1-(FADE-a.moment)/FADE*.11*(1-.6*state.loyalty/100)*p));
   // Money nobody watches. A manager and a head for business slow it down.
   const lost=income>0?round(income*a.leak):0;a.lost+=lost;Books.post(state,-lost,'leak','Money nobody was watching',{earn:-lost});
-  if(income>5000)a.leak=Math.min(.35,a.leak+.011*p*(1-.75*C.bizSkill(state))*(state.manager?.6:1));else a.leak=Math.max(0,a.leak-.004);
+  if(income>5000)a.leak=Math.min(.35,a.leak+.011*p*(1-.75*C.bizSkill(state))*(state.manager?.6:1)*(1-.7*Team.power(state,'business')));else a.leak=Math.max(0,a.leak-.004);
   a.track.push(state.fans);a.track.splice(0,Math.max(0,a.track.length-13));
   tell(state);return {lost};
 }

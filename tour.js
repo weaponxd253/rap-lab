@@ -13,6 +13,7 @@
 // release or play at home.
 // Part two (slice 9): an opener and a crew (DJ, tour manager, security, sound engineer), rehearsal days before the first
 // date, rest days between dates, merch ordered before you go and sold at every date, and the album and anniversary tours.
+import * as Team from './team.js';
 import {addLog,weekIndex,WEEKS_PER_MONTH,spend,blocked} from './career.js';
 import * as R from './rivals.js';
 import {seeded} from './voice.js';
@@ -152,7 +153,7 @@ export const CREW={
 export const SHIELD={manager:['promoter-dispute'],security:['rival-shows-up'],sound:['mic-fails','instrumental-switch']};
 export const crewOn=(p,k)=>!!p?.crew?.[k];
 export function crewCost(state,p){
-  const per=Object.keys(CREW).filter(k=>crewOn(p,k)).reduce((n,k)=>n+CREW[k].cost,0);
+  const per=Object.keys(CREW).filter(k=>crewOn(p,k)&&!(k==='manager'&&Team.on(state,'tour'))).reduce((n,k)=>n+CREW[k].cost,0);   // your own tour manager is on a salary
   return Math.round(per*inflation(state)*LC.rules(state).production)+openerFee(state,p?.crew?.opener);
 }
 // The opener: an artist from the cast, smaller than you, who isn't at war with you. Their fans come to the shows.
@@ -183,9 +184,9 @@ export const MISHAPS=[
   {id:'damage',text:'Trouble in the crowd. The venue billed for the damage',cost:500,stop:'security'},
   {id:'stolen',text:'Half the night\'s merch walked off the table.',merch:.5,stop:'security'}
 ];
-export const mishapChance=p=>crewOn(p,'manager')?.06:.2;
+export const mishapChance=(p,state=null)=>crewOn(p,'manager')?.06*(1-.7*(state?Team.power(state,'tour'):0)):.2;
 export function mishap(state,p,d,random=Math.random){
-  if(random()>=mishapChance(p))return null;
+  if(random()>=mishapChance(p,state))return null;
   const list=MISHAPS.filter(m=>!(m.stop&&crewOn(p,m.stop))&&!(m.road&&d.mode==='flights'));
   if(!list.length)return null;
   const m=list[Math.floor(random()*list.length)];
@@ -212,7 +213,7 @@ export function ensure(state){state.tours??={cities:{},history:[]};state.tours.c
 // A first plan for a type: the cities in reach with the most demand, routed from home.
 export function plan(state,type){
   const t=TYPES[type],list=CITIES.filter(c=>t.reach(state,c)).sort((a,b)=>demand(state,b)-demand(state,a)).slice(0,Math.max(t.min,Math.min(t.max,6+Math.floor(draw(state)/4000))));
-  const p={type,cities:list.map(c=>c.id),price:'fair',transport:type==='local'?'van':'bus',lodging:'motel',crew:{opener:null,dj:false,manager:false,security:false,sound:false},rehearse:0,rest:[],merch:'none'};
+  const p={type,cities:list.map(c=>c.id),price:'fair',transport:type==='local'?'van':'bus',lodging:'motel',crew:{opener:null,dj:false,manager:!!Team.on(state,'tour'),security:false,sound:false},rehearse:0,rest:[],merch:'none'};
   p.cities=bestRoute(state,p.cities);return p;
 }
 // Nearest city next, starting from home.
@@ -232,7 +233,7 @@ function dateFigures(state,p,c,prev){
   const from=prev??home(state),leg=km(from,c),mode=legMode(p,from,c),inf=inflation(state);
   const gross=sold*price,share=Math.round(gross*PROMOTER_SHARE);
   const rest=(p.rest??[]).includes(c.id),travel=Math.round(TRANSPORT[mode].cost(leg)*inf),lodging=Math.round(LODGING[p.lodging].cost*inf*(rest?2:1)),crew=crewCost(state,p);
-  const drain=BASE_DRAIN+TRANSPORT[mode].stamina+LODGING[p.lodging].stamina+(leg>1500?3:0);
+  const drain=BASE_DRAIN+TRANSPORT[mode].stamina+LODGING[p.lodging].stamina+(leg>1500?3:0)-Team.roadEase(state);
   return {city:c.id,venue:v.id,capacity:v.max,price,sold,gross,share,travel,lodging,crew,net:gross-share-travel-lodging-crew,leg,mode,drain,rest,demand:demand(state,c,p)};
 }
 // The whole plan, date by date, with totals and the stamina it would leave you.

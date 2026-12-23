@@ -52,6 +52,7 @@ The game is one full-window page with four screens, switched by the URL hash:
   **Money** (`finance.js`, `finance-ui.js`): every payment in a career, reports, royalty statements, taxes, loans, a forecast, and a separate account for your label. See [docs/finance.md](docs/finance.md).
   **Contracts** (`deal-types.js`, `contracts.js`, `contracts-ui.js`): eight kinds of deal, thirteen terms to negotiate, lawyers, leverage and a side-by-side comparison. See [docs/contracts.md](docs/contracts.md).
   **Rights** (`rights.js`, `rights-ui.js`): who owns each recording and each song, writers' splits, publishers, film, TV and game licences, samples, songs for other artists, and getting masters back. See [docs/rights.md](docs/rights.md).
+  **Your team** (`team.js`, `team-ui.js`): ten jobs to hire for, tasks you approve one by one, raises, and people who quit. See [docs/team.md](docs/team.md).
 
   **Balance** (`npm run balance`, `audience.js`): seven kinds of career played for twenty years to check that each is worth playing and none wins everything. See [docs/balance.md](docs/balance.md).
   **The industry** (`industry.js`, phase 7.6 slice 1): nineteen people in the business remember you: trust, respect, loyalty, resentment and favours, each moving on its own, and hidden personalities you learn by experience. Titan, Big Bank, Victoria Sterling, Leon Mercer, Mack Ellis, Voss, Curtis Walker and Naomi Cross introduce themselves as your career gives them a reason, and everyone you've met is in your phone's contacts.

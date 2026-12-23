@@ -22,6 +22,7 @@ import * as Music from '../music-world.js';
 import * as Art from '../artistry.js';
 import * as Arc from '../career-arc.js';
 import * as Rights from '../rights.js';
+import * as Team from '../team.js';
 import {ATTRIBUTES,PRESETS} from '../model.js';
 import {installCatalogue} from '../audio-catalogue.js';
 import fs from 'fs';
@@ -47,7 +48,7 @@ export function buyLight(s,id){
 export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,track=false,keep=false}={}){
   const full=ARCHETYPES[id],a={...full,rate:full.rate*effort,shows:full.shows*effort,every:full.every/effort,channels:effort<1?full.channels.slice(0,1):full.channels},r=B.seeded(`balance:${id}:${run}`),start=[1988,1996,2004,2012,2020,2024][run%6],home=['New York','Atlanta','Houston','Los Angeles','Chicago','Memphis'][(run*5)%6];
   const s=C.startCareer({name:'Test Artist',picks:{...a.picks},scene:home,era:'2020s'},{ambition:a.ambition,artistId:`balance-${id}-${run}`,startYear:start,difficulty});R.ensure(s);L.ensure(s);
-  const did={write:0,record:0,release:0,shows:0,projects:0,diss:0,rests:0,breaks:0,books:0,varied:0,campaigns:0,deals:0,turns:0,beats:0};let n=0,style=a,lastProject=0,lowest=s.cash;
+  const did={write:0,record:0,release:0,shows:0,projects:0,diss:0,rests:0,breaks:0,books:0,varied:0,campaigns:0,deals:0,turns:0,beats:0,hires:0};let n=0,style=a,lastProject=0,lowest=s.cash;
   const attempt=(what,f)=>{try{const out=f();if(did[what]!=null)did[what]++;return out??true;}catch(e){if(!/action|energy|Costs|cash|\$|recover|month|week|record|release|studio|battle|offer|room/i.test(e.message))throw e;return null;}};
   const can=x=>!C.blocked(s,x);
   const gig=()=>{const booked=Book.tonightBooking(s);
@@ -69,6 +70,10 @@ export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,
     const week=C.weekOf(s),due=k=>(s.month*4+week)*k/4;
     if(a.turns&&s.month>=48&&s.month%60===48&&week===0){const t=a.turns[did.turns%a.turns.length];for(const g of Music.trends(s).map(x=>x.id)){const mode=['personal','underground','commercial','earlier','emerging'].find(m=>!Music.reinventionBlocked(s,{mode:m,genre:g}));if(mode){if(attempt('turns',()=>C.reinvent(s,{mode,genre:g}))){style={...a,...t};break;}}}}
     if(careful&&week===0)respond();
+    // A team, one seat at a time, when two years of the salary is a small part of what's in the bank. They do what they can alone.
+    if(careful&&week===0&&!s.ended){for(const m of Team.asking(s))Team.answerRaise(s,m.role,m.ask.want*24<s.cash*.3?'yes':'half');
+      for(const role of Object.keys(Team.ROLES)){if(Team.hireBlocked(s,role))continue;const p=Team.candidates(s,role).filter(x=>!x.blocked&&(Team.wages(s)+x.pay)*24<s.cash*.3).sort((a,b)=>b.pay-a.pay)[0];
+        if(p&&attempt('hires',()=>Team.hire(s,role,p.id))){for(const t of Team.tasksOf(role))Team.setTask(s,role,t.id,'do');break;}}}
     // Songs: say yes to people who want to use one, and let somebody collect the publishing.
     if(week===0){for(const q of [...Rights.ensure(s).requests])Rights.answer(s,q.id,'yes');if(careful&&!s.rights.publisher&&!Rights.publishingBlocked(s,'ledger-lane'))attempt('x',()=>Rights.signPublisher(s,'ledger-lane'));}
     // A deal, if that's the plan and one is on the table.

@@ -10,6 +10,7 @@ import * as Relations from './producer-relations.js';
 import * as Legacy from './catalog-legacy.js';
 import * as Music from './music-world.js';
 import * as E from './era.js';
+import * as Team from './team.js';
 import {rival,relation,change,history,news,level as heat} from './rivals.js';
 import {label} from './labels.js';
 import {producer as producerDefinition,seeded} from './beats.js';
@@ -118,7 +119,7 @@ export const unsettled=s=>['recorded','scheduled'].includes(s?.status)&&s.againO
 export function splitOdds(state,s,who){
   const x=splitOf(state,s).find(y=>y.id===who);if(!x)return 0;
   const near=x.role==='producer'?Relations.relationship(state,who).chemistry:relation(state,who).mutual;
-  return clamp(.25+.35*C.bizSkill(state)+(near-50)/160,.05,.9);
+  return clamp(.25+.35*C.bizSkill(state)+(near-50)/160+.12*Team.power(state,'anr'),.05,.9);
 }
 export function splitBlocked(state,s,who,ask){
   if(!unsettled(s))return s?.status==='released'?'The split was settled when it came out.':'Record it first.';
@@ -261,7 +262,7 @@ export function licenceShare(state,s){
 const known=(state,s)=>Legacy.popularity(state,s.totalStreams??0,s.releasedMonth);
 const askedLately=(r,s)=>r.requests.some(q=>q.songId===s.id)||(r.last[`song:${s.id}`]??-99)>r.last.month-24;
 function pick(state,list,text){const total=sum(list,x=>x.w);let n=luck(state,text)*total;for(const x of list)if((n-=x.w)<=0)return x.s;return list.at(-1)?.s;}
-export const syncChance=state=>{const best=Math.max(0,...state.songs.filter(s=>s.status==='released').map(s=>known(state,s)));return clamp((.02+.13*(best/100)**2)*(ensure(state).publisher?publisherOf(state.rights.publisher.id).reach:1),0,.35);};
+export const syncChance=state=>{const best=Math.max(0,...state.songs.filter(s=>s.status==='released').map(s=>known(state,s)));return clamp((.02+.13*(best/100)**2)*(ensure(state).publisher?publisherOf(state.rights.publisher.id).reach:1)*(1+.4*Team.power(state,'anr')),0,.4);};
 function findRequests(state){
   const r=state.rights,m=state.month,out=state.songs.filter(s=>s.status==='released'&&s.type!=='diss'&&!s.replaced);r.last.month=m;
   if(m-(r.last.sync??-99)>=LICENCE_GAP&&luck(state,`sync:${m}`)<syncChance(state)){
@@ -288,7 +289,7 @@ function add(state,q){
 // Who's asking, as the start of a sentence.
 export const asked=q=>q.type==='sample'?q.who:q.medium==='ad'?q.who[0].toUpperCase()+q.who.slice(1):`The ${{film:'film',tv:'TV show',game:'game'}[q.medium]} "${q.who}"`;
 export const beefing=(state,id)=>{const rel=state.rivals?.rel?.[id];return !!rel&&(heat(rel).n>=2||!!rel.incoming||!!rel.open);};
-export function askOdds(state,q){const s=state.songs.find(x=>x.id===q.songId);return clamp(.25+.4*C.bizSkill(state)+(Legacy.worth(s)-1)*.4,.1,.85);}
+export function askOdds(state,q){const s=state.songs.find(x=>x.id===q.songId);return clamp(.25+.4*C.bizSkill(state)+(Legacy.worth(s)-1)*.4+.12*Team.power(state,'anr'),.1,.85);}
 export const cutOf=(state,q)=>round(q.fee*licenceShare(state,state.songs.find(x=>x.id===q.songId)).total);
 export function answer(state,id,choice){
   const r=ensure(state),q=r.requests.find(x=>x.id===id);if(!q)throw new Error('They\'ve moved on.');
@@ -331,7 +332,7 @@ export function takers(state,s){
   if(!state.rivals||!s)return [];const r=ensure(state),q=s.quality??round((s.pen??.5)*100);
   return Object.keys(state.rivals.cast).filter(id=>rival(id)).map(id=>{
     const c=state.rivals.cast[id],rel=state.rivals.rel[id],standing=300+state.fans*.03+Math.max(0,state.respect)*40;
-    const keep=Math.max(200,steps(Math.min(c.fans*.005,standing)*(.4+q/100))),why=beefing(state,id)?'You\'re beefing.':c.fans>(state.fans+500)*40&&(rel?.mutual??0)<50?'They don\'t know your name yet.':r.placed.some(x=>x.artistId===id&&x.kind==='written'&&state.month-x.month<PLACE_GAP)?'They just cut one of yours.':q<40+c.respect*.3?'They want something stronger.':null;
+    const keep=Math.max(200,steps(Math.min(c.fans*.005,standing)*(.4+q/100)*(1+.3*Team.power(state,'anr')))),why=beefing(state,id)?'You\'re beefing.':c.fans>(state.fans+500)*40&&(rel?.mutual??0)<50?'They don\'t know your name yet.':r.placed.some(x=>x.artistId===id&&x.kind==='written'&&state.month-x.month<PLACE_GAP)?'They just cut one of yours.':q<40+c.respect*.3?'They want something stronger.':null;
     return {id,name:rival(id).name,portraits:rival(id).portraits,fans:c.fans,keep,outright:round(keep*2.2/100)*100,blocked:why};
   }).sort((a,b)=>!!a.blocked-!!b.blocked||b.fans-a.fans);
 }

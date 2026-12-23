@@ -20,6 +20,7 @@ import * as Net from './network.js';
 import * as Pol from './politics.js';
 import * as Moves from './moves.js';
 import * as Rights from './rights.js';
+import * as Team from './team.js';
 
 export const RIVALS_WEEK=1,BUSINESS_WEEK=2;   // 0-based: the end of week 2 and week 3
 export const MAX_SKIP=12;                      // weeks "the next event" looks ahead
@@ -41,12 +42,13 @@ export function monthStart(state){
 export function endWeek(state,random=Math.random){
   if(state.ended)return {month:null};
   const w=C.weekOf(state),before=monthStart(state);
+  Team.weekly(state);  // what you've told your people to do without asking
   Cal.weekly(state);   // appointments in their last week that you never went to
   if(w===RIVALS_WEEK)R.monthly(state,random);
   if(w===BUSINESS_WEEK){X.monthly(state,random);N.monthly(state,random);P.monthly(state,random);L.monthly(state,random);Ind.monthly(state);Net.monthly(state);Moves.monthly(state);}
   Net.weekly(state);   // word of what happened between you and people gets around, at the speed of the year
   Pol.weekly(state);   // at most one industry event a week (politics.js)
-  if(C.lastWeek(state))D.monthly(state,random);
+  if(C.lastWeek(state)){D.monthly(state,random);Team.monthly(state);}
   R.weekly(state,random);
   const ended=C.endWeek(state);
   Box.refresh(state);
@@ -64,6 +66,7 @@ export function signals(state){
     rivals:Object.values(state.rivals?.rel??{}).filter(r=>!r.seen).length,
     offers:state.labels?.offers?.length??0,
     rights:Rights.ensure(state).requests.length,
+    team:Team.asking(state).length,
     meeting:state.deal?.meeting&&!state.deal.meetingSeen?1:0,
     released:(state.songs??[]).filter(s=>s.status==='released').length,
     due:(D.life(state)?.open??[]).filter(o=>o.left<=0).length,
@@ -71,7 +74,7 @@ export function signals(state){
   };
 }
 // Most specific first: a release brings press with it, and the release is the news.
-const REASONS={ended:'The career is over',released:'Your release is out',meeting:'Your label called you in',offers:'A new offer',rights:'Somebody wants to use a song of yours',due:'A deadline this month',
+const REASONS={ended:'The career is over',released:'Your release is out',meeting:'Your label called you in',offers:'A new offer',rights:'Somebody wants to use a song of yours',team:'Somebody on your team wants a word',due:'A deadline this month',
   rivals:'A rival made a move',messages:'A new message',press:'The press wrote about you'};
 // The most important thing that went up between two readings, as words; null when nothing did.
 export function interrupt(before,after){

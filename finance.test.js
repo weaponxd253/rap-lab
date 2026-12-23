@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import * as C from './career.js';import * as F from './finance.js';import * as P from './imprint.js';import * as K from './save-codec.js';import * as Tour from './tour.js';import * as Production from './production.js';
+import * as C from './career.js';import * as Team from './team.js';
+import * as F from './finance.js';import * as P from './imprint.js';import * as K from './save-codec.js';import * as Tour from './tour.js';import * as Production from './production.js';
 import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import {PRESETS} from './model.js';import {ensure as rivals} from './rivals.js';import {ensure as labels} from './labels.js';import {seeded} from './beats.js';
 import {play} from './scripts/balance.mjs';
@@ -75,6 +76,6 @@ test('the forecast sees the bills coming',()=>{
 });
 test('a forecast month is close to the month that follows',()=>{
   const s=play('regional',3,{years:4,keep:true}).state;if(s.booking)s.booking.booked=[];const p=F.forecast(s).months[0],before=s.cash;
-  C.endMonth(s,seeded(1));const off=Math.abs((s.cash-before)-p.net);assert.ok(off<=Math.max(1500,Math.abs(p.net)*.2),`${p.net} planned, ${s.cash-before} happened`);
+  Team.monthly(s);C.endMonth(s,seeded(1));const off=Math.abs((s.cash-before)-p.net);assert.ok(off<=Math.max(1500,Math.abs(p.net)*.2),`${p.net} planned, ${s.cash-before} happened`);
 });
 test('every kind of money has its picture',()=>{for(const k of Object.keys(F.KINDS))assert.ok(existsSync(F.icon(k)),k);});

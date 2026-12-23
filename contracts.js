@@ -13,6 +13,7 @@ import {onSign,passedOver,crossBishop,mentorBonus} from './roster.js';
 import * as Ind from './industry.js';
 import {level} from './difficulty.js';
 import * as Lev from './leverage.js';
+import * as Team from './team.js';
 import * as Money from './money.js';
 import * as Books from './finance.js';
 
@@ -111,7 +112,10 @@ export function open(state,offerId,random=Math.random){
   if(o.neg)return o;
   // Sitting down to negotiate takes an action; the rounds after that are free.
   const why=actionBlocked(state,'negotiate');if(why)throw new Error(why);spend(state,'negotiate');
-  return sitDown(state,o,random);
+  sitDown(state,o,random);
+  // Your own attorney reads it straight away, if you've told them to.
+  if(Team.on(state,'attorney')?.tasks.read==='do')staffReads(state,offerId,Team.reader(state));
+  return o;
 }
 function sitDown(state,o,random){
   const st=STYLES[o.label],L=state.labels,rival=L.offers.some(x=>x!==o);
@@ -167,7 +171,7 @@ export function chance(state,offerId,ask){
   const tired=o.neg.rounds*.05;
   // Bishop's mentoring: he taught you how these rooms work.
   const edge=Lev.edge(state,Ind.head(o.label,state));
-  return clamp(.9-strain-tired+.12*biz(state)+mentorBonus(state)*.5+.15*edge+level(state).bargain+(attorney(o.neg.lawyer?.who)?.odds??0),.03,.97);
+  return clamp(.9-strain-tired+.12*biz(state)+mentorBonus(state)*.5+.15*edge+level(state).bargain+(reads(o)?.odds??0),.03,.97);
 }
 // Who holds the cards across this desk, and how they open (17G).
 export function tone(state,offerId){
@@ -254,6 +258,12 @@ export const ATTORNEYS=[
   {id:'team',name:`${LAWYER.name} and her partners`,short:'Andrea\'s team',blurb:'All of that, and they sit next to you while you negotiate.',finds:1,odds:.1,room:true,patience:1}
 ];
 export const attorney=id=>ATTORNEYS.find(a=>a.id===id);
+// Whoever read this offer: one you paid for the hour, or your own (team.js), kept with the offer as they were that day.
+export const reads=o=>o?.neg?.lawyer?.staff??attorney(o?.neg?.lawyer?.who);
+export function staffReads(state,offerId,staff){
+  const o=findOffer(state,offerId);if(!staff)throw new Error('You don\'t have an attorney.');if(!o?.neg)throw new Error('Open the offer first.');if(o.neg.lawyer)return o.neg.lawyer;
+  read(state,o,{who:'staff',fee:0,staff});addLog(state,`${staff.short} read ${label(o.label).short}'s contract.`,'info');return o.neg.lawyer;
+}
 export function lawyerFee(offer,who='andrea-wells'){
   if(who==='clinic')return 400;const n=offer.terms.advance;
   return who==='team'?clamp(round(n*.05/500)*500,6000,75000):clamp(round(n*.02/100)*100,1500,20000);
@@ -270,8 +280,8 @@ export function hireLawyer(state,offerId,who='andrea-wells'){
   return o.neg.lawyer;
 }
 // What they found and what they think. The clinic's luck is fixed by the offer, so asking again changes nothing.
-function read(state,o,{who,fee}){
-  const a=attorney(who),n=o.neg,found=n.traps.filter(k=>seeded(`clause:${state.artistId??''}:${o.id}:${k}`)()<a.finds);
+function read(state,o,{who,fee,staff=null}){
+  const a=staff??attorney(who),n=o.neg,found=n.traps.filter(k=>seeded(`clause:${state.artistId??''}:${o.id}:${k}`)()<a.finds);
   n.revealed=[...new Set([...n.revealed,...found])];
   // Room on each term, relative to where it starts. A step on a choice counts as a lot of room.
   const base=fullAsk(o,{}),gap=t=>{const d=value(t.id,n.ceiling[t.id])-value(t.id,base[t.id]);return t.kind==='choice'||t.id==='commit'?d*.5:d/Math.max(1,Math.abs(value(t.id,base[t.id])));};
@@ -280,7 +290,7 @@ function read(state,o,{who,fee}){
   const lines=[n.revealed.length?`I found ${n.revealed.length===1?'one clause':`${n.revealed.length} clauses`} you should strike: ${n.revealed.map(k=>TRAPS[k].label.toLowerCase()).join(', ')}.`:a.finds<1?'We didn\'t find anything. We had an hour with it.':'The fine print is clean. That\'s rare.',
     ...(a.room?[room.length?`They have the most room on ${termOf(room[0][0]).label.toLowerCase()}.`:'Honestly, they\'re near their limit on the money.',
       soft.length?`On paper they'd bend on ${soft.slice(0,3).join(', ')}.`:null,firm.length?`Don't waste a round on ${firm.join(' or ')}. They won't move.`:null]:[])].filter(Boolean);
-  n.lawyer={who,fee,lines};
+  n.lawyer={who,fee,lines,...(staff?{staff}:{})};
 }
 
 // ---------- your leverage ----------
@@ -292,12 +302,12 @@ export function recentForm(state){
 const momentum=state=>{const r=recentForm(state);return r===null?0:clamp((r-1)*.12,-.12,.15);};
 // The four things you bring to the table, 0 to 1, in words.
 export function leverage(state,offerId){
-  const o=findOffer(state,offerId),p=Lev.parts(state),form=recentForm(state),rivals=state.labels.offers.filter(x=>x.id!==offerId).length,who=attorney(o?.neg?.lawyer?.who),name=clamp((state.respect/100+p.connections+p.critics)/3*1.3,0,1);
+  const o=findOffer(state,offerId),p=Lev.parts(state),form=recentForm(state),rivals=state.labels.offers.filter(x=>x.id!==offerId).length,who=reads(o),name=clamp((state.respect/100+p.connections+p.critics)/3*1.3,0,1);
   return [
     {id:'reputation',label:'Reputation',value:name,text:name>=.6?'People in this business vouch for you.':name>=.3?'They know your name.':'They\'re taking a chance on you.'},
     {id:'form',label:'Recent releases',value:form===null?.2:clamp(form/2,.05,1),text:form===null?'Nothing recent to point to.':form>=1.2?'Your last records beat what anyone expected.':form>=.8?'Your last records did about what they should.':'Your last records came up short.'},
     {id:'offers',label:'Other offers',value:[0,.6][rivals]??1,text:rivals?`${rivals===1?'One other label wants':`${rivals} other labels want`} you, and they know it.`:'Nobody else is bidding.'},
-    {id:'attorney',label:'Your lawyer',value:who?{clinic:.3,'andrea-wells':.65,team:1}[who.id]:0,text:who?`${who.short} has read it.`:'Nobody has read this for you.'}
+    {id:'attorney',label:'Your lawyer',value:who?{clinic:.3,'andrea-wells':.65,team:1}[who.id]??clamp(who.odds*10,.3,1):0,text:who?`${who.short} has read it.`:'Nobody has read this for you.'}
   ];
 }
 
@@ -328,7 +338,7 @@ export function compareOffers(state,yearly=yearlyGross(state)){
 // Ask for the same partnership on other paper. They hear it once per offer; a no costs a point of patience.
 export function structures(state,offerId){
   const o=findOffer(state,offerId);if(!o?.neg)return [];
-  const b=clamp(.4+.35*Lev.edge(state,Ind.head(o.label,state))+.2*biz(state)+(o.neg.competing?.1:0)+(STYLES[o.label].difficulty==='Hard'?-.08:.08)+(attorney(o.neg.lawyer?.who)?.odds??0),.08,.9);
+  const b=clamp(.4+.35*Lev.edge(state,Ind.head(o.label,state))+.2*biz(state)+(o.neg.competing?.1:0)+(STYLES[o.label].difficulty==='Hard'?-.08:.08)+(reads(o)?.odds??0),.08,.9);
   const wait=o.neg.agreed?'You already agreed on this one.':o.neg.switched?'You already asked once.':o.neg.patience<=1?'They\'re out of patience for that.':null;
   return WRITES[o.label].filter(t=>t!==o.type).map(type=>({type,...DEAL_TYPES[type],blocked:wait??typeBlocked(state,o.label,type),chance:type==='single'?Math.max(b,.6):b}));
 }

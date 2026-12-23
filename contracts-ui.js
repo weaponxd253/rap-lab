@@ -1,5 +1,6 @@
 // The contract pages (contracts.js and deal-types.js have the rules): comparing deals, and the pieces of the negotiation
 // and the deal card that show the clauses.
+import * as Team from './team.js';
 import {el,money} from './ui.js';
 import * as K from './contracts.js';
 import * as L from './labels.js';
@@ -84,7 +85,8 @@ export function leverageBlock(state,offerId){
     el('ul',{},...K.leverage(state,offerId).map(x=>el('li',{},el('span',{text:x.label}),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${Math.round(x.value*100)}%`}})),el('small',{text:x.text})))));
 }
 export function lawyerChoices(state,o,hire){
-  return el('div',{class:'ng-lawyers'},...K.ATTORNEYS.map(a=>{const fee=K.lawyerFee(o,a.id),poor=state.cash<fee;
+  const own=Team.reader(state);
+  return el('div',{class:'ng-lawyers'},own?el('button',{type:'button',class:'choice small',onclick:()=>hire('staff')},el('strong',{text:`${own.name} · on your team`}),el('span',{text:'Your own attorney. No bill.'})):null,...K.ATTORNEYS.map(a=>{const fee=K.lawyerFee(o,a.id),poor=state.cash<fee;
     return el('button',{type:'button',class:'choice small',disabled:poor,onclick:()=>hire(a.id)},el('strong',{text:`${a.name} · ${full(fee)}`}),el('span',{text:poor?'You can\'t afford that.':a.blurb}));}));
 }
 export function otherDeals(state,offerId,ask){
