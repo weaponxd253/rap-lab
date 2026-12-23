@@ -152,6 +152,26 @@ export const STORIES={
     business:[S('{brand} Drops {you}','The brand ended its deal with the rapper after a rough month in the press.','down')],
     flashline:[S('{brand} Wants Nothing to Do With {you}','And they made sure everyone heard about it.','down')]
   },
+  sponsor:{
+    business:[S('{you} Signs With {brand}','The brand gets a voice people listen to. Business Frequency looks at who needs whom.','up')],
+    spotlight:[S('{you} Is the New Face of {brand}','The campaign is coming, and The Spotlight has seen the first pictures.','up')],
+    vinylBrand:[S('{you}, Brought to You By {brand}','The Vinyl Room wishes them well, and asks what the next record is about.')]
+  },
+  soldout:{
+    spotlight:[S('Gone: {you} Sells Out','The limited run of {what} didn\'t last the month. The Spotlight didn\'t get one either.','up')],
+    flashline:[S('Did You Get One?','{you} made a small run of {what} and everybody is asking everybody else.','up')]
+  },
+  clothing:{
+    business:[S('{you} Starts {brand}','Not a shirt with a name on it: a company. Business Frequency asks who\'s doing the sewing.','up')],
+    spotlight:[S('First Look: {brand}','{you} has a clothing company. The Spotlight has seen the rack.','up')]
+  },
+  collection:{
+    spotlight:[S('{brand} Has the Collection Everyone Wants','{you} has made something people wear without knowing the songs.','up')],
+    business:[S('{brand} Sells Out Its New Collection','The numbers are good enough that people outside music are calling.','up')]
+  },
+  brandSold:{
+    business:[S('{you} Sells {brand}','The price is private. The smile isn\'t.','up')]
+  },
   apology:{
     flashline:[S('{you} Says Sorry. Do We Believe It?','The statement is out. Flashline reads between the lines.'),S('{you} Backs Down','A statement, a few careful words, and a lot of people asking why now.')],
     spotlight:[S('{you} Makes Things Right','A statement this week struck the right tone, The Spotlight hears.','up')]
@@ -204,8 +224,12 @@ function coverage(state,kind,f){
   if(kind==='public'){add('public','flashline');add('public','culturewire',state.fans>=1e4);}
   if(kind==='bought'){add('bought','business');add('bought','culturewire');}
   if(kind==='viral'){add('viral','flashline');add('viral','daily',!f.local);add('viral','spotlight',!f.local&&state.fans>=2e4);}
-  if(kind==='backlash'){add('backlash','flashline');add('backlash','culturewire',state.fans>=2e4);add('backlash','business',!!state.deal||!!state.image?.brand);}
+  if(kind==='backlash'){add('backlash','flashline');add('backlash','culturewire',state.fans>=2e4);add('backlash','business',!!state.deal||!!state.sponsors?.deals.length);}
   if(kind==='brandLost'){add('brandLost','business');add('brandLost','flashline');}
+  if(kind==='sponsor'){add('sponsor','business');add('sponsor','spotlight',state.fans>=1e5);add('sponsor','vinylBrand',state.respect>=50);}
+  if(kind==='soldout'){add('soldout','flashline');add('soldout','spotlight',state.fans>=1e5);}
+  if(['clothing','collection'].includes(kind)){add(kind,'business');add(kind,'spotlight');}
+  if(kind==='brandSold')add('brandSold','business');
   if(kind==='apology'){add('apology','flashline');add('apology','spotlight',state.fans>=2e4);}
   if(kind==='surprise'){add('surprise','spotlight');add('surprise','flashline');add('surprise','business',state.fans>=5e5);}
   if(kind==='imprint'){add('imprint','business');add('imprint','vinyl');}

@@ -9,6 +9,7 @@ import * as Lev from './leverage.js';
 import * as Rights from './rights.js';
 import * as Team from './team.js';
 import * as Roll from './rollout.js';
+import * as Spon from './sponsors.js';
 
 const round=Math.round;
 const cash=n=>`$${round(n).toLocaleString('en-US')}`;
@@ -44,6 +45,9 @@ export function open(state){
   // A rollout that's running.
   const ro=Roll.current(state);
   if(ro){const n=Roll.left(state),gap=Roll.empty(state).length;add({id:'rollout',title:`"${ro.title}" comes out ${n<=1?'next week':`in ${n} weeks`}`,detail:Roll.yours(state).length?'This week needs you: a show or an interview.':gap?`${plural(gap,'week')} with nothing planned.`:'Every week has something in it.',icon:'assets/business/campaigns/announce-icon.webp',urgent:!!Roll.yours(state).length,go:{panel:'rollout'}});}
+  // Sponsors: what you owe them this month, and who's asking.
+  for(const x of Spon.open(state).filter(x=>x.left<=1))add({id:`duty:${x.deal}:${x.n}`,title:`${x.name}: ${Spon.duty(x.k).label.toLowerCase()}`,detail:`${x.left<=0?'Due this month.':'Due next month.'} ${Spon.duty(x.k).how}`,icon:'assets/business/money/endorsement.webp',urgent:x.left<=0,go:{panel:'merch'}});
+  for(const o of Spon.ensure(state).offers){const left=o.expires-m;add({id:`sponsor:${o.id}`,title:`${Spon.sponsor(o.id).name} wants to work with you`,detail:`About ${cash(Spon.offerPay(state,o))} a month. ${left<=1?'It runs out this month.':`It runs out in ${plural(left,'month')}.`}`,icon:'assets/business/money/endorsement.webp',urgent:left<=1,go:{panel:'merch'}});}
   // Your team: raises to answer, and what they'd like you to say yes to.
   for(const x of Team.asking(state))add({id:`raise:${x.role}`,title:`${x.name} wants a raise`,detail:`${cash(x.ask.want)} a month. It's ${cash(x.pay)} now.`,icon:`assets/business/roles/${Team.ROLES[x.role].art}.webp`,urgent:x.ask.by-m<=1,go:{panel:'team'}});
   const ideas=Team.proposals(state);

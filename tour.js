@@ -13,6 +13,7 @@
 // release or play at home.
 // Part two (slice 9): an opener and a crew (DJ, tour manager, security, sound engineer), rehearsal days before the first
 // date, rest days between dates, merch ordered before you go and sold at every date, and the album and anniversary tours.
+import * as Merch from './merch.js';
 import * as Team from './team.js';
 import {addLog,weekIndex,WEEKS_PER_MONTH,spend,blocked} from './career.js';
 import * as R from './rivals.js';
@@ -382,6 +383,7 @@ function finishIfDone(state){
   const out={type:t.type,label:t.label,month:state.month,dates:t.dates.length,sold:sum('sold'),capacity:sum('capacity'),gross:sum('gross'),net:sum('total')-mt.cost-Math.round((t.rehearse??0)*REHEARSAL*inflation(state)),fans:sum('fans'),best:best.city,
     soldOut:t.dates.filter(d=>d.sold>=d.capacity).length,km:sum('leg'),merch:{sold:mt.sold,revenue:mt.revenue,left:mt.left},mishaps:t.dates.filter(d=>d.mishap).length,album:t.album,opener:t.crew?.opener??null};
   const op=t.crew?.opener,rel=op&&state.rivals?.rel?.[op],avg=sum('performance')/t.dates.length;
+  Merch.fromTour(state,mt.left,mt.stock?mt.cost/mt.stock:0);
   if(rel){R.change(rel,{mutual:avg>=.6?5:-2});out.openerWent=avg>=.6?'good':'bad';}
   if(t.type==='anniversary')state.respect=Math.min(100,state.respect+2);
   t.summary=out;t.seen=false;

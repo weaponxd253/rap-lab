@@ -5,7 +5,6 @@
 import * as E from './era.js';
 import * as V from './voice.js';
 import * as Press from './media.js';
-import * as Books from './finance.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round1=n=>Math.round(n*10)/10;
@@ -14,14 +13,6 @@ export const DECAY=.8;            // controversy kept each month
 export const FATIGUE=.7;          // each repeat of the same kind of moment within a year gives this much of the last
 export const BACKLASH=1/250;      // monthly backlash odds per point of controversy
 export const APOLOGY_GAP=3;       // months between statements
-
-// Fictional brands. pay: a share of your fans each month, for the length of the deal.
-export const BRANDS=[
-  {id:'northline',name:'Northline Apparel',kind:'clothing',pay:.012,months:6,from:1980},
-  {id:'stride',name:'Stride Athletics',kind:'sneakers',pay:.018,months:6,from:1980},
-  {id:'volt',name:'Volt Energy',kind:'an energy drink',pay:.015,months:6,from:1995},
-  {id:'pulse-audio',name:'Pulse Audio',kind:'headphones',pay:.02,months:6,from:2006}
-];
 
 // ---------- the state ----------
 // An older save starts from what's already known: media traits, respect, fans, the deal.
@@ -122,9 +113,9 @@ export function onStory(state,story){
 }
 
 // ---------- the month ----------
-// Controversy pays out hype, then rolls for a backlash, then fades. Brands pay, or walk.
+// Controversy pays out hype, then rolls for a backlash, then fades. Sponsors come after (sponsors.js).
 export function monthly(state){
-  const img=ensure(state),r=V.seeded(`image:${state.artistId??''}:${state.month}`),out={backlash:false,paid:0,offer:null,lost:null};
+  const img=ensure(state),r=V.seeded(`image:${state.artistId??''}:${state.month}`),out={backlash:false};
   for(const s of Press.published(state))if(!s.counted&&s.due>=state.month-1){s.counted=true;onStory(state,s);}
   state.hype=clamp(state.hype+img.controversy/25,0,100);
   if(img.controversy>=15&&r()<img.controversy*BACKLASH){
@@ -138,32 +129,9 @@ export function monthly(state){
   }
   img.controversy=round1(img.controversy*DECAY);
   img.sentiment=round1(img.sentiment*.98);
-  // Brands: one deal at a time, paid monthly; a sour public ends it.
-  if(img.brand){
-    const b=BRANDS.find(x=>x.id===img.brand.id);
-    if(img.sentiment<=-15||img.controversy>=60){out.lost=b.name;note(img,state.month,`${b.name} ended your deal.`,'down');img.brand=null;Press.event(state,'brandLost',{brand:b.name});}
-    else{const pay=Math.round(state.fans*b.pay/50)*50,taken=state.deal?.cut?Math.round(pay*state.deal.cut/100):0;if(taken)state.deal.taken=(state.deal.taken??0)+taken;Books.invoice(state,{kind:'endorsement',amount:pay-taken,from:b.name,note:`${b.name} campaign${taken?', after your label\'s cut':''}`,key:`brand:${b.id}:${state.month}`});img.brand.pay=pay-taken;img.brand.earned+=pay;out.paid=pay;
-      if(state.month>=img.brand.ends){note(img,state.month,`Your ${b.name} deal ended. Paid ${pay*b.months>0?`$${img.brand.earned.toLocaleString('en-US')}`:'nothing'}.`,'up');img.brand=null;}}
-  }else if(!img.offers.length&&brandReady(state)&&r()<.25){
-    const year=E.year(state),list=BRANDS.filter(b=>year>=b.from),b=list[Math.floor(r()*list.length)];
-    img.offers.push({id:b.id,month:state.month,expires:state.month+2});out.offer=b.name;
-    message(img,state.month,`${b.name} here. We make ${b.kind}, and our customers know who you are. We'd like you in our next campaign: six months, paid monthly. Interested?`,b.id);
-  }
-  img.offers=img.offers.filter(o=>o.expires>=state.month);
   img.last={month:state.month,...out};
   return out;
 }
-export function brandReady(state){const img=ensure(state);return !img.brand&&state.fans>=25000&&img.mainstream>=35&&img.sentiment>=5&&img.controversy<50;}
-function message(img,month,text,brand){img.messages.unshift({month,text,unread:true,brand});img.messages.length=Math.min(img.messages.length,10);}
-export function acceptBrand(state,id){
-  const img=ensure(state),o=img.offers.find(x=>x.id===id);if(!o)throw new Error('That offer is gone.');
-  if(img.brand)throw new Error('You already have a brand deal.');
-  const b=BRANDS.find(x=>x.id===id);img.brand={id,since:state.month,ends:state.month+b.months,earned:0};img.offers=[];
-  shift(state,{mainstream:4,street:-1},{why:`Signed with ${b.name}.`});
-  return b;
-}
-export function declineBrand(state,id){const img=ensure(state);img.offers=img.offers.filter(x=>x.id!==id);shift(state,{street:1});}
-
 // ---------- saying sorry ----------
 export function apologyBlocked(state){
   const img=ensure(state);
@@ -191,6 +159,6 @@ export function view(state){
   const word=(m,v)=>m==='sentiment'?(v>=20?'Loved':v>=5?'Liked':v>-5?'Mixed':v>-20?'Doubted':'Disliked')
     :m==='controversy'?(v>=60?'Scandal':v>=35?'Hot':v>=15?'Talked about':'Quiet'):(v>=70?'Very high':v>=45?'High':v>=25?'Moderate':'Low');
   return {metrics:Object.entries(METRICS).map(([id,label])=>({id,label,value:Math.round(img[id]),word:word(id,img[id])})),
-    history:img.history.slice(0,5),viral:img.viral.slice(0,3),brand:img.brand?{...img.brand,...BRANDS.find(b=>b.id===img.brand.id)}:null,
-    offers:img.offers.map(o=>({...o,...BRANDS.find(b=>b.id===o.id)})),apology:apologyBlocked(state),backlashChance:Math.round(Math.min(1,img.controversy>=15?img.controversy*BACKLASH:0)*100)};
+    history:img.history.slice(0,5),viral:img.viral.slice(0,3),
+    apology:apologyBlocked(state),backlashChance:Math.round(Math.min(1,img.controversy>=15?img.controversy*BACKLASH:0)*100)};
 }

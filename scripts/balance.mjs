@@ -24,6 +24,8 @@ import * as Arc from '../career-arc.js';
 import * as Rights from '../rights.js';
 import * as Team from '../team.js';
 import * as Roll from '../rollout.js';
+import * as Merch from '../merch.js';
+import * as Spon from '../sponsors.js';
 import {ATTRIBUTES,PRESETS} from '../model.js';
 import {installCatalogue} from '../audio-catalogue.js';
 import fs from 'fs';
@@ -49,7 +51,7 @@ export function buyLight(s,id){
 export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,track=false,keep=false}={}){
   const full=ARCHETYPES[id],a={...full,rate:full.rate*effort,shows:full.shows*effort,every:full.every/effort,channels:effort<1?full.channels.slice(0,1):full.channels},r=B.seeded(`balance:${id}:${run}`),start=[1988,1996,2004,2012,2020,2024][run%6],home=['New York','Atlanta','Houston','Los Angeles','Chicago','Memphis'][(run*5)%6];
   const s=C.startCareer({name:'Test Artist',picks:{...a.picks},scene:home,era:'2020s'},{ambition:a.ambition,artistId:`balance-${id}-${run}`,startYear:start,difficulty});R.ensure(s);L.ensure(s);
-  const did={write:0,record:0,release:0,shows:0,projects:0,diss:0,rests:0,breaks:0,books:0,varied:0,campaigns:0,deals:0,turns:0,beats:0,hires:0,rollouts:0,surprises:0};let n=0,style=a,lastProject=0,lowest=s.cash;
+  const did={write:0,record:0,release:0,shows:0,projects:0,diss:0,rests:0,breaks:0,books:0,varied:0,campaigns:0,deals:0,turns:0,beats:0,hires:0,rollouts:0,surprises:0,merch:0,sponsors:0,duties:0,brand:0};let n=0,style=a,lastProject=0,lowest=s.cash;
   const attempt=(what,f)=>{try{const out=f();if(did[what]!=null)did[what]++;return out??true;}catch(e){if(!/action|energy|Costs|cash|\$|recover|month|week|record|release|studio|battle|offer|room/i.test(e.message))throw e;return null;}};
   const can=x=>!C.blocked(s,x);
   const gig=()=>{const booked=Book.tonightBooking(s);
@@ -75,6 +77,15 @@ export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,
     if(careful&&week===0&&!s.ended){for(const m of Team.asking(s))Team.answerRaise(s,m.role,m.ask.want*24<s.cash*.3?'yes':'half');
       for(const role of Object.keys(Team.ROLES)){if(Team.hireBlocked(s,role))continue;const p=Team.candidates(s,role).filter(x=>!x.blocked&&(Team.wages(s)+x.pay)*24<s.cash*.3).sort((a,b)=>b.pay-a.pay)[0];
         if(p&&attempt('hires',()=>Team.hire(s,role,p.id))){for(const t of Team.tasksOf(role))Team.setTask(s,role,t.id,'do');break;}}}
+    // Something to sell, sponsors that suit, and what was promised to them. A clothing line once there's money to lose.
+    if(careful&&week===0&&!s.ended&&s.fans>=3000){const m=Merch.ensure(s),low=Merch.low(s);
+      if(low&&s.cash>Merch.again(s,low.l.id,Merch.runFor(low.n))*5)attempt('x',()=>Merch.reorder(s,low.l.id,Merch.runFor(low.n)));
+      if(m.lines.filter(l=>l.left).length<3){const best=Merch.products(s).filter(p=>!Merch.PRODUCTS[p].project&&!m.lines.some(l=>l.product===p)).map(product=>({product,design:Merch.designs(s).filter(d=>d.now&&d.id!=='feud').sort((x,y)=>y.now.fit-x.now.fit)[0].id,ref:null,quality:'good',price:'fair',limited:false,run:250})).map(x=>({...x,run:Merch.runFor(Merch.demand(s,x).n*1.4)})).filter(x=>Merch.quote(s,x).profit>0&&Merch.quote(s,x).cost<s.cash*.15)[0];if(best&&!Merch.orderBlocked(s,best))attempt('merch',()=>Merch.order(s,best));}
+      for(const p of Merch.places(s))if(!p.on&&p.cost<s.cash*.05)attempt('x',()=>Merch.openPlace(s,p.id));
+      for(const o of [...Spon.ensure(s).offers])if(!Spon.signBlocked(s,o.id)&&s.sponsors.deals.length<2)attempt('sponsors',()=>Spon.sign(s,o.id));
+      for(const x of Spon.open(s))if(x.own&&!Spon.doBlocked(s,x.deal,x.n))attempt('duties',()=>Spon.perform(s,x.deal,x.n));
+      if(!m.brand&&s.cash>Merch.lineCost(s)*15&&!Merch.foundBlocked(s))attempt('brand',()=>Merch.found(s,'Test Clothes','street'));
+      if(m.brand&&s.cash>Merch.seasonCost(s,'full')*8&&!Merch.seasonBlocked(s,'full'))attempt('x',()=>Merch.season(s,'full'));}
     // Songs: say yes to people who want to use one, and let somebody collect the publishing.
     if(week===0){for(const q of [...Rights.ensure(s).requests])Rights.answer(s,q.id,'yes');if(careful&&!s.rights.publisher&&!Rights.publishingBlocked(s,'ledger-lane'))attempt('x',()=>Rights.signPublisher(s,'ledger-lane'));}
     // A deal, if that's the plan and one is on the table.

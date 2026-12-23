@@ -3,6 +3,7 @@
 // Appointments are the dates with someone waiting on you: an interview, a showcase, a meeting at your label.
 // You can say yes (it goes on the plan, and missing it costs more) or cancel (a little goodwill, and it's gone).
 // Pure rules: no DOM.
+import * as Spon from './sponsors.js';
 import * as Roll from './rollout.js';
 import * as C from './career.js';
 import * as Box from './inbox.js';
@@ -134,7 +135,8 @@ export function entries(state){
   const life=state.deal?D.life(state):null,l=state.deal?L.label(state.deal.label):null;
   for(const o of life?.open??[])add({id:`deal:${o.kind}:${o.n??o.created}`,week:o.due*WPM+WPM-1,kind:'deadline',title:`Due to ${l?.short??'your label'}: ${o.label.toLowerCase()}`,detail:'Missing it costs satisfaction.',spot:'laptop'});
   if(state.deal?.ends!=null)add({id:'deal:ends',week:state.deal.ends*WPM,kind:'deadline',title:`Your deal with ${l?.short??'your label'} ends`,detail:life?.bidding?'Other labels can bid now.':'Renew, or go your own way.',spot:'phone'});
-  for(const o of Img.ensure(state).offers??[]){const b=Img.BRANDS.find(x=>x.id===o.id);if(b)add({id:`brand:${o.id}`,week:o.expires*WPM+WPM-1,kind:'brand',title:`${b.name} offer runs out`,detail:'Answer it from your press page.',spot:'laptop'});}
+  for(const o of Spon.ensure(state).offers)add({id:`brand:${o.id}`,week:o.expires*WPM-1,kind:'brand',title:`${Spon.sponsor(o.id).name} offer runs out`,detail:'Answer it from the merch shop.',spot:'laptop'});
+  for(const x of Spon.open(state))add({id:`duty:${x.deal}:${x.n}`,week:x.due*WPM+WPM-1,kind:'deadline',title:`${x.name}: ${Spon.duty(x.k).label.toLowerCase()}`,detail:Spon.duty(x.k).how,spot:x.k==='wear'?'exit':x.k==='talk'?'phone':'laptop'});
   for(const r of R.CAST){const c=state.rivals?.cast?.[r.id];if(c?.nextDrop==null)continue;const w=c.nextDrop*WPM+(c.dropWeek??0);
     add({id:`drop:${r.id}`,week:Math.max(w,now),kind:'rival',title:`${r.name} drops a new ${R.dropKind(r.id,(c.releases??0)+1)}`,detail:'Word around the city. Releasing the same week splits the attention.'});}
   for(let k=1;k<=VIEW_MONTHS;k++){const mm=m+k;

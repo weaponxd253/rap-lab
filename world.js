@@ -22,6 +22,7 @@ import * as Moves from './moves.js';
 import * as Rights from './rights.js';
 import * as Team from './team.js';
 import * as Roll from './rollout.js';
+import * as Spon from './sponsors.js';
 
 export const RIVALS_WEEK=1,BUSINESS_WEEK=2;   // 0-based: the end of week 2 and week 3
 export const MAX_SKIP=12;                      // weeks "the next event" looks ahead
@@ -53,6 +54,7 @@ export function endWeek(state,random=Math.random){
   R.weekly(state,random);
   const ended=C.endWeek(state);
   Roll.weekly(state,random);   // last week's step of a rollout, and the record itself when its day comes
+  Spon.check(state);           // shows and interviews that kept a promise to a sponsor
   Box.refresh(state);
   if(ended)state.monthStart=snapshot(state);
   return {month:ended?before:null};
@@ -70,6 +72,7 @@ export function signals(state){
     rights:Rights.ensure(state).requests.length,
     team:Team.asking(state).length,
     leak:state.rollout?.leaked?1:0,
+    sponsors:(state.sponsors?.offers.length??0)+(state.sponsors?.deals??[]).filter(d=>d.duties.some(x=>!x.done&&x.due<=state.month)).length,
     meeting:state.deal?.meeting&&!state.deal.meetingSeen?1:0,
     released:(state.songs??[]).filter(s=>s.status==='released').length,
     due:(D.life(state)?.open??[]).filter(o=>o.left<=0).length,
@@ -77,7 +80,7 @@ export function signals(state){
   };
 }
 // Most specific first: a release brings press with it, and the release is the news.
-const REASONS={ended:'The career is over',released:'Your release is out',meeting:'Your label called you in',offers:'A new offer',rights:'Somebody wants to use a song of yours',team:'Somebody on your team wants a word',due:'A deadline this month',leak:'Your record leaked',
+const REASONS={ended:'The career is over',released:'Your release is out',meeting:'Your label called you in',offers:'A new offer',rights:'Somebody wants to use a song of yours',team:'Somebody on your team wants a word',sponsors:'A sponsor needs an answer',due:'A deadline this month',leak:'Your record leaked',
   rivals:'A rival made a move',messages:'A new message',press:'The press wrote about you'};
 // The most important thing that went up between two readings, as words; null when nothing did.
 export function interrupt(before,after){

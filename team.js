@@ -19,6 +19,8 @@ import {label} from './labels.js';
 import {seeded} from './beats.js';
 import {level} from './difficulty.js';
 import * as Roll from './rollout.js';
+import * as Merch from './merch.js';
+import * as Spon from './sponsors.js';
 
 const round=Math.round,clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n));
 const cash=n=>`$${round(n).toLocaleString('en-US')}`;
@@ -151,6 +153,13 @@ const TASKS=[
   {id:'rollout',role:'marketing',label:'Fill empty weeks of a rollout',limit:{label:'Most to spend on one week',options:[[.02,'2% of your cash'],[.05,'5% of your cash'],[.1,'10% of your cash']],start:.05},find:(state,m)=>{
     const w=Roll.empty(state)[0];if(w==null)return null;const s=Roll.fill(state,w,state.cash*(m.limits.rollout??.05)*(1+Math.max(0,60-m.r.judgment)/150));if(!s)return null;
     return {key:`rollout:${state.rollout.start}:${w}`,title:`${Roll.name(state,s.id)} in week ${w+1} of the rollout`,why:`Nothing is planned that week. ${cash(Roll.price(state,s.id))}.`,go:()=>{Roll.add(state,s);return `Added to the rollout: ${Roll.name(state,s.id).toLowerCase()}`;}};}},
+  {id:'restock',role:'marketing',label:'Order more of what\'s selling',limit:{label:'Most to spend on one order',options:[[.02,'2% of your cash'],[.05,'5% of your cash'],[.1,'10% of your cash']],start:.05},find:(state,m)=>{
+    const x=state.merch?.lines.length?Merch.low(state):null;if(!x)return null;const max=state.cash*(m.limits.restock??.05)*(1+Math.max(0,60-m.r.judgment)/150),run=Merch.RUNS.filter(r=>r<=x.n*3&&Merch.again(state,x.l.id,r)<=max).at(-1);if(!run||Merch.againBlocked(state,x.l.id,run))return null;
+    return {key:`restock:${x.l.id}:${state.month}`,title:`Order ${run.toLocaleString('en-US')} more: ${x.l.title}`,why:`${cash(Merch.again(state,x.l.id,run))}. There are ${x.l.left.toLocaleString('en-US')} left and about ${round(x.n).toLocaleString('en-US')} sell in a month.`,go:()=>{Merch.reorder(state,x.l.id,run);return `Ordered ${run.toLocaleString('en-US')} more: ${x.l.title}`;}};}},
+  {id:'sponsor',role:'business',label:'Take sponsors that suit you',limit:{label:'Least it should pay a month',options:[[0,'Any amount'],[5000,'$5,000'],[25000,'$25,000'],[100000,'$100,000']],start:0},find:(state,m)=>{
+    // They get you the money first, if they can. Two at a time leaves you room to say yes yourself.
+    const s=Spon.ensure(state);if(s.deals.length>=2)return null;const o=s.offers.filter(o=>o.score>=Spon.SUITS&&!Spon.signBlocked(state,o.id)&&Spon.offerPay(state,o)>=(m.limits.sponsor??0)).sort((a,b)=>Spon.offerPay(state,b)-Spon.offerPay(state,a))[0];if(!o)return null;const n=Spon.sponsor(o.id).name;
+    return {key:`sponsor:${o.id}:${o.month}`,title:`Sign with ${n}`,why:`About ${cash(Spon.offerPay(state,o))} a month for ${o.months} months. You\'ll still have to turn up.`,go:()=>{Spon.sign(state,o.id);return `Signed with ${n}`;}};}},
   {id:'cover',role:'creative',label:'Get a real cover made for announced songs',find:state=>{
     const s=state.songs.find(x=>x.status==='scheduled'&&x.prep&&x.prep.cover?.kind!=='commissioned'),n=Rel.commissionCost(state);if(!s||state.cash<n*3)return null;
     return {key:`cover:${s.id}`,title:`Commission a cover for "${s.title}"`,why:`${cash(n)}. People notice.`,go:()=>{Books.post(state,-n,'marketing',`Cover for "${s.title}"`);s.prep.cover=Rel.commissioned(s);return `Commissioned the cover for "${s.title}": ${cash(n)}`;}};}}

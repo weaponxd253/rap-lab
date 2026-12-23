@@ -2,6 +2,7 @@
 // Tez, Kade and the rivals, Theo and the label executives, and Julian keep writing where they always
 // have (state.messages, rivals.messages, labels.messages, indie.messages). The inbox reads them as
 // threads, one per contact. Invites with an expiry date live here in state.inbox.
+import * as Spon from './sponsors.js';
 import * as Dialogue from './dialogue.js';
 import * as E from './era.js';
 import * as Tech from './tech.js';
@@ -118,7 +119,7 @@ export function threads(state){
   // The new faces in the business, by email once there is email.
   for(const m of state.industry?.messages??[]){const p=Ind.person(m.from);if(p)push(p.contact??p.id,{name:p.name,role:Ind.roleOf(state,p.id),portraits:p.portraits},m,'industry',true);}
   // Brands: the partnerships team, by email once there is email.
-  for(const m of state.image?.messages??[]){const b=Img.BRANDS.find(x=>x.id===m.brand);if(b)push(`brand:${b.id}`,{name:b.name,role:'Brand partnerships'},m,'image',true);}
+  for(const m of state.image?.messages??[]){const b=Spon.sponsor(m.brand);if(b)push(`brand:${b.id}`,{name:b.name,role:'Brand partnerships'},m,'image',true);}
   // Whatever was sent through comms.js (comms.send), under its sender.
   for(const m of state.comms?.sent??[])push(m.from,{name:m.name,role:m.role,portraits:m.portraits},m,'comms',m.kind==='email');
   // Written lines (dialogue.js): the career keeps who, when and about what, the words come from the library.
@@ -147,9 +148,9 @@ export function replies(state,id){
     return [];
   }
   if(id.startsWith('brand:')){
-    const bid=id.slice(6),img=state.image;
-    if(img?.offers.some(o=>o.id===bid))return [{id:'brand-yes',label:'Take the deal',detail:`Paid monthly for six months. Mainstream appeal up, a little street credibility down.`},{id:'brand-no',label:'Pass',detail:'A little street credibility for saying no.'}];
-    return [{id:'image',label:'Your public image',detail:'How people see you, and what the deal pays.'}];
+    const bid=id.slice(6),o=Spon.ensure(state).offers.find(x=>x.id===bid);
+    if(o)return [{id:'sponsors',label:'See the terms',detail:`${Spon.DEALS[Spon.sponsor(bid).deal]}, for ${o.months} months. You can ask for better.`},{id:'brand-no',label:'Pass',detail:'They\'ll ask somebody else.'}];
+    return [{id:'sponsors',label:'Your sponsors',detail:'What each deal pays, and what you owe them.'}];
   }
   if(id===SCOUT_ID)return [{id:'labels',label:'Open the labels',detail:'Who\'s watching, and how close they are.'}];
   if(id.startsWith('exec:'))return state.deal?.meeting?[{id:'meeting',label:'Go to the meeting',detail:'Costs no action.'}]:[{id:'deal',label:'Your deal',detail:'Time left, what you owe, the fine print.'}];

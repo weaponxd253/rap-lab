@@ -9,6 +9,8 @@ import * as Audience from './audience.js';
 import * as E from './era.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
+import * as Merch from './merch.js';
+import * as Spon from './sponsors.js';
 import * as Feed from './feed.js';
 import * as Camp from './campaigns.js';
 import * as Charts from './charts.js';
@@ -38,7 +40,7 @@ import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS,advanceLeft} from 
 export const WEEKS_PER_MONTH=4;
 export const ACTIONS_PER_WEEK=7;
 // What each activity costs in actions. Looking at messages, charts and news is free.
-export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1,night:1,tour:2};
+export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1,night:1,tour:2,merch:1,promo:1};
 export const actionCost=action=>ACTION_COST[action]??1;
 export const WEEK_RECOVERY=12;   // energy back at the end of every week
 export const RETIRE_AFTER_MONTHS=36;
@@ -63,7 +65,7 @@ function managerTake(state,income){const m=manager(state);if(!m)return 0;const c
 export const BROKE_MONTHS_LIMIT=6;
 export const brokeLimit=state=>level(state).broke;
 export const livingCost=state=>Arc.upkeep(state);
-export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-20,rehearse:10,night:15,tour:20};
+export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-20,rehearse:10,night:15,tour:20,merch:5,promo:10};
 
 // Attribute recipes from docs/career-mode.md.
 export const SONG_TYPES={
@@ -541,6 +543,7 @@ export function finishShow(state,result,random=Math.random,terms=null){
   state.pendingShow=false;state.stats.shows++;state.lastShow={month:state.month,grade:result.grade};
   Img.onShow(state,result.grade);
   const crowd=terms?.crowd??expectedCrowd(state),show=roll(state.build,SHOW_RECIPE,random);
+  if(!state.pendingTour)Merch.crowd(state,crowd);   // a tour carries its own boxes
   if(state.stats.shows===1)milestone(state,'first-show',{crowd});
   let fee=Math.round((60+crowd*2)*(.6+.8*show)*(.8+.5*skill(rating(state.build,'business'))));
   if(terms?.fee!=null)fee=Math.round(terms.fee);else if(terms?.share)fee=Math.round(fee*terms.share);
@@ -643,6 +646,7 @@ function closeMonth(state){
   Books.royalties(state,{streams,pay,rate});Rights.monthPlays(state,plays,rate);
   Music.recordRevenue(state,income,streams);
   const rent=livingCost(state);Books.post(state,-rent,'living','Rent and bills',{key:`rent:${state.month}`});state.stats.lifetimeStreams+=streams;
+  Merch.monthly(state);
   const {lost}=Arc.monthly(state,{income});
   Books.producersPaid(state,Production.settleRoyalties(state,{period:state.month,artistIncome:income,streams,paid:pay.paid}).total);
   const lastRelease=Math.max(-99,...state.songs.filter(s=>s.status==='released').map(s=>s.releasedMonth));
@@ -662,7 +666,7 @@ function closeMonth(state){
   Books.monthly(state);Rights.monthly(state);
   Music.advance(state);Art.monthly(state);
   dealMonth(state);B.monthly(state);Dialogue.monthly(state);
-  Img.monthly(state);Feed.monthly(state);
+  Img.monthly(state);Spon.monthly(state);Feed.monthly(state);
   // New technology and a new era arrive with the new year.
   eraNews(state);
   // Devices: arrivals told once, and a label wants to be able to reach you.

@@ -22,6 +22,9 @@ import * as Team from './team.js';
 import {renderTeam} from './team-ui.js';
 import * as Roll from './rollout.js';
 import {renderRollout} from './rollout-ui.js';
+import * as Merch from './merch.js';
+import * as Spon from './sponsors.js';
+import {renderMerch} from './merch-ui.js';
 import {clause,runsOwn,advanceLeft,matters} from './deal-types.js';
 import * as WR from './songwriting.js';
 import {renderLyricNotebook,writingArt} from './lyric-notebook.js';
@@ -1562,17 +1565,17 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='compare'||panel==='dna'||panel==='studio'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'||panel==='rights'||panel==='team'||panel==='rollout'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='compare'||panel==='dna'||panel==='studio'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'||panel==='rights'||panel==='team'||panel==='rollout'||panel==='merch'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
-const PANEL_NAMES={rollout:'the rollout',team:'your team',rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
+const PANEL_NAMES={merch:'the merch shop',rollout:'the rollout',team:'your team',rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
 const PANELS={
   venue:()=>venuePanel(),
   tour:()=>tourPanel(),
   business:()=>{
     const list=Biz.open(state);
-    const goTo=x=>()=>{if(x.go.thread){hubTab='messages';hubThread=x.go.thread;Box.read(state,x.go.thread);save();sub('phone');}else if(x.go.panel==='meeting')enterMeeting();else if(x.go.panel==='rights')openRights(x.go.page);else{if(x.go.panel==='team')Object.assign(teamView,{page:'desk',note:null});sub(x.go.panel);}};
+    const goTo=x=>()=>{if(x.go.thread){hubTab='messages';hubThread=x.go.thread;Box.read(state,x.go.thread);save();sub('phone');}else if(x.go.panel==='meeting')enterMeeting();else if(x.go.panel==='rights')openRights(x.go.page);else if(x.go.panel==='merch')openMerch('sponsors');else{if(x.go.panel==='team')Object.assign(teamView,{page:'desk',note:null});sub(x.go.panel);}};
     return frame('Open business','What\'s waiting on you in the business: answers, meetings, money, favours and fights.',
       list.length?el('ul',{class:'biz-list'},...list.map(x=>el('li',{},el('button',{type:'button',class:`biz-item${x.urgent?' urgent':''}`,onclick:goTo(x)},
         el('img',{src:x.icon,alt:'','aria-hidden':'true'}),el('span',{},el('strong',{text:x.title}),el('small',{text:x.detail})),x.urgent?el('em',{text:'Now'}):null))))
@@ -1742,6 +1745,7 @@ const PANELS={
         el('button',{type:'button',class:'link-button',text:'Compare it with your other choices',onclick:()=>{compareView.page='offers';sub('compare');}}),
         el('button',{type:'button',class:'link-button',text:'Back to the labels',onclick:()=>{offerView=null;goTo('labels');}})));
   },
+  merch:()=>frame('Merch and sponsors','What you sell, who pays you to be seen, and your own clothes.',merchPage()),
   rollout:()=>frame('Rollout','Build up to a release week by week, or drop it with no warning.',rolloutPage()),
   team:()=>frame('Your team','The people who work for you. They bring you ideas and do what you\'ve approved. The rest stays yours.',teamPage()),
   rights:()=>frame('Your rights','Every song is two things: the recording, and the song itself. Each has its own owners.',renderRights({state,view:rightsView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}})),
@@ -1848,6 +1852,16 @@ function openRollout(kind=null,id=null,look={}){Object.assign(rollView,{draft:ki
 function rolloutPage(){
   return renderRollout({state,view:rollView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);},
     onSurprise:(kind,r)=>showReactions(kind==='song'?{songId:r.id}:{album:r.id})});
+}
+const merchView={page:'shop'};
+function openMerch(page='shop'){Object.assign(merchView,{page,draft:null,said:null});sub('merch');}
+function merchPage(){return renderMerch({state,view:merchView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}});}
+// On the Money tab: what you sell and who pays you, in a line.
+function merchBlock(){
+  const m=Merch.ensure(state),s=Spon.ensure(state),left=m.lines.reduce((n,l)=>n+l.left,0),todo=s.offers.length+Spon.open(state).filter(x=>x.own).length;
+  return el('section',{class:'masters-block'},el('img',{class:'doc-icon',src:'assets/business/money/merchandise.webp',alt:'','aria-hidden':'true'}),el('span',{class:'eyebrow',text:'MERCH AND SPONSORS'}),
+    el('p',{text:`${left?`${left.toLocaleString('en-US')} things in stock.`:'Nothing for sale.'} ${s.deals.length?`${s.deals.length} ${s.deals.length===1?'sponsor':'sponsors'}: ${s.deals.map(d=>Spon.sponsor(d.id).name).join(', ')}.`:'No sponsors.'}${m.brand?` ${m.brand.name} is yours.`:''}`}),
+    el('button',{type:'button',class:'ghost-button',text:todo?`Open merch and sponsors · ${todo} waiting`:'Open merch and sponsors',onclick:()=>openMerch(todo?'sponsors':'shop')}));
 }
 const teamView={page:'desk'};
 function teamPage(){
@@ -2216,7 +2230,7 @@ function hubReplies(id){
   const run=fn=>()=>{try{fn();save();render();}catch(e){toast(e.message);}};
   const go={'kade-yes':()=>R.answerKade(state,true),'kade-no':()=>R.answerKade(state,false),hire:()=>N.hire(state),decline:()=>N.decline(state),fire:()=>N.fire(state),
     reach:()=>R.reachOut(state,id),labels:()=>{panelBack.push(panel);panel='labels';},rivals:()=>{panelBack.push(panel);panel='rivals';},deal:()=>{hubTab='news';},meeting:()=>enterMeeting(),
-    'brand-yes':()=>{const b=Img.acceptBrand(state,id.slice(6));toast(`Signed with ${b.name}.`);},'brand-no':()=>Img.declineBrand(state,id.slice(6)),image:()=>{panelBack.push(panel);panel='laptop';laptopTab='press';}};
+    sponsors:()=>openMerch('sponsors'),'brand-no':()=>Spon.pass(state,id.slice(6)),image:()=>{panelBack.push(panel);panel='laptop';laptopTab='press';}};
   // An industry event's choices (politics.js).
   for(const x of r)if(x.id.startsWith('event:'))go[x.id]=()=>{const res=Pol.choose(state,x.id.slice(6));toast(res.won===null?res.note:`${res.won?'Landed':'Missed'}. ${res.note}`);};
   return el('div',{class:'iv-actions hub-replies'},...r.map((x,i)=>choice(x.label,x.detail,x.blocked??null,x.confirm?()=>{if(confirm(x.confirm))run(go[x.id])();}:run(go[x.id]),i===0&&!x.blocked?'hot small':'small')));
@@ -2469,6 +2483,7 @@ const PLACE_DO={
   studio:{detail:()=>C.labelStudio(state)?'Your label books it':`Sessions · ${money(C.proSessionCost(state))} a song`,go:()=>sub('mic')},
   beats:{detail:()=>`Beats · ${B.unused(state).length} in your stash`,go:()=>openBeats({back:'exit'})},
   electronics:{detail:()=>{const n=Tech.unseen(state).length;return n?`Phones and computers · ${n} new`:'Phones and computers';},go:()=>sub('shop')},
+  merch:{detail:()=>{const o=Spon.ensure(state).offers.length,n=Merch.ensure(state).lines.filter(l=>l.left).length;return o?`Merch · ${o} sponsor${o>1?'s':''} waiting`:n?`Merch · ${n} on sale`:'Merch and sponsors';},go:()=>openMerch(Spon.ensure(state).offers.length?'sponsors':'shop')},
   labels:{detail:()=>{const c=L.cards(state),n=c.filter(x=>x.stage!=='unknown').length,o=c.filter(x=>x.offer).length;return o?`Labels · ${o} offer${o>1?'s':''} waiting`:n?`Labels · ${n} watching`:'Labels · nobody watching yet';},go:()=>sub('labels')}
 };
 // How you take the stage with a set (show.js): play it all, play the opener, or simulate.
@@ -2801,7 +2816,7 @@ $('as-leave').onclick=()=>exitAlbumStudio();
 const moneyView={page:'home'};
 const LAPTOP={
   team:()=>teamPage(),
-  money:()=>el('div',{},mastersBlock(),renderMoney({state,view:moneyView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}})),
+  money:()=>el('div',{},mastersBlock(),merchBlock(),renderMoney({state,view:moneyView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}})),
   identity:()=>renderIdentity({state,view:identityView,onRender:()=>renderPanel(),monthName,onSong:showDna,onProducer:id=>openBeats({producer:id,back:'laptop'})}),
   history:()=>renderMusicHistory({state,view:musicHistoryView(),onRender:()=>renderPanel(),onAction:musicHistoryAction,onProducer:id=>openBeats({producer:id,back:'laptop'}),onTour:()=>sub('tour'),onCollaboration:()=>{laptopTab='music';renderPanel();}}),
   gear:()=>{
@@ -2870,7 +2885,7 @@ function imageCard(){
     el('h4',{text:'Public image'}),
     el('div',{class:'image-metrics'},...v.metrics.map(bar)),
     v.backlashChance?el('p',{class:'image-warn',text:`Controversy is paying out hype, but there's a ${v.backlashChance}% chance a month it turns into a backlash. It fades on its own.`}):null,
-    v.brand?el('p',{class:'muted',text:`${v.brand.name}: ${v.brand.earned?`paid ${money(v.brand.earned)} so far`:'first payment at the end of the month'}, until ${monthName(v.brand.ends)}. A backlash or a sour public ends it.`}):null,
+    Spon.ensure(state).deals.length?el('p',{class:'muted',text:`Sponsors watching this: ${state.sponsors.deals.map(d=>`${Spon.sponsor(d.id).name} (${Spon.mood(d).toLowerCase()})`).join(', ')}. Trouble in public can end a deal.`}):null,
     v.history.length?el('ul',{class:'news-list'},...v.history.map(h=>el('li',{class:h.tone,text:`${monthName(h.month)} · ${h.text}`}))):null,
     choice('Put out a statement','Controversy down, some of the public back. Costs 3 respect, and each one works less.',v.apology,run(()=>{Img.apologize(state,C.changeRespect);toast('Statement out.');}),'small'));
 }
@@ -2974,9 +2989,11 @@ function showReport(before,skipped=null){
   const liveNew=[...new Set([before.month,state.month])].flatMap(m=>LC.earnedIn(state,m));
   const press=Press.fresh(state);
   if(state.chart?.note?.month===state.month)notes.push(`You're number ${state.chart.note.rank} on ${state.chart.note.name}'s trending list.`);
-  {const im=state.image?.last;if(im&&im.month===state.month){if(im.backlash)notes.push('Backlash: the public turned on you. Sentiment and labels took the hit.');
-    if(im.paid)notes.push(`${state.image.brand?Img.BRANDS.find(b=>b.id===state.image.brand.id).name:'Your brand deal'} owes you ${money(im.paid)} for this month. It pays next month.`);
-    if(im.lost)notes.push(`${im.lost} ended your deal.`);if(im.offer)notes.push(`${im.offer} wants you in a campaign. Check your messages.`);}}
+  {const im=state.image?.last;if(im&&im.month===state.month){if(im.backlash)notes.push('Backlash: the public turned on you. Sentiment and labels took the hit.');}}
+  {const x=state.sponsors?.last;if(x&&x.month===state.month){if(x.paid)notes.push(`${x.names.join(' and ')} ${x.names.length===1?'owes':'owe'} you ${money(x.paid)} for this month. It comes next month.`);
+    for(const y of x.missed)notes.push(`You didn't turn up for ${y.name}: ${y.what.toLowerCase()}. They kept the month's money.`);
+    if(x.lost)notes.push(`${x.lost} ended your deal.`);if(x.warned)notes.push(`${x.warned} is worried. Check your messages.`);if(x.offer)notes.push(`${x.offer} wants to work with you. The terms are in the merch shop.`);}}
+  {const x=state.merch?.last;if(x&&x.month===state.month){if(x.sold)notes.push(`Merch: ${x.sold.toLocaleString('en-US')} sold for ${money(x.revenue)}.${x.out.length?` Sold out: ${x.out.join(', ')}.`:''}`);if(x.brand)notes.push(`${state.merch.brand?.name??'Your clothes'}: ${x.brand.mine>=0?`${money(x.brand.mine)} profit`:`${money(-x.brand.mine)} lost`} this month.`);}}
   {const sz=state.seasons?.last;if(sz&&sz.month===state.month){
     if(sz.trend)notes.push(`New season: ${sz.trend.news}`);
     if(sz.review)notes.push(`${sz.review.name}'s quarterly review: ${sz.review.mood==='good'?'they\'re happy. More behind your next single.':sz.review.mood==='bad'?'they want more next quarter.':'steady.'}`);
