@@ -30,6 +30,7 @@ import * as Dialogue from './dialogue.js';
 import {DIFFICULTIES,DEFAULT as NORMAL,level} from './difficulty.js';
 import {projectType} from './artistry-data.js';
 import * as Books from './finance.js';
+import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS} from './deal-types.js';
 
 // Time moves in weeks, four to a month (docs/career-mode.md 16K). Money, streams and reports stay monthly.
 export const WEEKS_PER_MONTH=4;
@@ -250,7 +251,7 @@ export function startRecord(state,songId,{booked=false,beat=null,room=null}={}){
   state.actionsLeft-=actionCost('record');state.energy=clamp(state.energy-ENERGY.record,0,100);Arc.onAction(state,'record');
   const cost=roomCost(state,room);
   // Signed: the label books its studio and adds the cost to what you owe. Independent: you pay the room.
-  if(labelRoom(state))state.deal.balance+=state.deal.recording;
+  if(labelRoom(state)&&clause(state.deal,'recoup')!=='advance')payLater(state.deal,state.deal.recording);
   else{Books.post(state,-cost,'studio',`Recording "${song.title}" ${ROOMS[room].short}`);if(room!=='home'){(state.stats.studio??=0);state.stats.studio+=cost;}}
   return {song,room,beat,cost};
 }
@@ -325,8 +326,17 @@ export function release(state,songId,random=Math.random,{scheduled=false}={}){
   Rel.afterRelease(state,song);
   return song;
 }
-// With recoupable marketing in the contract, half of each push goes on what you owe.
-function recoupPush(state,push){const d=state.deal;if(push&&d?.marketing&&d.traps.includes('recoupMarketing'))d.balance+=Math.round(d.marketing/2);}
+// What the label spends and wants back: out of your share, or in a joint venture out of the shared money before the split.
+function payLater(d,n){if(costsOffTop(d))d.pot=(d.pot??0)+n;else d.balance+=n;}
+// With recoupable marketing in the contract, half of a marketing budget goes on what you owe twice a year. In a partnership you pay your half
+// yourself; what you don't have, they cover and take back.
+function recoupPush(state,push){
+  const d=state.deal,partner=DEAL_TYPES[d?.type]?.halfMarketing;if(!push||!d?.marketing||!(partner||clause(d,'recoup')==='all'||d.traps.includes('recoupMarketing')))return;
+  // One bill for the season, however many records you put out in it. Charged per release, a busy artist could never clear it.
+  if(d.billed!=null&&state.month-d.billed<CAMPAIGN_MONTHS)return;d.billed=state.month;const half=Math.round(d.marketing/2);
+  if(partner){const now=Math.min(half,Math.max(0,Math.round(state.cash)));if(now)Books.post(state,-now,'marketing','Your half of the campaign');d.balance+=half-now;}
+  else payLater(d,half);
+}
 // Releases close together split the audience: each other song out in the last eight weeks takes a share.
 export const ATTENTION_WINDOW=2*WEEKS_PER_MONTH;   // about the gap between singles in the real business
 export function attention(state){
@@ -340,7 +350,7 @@ function countRelease(state){state.stats.releases++;const year=Math.floor(state.
 const reach=(song,p)=>.5*song.quality+.3*p.hook+.2*p.production;
 // Loyal fans stay for the words and the way you say them.
 const loyaltyPull=song=>{const p=songParts(song);return clamp(((p.lyrics+p.delivery)/2-60)/20,-1,2);};
-function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakout=true,odds=1}={}){
+function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakout=true,odds=1,side=false}={}){
   const t=songType(song),era=E.rules(state),q=song.quality,p=songParts(song),art=Art.launchEffects(state,song);
   // First-month streams come from two places. Fans stream it, but only new listeners can become new fans.
   // New listeners hear the hook and the production first; fans hear the whole song.
@@ -349,13 +359,14 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   // New listeners: local and playlist reach, plus word of mouth from your fans.
   let discovery=(2000*(1+state.hype/25)*era.reach+Audience.talkers(state.fans)*.25*(1+state.hype/50))*catchy*discShare;
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
-  const deal=state.deal,push=deal?marketingPush(deal,song):0;
+  const deal=side?null:state.deal,push=deal?marketingPush(deal,song):0;
   discovery*=Arc.reach(state);   // how fresh you still are to people, and how hard the industry is
   discovery*=Img.reception(state)*Feed.teaser(song)*Live.favourite(song)*Seasons.trendBoost(state,song);   // the quarter's trend   // the public's mood: ±12.5% at the extremes
   discovery*=Music.evaluate(state,song).commercialMultiplier*art.reach;   // what the song is, and whether it did what it set out to do
   if(deal){discovery*=1+push+(deal.reviewBoost??0);deal.reviewBoost=0;song.masters=deal.masters;song.label=deal.label;}
   // Independent (or distributed): a campaign you paid for, and a manager pitching playlists.
-  if(!deal||deal.type==='distribution'){const cp=Camp.push(state,song);discovery*=1+cp+(state.manager?.05:0);if(cp)song.campaignPush=cp;}
+  if(side)Object.assign(song,{masters:'artist',label:null});
+  if(runsOwn(deal)){const cp=Camp.push(state,song);discovery*=1+cp+(state.manager?.05:0);if(cp)song.campaignPush=cp;}
   // A breakout puts the song in front of a huge new audience. Hitmaking drives the odds.
   const breakoutChance=breakout?skill(rating(state.build,'hitmaking'))**2*.05*t.breakout*era.virality*(reach(song,p)/80)*Camp.breakout(state,song)*Arc.luck(state)*odds:0;
   if(random()<breakoutChance){discovery+=1e5*10**random()*era.virality*catchy;song.breakout=true;state.stats.breakouts++;state.hype=clamp(state.hype+20,0,100);}
@@ -400,14 +411,16 @@ export function releaseProject(state,projectId,random=Math.random){
   const sweet=order.length>=type.sweet[0]&&order.length<=type.sweet[1]?2:0,fresh=order.filter(s=>s.status==='recorded');
   const album=putOut(state,order,random,{title:p.title||null,critic:q.quality+gain.critic+sweet,cohesion:report,loyalty:gain.loyalty,decay:gain.decay,reach:type.reach,respect:gain.respect,singles:p.singles,
     // A label counts a full album of mostly new songs. A mixtape, an EP and a compilation are yours to give away.
-    commit:type.commit&&order.length>=ALBUM_MIN&&fresh.length>=order.length/2,compilation:!!type.catalogue,
+    commit:type.commit&&order.length>=ALBUM_MIN&&fresh.length>=order.length/2,side:!type.commit&&sideProjects(state),compilation:!!type.catalogue,
     extra:{type:type.id,vision:p.vision,partner:p.partner,sequence:report.tracks.map(t=>t.kind==='interlude'?{interlude:t.interlude,title:t.title}:{songId:t.songId,role:t.role}),singles:[...p.singles],depth:Math.round(report.tracks.filter(t=>t.kind==='song').reduce((n,t)=>n+t.emotion,0)/order.length)}});
   p.status='released';p.albumId=album.id;state.artistry.projects=state.artistry.projects.filter(x=>x.id!==p.id);
   // A song can sit on more than one draft. Once it's out, the others let it go.
   if(!type.catalogue)for(const d of state.artistry.projects){d.items=d.items.filter(i=>i.kind!=='song'||!order.some(s=>s.id===i.songId));d.singles=d.singles.filter(id=>!order.some(s=>s.id===id));}
   return album;
 }
-function putOut(state,songs,random,{title,critic:base,cohesion,loyalty,decay,reach=1,respect=0,singles=[],commit=false,compilation=false,extra={}}){
+// A label deal that leaves room for side projects: mixtapes and EPs are yours, and the label doesn't push them.
+const sideProjects=state=>!runsOwn(state.deal)&&clause(state.deal,'exclusive')==='side';
+function putOut(state,songs,random,{title,critic:base,cohesion,loyalty,decay,reach=1,respect=0,singles=[],commit=false,compilation=false,side=false,extra={}}){
   spend(state,'release');
   const critic=Math.round(clamp(base+normal(random)*5,0,100));
   const expectation=expected(state),respectChange=clamp((critic-expectation)/6,-8,11)*(compilation?.35:1)+respect;
@@ -420,14 +433,14 @@ function putOut(state,songs,random,{title,critic:base,cohesion,loyalty,decay,rea
   for(const s of fresh){
     s.critic=Math.round(clamp(criticScore(s,random)+Art.launchEffects(state,s).critic+Arc.critics(state),0,100));
     // Fans play the whole album, and it keeps getting played longer than a single.
-    const push=launch(state,s,random,{fans:.75*reach,discovery:(s===lead?1:singles.includes(s.id)?.8:.6)*reach*heard,breakout:s===lead});s.album=id;s.decay=Math.min(.92,s.decay+decay);
+    const push=launch(state,s,random,{fans:.75*reach,discovery:(s===lead?1:singles.includes(s.id)?.8:.6)*reach*heard,breakout:s===lead,side});s.album=id;s.decay=Math.min(.92,s.decay+decay);
     if(s===lead)recoupPush(state,push);
     B.afterRelease(state,s,random,{clash:false});Art.onReleased(state,s,{share:1.5/fresh.length});
   }
   // A collection sends people back to songs they already know. It doesn't launch them again.
   if(compilation)for(const s of songs){const n=Math.round((s.launchStreams??(s.totalStreams??0)*.3)*.06);s.discoveryStreams=(s.discoveryStreams??0)+n;s.monthlyStreams=(s.fanStreams??0)+s.discoveryStreams;}
   state.hype=clamp(state.hype+critic/100*(compilation?10:25*Math.min(1,.4+songs.length/10)),0,100);state.loyalty=clamp(state.loyalty+Arc.bond(state,compilation?Math.min(1.5,loyalty):loyalty),0,100);
-  const album={id,title:title??ALBUM_WORDS[Math.floor(random()*ALBUM_WORDS.length)],songIds:songs.map(s=>s.id),month:state.month,critic,tracks:songs.length,label:state.deal?.label??null,
+  const album={id,title:title??ALBUM_WORDS[Math.floor(random()*ALBUM_WORDS.length)],songIds:songs.map(s=>s.id),month:state.month,critic,tracks:songs.length,label:side?null:state.deal?.label??null,
     streams:songs.reduce((n,s)=>n+s.monthlyStreams,0)-(compilation?before:0),...extra,...(cohesion?{cohesion:{score:cohesion.score,tier:cohesion.tier,parts:cohesion.parts,arc:cohesion.arc?.label??null,line:cohesion.line}}:{})};
   album.cover=Rel.covers({id:`album${id}`,title:album.title})[0];for(const x of fresh)x.cover=album.cover;
   album.reactions=Rel.reactAlbum(state,album,songs);
@@ -441,20 +454,22 @@ function putOut(state,songs,random,{title,critic:base,cohesion,loyalty,decay,rea
 }
 // How much a label's marketing adds to a release's reach: about +12% on $60K, approaching +50% on a huge budget.
 export function marketingPush(deal,song){
-  if(!deal.marketing)return deal.type==='distribution'?.15:0;
+  const reach=runsOwn(deal)?.15:0;if(!deal.marketing)return reach;   // their distribution alone
   const full=deal.control!=='low'||songType(song)===SONG_TYPES.commercial;
   // A labelmate the label is backing over you takes a third of the push.
-  return .5*deal.marketing/(deal.marketing+2e5)*(full?1:.4)*(deal.priority&&deal.priority!=='you'?.67:1);
+  return reach+.5*deal.marketing/(deal.marketing+2e5)*(full?1:.4)*(deal.priority&&deal.priority!=='you'?.67:1);
 }
 // What streams pay you this month: everything after the distributor independent, or your royalty under a deal, which first pays back what you owe.
 export function payout(state,streams){
   const deal=state.deal;
   const musicalRevenue=Music.revenueFactor(state)*level(state).pay;
   // A manager takes his cut of independent and distributed money.
-  const manage=r=>{if(!state.manager||(deal&&deal.type!=='distribution'))return r;const cut=managerTake(state,r.income);return {...r,income:r.income-cut,cut};};
+  const manage=r=>{if(!state.manager||!runsOwn(deal))return r;const cut=managerTake(state,r.income);return {...r,income:r.income-cut,cut};};
   if(!deal)return manage({income:Math.round(streams*PAYOUT_PER_STREAM*musicalRevenue),recouped:0});
   // The statement may keep some back (money.js).
-  const share=Money.royalty(deal,streams,streams*GROSS_PER_STREAM*musicalRevenue),recouped=Math.min(deal.balance,share);
+  // In a joint venture the shared costs come off the top first, and the split is on what's left.
+  const gross=streams*GROSS_PER_STREAM*musicalRevenue,off=costsOffTop(deal)?Math.min(deal.pot??0,Math.round(gross)):0;if(off)deal.pot-=off;
+  const share=Money.royalty(deal,streams,gross,off),recouped=Math.min(deal.balance,share);
   deal.balance=Math.round(deal.balance-recouped);deal.recouped+=Math.round(recouped);deal.earned+=Math.round(share-recouped);
   Money.paid(deal,Math.round(recouped),Math.round(share-recouped));
   return manage({income:Math.round(share-recouped),recouped:Math.round(recouped)});
@@ -464,9 +479,10 @@ function dealMonth(state){
   const d=state.deal;if(!d)return;
   const done=d.delivered>=d.commit.n||state.month>=d.ends;
   if(!done)return;
-  if(d.traps.includes('option')&&!d.extended&&d.balance>0){
-    d.extended=true;d.ends=state.month+12;if(!d.revealed.includes('option'))d.revealed.push('option');
-    addLog(state,'The label used its option: your deal runs another 12 months. It was in the fine print.','bad');return;
+  const written=clause(d,'renew')==='label';
+  if((written||d.traps.includes('option'))&&!d.extended&&d.balance>0){
+    d.extended=true;d.ends=state.month+12;if(!written&&!d.revealed.includes('option'))d.revealed.push('option');
+    addLog(state,'The label used its option: your deal runs another 12 months. It was in the '+(written?'contract':'fine print')+'.','bad');return;
   }
   endDeal(state,d.delivered>=d.commit.n?'fulfilled':'expired');
   addLog(state,d.balance>0?`Your deal is over. You never recouped: $${d.balance.toLocaleString('en-US')} still on their books, which they write off.`:'Your deal is over. You\'re a free agent.','info');
@@ -644,7 +660,7 @@ function seasonTurn(state){
 function techMonth(state){
   for(const d of Tech.arrivals(state)){const t=Tech.noticeText(d);addLog(state,t,'info');if(state.rivals){state.rivals.news.unshift({month:state.month,text:t});state.rivals.news.length=Math.min(state.rivals.news.length,30);}}
   const d=state.deal;
-  if(d&&d.type!=='distribution'&&Tech.phoneBehind(state)){const p=Tech.gift(state,'phone');if(p){
+  if(!runsOwn(d)&&Tech.phoneBehind(state)){const p=Tech.gift(state,'phone');if(p){
     addLog(state,`Your label sent over a ${p.label.toLowerCase()}. They need to be able to reach you.`,'good');
     const l=LabelsOf(d.label);if(l)Comms.send(state,{from:`exec:${l.id}`,name:execOfLabel(state,l).name,role:`${execOfLabel(state,l).title} · ${l.short}`,portraits:execOfLabel(state,l).portraits,kind:'email',priority:2,text:`We sent over a ${p.label.toLowerCase()}. When we call, pick up.`});
   }}

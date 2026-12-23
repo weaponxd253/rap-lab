@@ -65,5 +65,5 @@ Sheets as delivered are in `content/art/phase10` (not shipped). `python3 scripts
 
 ## Not in this slice
 
-- Label royalties still arrive every month, though statements are quarterly. How often a label pays belongs in the contract, so it comes with the contracts slice.
+- How often a label pays is in the contract now: see `docs/contracts.md`.
 - Brand deals are the only regular money paid late so far.

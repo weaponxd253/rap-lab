@@ -1502,7 +1502,7 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .net-disputes li{flex-wrap:wrap}
 .net-sides{flex-basis:100%;color:var(--muted);font-size:12px}
 /* Documents */
-.statement,.masters-block,.offer{position:relative}
+.statement,.masters-block,.offer{position:relative}.offer .link-button{margin-right:16px}
 .statement>.doc-icon,.masters-block>.doc-icon,.offer>.doc-icon{position:absolute;top:8px;right:10px;width:44px;height:44px}
 .deal-card header .doc-icon{width:36px;height:36px;margin-left:auto;order:2}
 .biz-scene-wrap .biz-scene{aspect-ratio:21/9}
@@ -1834,3 +1834,29 @@ html.big-text .spot-panel,html.big-text #report,html.big-text #call,html.big-tex
 .money-filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}.money-filters label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}.money-filters select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px;font-size:13px;max-width:240px}
 .money-bill{border-left:3px solid var(--orange);padding:4px 0 6px 10px;margin:0 0 10px}.money-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.money-loan{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;margin:6px 0}.money-loan input{width:100%;accent-color:var(--lime)}.money-check{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px}.money-check input{width:18px;height:18px;accent-color:var(--lime)}
 @media(max-width:640px){.money .stat-grid.four{grid-template-columns:1fr 1fr}.money-grid{grid-template-columns:minmax(0,1fr)}.money-nav button{min-height:44px}}
+/* Contracts (contracts-ui.js): the clauses, and comparing deals */
+.clause-icon{width:30px;height:30px;object-fit:contain;flex:none}
+.clause-list{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px 18px}
+.clause-list li{display:flex;gap:10px;align-items:flex-start}.clause-list div{display:flex;flex-direction:column;gap:2px}.clause-list strong{font-size:13px}.clause-list span{font-size:12px;line-height:1.45;color:var(--muted)}
+.deal-clauses,.ng-other{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}.deal-clauses summary,.ng-other summary{cursor:pointer;font-size:13px;font-weight:600}
+.offer{position:relative}.offer .link-button{margin-right:16px}.offer-art{position:absolute;top:6px;right:10px;width:64px;height:78px;object-fit:contain}
+.ng-term{gap:8px}.ng-term .ng-label{flex:1}.ng-head{font-size:13px;margin:12px 0 4px;color:var(--muted);font-weight:600}
+.ng-terms.clauses .ng-term{align-items:flex-start}.ng-terms.clauses .ng-label small{line-height:1.35}
+.ng-lawyers{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:8px}.ng-lawyers .choice{width:100%;position:relative}.ng-lawyers .doc-icon{position:absolute;top:6px;right:8px;width:26px;height:32px;object-fit:contain}.ng-lawyers .doc-icon+strong{padding-right:34px}
+.ng-leverage{margin:10px 0}.ng-leverage header{display:flex;align-items:center;gap:8px;font-size:13px}.ng-leverage ul{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px 16px}
+.ng-leverage li{display:flex;flex-direction:column;gap:3px;font-size:12px}.ng-leverage .track{flex:none}.ng-leverage small{font-size:12px;color:var(--muted);line-height:1.35}
+.compare-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;overflow-x:auto;scrollbar-width:thin}
+.compare-slider{display:flex;flex-direction:column;gap:6px;margin:12px 0;font-size:13px}.compare-slider output{font-weight:700;font-size:20px;font-family:var(--display)}.compare-slider input{width:100%;margin:0;height:28px;accent-color:var(--lime)}
+.compare-bars{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:10px}
+.compare-bars li{display:grid;grid-template-columns:minmax(150px,1.1fr) 2fr 92px 88px;gap:12px;align-items:center;font-size:13px}
+.compare-name{display:flex;flex-direction:column;gap:2px;min-width:0}.compare-name small{font-size:12px;color:var(--muted);line-height:1.35}
+.compare-track{height:14px;border-left:1px solid var(--muted)}.compare-track i{display:block;height:100%;background:#3987e5;border-radius:0 4px 4px 0;min-width:1px}
+.compare-bars b{text-align:right;font-variant-numeric:tabular-nums}.compare-bars em{font-style:normal;font-size:12px;color:var(--lime)}
+.compare-body>p{font-size:13px;line-height:1.5;margin:6px 0}
+.compare-scroll{overflow-x:auto;scrollbar-width:thin}.compare-table{border-collapse:collapse;width:100%;font-size:13px}
+.compare-table th,.compare-table td{text-align:left;padding:7px 10px;border-top:1px solid var(--line);vertical-align:middle}.compare-table thead th{border-top:0;color:var(--muted);font-weight:600;white-space:nowrap}
+.compare-table tbody th{font-weight:600;white-space:nowrap}.compare-table .clause-icon{width:22px;height:22px;vertical-align:middle;margin-right:8px}.compare-table small{font-size:12px;color:var(--lime);margin-left:6px}
+.deal-kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}.deal-kind{display:flex;gap:12px;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--panel2)}
+.deal-art{width:58px;height:70px;object-fit:contain;flex:none}.deal-kind strong{font-size:14px}.deal-kind p{font-size:12px;line-height:1.45;color:var(--muted);margin:4px 0}.deal-kind small{font-size:12px;color:var(--muted);line-height:1.4;display:block}
+.deal-kind ul{list-style:none;margin:6px 0;padding:0;font-size:12px;line-height:1.5}.deal-kind li::before{content:'+ '}.deal-kind li.down::before{content:'− '}
+@media(max-width:640px){.compare-bars li{grid-template-columns:1fr auto;gap:4px 10px}.compare-bars .compare-track{grid-column:1/-1;order:3}.compare-bars em{grid-column:1/-1;order:4}.offer-art{width:48px;height:58px}.ng-terms{grid-template-columns:1fr}.ng-terms.clauses .ng-term{flex-wrap:wrap}.ng-terms.clauses .ng-label{flex:1 1 calc(100% - 46px)}.ng-terms.clauses .ng-seg,.ng-terms.clauses .ng-step{margin-left:38px}}

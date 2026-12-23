@@ -19,6 +19,7 @@ import * as ProducerRelations from './producer-relations.js';
 import {message as rivalMessage} from './rivals.js';
 import * as Moves from './moves.js';
 import * as Books from './finance.js';
+import {runsOwn} from './deal-types.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -208,7 +209,7 @@ export const EVENTS={
   // ---------- slice 8: managers, promoters and the gatekeeper ----------
   // Voss pitches himself: bigger rooms than Julian can get you, for 20%. He takes 24% (career.js MANAGERS).
   voss:{title:'A pitch from Voss',cooldown:12,
-    when:(s)=>(!s.deal||s.deal.type==='distribution')&&s.fans>=3000&&s.manager?.id!=='ray-voss'&&(s.fans>=8000||!s.manager)?{from:'ray-voss',julian:s.manager?.id==='julian-hale'}:null,
+    when:(s)=>runsOwn(s.deal)&&s.fans>=3000&&s.manager?.id!=='ray-voss'&&(s.fans>=8000||!s.manager)?{from:'ray-voss',julian:s.manager?.id==='julian-hale'}:null,
     text:(s,e)=>e.julian?'Julian\'s a nice man. Nice men book nice rooms. I book the rooms that matter: two thousand people, not twelve hundred. 20%, and you\'ll make more on the 80 than you do now.'
       :'Raymond Voss. People call me Voss. You\'re playing rooms you\'ve outgrown. I get artists into places other managers can\'t. 20%. Let\'s talk.',
     choices:{
@@ -448,9 +449,13 @@ function curtisWeek(state){
 // ---------- the week ----------
 // One new event at most, at least GAP weeks after the last, from the first template (in a seeded order) whose
 // trigger fires and that isn't on cooldown. An open event runs out after EXPIRES weeks: its fallback happens.
+// These are about the deal you're on. When it ends, so does the question.
+const ABOUT_DEAL=new Set(['outselling','sound','secret','accuses','producers','trouble','dateTaken','feature','leak','dispute','newboss']);
+const dealKey=state=>state.deal?`${state.deal.label}:${state.deal.signed}`:null;
+function dropStale(p,state){const e=p.open;if(e&&ABOUT_DEAL.has(e.id)&&(!state.deal||e.deal!==undefined&&e.deal!==dealKey(state)))p.open=null;}
 export function weekly(state,random=V.seeded(`politics:${state.artistId??''}:${weekIndex(state)}`)){
   const p=ensure(state),w=weekIndex(state);
-  curtisWeek(state);
+  curtisWeek(state);dropStale(p,state);
   if(p.open&&w>=p.open.expires)choose(state,EVENTS[p.open.id].fallback,random,true);
   if(p.open||w-p.lastWeek<GAP)return null;
   const order=[...IDS].sort(()=>random()-.5);
@@ -463,7 +468,7 @@ export function weekly(state,random=V.seeded(`politics:${state.artistId??''}:${w
 }
 export function open(state,id,e){
   const p=ensure(state),E=EVENTS[id],w=weekIndex(state);
-  p.open={id,month:state.month,week:w,expires:w+EXPIRES,...e};p.lastWeek=w;p.last[id]=state.month;
+  p.open={id,month:state.month,week:w,expires:w+EXPIRES,deal:dealKey(state),...e};p.lastWeek=w;p.last[id]=state.month;
   E.before?.(state,p.open);
   say(state,e.from,E.text(state,p.open),true);
   addLog(state,`${name(e.from)}: ${/^(Leon|Naomi)\b/.test(E.title)?E.title:E.title[0].toLowerCase()+E.title.slice(1)}. Check your phone.`,'info');
@@ -471,7 +476,7 @@ export function open(state,id,e){
 }
 // The event open right now, for the screens: who, the message, and the choices with their odds.
 export function pending(state){
-  const p=ensure(state),e=p.open;if(!e)return null;const E=EVENTS[e.id],pp=Ind.person(e.from);
+  const p=ensure(state);dropStale(p,state);const e=p.open;if(!e)return null;const E=EVENTS[e.id],pp=Ind.person(e.from);
   return {id:e.id,title:E.title,from:e.from,thread:pp?.contact??e.from,name:name(e.from),text:E.text(state,e),weeksLeft:e.expires-weekIndex(state),
     choices:Object.entries(E.choices).map(([id,c])=>({id,label:word(c.label,state,e),detail:word(c.detail,state,e),chance:c.odds?c.odds(state,e):null,blocked:c.blocked?.(state,e)??null}))};
 }
@@ -482,7 +487,7 @@ function say(state,from,text,unread){
   else if(rival(from)&&state.rivals)rivalMessage(state,from,text),state.rivals.messages[0].unread=unread;
 }
 export function choose(state,choiceId,random=Math.random,lapsed=false){
-  const p=ensure(state),e=p.open;if(!e)throw new Error('Nothing to answer.');
+  const p=ensure(state);dropStale(p,state);const e=p.open;if(!e)throw new Error('Nothing to answer.');
   const E=EVENTS[e.id],c=E.choices[choiceId];if(!c)throw new Error('Not an option.');
   const why=!lapsed&&c.blocked?.(state,e);if(why)throw new Error(why);
   const won=c.odds?random()<c.odds(state,e):null;

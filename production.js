@@ -9,6 +9,7 @@ import {onReleased as rememberReleasedLyrics} from './song-drafts.js';
 import * as Music from './music-world.js';
 import * as Art from './artistry.js';
 import * as Books from './finance.js';
+import {labelStudio} from './deal-types.js';
 export {LICENSE_TYPES};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const player=s=>s.artistId??'player';
@@ -34,7 +35,7 @@ export function availability(state,id,{npc=false,fans=0}={}){
   const r=p.requirements??{},checks=[];
   if(r.respect)checks.push(state.respect>=r.respect);
   if(r.fans)checks.push(state.fans>=r.fans);
-  if(r.deal)checks.push(!!state.deal&&state.deal.type!=='distribution');
+  if(r.deal)checks.push(labelStudio(state.deal?.type));
   if(r.critic)checks.push(state.songs.some(s=>s.status==='released'&&(s.critic??0)>=r.critic));
   if(r.regional)checks.push(Music.regionalRating(state,p.marketId)>=r.regional);
   if(!checks.length||(r.all?checks.every(Boolean):checks.some(Boolean)))return null;
@@ -70,7 +71,7 @@ export function purchaseBlocked(state,beat,type='nonexclusive',{commissionId=nul
   if(kind==='promo'&&!beat.promo)return 'This instrumental is not a free promotional offer.';
   if(kind==='partnership'&&!Relations.unlocks(state,producer.id).partnership)return 'Build trust, chemistry and at least two completed collaborations for a royalty partnership.';
   if(kind==='custom'&&!commissioned)return 'Custom production must be requested and delivered through a commission.';
-  if(kind==='label'&&(!state.deal||state.deal.type==='distribution'))return 'A recording-label contract is required for label funding.';
+  if(kind==='label'&&!labelStudio(state.deal?.type))return 'A recording-label contract is required for label funding.';
   if(B.unused(state).length>=B.STASH)return `You're sitting on ${B.STASH} beats. Use one first.`;
   const q=quote(state,beat,kind);
   if(kind==='label'&&labelBudget(state)<q.cost)return `The label's remaining production budget is $${labelBudget(state)} this month.`;

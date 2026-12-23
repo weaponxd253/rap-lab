@@ -7,6 +7,7 @@ import * as Img from './image.js';
 import * as Feed from './feed.js';
 import {discounted,stature,changeRespect,addLog} from './career.js';
 import * as Books from './finance.js';
+import {runsOwn} from './deal-types.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -52,7 +53,7 @@ export const LABEL_PLANS={
 
 export const open=(state,id,year=E.year(state))=>{const c=CHANNELS[id];return year>=c.from&&(c.to==null||year<=c.to);};
 export const available=state=>Object.keys(CHANNELS).filter(id=>open(state,id));
-export const independent=state=>!state.deal||state.deal.type==='distribution';
+export const independent=state=>runsOwn(state.deal);
 export const channelCost=(state,id,level='standard')=>discounted(state,CHANNELS[id].base*LEVELS[level].cost*stature(state),250);
 // The total is the sum of the channels' prices: exactly what's charged.
 export const cost=(state,channels,level='standard')=>channels.reduce((n,id)=>n+channelCost(state,id,level),0);

@@ -15,6 +15,8 @@ import * as N from './indie.js';
 import * as P from './imprint.js';
 import * as Books from './finance.js';
 import {renderMoney} from './finance-ui.js';
+import * as Con from './contracts-ui.js';
+import {clause,runsOwn} from './deal-types.js';
 import * as WR from './songwriting.js';
 import {renderLyricNotebook,writingArt} from './lyric-notebook.js';
 import * as B from './beats.js';
@@ -619,7 +621,7 @@ function renderNegotiation(){
     const d=K.dealCard(state),l=L.label(d.label);$('ng-patience').textContent='';ngFaces('pleased','pleased');
     ngBox(el('div',{class:'eyebrow',text:'SIGNED'}),el('h3',{class:'iv-headline',text:`You're signed to ${l.name}.`}),
       el('p',{class:'iv-line'},el('b',{text:L.execOf(state,l).name}),document.createTextNode(K.STYLES[l.id].lines.yes)),
-      el('p',{class:'muted',text:`${d.advance?`${money(d.advance)} is in your account. It's an advance against your royalties: your ${d.royalty}% pays it back first. `:''}${d.studio==='pro'?'You record in the label\'s studio now, and they cover it (it goes on your balance). ':''}${d.marketing?`Every release gets a ${money(d.marketing)} marketing push${d.control==='low'?', or less if it isn\'t commercial':''}. `:''}The deal runs ${d.months} months.`}),
+      el('p',{class:'muted',text:`${d.advance?`${money(d.advance)} is in your account. It's an advance against your royalties: your ${d.royalty}% pays it back first. `:''}${d.studio==='pro'?`You record in the label\'s studio now${clause(d,'recoup')==='advance'?', on them':d.type==='joint'?'. The cost comes off the top before you split the profit':', and the cost goes on your balance'}. `:'You record where you like and pay for it. '}${d.marketing?`Every release gets a ${money(d.marketing)} marketing push${d.type==='partnership'?', and twice a year you pay half of one':d.control==='low'?', or less if it isn\'t commercial':''}. `:''}${d.pays==='quarter'?'They pay every three months, a month after the statement. ':''}The deal runs ${d.months} months.`}),
       ngSigned.called?el('p',{class:'warn',text:ngSigned.called}):null,
       el('button',{type:'button',class:'cta',text:'Head home',onclick:exitNegotiation}));
     box.querySelector('button')?.focus({preventScroll:true});return;
@@ -627,39 +629,43 @@ function renderNegotiation(){
   const o=state.labels.offers.find(x=>x.id===ngOffer);
   if(!o){exitNegotiation();return;}
   const l=L.label(o.label),n=o.neg,t=o.terms,base=K.startingAsk(o),firm=K.firmTerms(state,o.id);
-  const c=K.chance(state,o.id,ngAsk),est=K.estimate(state,c),changed=K.TERMS.some(({id})=>ngAsk[id]!==base[id])||ngAsk.strike.length;
+  const c=K.chance(state,o.id,ngAsk),est=K.estimate(state,c),natural=K.naturalMonths(o,ngAsk.commit),changed=K.TERMS.some(({id})=>ngAsk[id]!==base[id])||ngAsk.strike.length;
   $('ng-patience').textContent=n.agreed?'Deal agreed':`Patience ${'●'.repeat(n.patience)}${'○'.repeat(Math.max(0,K.STYLES[l.id].patience-n.patience))}`;
   ngFaces(ngReply?.expression??(n.agreed?'pleased':!changed?'neutral':c>=.6?'neutral':'skeptical'),n.agreed?'pleased':'neutral');
-  const set=(id,v)=>{ngAsk={...ngAsk,[id]:v};ngReply=null;renderNegotiation();};
+  const set=(id,v)=>{const y=box.scrollTop,at=document.activeElement?.getAttribute('aria-label')??document.activeElement?.textContent,term=document.activeElement?.closest('.ng-term')?.dataset.term;ngAsk={...ngAsk,[id]:v};ngReply=null;renderNegotiation();box.scrollTop=y;
+    if(term)[...box.querySelectorAll(`.ng-term[data-term="${term}"] button`)].find(b=>(b.getAttribute('aria-label')??b.textContent)===at)?.focus({preventScroll:true});};
   const unit=t.commit.unit,maxCommit=unit==='single'?2:4;
   const row=term=>{
-    const {id}=term,v=ngAsk[id],moved=v!==base[id],lock=n.agreed;
+    const {id}=term,months=id==='months',v=months?ngAsk.months??natural:ngAsk[id],moved=ngAsk[id]!==base[id],lock=n.agreed;
     let control;
-    if(term.kind==='choice')control=el('div',{class:'ng-seg',role:'radiogroup','aria-label':term.label},...term.options.map(x=>el('button',{type:'button',role:'radio','aria-checked':String(v===x),disabled:lock,text:K.CHOICE_LABEL[x],onclick:()=>set(id,x)})));
+    if(term.kind==='choice')control=el('div',{class:'ng-seg',role:'radiogroup','aria-label':term.label},...term.options.map(x=>el('button',{type:'button',role:'radio','aria-checked':String(v===x),disabled:lock,text:Con.choiceName(term,x),onclick:()=>set(id,x)})));
     else{
-      const step=id==='royalty'||id==='commit'?1:K.moneyStep(base[id]||1000),min=id==='commit'?1:0,max=id==='commit'?maxCommit:id==='royalty'?95:Infinity;
-      const shown=id==='royalty'?`${v}%`:id==='commit'?`${v} ${unit}${v===1?'':'s'} · ${L.termMonths(o.type,unit,v)} mo`:v?money(v):'None';
-      control=el('div',{class:'ng-step'},el('button',{type:'button','aria-label':`Less ${term.label}`,disabled:lock||v-step<min,text:'−',onclick:()=>set(id,Math.max(min,v-step))}),
-        el('output',{text:shown}),el('button',{type:'button','aria-label':`More ${term.label}`,disabled:lock||v+step>max,text:'+',onclick:()=>set(id,Math.min(max,v+step))}));
+      const step=months?2:id==='royalty'||id==='commit'?1:K.moneyStep(base[id]||1000),min=months?6:id==='commit'?1:0,max=months?natural+24:id==='commit'?maxCommit:id==='royalty'?95:Infinity,put=x=>set(id,months&&x===natural?null:x);
+      const shown=id==='royalty'?`${v}%`:id==='commit'?`${v} ${unit}${v===1?'':'s'}`:months?`${v} months`:v?money(v):'None';
+      control=el('div',{class:'ng-step'},el('button',{type:'button','aria-label':`Less ${term.label}`,disabled:lock||v-step<min,text:'−',onclick:()=>put(Math.max(min,v-step))}),
+        el('output',{text:shown}),el('button',{type:'button','aria-label':`More ${term.label}`,disabled:lock||v+step>max,text:'+',onclick:()=>put(Math.min(max,v+step))}));
     }
-    return el('div',{class:`ng-term${moved?' moved':''}`},el('span',{class:'ng-label'},el('strong',{text:id==='commit'?`${cap(unit)}s owed`:term.label}),
-      moved?el('small',{text:`Offer: ${term.kind==='choice'?K.CHOICE_LABEL[base[id]]:id==='royalty'?base[id]+'%':id==='commit'?base[id]:money(base[id])}`}):firm.includes(id)?el('small',{class:'firm',text:'Won\'t move'}):null),control);
+    return el('div',{class:`ng-term${moved?' moved':''}`,'data-term':id},Con.icon(n.agreed?'agreed':firm.includes(id)?'locked':id),el('span',{class:'ng-label'},el('strong',{text:id==='commit'?`${cap(unit)}s owed`:term.label}),
+      moved?el('small',{text:`Offer: ${months?`${natural} months`:term.kind==='choice'?Con.choiceName(term,base[id]):id==='royalty'?base[id]+'%':id==='commit'?base[id]:money(base[id])}`}):firm.includes(id)?el('small',{class:'firm',text:'Won\'t move'}):null,term.does?el('small',{text:term.does[v]}):null),control);
   };
   const traps=n.revealed.filter(k=>n.traps.includes(k)),hidden=n.traps.length-traps.length;
-  const fee=K.lawyerFee(o);
+  const redo=y=>{save();render();renderNegotiation();if(y!=null)box.scrollTop=y;};
   ngBox(
     el('p',{class:'iv-line'},el('b',{text:L.execOf(state,l).name}),document.createTextNode(ngReply?.line??(n.agreed?'We have a deal. Sign when you\'re ready.':n.rounds?'Well?':`${l.pitch} ${K.tone(state,o.id).line}`))),
-    el('div',{class:'ng-terms'},...K.TERMS.map(row)),
-    el('p',{class:'offer-benefits'},el('span',{text:'Included: '}),document.createTextNode(o.benefits.join(' · ')),document.createTextNode(` · Recoupable: the advance${o.type==='distribution'?'':' and recording costs'}`)),
+    el('div',{class:'ng-terms'},...K.MAIN.map(row)),
+    el('h4',{class:'ng-head',text:'The clauses'}),el('div',{class:'ng-terms clauses'},...K.TERMS.slice(K.MAIN.length).map(row)),
+    el('p',{class:'offer-benefits'},el('span',{text:'Included: '}),document.createTextNode(o.benefits.join(' · '))),
     traps.length?el('div',{class:'ng-traps'},...traps.map(k=>el('label',{class:'ng-trap'},el('input',{type:'checkbox',checked:ngAsk.strike.includes(k),disabled:n.agreed,onchange:e=>set('strike',e.target.checked?[...ngAsk.strike,k]:ngAsk.strike.filter(x=>x!==k))}),
       el('span',{},el('strong',{text:`Strike: ${K.TRAPS[k].label}`}),el('small',{text:K.TRAPS[k].text}))))):null,
-    n.lawyer?el('p',{class:'ng-lawyer'},face(K.LAWYER.portraits,'neutral','message-face'),el('span',{},el('b',{text:`${K.LAWYER.name}: `}),document.createTextNode(n.lawyer.lines.join(' '))))
-      :el('div',{class:'ng-lawyer'},face(K.LAWYER.portraits,'neutral','message-face'),el('span',{text:`${K.LAWYER.name} can read the fine print for ${money(fee)}.`}),
-        el('button',{type:'button',class:'ghost-button small',disabled:state.cash<fee,text:state.cash<fee?`Can't afford ${money(fee)}`:'Hire her',onclick:()=>{try{K.hireLawyer(state,o.id);save();render();renderNegotiation();}catch(e){toast(e.message);}}})),
+    n.lawyer?el('p',{class:'ng-lawyer'},n.lawyer.who==='clinic'?null:face(K.LAWYER.portraits,'neutral','message-face'),el('span',{},el('b',{text:`${K.attorney(n.lawyer.who)?.short??K.LAWYER.name}: `}),document.createTextNode(n.lawyer.lines.join(' '))))
+      :el('details',{class:'ng-other'},el('summary',{text:'Get a lawyer to read it'}),Con.lawyerChoices(state,o,id=>{const y=box.scrollTop;try{K.hireLawyer(state,o.id,id);redo(y);}catch(e){toast(e.message);}})),
+    n.agreed?null:Con.otherDeals(state,o.id,s=>{if(!confirm(`Ask for a ${s.label.toLowerCase().replace('360 deal','360 deal')} instead? They'll only hear it once.`))return;
+      try{ngReply=K.restructure(state,o.id,s.type);}catch(e){toast(e.message);return;}ngAsk=K.startingAsk(o);redo(0);showNegotiation();}),
+    Con.leverageBlock(state,o.id),
     el('div',{class:'ng-odds'},
       el('span',{},'Acceptance chance ',el('b',{text:n.agreed?'Agreed':changed?est.text:'It\'s their offer'})),
       est.exact&&changed&&!n.agreed?el('div',{class:'track'},el('i',{style:{width:`${Math.round(c*100)}%`}})):null,
-      el('span',{class:'muted',text:hidden&&!n.lawyer?'There may be more in the fine print.':`Business IQ ${C.strength(state.build,{business:1})>=70?'reads the room well':'gives you a rough read'}.`})),
+      el('span',{class:'muted',text:hidden&&!n.lawyer?n.revealed.length?'There may be more in the fine print.':'Nobody has checked the fine print.':`Business IQ ${C.strength(state.build,{business:1})>=70?'reads the room well':'gives you a rough read'}.`})),
     el('div',{class:'iv-actions'},
       n.agreed?el('button',{type:'button',class:'cta',text:'Sign the deal',onclick:signDeal})
         :el('button',{type:'button',class:'cta',disabled:!changed,text:'Submit counteroffer',onclick:submitCounter}),
@@ -678,7 +684,7 @@ function submitCounter(){
 }
 function signDeal(){
   const o=state.labels.offers.find(x=>x.id===ngOffer),l=L.label(o.label),t=o.terms;
-  if(!confirm(`Sign with ${l.name}? ${o.buyout&&state.deal?`They pay ${money(Money.buyoutCost(state)-Money.yourPart(state,o))} of your buyout and you pay ${money(Money.yourPart(state,o))}. `:''}${t.cut?`They take ${t.cut}% of shows and brand deals. `:''}${t.advance?money(t.advance)+' advance, ':''}${t.royalty}% royalty, ${t.commit.n} ${t.commit.unit}${t.commit.n===1?'':'s'} over ${t.months} months, masters: ${K.CHOICE_LABEL[t.masters].toLowerCase()}.`))return;
+  if(!confirm(`Sign with ${l.name}? ${o.buyout&&state.deal?`They pay ${money(Money.buyoutCost(state)-Money.yourPart(state,o))} of your buyout and you pay ${money(Money.yourPart(state,o))}. `:''}${t.cut?`They take ${t.cut}% of shows and brand deals. `:''}${t.advance?money(t.advance)+' advance, ':''}${t.royalty}% ${o.type==='joint'?'of the profit':'royalty'}, ${t.commit.n} ${t.commit.unit}${t.commit.n===1?'':'s'} over ${t.months} months, masters: ${K.CHOICE_LABEL[t.masters].toLowerCase()}.`))return;
   try{ngSigned={label:o.label,...K.sign(state,o.id)};}catch(e){toast(e.message);return;}
   save();render();renderNegotiation();
 }
@@ -1549,11 +1555,11 @@ function frame(title,sub,...body){
 }
 function renderPanel(){
   const p=$('panel');p.hidden=false;
-  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='dna'||panel==='studio'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
+  p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='compare'||panel==='dna'||panel==='studio'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
-const PANEL_NAMES={dna:'song DNA',studio:'the studio',business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
+const PANEL_NAMES={compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
 const PANELS={
   venue:()=>venuePanel(),
   tour:()=>tourPanel(),
@@ -1696,8 +1702,9 @@ const PANELS={
   studio:()=>studioPanel(),
   labels:()=>{
     const list=L.cards(state);
-    const out=frame('Record labels','Five labels, five ideas of what an artist should be. The biggest deal isn\'t always the best one.',
+    const out=frame('Record labels','Every label has its own idea of what an artist should be. The biggest deal isn\'t always the best one.',
       dealCard(),
+      choice('Compare deals',state.labels?.offers.length?'Your offers side by side, and what each would pay you.':'Every kind of deal, and what each would pay you.',null,()=>sub('compare'),'small'),
       imprintBlock(),
       el('div',{class:'label-cards'},...list.map(labelCard)));
     L.readMessages(state);save();queueMicrotask(badge);
@@ -1710,7 +1717,7 @@ const PANELS={
     const row=(k,v)=>el('div',{},el('dt',{text:k}),el('dd',{text:v}));
     const unit=t.commit.unit==='album'?'album':'single';
     return frame(`${l.short} · offer`,`${L.DEAL_TYPES[o.type].label}. Good for ${left} more month${left===1?'':'s'}.`,
-      el('div',{class:'offer'},el('img',{class:'doc-icon',src:Biz.icon.doc(o.buyout?'buyout':'offer'),alt:'','aria-hidden':'true'}),
+      el('div',{class:'offer'},Con.typeArt(o.type,'offer-art'),
         el('div',{class:'offer-exec'},el('div',{class:'battle-face',role:'img','aria-label':L.execOf(state,l).name,style:{backgroundImage:`url("${L.execOf(state,l).portraits}")`,backgroundPosition:`${EXPRESSION_X.pleased} 0`}}),
           el('div',{},logo(l),el('strong',{text:`${L.execOf(state,l).name} · ${L.execOf(state,l).title}`}),el('p',{class:'battle-line',text:`“${l.pitch}”`}))),
         el('p',{class:'muted',text:L.DEAL_TYPES[o.type].blurb}),
@@ -1719,15 +1726,19 @@ const PANELS={
           row(`${unit[0].toUpperCase()+unit.slice(1)}s owed`,String(t.commit.n)),
           row('Masters',{label:'The label owns them',shared:'Shared',artist:'You own them'}[t.masters]),
           row('Marketing budget',t.marketing?money(t.marketing):'None'),row('Creative control',t.control[0].toUpperCase()+t.control.slice(1)),
-          row('Length',`${t.months} months`),row('Recoupable','The advance and recording costs')),
+          row('Length',`${t.months} months`),row('Paid',t.pays==='quarter'?'Every three months':'Every month')),
+        Con.clauseList({...t,type:o.type}),
         el('p',{class:'offer-benefits'},el('span',{text:'Included: '}),document.createTextNode(o.benefits.join(' · '))),
         o.neg?.agreed?el('p',{class:'up',text:'You agreed these terms at the table. Go back to sign.'}):o.neg?.rounds?el('p',{class:'muted',text:`You've already countered. ${L.execOf(state,l).name}'s patience: ${o.neg.patience} more.`}):null,
-        el('div',{class:'iv-actions'},choice(`Meet ${L.execOf(state,l).name}`,'Negotiate the terms across the desk, then sign or walk. Costs no action.',state.deal&&!o.buyout?'You\'re already signed.':o.buyout&&state.deal?Money.releaseBlocked(state,o):null,()=>enterNegotiation(o.id),'hot small'),
+        el('div',{class:'iv-actions'},choice(`Meet ${L.execOf(state,l).name}`,`Negotiate the terms across the desk, then sign or walk.${o.neg?'':` ${cost('negotiate')}`}`,state.deal&&!o.buyout?'You\'re already signed.':o.buyout&&state.deal?Money.releaseBlocked(state,o):null,()=>enterNegotiation(o.id),'hot small'),
           choice('Turn it down','They won\'t come back for a while.',null,()=>{if(confirm(`Turn down ${l.short}?`)){K.decline(state,o.id);save();offerView=null;goTo('labels');}},'small')),
+        el('button',{type:'button',class:'link-button',text:'Compare it with your other choices',onclick:()=>{compareView.page='offers';sub('compare');}}),
         el('button',{type:'button',class:'link-button',text:'Back to the labels',onclick:()=>{offerView=null;goTo('labels');}})));
   },
+  compare:()=>frame('Compare deals','The biggest advance isn\'t always the best deal.',Con.renderCompare({state,view:compareView,onRender:()=>renderPanel()})),
   phone:()=>hubPanel()
 };
+const compareView={};
 // One rival: where it stands, who the public is siding with, the latest, and what you can do about it.
 function rivalCard(c){
   const meter=(label,v,cls='')=>el('div',{class:`rival-meter ${cls}`},el('span',{text:label}),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${v}%`}})),el('b',{text:String(v)}));
@@ -1794,12 +1805,13 @@ function labelCard(c){
 // Your deal at a glance: time left, what you still owe, and the fine print you know about.
 function dealCard(){
   const d=K.dealCard(state);if(!d)return null;
-  return el('article',{class:'message deal-card'},el('header',{},logo(d),el('img',{class:'doc-icon',src:Biz.icon.doc(d.type==='360'?'management':'signed'),alt:'','aria-hidden':'true'}),el('div',{},el('strong',{text:`${d.name} · ${d.typeLabel}`}),el('span',{text:`Signed ${monthName(d.signed)} with ${d.exec.name}`}))),
-    el('dl',{class:'offer-terms'},...[['Time remaining',`${d.left} month${d.left===1?'':'s'}${d.extended?' (extended)':''}`],['Unrecouped balance',d.balance?money(d.balance):'Recouped'],
-      ['Royalty',`${d.royalty}%`],[`${cap(d.commit.unit)}s owed`,d.commit.unit==='single'?`${d.delivered} of ${d.commit.n} out`:String(d.commit.n)],
+  return el('article',{class:'message deal-card'},el('header',{},logo(d),Con.typeArt(d.type,'doc-icon'),el('div',{},el('strong',{text:`${d.name} · ${d.typeLabel}`}),el('span',{text:`Signed ${monthName(d.signed)} with ${d.exec.name}`}))),
+    el('dl',{class:'offer-terms'},...[['Time remaining',`${d.left} month${d.left===1?'':'s'}${d.extended?' (extended)':''}`],['Unrecouped balance',d.balance?money(d.balance):'Recouped'],...(d.type==='joint'?[['Shared costs to clear',d.pot?money(d.pot):'None']]:[]),...(d.pays==='quarter'?[['Earned since the last statement',money(d.unpaid??0)]]:[]),
+      [d.type==='joint'?'Your half of the profit':'Royalty',`${d.royalty}%`],[`${cap(d.commit.unit)}s owed`,d.commit.unit==='single'?`${d.delivered} of ${d.commit.n} out`:String(d.commit.n)],
       ['Masters',K.CHOICE_LABEL[d.masters]],['Marketing per release',d.marketing?money(d.marketing):'None'],['Creative control',cap(d.control)],['Earned in royalties',money(d.earned)],...(d.cut?[['Their 360 cut',`${d.cut}% · ${money(d.taken??0)} so far`]]:[])]
       .map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{class:k==='Unrecouped balance'&&d.balance?'down':null,text:v})))),
     d.traps.some(x=>x.known)?el('p',{class:'warn',text:`In the fine print: ${d.traps.filter(x=>x.known).map(x=>x.label.toLowerCase()).join(', ')}.`}):null,
+    el('details',{class:'deal-clauses'},el('summary',{text:'What the contract says'}),Con.clauseList(d)),
     statementBlock(),lifeBlock(d));
 }
 // The last royalty statement (money.js): what they say you earned against what your own dashboard says.
@@ -1808,8 +1820,8 @@ function statementBlock(){
   if(!s)return el('p',{class:'muted small',text:`Your first royalty statement comes ${Money.QUARTER} months after you signed.`});
   const row=(k,val,cls)=>el('div',{},el('dt',{text:k}),el('dd',{class:cls??null,text:val}));
   return el('section',{class:'statement'},el('img',{class:'doc-icon',src:Biz.icon.doc(s.short?'audit':'statement'),alt:'','aria-hidden':'true'}),el('div',{class:'eyebrow',text:`ROYALTY STATEMENT · ${monthName(s.from).toUpperCase()} TO ${monthName(s.to).toUpperCase()}`}),
-    el('dl',{class:'offer-terms'},row('Their count',fmt(s.reported)),row('Your dashboard',fmt(s.streams),s.short?'down':null),row('Your royalty',money(s.share)),
-      row('Against your advance',money(s.recouped)),row('Paid to you',money(s.paid)),row('Still to recoup',s.balance?money(s.balance):'Recouped')),
+    el('dl',{class:'offer-terms'},row('Their count',fmt(s.reported)),row('Your dashboard',fmt(s.streams),s.short?'down':null),...(s.costs?[row('Shared costs, off the top',money(s.costs))]:[]),row('Your royalty',money(s.share)),
+      row('Against your advance',money(s.recouped)),row(state.deal?.pays==='quarter'?'Yours, a month later':'Paid to you',money(s.paid)),row('Still to recoup',s.balance?money(s.balance):'Recouped')),
     s.short?el('p',{class:'warn',text:`The numbers don't add up: about ${money(s.short)} short.${v.owed?' Raise it when they call you in.':''}`}):null,
     v.statements.length>1?el('p',{class:'muted small',text:`Earlier: ${v.statements.slice(1,4).map(x=>`${monthName(x.from)}–${monthName(x.to)} ${money(x.paid)}${x.short?' (short)':''}`).join(' · ')}`}):null);
 }
@@ -1843,7 +1855,7 @@ function lifeBlock(d){
     f.history.length?el('ul',{class:'news-list'},...f.history.map(h=>el('li',{class:h.n>0?'up':'down',text:`${h.n>0?'+':''}${h.n} · ${h.why}`}))):null,
     labelmatesBlock(),
     f.bidding?el('p',{class:'up',text:'Your deal is nearly up. Other labels can make offers now; you can sign once this one ends.'}):null,
-    el('div',{class:'rival-actions'},choice('Buy yourself out',`${money(f.buyout)}: what you owe plus a quarter of the advance. The label won't forget it.`,D.buyoutBlocked(state),()=>{if(confirm(`Buy out of your deal for ${money(f.buyout)}?`)){try{D.buyout(state);save();render();renderPanel();}catch(e){toast(e.message);}}},'small')));
+    el('div',{class:'rival-actions'},choice('Buy yourself out',`${money(f.buyout)}: ${f.buyout||!d.balance?Con.exitText(d):'nothing, because they paid you short'}. The label won't forget it.`,D.buyoutBlocked(state),()=>{if(confirm(`Buy out of your deal for ${money(f.buyout)}?`)){try{D.buyout(state);save();render();renderPanel();}catch(e){toast(e.message);}}},'small')));
 }
 // Who else is on your label, and who the label is backing.
 function labelmatesBlock(){
@@ -1915,7 +1927,7 @@ function imprintBlock(){
   const v=P.view(state);
   if(!v.founded){
     if(state.fans<v.needs.fans/5)return null;
-    const need=[[`${fmt(v.needs.fans)} fans`,state.fans>=v.needs.fans],[`${v.needs.respect} respect`,state.respect>=v.needs.respect],[`${money(v.cost)} to start it`,state.cash>=v.cost],['No label deal (distribution is fine)',!state.deal||state.deal.type==='distribution']];
+    const need=[[`${fmt(v.needs.fans)} fans`,state.fans>=v.needs.fans],[`${v.needs.respect} respect`,state.respect>=v.needs.respect],[`${money(v.cost)} to start it`,state.cash>=v.cost],['No exclusive deal with another label',runsOwn(state.deal)||clause(state.deal,'exclusive')==='side']];
     return el('article',{class:'imprint'},el('header',{},el('strong',{text:'Your own label'}),el('span',{text:'The endgame'})),
       el('p',{class:'muted',text:'Start an imprint, sign artists and own their masters. You negotiate from the other side of the desk now.'}),
       el('ul',{class:'news-list'},...need.map(([t,ok])=>el('li',{class:ok?'up':'down',text:`${ok?'✓':'·'} ${t}`}))),

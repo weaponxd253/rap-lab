@@ -7,6 +7,7 @@ import {crossBishop,bishopStatus} from './roster.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
 import * as Books from './finance.js';
+import {runsOwn,clause} from './deal-types.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -30,7 +31,7 @@ export const OFFERS={
 // ---------- founding ----------
 export function foundBlocked(state){
   if(state.imprint)return 'You already have a label.';
-  if(state.deal&&state.deal.type!=='distribution')return 'Not while you\'re signed to someone else\'s label.';
+  if(!runsOwn(state.deal)&&clause(state.deal,'exclusive')!=='side')return 'Your contract is exclusive. Not while you\'re signed to someone else\'s label.';
   if(state.fans<NEEDS.fans)return `You need ${NEEDS.fans.toLocaleString('en-US')} fans.`;
   if(state.respect<NEEDS.respect)return `You need ${NEEDS.respect} respect.`;
   if(state.cash<IMPRINT_COST)return `Starting a label costs $${IMPRINT_COST.toLocaleString('en-US')}.`;

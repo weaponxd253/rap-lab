@@ -8,6 +8,7 @@ import * as Ind from './industry.js';
 import * as Press from './media.js';
 import * as Img from './image.js';
 import * as Books from './finance.js';
+import {exitCost} from './deal-types.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -35,10 +36,10 @@ export function skimFor(state,random){
 }
 export function newPeriod(state,random){state.deal.period={from:state.month,streams:0,gross:0,share:0,recouped:0,paid:0,withheld:0,skim:skimFor(state,random)};return state.deal.period;}
 // Called from career.js payout: your royalty on this month's streams, less what the statement keeps back.
-export function royalty(deal,streams,gross){
+export function royalty(deal,streams,gross,costs=0){
   const p=deal.period??={from:null,streams:0,gross:0,share:0,recouped:0,paid:0,withheld:0,skim:0};
-  const share=gross*deal.royalty/100,held=round(share*(p.skim??0));
-  p.streams+=streams;p.gross+=round(gross);p.share+=round(share);p.withheld+=held;
+  const share=(gross-costs)*deal.royalty/100,held=round(share*(p.skim??0));
+  p.streams+=streams;p.gross+=round(gross);if(costs)p.costs=(p.costs??0)+costs;p.share+=round(share);p.withheld+=held;
   return share-held;
 }
 export function paid(deal,recouped,income){const p=deal.period;if(p){p.recouped+=recouped;p.paid+=income;}}
@@ -48,12 +49,17 @@ function statement(state,random){
   if(!p||p.from===null){newPeriod(state,random);return null;}
   if(state.month-p.from<QUARTER)return null;
   const share=p.share-p.withheld,s={from:p.from,to:state.month-1,streams:p.streams,reported:round(p.streams*(share/Math.max(1,p.share))),
-    gross:p.gross,share,recouped:p.recouped,paid:p.paid,balance:d.balance,short:p.withheld};
+    gross:p.gross,share,recouped:p.recouped,paid:p.paid,balance:d.balance,short:p.withheld,...(p.costs?{costs:p.costs}:{})};
   (d.statements??=[]).unshift(s);d.statements.length=Math.min(d.statements.length,KEEP_STATEMENTS);
   if(s.short>0)d.owed=(d.owed??0)+s.short;
-  newPeriod(state,random);
-  if(p.streams)addLog(state,`${label(d.label).short}'s royalty statement: ${cash(s.paid)} paid${s.recouped?`, ${cash(s.recouped)} against your advance`:''}.${s.short?' The numbers don\'t match your dashboard.':''}`,s.short?'bad':'info');
+  payOut(state,d);newPeriod(state,random);
+  if(p.streams)addLog(state,`${label(d.label).short}'s royalty statement: ${cash(s.paid)} ${d.pays==='quarter'?'on its way':'paid'}${s.recouped?`, ${cash(s.recouped)} against your advance`:''}.${s.short?' The numbers don\'t match your dashboard.':''}`,s.short?'bad':'info');
   return s;
+}
+// Labels that pay by the quarter send the money the month after the statement. finance.js keeps the invoice.
+function payOut(state,d){
+  if(!(d.unpaid>0))return;const from=label(d.label).short;
+  Books.invoice(state,{kind:'streaming',amount:d.unpaid,from,note:`Royalties from ${from}`,earn:d.unpaid,key:`royalty:${d.label}:${d.signed}:${state.month}`});d.unpaid=0;
 }
 export const auditFee=state=>clamp(round((state.deal?.advance??0)*.015/500)*500,2500,25000);
 export const legalFee=state=>auditFee(state)*2;
@@ -82,8 +88,8 @@ function poach(state,random){
   }
   return null;
 }
-// The same cost as deals.js (kept here so the two modules don't need each other at load time).
-export function buyoutCost(state){const d=state.deal;return d?d.balance+round(d.advance*.25/1000)*1000:0;}
+// What it costs to leave early (deal-types.js: the way-out clause sets it).
+export const buyoutCost=state=>exitCost(state.deal);
 export function yourPart(state,offer){return Math.max(0,buyoutCost(state)-round(buyoutCost(state)*offer.buyout.share/500)*500);}
 export function releaseBlocked(state,offer){const n=yourPart(state,offer);return state.cash<n?`Your part of the buyout is ${cash(n)}.`:null;}
 // Pay your part, and leave. The label you leave holds it against you.
@@ -170,6 +176,7 @@ export function sell(state,half=false){
 // A record the label shelved goes in its vault. When the deal ends, it comes back to you if you owned your masters;
 // otherwise the label keeps it, and will sell it back.
 export function onEnd(state,d){
+  payOut(state,d);
   for(const s of state.songs){
     if(s.held&&s.status==='shelved'){s.status='recorded';s.held=false;}
     if(s.vault===d.label&&s.status==='shelved'&&d.masters==='artist'){s.status='recorded';s.vault=null;}

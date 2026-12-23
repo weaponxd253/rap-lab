@@ -8,6 +8,7 @@ import {STYLE_FROM,queryInstrumentals,instrumentals,loadCatalogue} from './audio
 import * as Production from './production.js';
 import * as ProducerRelations from './producer-relations.js';
 import * as Music from './music-world.js';
+import {labelStudio} from './deal-types.js';
 export {loadCatalogue};
 export {STYLES,PRODUCERS,HOUSE_BEAT};
 
@@ -157,7 +158,7 @@ export function afterRelease(state,song,random=Math.random,{clash=true}={}){
 export function monthly(state){
   Production.advance(state);
   maybeInvite(state);
-  const b=ensure(state),deal=state.deal,lb=deal&&deal.type!=='distribution'?LABEL_BEATS[deal.label]:null;
+  const b=ensure(state),deal=state.deal,lb=labelStudio(deal?.type)?LABEL_BEATS[deal.label]:null;
   const random=seeded(`gift:${state.month}:${state.artistId??''}`);
   if(lb&&b.owned.filter(x=>x.terms==='label'&&x.songId==null).length<2&&unused(state).length<STASH){
     const beat=makeBeat(random,{id:`label-${state.month}-${b.nextId++}`,producer:'label',style:eraStyle(state,lb.style),quality:lb.quality+(random()-.5)*6,t:.6});

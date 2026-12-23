@@ -14,6 +14,7 @@ import * as Nx from './next.js';
 import * as S from './seasons.js';
 import * as B from './beats.js';
 import * as Fest from './festivals.js';
+import {runsOwn} from './deal-types.js';
 
 const WPM=C.WEEKS_PER_MONTH;
 export const VIEW_MONTHS=3;            // this month and the next two
@@ -134,7 +135,7 @@ export function entries(state){
   for(const r of R.CAST){const c=state.rivals?.cast?.[r.id];if(c?.nextDrop==null)continue;const w=c.nextDrop*WPM+(c.dropWeek??0);
     add({id:`drop:${r.id}`,week:Math.max(w,now),kind:'rival',title:`${r.name} drops a new ${R.dropKind(r.id,(c.releases??0)+1)}`,detail:'Word around the city. Releasing the same week splits the attention.'});}
   for(let k=1;k<=VIEW_MONTHS;k++){const mm=m+k;
-    if(mm%3===0)add({id:`season:${mm}`,week:mm*WPM,kind:'season',title:'A new season: the trend changes',detail:state.deal&&state.deal.type!=='distribution'?'Your label reviews you.':'What the city wants shifts.'});
+    if(mm%3===0)add({id:`season:${mm}`,week:mm*WPM,kind:'season',title:'A new season: the trend changes',detail:!runsOwn(state.deal)?'Your label reviews you.':'What the city wants shifts.'});
     if(mm%12===0)add({id:`awards:${mm}`,week:mm*WPM,kind:'season',title:`${S.AWARDS.name} and the year in review`,detail:'The year is scored.'});}
   for(const e of Fest.ensure(state).editions){const name=Fest.nameFor(state,Fest.festival(e.fest)),p=Fest.place(e.place);
     if(e.status==='accepted')add({id:`fest:${e.id}`,week:e.week,kind:'show',title:`${name}: the ${p.short}`,detail:`${Fest.crowd(e).toLocaleString('en-US')} people · $${Fest.fee(state,e).toLocaleString('en-US')} · play it from the venue`,spot:'exit'});

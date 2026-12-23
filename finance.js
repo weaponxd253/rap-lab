@@ -5,6 +5,7 @@
 import * as C from './career.js';
 import * as Music from './music-world.js';
 import {level} from './difficulty.js';
+import {runsOwn,costsOffTop} from './deal-types.js';
 
 const round=Math.round,clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const cash=n=>`${n<0?'−':''}$${Math.abs(round(n)).toLocaleString('en-US')}`;
@@ -106,6 +107,7 @@ export function receivables(state){
   const f=ensure(state),flags=state.politics?.flags??{},out=f.due.map(x=>({from:x.from,note:x.note,amount:x.amount,due:x.due,state:x.late?'late':'coming'}));
   if(flags.curtisLate)out.push({from:'Curtis Walker',note:'A show he hasn\'t paid for',amount:flags.curtisLate.fee,due:flags.curtisLate.month,state:'late'});
   if(flags.curtisBounced)out.push({from:'Curtis Walker',note:'His check bounced',amount:flags.curtisBounced.fee,due:null,state:'disputed'});
+  if(state.deal?.unpaid>0)out.push({from:'Your label',note:'Royalties since the last statement',amount:state.deal.unpaid,due:Math.max(state.month,(state.deal.period?.from??state.month)+3)+1,state:'coming'});
   if(state.deal?.owed>0)out.push({from:'Your label',note:'Missing from your royalty statements',amount:state.deal.owed,due:null,state:'disputed'});
   return out;
 }
@@ -202,7 +204,10 @@ export function spreadTax(state,id,extra=.05){
 // career.js closes the month's royalties here. plays: this month's plays by song.
 export function royalties(state,{streams,income,recouped,cut,rate}){
   const f=ensure(state),gross=round(streams*C.GROSS_PER_STREAM*rate),share=income+cut+recouped,plays=state.monthPlays??{};state.monthPlays={};
-  post(state,income+cut,'streaming',state.deal?'Royalties on this month\'s plays':'This month\'s plays, after the distributor',{earn:income,key:`streams:${state.month}`});
+  const d=state.deal,later=d?.pays==='quarter';
+  // A label that pays by the quarter owes it to you until the statement (money.js payOut).
+  if(later)d.unpaid=(d.unpaid??0)+income+cut;
+  else post(state,income+cut,'streaming',d?'Royalties on this month\'s plays':'This month\'s plays, after the distributor',{earn:income,key:`streams:${state.month}`});
   if(cut)post(state,-cut,'manager','Share of royalties');
   // Each song's part, so one play is never counted twice: a song on an album is still one song.
   const songs=streams?Object.entries(plays).map(([id,n])=>({id,plays:n,amount:round(share*n/streams)})).sort((a,b)=>b.amount-a.amount):[];
@@ -235,21 +240,24 @@ export function debts(state){
     total:sum(f.loans,l=>l.left)+sum(f.tax.bills,b=>b.left)+so.you+so.company};
 }
 export function netWorth(state){
-  const f=ensure(state),d=debts(state),owed=sum(f.due,x=>x.amount),parts={cash:round(state.cash),company:round(companyCash(state)),owed,masters:C.catalogue(state),label:state.imprint?.value??0,debts:-d.total};
+  const f=ensure(state),d=debts(state),owed=sum(f.due,x=>x.amount)+(state.deal?.unpaid??0),parts={cash:round(state.cash),company:round(companyCash(state)),owed,masters:C.catalogue(state),label:state.imprint?.value??0,debts:-d.total};
   return {...parts,total:round(sum(Object.values(parts),x=>x))};
 }
 // The next months if you put out nothing new: plays fade, bills keep coming. A plan, not a promise.
 export function forecast(state,months=6){
   const f=ensure(state),d=state.deal,rate=Music.revenueFactor(state)*level(state).pay,m=state.manager,rent=C.livingCost(state),out=[],released=state.songs.filter(s=>s.status==='released'&&s.monthlyStreams>=1);
-  const loans=f.loans.map(l=>({...l})),bills=f.tax.bills.map(b=>({...b}));let balance=state.cash,owe=d?.balance??0;const brand=state.image?.brand;
+  const loans=f.loans.map(l=>({...l})),bills=f.tax.bills.map(b=>({...b}));let balance=state.cash,owe=d?.balance??0,pot=costsOffTop(d)?d.pot??0:0,held=d?.unpaid??0,from=d?.period?.from??state.month,coming=0;const later=d?.pays==='quarter';const brand=state.image?.brand;
   for(let i=0;i<months;i++){
     const at=state.month+i,signed=d&&at<d.ends,rows={plays:0,owed:0,shows:0,rent:-rent,loans:0,tax:0};
     let plays=0,producers=0;for(const s of released){const n=s.monthlyStreams*(s.decay??.7)**i;plays+=n;producers+=n*sum(s.producerCredits??[],c=>c.royaltyRate??0);}
-    let income=signed?plays*C.GROSS_PER_STREAM*rate*d.royalty/100:plays*C.PAYOUT_PER_STREAM*rate;
+    const off=signed?Math.min(pot,plays*C.GROSS_PER_STREAM*rate):0;pot-=off;
+    let income=signed?(plays*C.GROSS_PER_STREAM*rate-off)*d.royalty/100:plays*C.PAYOUT_PER_STREAM*rate;
     if(signed){const back=Math.min(owe,income);owe-=back;income-=back;}
-    if(m&&(!signed||d.type==='distribution'))income*=1-m.take;
+    if(m&&(!signed||runsOwn(d)))income*=1-m.take;
+    // Paid by the quarter: it piles up until the statement and lands the month after.
+    rows.owed+=round(coming);coming=0;if(later){if(signed){held+=income;income=0;}if(held&&(at+1-from>=3||at+1>=d.ends)){coming=held;held=0;from=at+1;}}
     rows.plays=round(income*(1-(plays?producers/plays:0))*(1-(state.arc?.leak??0)));
-    rows.owed=round(sum(f.due.filter(x=>Math.max(x.due-1,state.month)===at),x=>x.amount));
+    rows.owed+=round(sum(f.due.filter(x=>Math.max(x.due-1,state.month)===at),x=>x.amount));
     if(brand&&at<brand.ends-1&&i)rows.owed+=round(brand.pay??0);
     rows.shows=round(sum((state.booking?.booked??[]).filter(x=>x.status==='booked'&&Math.floor(x.week/C.WEEKS_PER_MONTH)===at&&x.fee>0),x=>x.fee));
     // What lands on the first of next month is part of this month's closing balance, as in the reports.
