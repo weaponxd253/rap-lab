@@ -91,6 +91,10 @@ heirloom|Heirloom rope chain|chain|-|gold|1984|9999|Castellan Jewelers|rare|4200
 custom-silver|Your own chain, in silver|chain|-|silver|1984|9999|Castellan Jewelers|rare|0|st3 lu3 bo3
 custom-gold|Your own chain, in gold|chain|-|gold|1984|9999|Castellan Jewelers|rare|0|st4 lu5 bo4 cl2
 custom-platinum|Your own chain, in platinum|chain|-|platinum|1984|9999|Castellan Jewelers|rare|0|lu5 bo5 st2
+own-hood|Your own label's hoodie|top|hoodie|black cream burgundy green navy|1984|9999|Your own label|limited|0|st5 cl2 bo2
+own-jacket|Your own label's jacket|top|beanie|black burgundy cream navy gold|1984|9999|Your own label|limited|0|st4 lu3 bo3 sh2
+sig-shoe|Your signature Stride|shoes|-|red white black gold teal|1984|9999|Stride Athletics|limited|0|st5 bo4 lu2
+capsule|Your Verrin jacket|top|beanie|burgundy black cream gold|1984|9999|Maison Verrin|limited|0|lu5 bo4 sh4
 chunky|Chunky sneakers|shoes|-|white grey black|2016|2022|Stride Athletics|common|95|st4 bo3
 lux-runner|Italian leather sneakers|shoes|-|white black cream|2016|2030|Maison Verrin|limited|480|lu5 sh4
 curb-chain|Heavy curb chain|chain|-|gold platinum|2016|2024|Castellan Jewelers|rare|7800|st4 lu5 bo5
@@ -175,7 +179,7 @@ export const OCCASIONS={
   everyday:{on:'every day',label:'Everyday',where:'At home and on the menu.',want:{street:1,classic:.5}},
   studio:{on:'in the studio',label:'Studio',where:'While you write and record.',want:{street:1,sharp:.2}},
   performance:{on:'on stage',label:'On stage',where:'Shows, tours, battles and showcases.',want:{bold:1.2,street:.6,luxury:.3}},
-  video:{on:'in a video',label:'Music video',where:'Kept ready. No scene shows it yet.',want:{bold:1,luxury:.8,street:.4}},
+  video:{on:'on camera',label:'On camera',where:'Photo shoots for sponsors. Music videos have no scene yet.',want:{bold:1,luxury:.8,street:.4}},
   media:{on:'for the press',label:'Press',where:'Interviews and radio.',want:{sharp:.8,street:.5,luxury:.4}},
   business:{on:'for business',label:'Business',where:'Contract talks.',want:{sharp:1.5,luxury:.4},bare:true},
   awards:{on:'for awards night',label:'Awards night',where:'Fashion week, in February and September.',want:{luxury:1.2,bold:.6,sharp:.6},bare:true},

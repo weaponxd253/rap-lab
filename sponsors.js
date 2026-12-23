@@ -13,6 +13,8 @@ import * as Press from './media.js';
 import * as Team from './team.js';
 import * as Rights from './rights.js';
 import * as Merch from './merch.js';
+import * as W from './wardrobe.js';
+import * as Fashion from './fashion.js';
 import {news,CAST} from './rivals.js';
 import {level} from './difficulty.js';
 import {inflation} from './tour.js';
@@ -39,11 +41,22 @@ export const SPONSORS=[
   B('verrin','Maison Verrin','high fashion','clothing','star',1998,2099,.018,12,40,'collab','fashion',{industry:3,mainstream:2,craft:1,older:1},'The house has dressed actors and athletes. It\'s time we dressed a writer.'),
   B('castellan','Castellan Motors','cars','cars','star',1996,2099,.02,12,30,'campaign','commercial',{mainstream:3,older:2,rely:2,sentiment:1},'The car takes two years to design. We can\'t have a surprise in the newspaper the week it comes out.'),
   B('aldmoor','Aldmoor Watches','watches','watches','star',1990,2099,.018,12,25,'campaign','handshake',{legacy:4,industry:2,older:2,rely:2},'We don\'t follow what\'s popular this year. We look for careers that lasted.'),
-  B('streamline','Streamline','a video app','app','star',2015,2099,.024,6,75,'campaign','commercial',{teens:3,mainstream:2,loyal:1},'Our people can already do your verses word for word. Make it official.')
+  B('streamline','Streamline','a video app','app','star',2015,2099,.024,6,75,'campaign','commercial',{teens:3,mainstream:2,loyal:1},'Our people can already do your verses word for word. Make it official.'),
+  // These come for how you look, so they wait until there's something to see (fashion.js).
+  B('cornerstitch','Corner Stitch','streetwear','clothing','local',1984,2099,.02,6,75,'collab','fashion',{look:3,street:2,home:1},'You were buying from us before anybody knew your name. Let\'s put it on a tag.'),
+  B('blockwork','Blockwork','workwear','clothing','national',1990,2099,.013,6,60,'campaign','store',{look:2,street:2,loyal:1},'Our jackets were made for building sites. Then your crowd got hold of them.'),
+  B('castellan-jewels','Castellan Jewelers','jewelry','jewelry','national',1986,2099,.015,6,55,'campaign','handshake',{look:3,street:1,mainstream:1},'A chain needs a neck people are looking at. They\'re looking at yours.'),
+  B('alder','The Alder Hotels','hotels','lifestyle','star',1990,2099,.016,12,30,'campaign','commercial',{look:3,industry:2,older:1,rely:2},'One face for the whole house, all year. You\'d have a room in every city we\'re in.')
 ];
+// The brands whose clothes are in the shops, and what of yours they have an opinion on. kinds: the pieces that would be somebody else's.
+export const DRESS={cornerstitch:['Corner Stitch',['top','legs','hat','tee']],blockwork:['Blockwork',['top','legs','hat','tee']],northline:['Northline Apparel',['top','legs','hat','tee']],verrin:['Maison Verrin',['top','legs','hat','tee']],stride:['Stride Athletics',['shoes']],'castellan-jewels':['Castellan Jewelers',['chain']]};
+const pieces=o=>Object.values(o).filter(Boolean).map(p=>W.item(p.id));
+export const wears=(o,id)=>!!DRESS[id]&&pieces(o).some(x=>x.brand===DRESS[id][0]&&!(x.kind==='chain'&&W.covers(o)));
+export const rivalPiece=(o,id)=>pieces(o).find(x=>x.brand!==DRESS[id]?.[0]&&DRESS[id]?.[1].includes(x.kind)&&!['Yours already','Your own label'].includes(x.brand)&&!(x.kind==='chain'&&W.covers(o)))??null;
+export const EXCLUSIVE=1.25;   // what wearing nobody else is worth
 export const sponsor=id=>SPONSORS.find(x=>x.id===id)??null;
 export const picture=x=>`assets/business/brand/${x.art}.webp`;
-export const WANTS={home:'fans at home',street:'street credibility',mainstream:'mainstream appeal',industry:'industry reputation',sentiment:'a public that likes you',teens:'teenagers',twenties:'people in their twenties',older:'listeners over 30',loyal:'loyal fans',craft:'respect for the music',legacy:'a long career',rely:'somebody reliable'};
+export const WANTS={home:'fans at home',street:'street credibility',mainstream:'mainstream appeal',industry:'industry reputation',sentiment:'a public that likes you',teens:'teenagers',twenties:'people in their twenties',older:'listeners over 30',loyal:'loyal fans',craft:'respect for the music',legacy:'a long career',look:'a look people know',rely:'somebody reliable'};
 export const DEALS={campaign:'A fee every month',collab:'A share of what the collection sells',tour:'Paid for every night you play'};
 
 // ---------- who's listening ----------
@@ -66,13 +79,14 @@ export function ensure(state){
 function measure(state,k,a=audience(state)){
   const img=Img.ensure(state);
   return k==='home'?Music.regionalRating(state,Music.hometown(state).id):k==='sentiment'?clamp(50+img.sentiment*1.6,0,100):k==='teens'||k==='twenties'||k==='older'?clamp(a[k]*1.7,0,100)
-    :k==='loyal'?state.loyalty:k==='craft'?state.respect:k==='legacy'?clamp(state.month/12*3.4+state.respect*.35,0,100):k==='rely'?round(ensure(state).reliability*.75+img.industry*.25):img[k];
+    :k==='look'?Fashion.prestige(state):k==='loyal'?state.loyalty:k==='craft'?state.respect:k==='legacy'?clamp(state.month/12*3.4+state.respect*.35,0,100):k==='rely'?round(ensure(state).reliability*.75+img.industry*.25):img[k];
 }
 // How well you suit them: {score 0–100, best, worst}. A small name can be too big for a small brand.
 export function fit(state,b,a=audience(state)){
   const parts=Object.entries(b.wants).map(([k,w])=>({k,w,n:measure(state,k,a)})),all=parts.reduce((n,x)=>n+x.w,0),img=Img.ensure(state),over=Math.max(0,img.controversy-b.calm),L=LEVELS[b.level];
   let score=parts.reduce((n,x)=>n+x.w*x.n,0)/all-over*.8;if(b.level==='local')score-=Math.max(0,img.mainstream-65)*.6;
   score+=4*clamp(Math.log10(Math.max(1,state.fans/L.fans)),0,2);
+  if(DRESS[b.id]&&Fashion.on(state))score+=.06*Fashion.prestige(state)+(wears(W.outfit(state),b.id)||wears(W.outfit(state,'performance'),b.id)?4:0);
   const sorted=[...parts].sort((x,y)=>y.n-x.n);return {score:round(clamp(score,0,100)),best:sorted[0],worst:sorted.at(-1),over:over>0};
 }
 export const SUITS=46;   // from here they'd consider you
@@ -82,6 +96,7 @@ export function outOfReach(state,b){
   if(state.fans<L.fans)return `They look at artists with ${L.fans.toLocaleString('en-US')} fans or more.`;if(L.top&&state.fans>L.top)return 'You\'re too big for them now.';
   if(s.deals.some(d=>d.id===b.id))return 'You\'re working with them.';if(s.deals.some(d=>d.cat===b.cat))return `You already have a deal for ${s.deals.find(d=>d.cat===b.cat).cat==='clothing'?'clothes':'that kind of thing'}.`;
   if(b.cat==='clothing'&&state.merch?.brand)return 'You have your own clothes to sell.';if((state.sponsors.banned?.[b.id]??-1)>state.month)return 'They haven\'t forgotten how the last deal ended.';
+  if(b.wants.look&&!Fashion.on(state))return 'They want to see how you dress. Start with your wardrobe.';
   if(s.deals.length>=MAX_DEALS)return `${MAX_DEALS} sponsors at once is the most anyone will believe.`;return null;
 }
 
@@ -90,15 +105,17 @@ export function outOfReach(state,b){
 // Past a million fans, twice the crowd is no longer twice the money: they're buying a face, and there's only so much for one.
 export const crowdWorth=fans=>fans<=1e6?fans:1e6*(fans/1e6)**.45;
 export function fee(state,b,rate=b.pay,score=fit(state,b).score){const L=LEVELS[b.level];return round(Math.max(Math.min(crowdWorth(state.fans)*rate*(.65+score/120),(L.cap??Infinity)*inflation(state)*rate/b.pay),L.floor*inflation(state))*level(state).pay**.5/50)*50;}
+export const how=(d,x)=>x.k==='wear'&&d?.dress?`Wear something by ${d.dress} on stage before it's due.`:DUTY[x.k].how;
 const DUTY={shoot:{label:'The photo shoot',how:'You spend an action on it.'},visit:{label:'Meet the customers',how:'You spend an action on it. A few new fans at home.'},song:{label:'Give them a song for the commercial',how:'Pick one you\'ve released. More people hear it; the purists don\'t love it.'},
   wear:{label:'Wear it on stage',how:'Play a show before it\'s due.'},talk:{label:'Mention them in an interview',how:'Do an interview before it\'s due.'}};
 export const duty=k=>DUTY[k];
-function duties(b,months){
+function duties(b,months,dressed=false){
   const list=b.deal==='collab'?['shoot','wear']:b.deal==='tour'?['shoot']:[['shoot'],['shoot','visit'],['shoot','song','visit']][['local','national','star'].indexOf(b.level)];if(b.id==='halden'||b.id==='pulse-audio')list.push('talk');
+  if(dressed&&!list.includes('wear'))list.push('wear');
   return list.map((k,i)=>({k,at:1+round((months-2)*i/Math.max(1,list.length-.5))}));
 }
-function terms(state,b,extra={}){return {id:b.id,month:state.month,expires:state.month+OFFER_MONTHS,rate:b.pay,months:b.months,duties:duties(b,b.months),asked:null,score:fit(state,b).score,...extra};}
-export const offerPay=(state,o)=>fee(state,sponsor(o.id),o.rate,o.score);
+function terms(state,b,extra={}){return {id:b.id,month:state.month,expires:state.month+OFFER_MONTHS,rate:b.pay,months:b.months,duties:duties(b,b.months,!!DRESS[b.id]&&Fashion.on(state)),asked:null,score:fit(state,b).score,...extra};}
+export const offerPay=(state,o)=>fee(state,sponsor(o.id),o.rate*(o.exclusive?EXCLUSIVE:1),o.score);
 function write(state,b,text){const img=Img.ensure(state);img.messages.unshift({month:state.month,text,unread:true,brand:b.id});img.messages.length=Math.min(img.messages.length,20);}
 
 // ---------- looking for one ----------
@@ -116,22 +133,36 @@ export function pitch(state,id){
 }
 
 // ---------- an offer ----------
-export const ASKS={more:{label:'More money',blurb:'A fifth more every month.'},less:{label:'Less to do',blurb:'One thing fewer to turn up for.'},short:{label:'A shorter deal',blurb:'Half as long, in case something better comes along.'}};
+export const ASKS={more:{label:'More money',blurb:'A fifth more every month.'},less:{label:'Less to do',blurb:'One thing fewer to turn up for.'},short:{label:'A shorter deal',blurb:'Half as long, in case something better comes along.'},upfront:{label:'Money up front',blurb:'Two months\' pay when you sign, and a fifth less every month.'}};
 export function askOdds(state,o){return clamp(.2+.3*C.bizSkill(state)+.2*Math.max(Team.power(state,'business'),Team.power(state,'attorney'))+(o.score-55)/120+(o.renewal?.12:0)+level(state).bargain,.08,.9);}
 export function askBlocked(state,id,what){const o=ensure(state).offers.find(x=>x.id===id);return !o?'That offer is gone.':o.asked?'You already asked once.':!ASKS[what]?'Pick something to ask for.':what==='less'&&o.duties.length<2?'There\'s hardly anything to do as it is.':null;}
 // You get to ask once. Somebody who was never sure about you can walk away.
 export function ask(state,id,what){
   const why=askBlocked(state,id,what);if(why)throw new Error(why);const s=ensure(state),o=s.offers.find(x=>x.id===id),b=sponsor(id),r=V.seeded(`ask:${state.artistId??''}:${id}:${what}:${o.month}`),yes=r()<askOdds(state,o);
-  if(yes){if(what==='more')o.rate*=1.2;if(what==='less')o.duties.pop();if(what==='short'){o.months=Math.max(3,round(o.months/2));o.duties=o.duties.filter(d=>d.at<o.months);}o.asked={what,yes};return 'yes';}
+  if(yes){if(what==='upfront'){o.upfront=true;o.rate*=.8;}if(what==='more')o.rate*=1.2;if(what==='less')o.duties.pop();if(what==='short'){o.months=Math.max(3,round(o.months/2));o.duties=o.duties.filter(d=>d.at<o.months);}o.asked={what,yes};return 'yes';}
   if(o.score<56&&r()<.35){s.offers=s.offers.filter(x=>x!==o);s.asked[id]=state.month;C.addLog(state,`${b.name} took their offer back.`,'bad');return 'gone';}
   o.asked={what,yes};return 'no';
+}
+// Only theirs, wherever people see you. More money, and a brand that watches what you wear.
+// They have to have something for you to wear this year, or there's nothing to promise.
+const theirs=(state,id)=>{const [brand,kinds]=DRESS[id],y=E.year(state);return W.ITEMS.filter(x=>x.brand===brand&&kinds.includes(x.kind)&&(W.owns(state,x.id)||x.price&&!W.HELD[x.id]&&x.rarity!=='rare'&&x.from<=y&&x.to>=y));};
+export const canExclude=(state,o)=>!!DRESS[o.id]&&Fashion.on(state)&&theirs(state,o.id).length>0;
+export function exclude(state,id,on){const o=ensure(state).offers.find(x=>x.id===id);if(!o||!canExclude(state,o))throw new Error('They aren\'t asking for that.');o.exclusive=!!on;return o;}
+export const upfrontOf=(state,o)=>o.upfront?offerPay(state,o)*2:0;
+// A box from the brand, so there's something to wear. Nothing comes for somebody who never opened the wardrobe.
+function outfitted(state,id){
+  if(!DRESS[id]||!Fashion.on(state))return null;const [brand,kinds]=DRESS[id],all=theirs(state,id),got=[];
+  for(const k of kinds){const x=all.find(x=>x.kind===k&&!W.owns(state,x.id));if(x&&got.length<2){W.receive(state,x.id);got.push(x.name);}}
+  return all.some(x=>W.owns(state,x.id))?{brand,got}:null;
 }
 export function signBlocked(state,id){const s=ensure(state),o=s.offers.find(x=>x.id===id);if(!o)return 'That offer is gone.';return outOfReach(state,sponsor(id));}
 export function sign(state,id){
   const why=signBlocked(state,id);if(why)throw new Error(why);const s=ensure(state),o=s.offers.find(x=>x.id===id),b=sponsor(id),pay=offerPay(state,o);
   s.offers=s.offers.filter(x=>x!==o);
-  const d={id,cat:b.cat,type:b.deal,since:state.month,ends:state.month+o.months,rate:o.rate,score:o.score,monthly:pay,earned:0,duties:o.duties.map((x,i)=>({n:i+1,k:x.k,due:Math.min(state.month+o.months-1,state.month+x.at),done:null,from:null})),mood:65,shows:state.stats.shows??0,renewed:o.renewal?(o.renewal+1):0};
+  const d={id,cat:b.cat,type:b.deal,since:state.month,ends:state.month+o.months,rate:o.rate*(o.exclusive?EXCLUSIVE:1),score:o.score,...(o.exclusive?{exclusive:true}:{}),monthly:pay,earned:0,duties:o.duties.map((x,i)=>({n:i+1,k:x.k,due:Math.min(state.month+o.months-1,state.month+x.at),done:null,from:null})),mood:65,shows:state.stats.shows??0,renewed:o.renewal?(o.renewal+1):0};
   s.deals.push(d);
+  {const first=upfrontOf(state,o);if(first){const taken=Money.take(state,first);Books.post(state,first-taken,'endorsement',`${b.name}: signing`,{ref:`sign:${id}:${state.month}`});d.earned+=first-taken;d.first=first;}}
+  {const box=outfitted(state,id);if(box){d.dress=box.brand;if(box.got.length)C.addLog(state,`${b.name} sent you clothes: ${box.got.join(' and ').toLowerCase()}. They're in your wardrobe.`,'good');}}
   if(b.level==='local')Img.shift(state,{street:1},{why:`Signed with ${b.name}.`});else Img.shift(state,{mainstream:b.level==='star'?5:4,street:-1-(s.deals.length-1)},{why:`Signed with ${b.name}.`});
   C.addLog(state,`Signed with ${b.name}: about ${cash(pay)} a month for ${o.months} months.`,'good');if(b.level!=='local')Press.event(state,'sponsor',{brand:b.name});mark(state);return d;
 }
@@ -149,7 +180,7 @@ function replaced(state,b){
 export const DUTY_SONGS=state=>(state.songs??[]).filter(s=>s.status==='released'&&s.type!=='diss'&&Rights.recordingShare(s)>0).sort((a,b)=>(b.type==='commercial')-(a.type==='commercial')||b.quality-a.quality).slice(0,8);
 export const open=state=>ensure(state).deals.flatMap(d=>d.duties.filter(x=>!x.done).map(x=>({...x,deal:d.id,name:sponsor(d.id).name,left:x.due-state.month,own:['shoot','visit','song'].includes(x.k)})));
 export function doBlocked(state,id,n){
-  const d=ensure(state).deals.find(x=>x.id===id),x=d?.duties.find(y=>y.n===n);if(!x||x.done)return 'That\'s done.';if(x.k==='wear')return 'Play a show and it\'s done.';if(x.k==='talk')return 'Do an interview and it\'s done.';
+  const d=ensure(state).deals.find(x=>x.id===id),x=d?.duties.find(y=>y.n===n);if(!x||x.done)return 'That\'s done.';if(x.k==='wear')return d.dress?`Wear something by ${d.dress} on stage and it's done.`:'Play a show and it\'s done.';if(x.k==='talk')return 'Do an interview and it\'s done.';
   if(x.k==='song')return DUTY_SONGS(state).length?null:'You need a song out that isn\'t a diss.';return C.blocked(state,ACTION);
 }
 function finish(state,d,x,why){x.done='kept';const s=ensure(state);s.kept++;s.reliability=clamp(s.reliability+3,0,100);d.mood=clamp(d.mood+10,0,100);C.addLog(state,why,'good');}
@@ -158,20 +189,31 @@ export function perform(state,id,n,{song=null}={}){
   if(x.k==='song'){const list=DUTY_SONGS(state),t=list.find(y=>y.id===song)??list[0],plays=round(state.fans*.12);t.monthlyStreams=(t.monthlyStreams??0)+plays;x.song=t.id;Img.shift(state,{mainstream:2,street:['lyrical','storytelling'].includes(t.type)?-3:-1},{why:`"${t.title}" is in a ${b.name} commercial.`});finish(state,d,x,`"${t.title}" is in the ${b.name} commercial.`);return x;}
   C.spend(state,ACTION);
   if(x.k==='visit'){const n2=round(40+Math.min(state.fans*.0015,4000));state.fans+=n2;finish(state,d,x,`Met the customers for ${b.name}. +${n2.toLocaleString('en-US')} fans.`);}
-  else{Img.shift(state,{mainstream:b.level==='local'?0:1});finish(state,d,x,`Shot the campaign for ${b.name}.`);}
+  else{Img.shift(state,{mainstream:b.level==='local'?0:1});finish(state,d,x,`Shot the campaign for ${b.name}.`);
+    // A brand that sells clothes notices how you carry them. The picture everybody remembers pays half a month more.
+    if(d.dress){const o=W.outfit(state,'video'),score=Fashion.appeal(state,o,'video').score+(wears(o,id)?1:0);x.score=Math.round(score*10)/10;
+      if(score>=6.5){const more=round((d.monthly??0)/2/50)*50,taken=Money.take(state,more);if(more)Books.post(state,more-taken,'endorsement',`${b.name}: the campaign took off`,{ref:`shoot:${id}:${n}:${state.month}`});d.earned+=more-taken;d.mood=clamp(d.mood+10,0,100);x.hit=true;Fashion.campaign(state,b.name);}}}
   return x;
 }
 // Shows and interviews count by themselves.
 const mark=state=>{for(const d of state.sponsors.deals)for(const x of d.duties)if(!x.done&&x.from==null)x.from={shows:state.stats.shows??0,talks:state.stats.interviews??0};};
 export function check(state){
   if(!state.sponsors)return;for(const d of state.sponsors.deals)for(const x of d.duties){if(x.done||!x.from)continue;
-    if(x.k==='wear'&&(state.stats.shows??0)>x.from.shows)finish(state,d,x,`Wore ${sponsor(d.id).name} on stage.`);
+    if(x.k==='wear'&&!d.dress&&(state.stats.shows??0)>x.from.shows)finish(state,d,x,`Wore ${sponsor(d.id).name} on stage.`);
     if(x.k==='talk'&&(state.stats.interviews??0)>x.from.talks)finish(state,d,x,`Mentioned ${sponsor(d.id).name} in an interview.`);}
 }
+// People saw you in this. Wearing theirs keeps your word; in an exclusive deal, somebody else's gets noticed.
+export function seen(state,o,stage){
+  for(const d of state.sponsors?.deals??[]){if(!d.dress)continue;const b=sponsor(d.id),x=d.duties.find(x=>x.k==='wear'&&!x.done);
+    if(stage&&x&&wears(o,d.id))finish(state,d,x,`Wore ${b.name} on stage.`);
+    const other=d.exclusive?rivalPiece(o,d.id):null;if(other&&d.caught!==state.month){d.caught=state.month;d.other=other.id;d.mood=clamp(d.mood-12,0,100);write(state,b,`We saw the ${other.name.toLowerCase()}. It isn't ours, and the contract says it should be.`);C.addLog(state,`${b.name} saw you in somebody else's ${other.name.toLowerCase()}.`,'bad');}}
+}
+export const sponsored=(state,x)=>(state.sponsors?.deals??[]).some(d=>d.dress===x.brand);
 // Leave early: you give back the last month, and people hear about it.
-export const leaveCost=d=>d.last??d.monthly??0;
+// Money you had up front goes back too, unless you've worked at least half the deal.
+export const leaveCost=(d,month=d.since)=>(d.last??d.monthly??0)+(d.first&&(month-d.since)*2<d.ends-d.since?d.first:0);
 export function leave(state,id){
-  const s=ensure(state),d=s.deals.find(x=>x.id===id);if(!d)throw new Error('That deal is over.');const n=leaveCost(d);if(state.cash<n)throw new Error(`Getting out costs ${cash(n)}.`);
+  const s=ensure(state),d=s.deals.find(x=>x.id===id);if(!d)throw new Error('That deal is over.');const n=leaveCost(d,state.month);if(state.cash<n)throw new Error(`Getting out costs ${cash(n)}.`);
   Books.post(state,-n,'legal',`Leaving ${sponsor(id).name} early`);s.reliability=clamp(s.reliability-10,0,100);end(state,d,'left');C.addLog(state,`You walked away from ${sponsor(id).name}.`,'info');return n;
 }
 // Ended in a conversation instead (disputes.js). Friends can work together again next year.

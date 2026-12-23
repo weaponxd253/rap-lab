@@ -63,7 +63,7 @@ export function open(state){
   // What you own: people who want something from it.
   for(const x of Hold.asks(state))add({id:`holding:${x.id}`,title:x.title,detail:x.left<=1?'They want an answer this month.':'They\'ll wait a while for an answer.',icon:x.icon,urgent:x.left<=1,go:{panel:'holdings'}});
   // Sponsors: what you owe them this month, and who's asking.
-  for(const x of Spon.open(state).filter(x=>x.left<=1))add({id:`duty:${x.deal}:${x.n}`,title:`${x.name}: ${Spon.duty(x.k).label.toLowerCase()}`,detail:`${x.left<=0?'Due this month.':'Due next month.'} ${Spon.duty(x.k).how}`,icon:'assets/business/money/endorsement.webp',urgent:x.left<=0,go:{panel:'merch'}});
+  for(const x of Spon.open(state).filter(x=>x.left<=1))add({id:`duty:${x.deal}:${x.n}`,title:`${x.name}: ${Spon.duty(x.k).label.toLowerCase()}`,detail:`${x.left<=0?'Due this month.':'Due next month.'} ${Spon.how(state.sponsors.deals.find(d=>d.id===x.deal),x)}`,icon:'assets/business/money/endorsement.webp',urgent:x.left<=0,go:{panel:'merch'}});
   for(const o of Spon.ensure(state).offers){const left=o.expires-m;add({id:`sponsor:${o.id}`,title:`${Spon.sponsor(o.id).name} wants to work with you`,detail:`About ${cash(Spon.offerPay(state,o))} a month. ${left<=1?'It runs out this month.':`It runs out in ${plural(left,'month')}.`}`,icon:'assets/business/money/endorsement.webp',urgent:left<=1,go:{panel:'merch'}});}
   // Your team: raises to answer, and what they'd like you to say yes to.
   for(const x of Team.asking(state))add({id:`raise:${x.role}`,title:`${x.name} wants a raise`,detail:`${cash(x.ask.want)} a month. It's ${cash(x.pay)} now.`,icon:`assets/business/roles/${Team.ROLES[x.role].art}.webp`,urgent:x.ask.by-m<=1,go:{panel:'team'}});

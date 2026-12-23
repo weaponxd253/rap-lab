@@ -4,6 +4,7 @@ import {el,money} from './ui.js';
 import * as W from './wardrobe.js';
 import * as Shops from './shops.js';
 import * as Fashion from './fashion.js';
+import * as Spon from './sponsors.js';
 import {imagePage} from './fashion-ui.js';
 import {ready,thumb} from './artist-wear.js';
 import {lookFor,SPRITE} from './looks.js';
@@ -47,7 +48,7 @@ export function renderWardrobe({state,view,act,onRender,side=null,toBarber=null,
     return el('li',{class:`wd-card${open?' open':''}${worn?' on':''}`},
       el('button',{type:'button',class:'wd-try','aria-pressed':String(worn),onclick:()=>worn?set({open:open?null:x.id}):put(c),'aria-label':`${worn?'On':'Try on'}: ${x.name}, ${status(x)}`},pic,
         el('span',{class:'wd-name'},el('strong',{text:x.name}),W.engraving(state,x.id)?el('span',{text:`“${W.engraving(state,x.id)}”`}):null,el('span',{class:'muted',text:[x.price?x.brand:null,era?.label,x.rarity!=='common'?W.RARITY[x.rarity].label:null].filter(Boolean).join(' · ')||'From the start'}),
-          el('span',{class:mine?'wd-own':'wd-cost'},ICON(worn&&mine?'worn':mine?'owned':W.stock(state,x)?'sale':'locked'),document.createTextNode(worn&&mine?'Wearing':status(x))),Fashion.inFashion(state,x.id)?el('span',{class:'fa-in',text:'In fashion'}):null)),
+          el('span',{class:mine?'wd-own':'wd-cost'},ICON(worn&&mine?'worn':mine?'owned':W.stock(state,x)?'sale':'locked'),document.createTextNode(worn&&mine?'Wearing':status(x))),Fashion.inFashion(state,x.id)?el('span',{class:'fa-in',text:'In fashion'}):null,Spon.sponsored(state,x)?el('span',{class:'fa-in',text:'Your sponsor'}):null)),
       el('button',{type:'button',class:'wd-star','aria-pressed':String(W.isFav(state,x.id)),'aria-label':`${W.isFav(state,x.id)?'Remove from':'Add to'} favorites: ${x.name}`,text:W.isFav(state,x.id)?'★':'☆',onclick:()=>act(()=>W.favourite(state,x.id))}),
       worn&&(x.colours.length>1||x.id.startsWith('start-')&&x.colours.length)?el('div',{class:'wd-colours',role:'radiogroup','aria-label':`Color of the ${x.name.toLowerCase()}`},...x.colours.map(q=>el('button',{type:'button',class:'wd-dot',role:'radio','aria-checked':String(on[x.kind].c===q),title:W.colourName(q),'aria-label':W.colourName(q),style:{background:hex(q)},onclick:()=>put(q)})),el('span',{class:'muted',text:W.colourName(on[x.kind].c)})):null,
       worn&&['hat','chain'].includes(x.kind)?el('button',{type:'button',class:'ghost-button',text:'Take it off',onclick:()=>set({draft:W.without(on,x.kind),open:null})}):null);

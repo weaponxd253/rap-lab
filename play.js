@@ -2011,7 +2011,7 @@ function openHouse(page='overview',more={}){Object.assign(houseView,{page,artist
 function housePage(){return renderLabel({state,view:houseView,face,onRender:()=>renderPanel(),act:(run,done)=>{let r;try{r=run();}catch(e){toast(e.message);return null;}save();render();renderPanel();const t=typeof done==='function'?done(r):done;if(t)toast(t);return r;}});}
 const merchView={page:'shop'};
 function openMerch(page='shop'){Object.assign(merchView,{page,draft:null,said:null});sub('merch');}
-function merchPage(){return renderMerch({state,view:merchView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}});}
+function merchPage(){return renderMerch({state,view:merchView,onRender:()=>renderPanel(),act:(run,done)=>{let r;try{r=run();}catch(e){toast(e.message);return;}save();render();renderPanel();const t=typeof done==='function'?done(r):done;if(t)toast(t);}});}
 const holdView={page:'own'};
 // Moving changes the room behind the panel.
 const livingView={page:'home'};

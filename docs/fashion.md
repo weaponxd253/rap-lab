@@ -14,8 +14,9 @@ What you wear, where you wear it, and what people make of it. Clothes never chan
 | Save and switch whole outfits | High | Built |
 | Prestige and suiting the event | Medium | Half built: the page shows how an outfit reads and how well it suits, but it has no effect on the career yet |
 | Shops, barber, jeweler and the five characters | Medium | Done |
-| Trends, artist image and fashion events | Medium | Done. Four of the ten events need endorsements and come with them |
-| Endorsements and your own clothing company | Later | Builds on `sponsors.js` and `merch.js` |
+| Trends, artist image and fashion events | Medium | Done, all ten events |
+| Endorsements and your own clothing company | Later | Done. The rules are in [merch.md](merch.md) |
+| Twelve achievements | Next | Not started |
 | Twelve achievements | Last | The badges are ready |
 
 ## What you can do
@@ -124,4 +125,4 @@ A poor fit costs nothing by itself, though the press may mention it.
 
 At most one every three months, and the same one not again for a year and a half: Nia proposes a new image, people copy your signature, the press writes about an outfit, a rival criticizes it, an old piece of yours comes back, or people connect you with an era. Two of them ask you something. If you don't answer in two months, the first answer stands.
 
-Still to come with endorsements and the clothing company: a sneaker collaboration, a designer's request, a campaign that beats expectations, and two sponsors in conflict.
+Endorsements add four: Stride wants a shoe with your name on it, Maison Verrin asks you to design with them, a campaign does better than expected, and a sponsor with an exclusive deal sees you in somebody else's clothes. The shoe needs 250,000 fans and a fashion standing of 50. The collection needs 500,000, a standing of 60 and a taste for luxury or originality, and takes 2 actions and 15 energy. Each pays some money now, a falling share for eight months, and leaves you a piece to keep.

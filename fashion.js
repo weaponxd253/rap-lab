@@ -7,6 +7,9 @@ import * as C from './career.js';
 import * as W from './wardrobe.js';
 import * as Img from './image.js';
 import * as Spon from './sponsors.js';
+import * as Merch from './merch.js';
+import * as Money from './money.js';
+import * as Books from './finance.js';
 import * as Music from './music-world.js';
 import * as Press from './media.js';
 import {REGIONAL_MARKETS,MUSICAL_ERAS} from './music-data.js';
@@ -63,11 +66,34 @@ export const standingWord=n=>n>=80?'An icon':n>=60?'Watched':n>=40?'Known for it
 export function appear(s,occasion){
   if(!on(s))return null;const o=W.outfit(s,occasion),a=appeal(s,o,occasion),f=book(s);
   f.seen.unshift({month:s.month,occasion,score:a.score,outfit:o});f.seen.length=Math.min(f.seen.length,12);
+  Spon.seen(s,o,occasion==='performance');Merch.seen(s,o);
   const k=(a.score>=6.5?1:a.score>=4.5?.5:0)*(1+prestige(s)/100);
   if(k&&EFFECT[occasion])Img.shift(s,Object.fromEntries(Object.entries(EFFECT[occasion]).map(([m,n])=>[m,n*k])));
   if(occasion==='performance'&&a.score>=6.5)s.hype=clamp(s.hype+1);
   return a;
 }
+
+// On tour it's the same clothes every night: one night a month stands for all of them.
+export const tourNight=s=>on(s)&&!see(s).seen.some(x=>x.month===s.month&&x.occasion==='performance')?appear(s,'performance'):null;
+// A shoot everybody remembers (sponsors.js).
+export function campaign(s,name){bump(s,{influence:5});Img.shift(s,{mainstream:1});C.addLog(s,`The ${name} campaign did better than anybody expected.`,'good');Press.event(s,'outfit',{good:true,piece:W.item(W.outfit(s,'video').top.id).name.toLowerCase(),where:`in the ${name} campaign`});}
+
+// ---------- made together ----------
+// Two brands put your name on something they make. Some money now, then a share of what it sells for eight months.
+export const COLLABS={shoe:{brand:'stride',item:'sig-shoe',what:'a shoe with your name on it',share:.55},capsule:{brand:'verrin',item:'capsule',what:'a small collection you design with them',share:.7,action:'design'}};
+export const RUN=8,upfront=(s,k)=>Spon.fee(s,Spon.sponsor(COLLABS[k].brand),undefined,60)*(k==='shoe'?2:3);
+const usd=n=>`$${Math.round(n).toLocaleString('en-US')}`;
+export function collab(s,k){
+  const K=COLLABS[k],b=Spon.sponsor(K.brand),f=book(s);if(K.action){const why=C.blocked(s,K.action);if(why)throw new Error(why);C.spend(s,K.action);}
+  const n=upfront(s,k),taken=Money.take(s,n);Books.post(s,n-taken,'endorsement',`${b.name}: ${W.item(K.item).name}`,{ref:`collab:${k}:${s.month}`});if(!W.owns(s,K.item))W.receive(s,K.item);
+  (f.collabs??=[]).unshift({kind:k,since:s.month,ends:s.month+RUN,earned:n-taken,rate:n/(k==='shoe'?2:3)*K.share});f.collabs.length=Math.min(f.collabs.length,8);
+  bump(s,{influence:6,[k==='shoe'?'street':'luxury']:3});Img.shift(s,k==='shoe'?{mainstream:2,street:1}:{industry:3},{why:`Made something with ${b.name}.`});Press.event(s,'sponsor',{brand:b.name});return n-taken;
+}
+function collabMonth(s,f){
+  for(const x of f.collabs??[]){if(s.month>x.ends||x.since===s.month)continue;const K=COLLABS[x.kind],b=Spon.sponsor(K.brand),worn=[W.outfit(s),W.outfit(s,'performance')].some(o=>Object.values(o).some(p=>p?.id===K.item)),pay=Math.round(x.rate*.9**(s.month-x.since-1)*(.7+prestige(s)/200)*(worn?1.2:1)/50)*50,taken=Money.take(s,pay);
+    if(pay)Books.post(s,pay-taken,'endorsement',`${W.item(K.item).name}: your share`,{key:`collab:${x.kind}:${x.since}:${s.month}`});x.earned+=pay-taken;if(s.month===x.ends)C.addLog(s,`The last of the ${W.item(K.item).name.replace(/^Your /,'')} is sold. It made you ${usd(x.earned)}.`,'good');}
+}
+const busy=(s,k)=>(see(s).collabs??[]).some(x=>x.kind===k&&x.ends+12>s.month),open=(s,k)=>{const b=Spon.sponsor(COLLABS[k].brand),y=year(s);return y>=b.from&&y<=b.to&&!busy(s,k)&&Img.ensure(s).controversy<=b.calm+20;};
 
 // ---------- the image ----------
 const isOld=(s,x)=>x.price&&year(s)>x.to+3,CITY_BRANDS={'New York':'Corner Stitch',Detroit:'Blockwork',Chicago:'Ridgeway Leather',Atlanta:'Crownline'};
@@ -77,7 +103,7 @@ export function targets(s){
   for(const k of Object.keys(W.READS))avg[k]=outs.reduce((n,o)=>n+W.reads(o)[k],0)/outs.length;
   const all=outs.flatMap(parts).map(p=>W.item(p.id)),share=t=>all.filter(t).length/all.length,t=trends(s),home=region(s),mainPieces=Object.keys(f.worn).filter(id=>f.worn[id]>=1).length;
   const sig=signature(s),taste=home?avg[AREA[home.area]]??avg.street:avg.street,fame=clamp((Math.log10(s.fans+1)-3)*25);
-  const old=share(x=>isOld(s,x)),base=share(x=>!x.price);
+  const old=share(x=>isOld(s,x)),base=share(x=>x.brand==='Yours already');
   const original=clamp(6*avg.bold+(share(x=>x.id===t.piece?.id)?0:15)+Math.min(35,mainPieces*2.2)*(1-base));
   const signatureTo=sig?clamp(100*(1-Math.exp(-sig.months/9))):10;
   return {to:{street:clamp(avg.street*10),culture:clamp(.45*img.street+3*avg.classic+2.5*taste+(home&&share(x=>x.brand===CITY_BRANDS[home.name])?10:0)),luxury:clamp(avg.luxury*11),original,sharp:clamp(avg.sharp*11),
@@ -149,15 +175,22 @@ const EVENTS={
     act:(s,d,o)=>{if(o==='answer'){Img.shift(s,{street:2,controversy:5},{kind:'fashion',why:`Traded words with ${rival(d.who).name} about clothes.`});return 'You said it better than they did.';}if(o==='again'){bump(s,{signature:6,original:3});return 'You wore it all week.';}Img.shift(s,{sentiment:2});return 'You laughed, and so did everybody else.';}},
   comeback:{when:s=>{const y=year(s),r=roll(s,`back:${s.month}`),l=W.ITEMS.filter(x=>x.price&&W.owns(s,x.id)&&x.to+W.VINTAGE<=y);return l.length?{item:pick(l,r).id}:null;},
     title:(s,d)=>`Your ${W.item(d.item).name.toLowerCase()} is back in fashion`,text:(s,d)=>`It left the shops in ${W.item(d.item).to}. You never threw yours out.`,go:(s,d)=>{book(s).back={item:d.item,until:s.month+12};bump(s,{culture:5});}},
+  shoe:{when:s=>open(s,'shoe')&&s.fans>=2.5e5&&prestige(s)>=50?{}:null,title:()=>'Stride Athletics wants to make a shoe with you',text:()=>'“Not our shoe with your face on the box. Yours. Your colors, your name on the tongue.”',
+    options:{no:['Not for me','They\'ll find somebody.'],yes:['Make the shoe',(s)=>`${usd(upfront(s,'shoe'))} now, then a share of the sales for ${RUN} months. More if you wear it.`]},act:(s,d,o)=>o==='yes'?`${usd(collab(s,'shoe'))} for you, and the first pair is in your wardrobe.`:'They thanked you and hung up.'},
+  capsule:{when:s=>open(s,'capsule')&&s.fans>=5e5&&prestige(s)>=60&&(see(s).metrics.luxury>=45||see(s).metrics.original>=45)?{}:null,title:()=>'Maison Verrin asks you to design with them',text:()=>'“Eleven pieces. Our workroom, your eye.” Elena Marchetti wrote it by hand.',
+    options:{no:['Not now','They\'ll wait for another season.'],yes:['Design it',(s)=>`2 actions, 15 energy. ${usd(upfront(s,'capsule'))} now, then a share of the sales for ${RUN} months.`]},why:(s,o)=>o==='yes'?C.blocked(s,'design'):null,act:(s,d,o)=>o==='yes'?`${usd(collab(s,'capsule'))} for you, and one jacket to keep.`:'Elena understands. She says so twice.'},
+  conflict:{when:s=>{const d=(s.sponsors?.deals??[]).find(d=>d.exclusive&&d.caught>=s.month-1);return d?{deal:d.id,item:d.other}:null;},title:(s,d)=>`${Spon.sponsor(d.deal).name} wants a word about your ${W.item(d.item).name.toLowerCase()}`,text:()=>'“We pay so that people see you in ours. Somebody else got that picture for nothing.”',
+    options:{sorry:['It won\'t happen again','They calm down. They\'ll be watching.'],stand:['I wear what I like','The street likes it. They don\'t.'],drop:['Then let\'s not be exclusive','A fifth less money, and you wear what you want.']},
+    act:(s,d,o)=>{const x=(s.sponsors?.deals??[]).find(x=>x.id===d.deal);if(!x)return 'The deal is over anyway.';if(o==='sorry'){x.mood=clamp(x.mood+14);return 'They\'re satisfied, for now.';}if(o==='drop'){x.exclusive=false;x.rate/=Spon.EXCLUSIVE;x.mood=clamp(x.mood+5);return 'They crossed out the line and changed the number.';}x.mood=clamp(x.mood-15);Img.shift(s,{street:2});bump(s,{original:3});return 'You said it to their face.';}},
   era:{when:s=>{const f=see(s),n={};let all=0;for(const [id,m]of Object.entries(f.worn)){const x=W.item(id);if(!x?.price)continue;const e=MUSICAL_ERAS.find(e=>x.from>=e.from&&x.from<=(e.to??9999));n[e.id]=(n[e.id]??0)+m;all+=m;}const [id,m]=Object.entries(n).sort((a,b)=>b[1]-a[1])[0]??[];return s.month>=36&&f.months>=18&&all>=40&&m/all>=.6?{era:id}:null;},
     title:(s,d)=>`You are the ${eraWords(d.era)} to a lot of people`,text:()=>'When somebody pictures those years, they picture what you had on.',go:s=>{bump(s,{culture:6,signature:6});Img.shift(s,{sentiment:1});}}
 };
 const eraWords=id=>{const e=MUSICAL_ERAS.find(e=>e.id===id);return e.to?`${e.from===1984?'1980s':e.from===1990?'1990s':e.from===2000?'2000s':`years from ${e.from} to ${e.to}`}`:'2020s';};
 export const GAP=3,AGAIN=18,WAIT=2;
-const present=(s,e)=>{const K=EVENTS[e.kind];return {...e,title:K.title(s,e.d),text:K.text(s,e.d),options:Object.entries(K.options??{}).map(([id,[label,detail]])=>({id,label,detail})),left:e.month+WAIT-s.month};};
+const present=(s,e)=>{const K=EVENTS[e.kind];return {...e,title:K.title(s,e.d),text:K.text(s,e.d),options:Object.entries(K.options??{}).map(([id,[label,detail]])=>({id,label,detail:typeof detail==='function'?detail(s):detail,why:K.why?.(s,id)??null})),left:e.month+WAIT-s.month};};
 export const ask=s=>see(s).ask?present(s,see(s).ask):null;
 export function answer(s,id){
-  const f=book(s),e=f.ask;if(!e)throw new Error('Nobody\'s asking.');const K=EVENTS[e.kind];if(!K.options[id])throw new Error('Pick one of the answers.');
+  const f=book(s),e=f.ask;if(!e)throw new Error('Nobody\'s asking.');const K=EVENTS[e.kind];if(!K.options[id])throw new Error('Pick one of the answers.');{const why=K.why?.(s,id);if(why)throw new Error(why);}
   const t=present(s,e).title,said=K.act(s,e.d,id);f.ask=null;f.past.unshift({kind:e.kind,month:s.month,title:t,said});f.past.length=Math.min(f.past.length,12);return said;
 }
 function happen(s){
@@ -184,10 +217,10 @@ export function monthly(s){
   }else f.lead=null;
   // Being known for something moves how people see you, a little each month, up to a point.
   if(f.identity&&v[f.identity.id]>=KNOWN-10){const img=Img.ensure(s),d={};for(const [k,n]of Object.entries(IDENTITIES[f.identity.id].moves))if(img[k]<(k==='sentiment'?25:75))d[k]=n;if(Object.keys(d).length)Img.shift(s,d);}
-  if(f.trend&&f.trend.until<=s.month)f.trend=null;happen(s);return f;
+  if(f.trend&&f.trend.until<=s.month)f.trend=null;collabMonth(s,f);happen(s);return f;
 }
 export function view(s){
   const f=see(s),v=scores(s),order=Object.keys(v).sort((a,b)=>v[b]-v[a]),p=prestige(s);
   return {on:on(s),months:f.months,metrics:Object.entries(METRICS).map(([id,[label,how]])=>({id,label,how,value:Math.round(f.metrics[id])})),identity:f.identity?{...IDENTITIES[f.identity.id],...f.identity}:null,aim:f.aim?{...IDENTITIES[f.aim.id],...f.aim,score:v[f.aim.id]}:null,
-    near:order.filter(id=>id!==f.identity?.id).slice(0,3).map(id=>({id,score:v[id],...IDENTITIES[id]})),prestige:p,word:standingWord(p),signature:signature(s),seen:f.seen.slice(0,4),past:f.past.slice(0,5),trends:trends(s),tastes:tastes(s),starts:f.starts,ask:ask(s)};
+    near:order.filter(id=>id!==f.identity?.id).slice(0,3).map(id=>({id,score:v[id],...IDENTITIES[id]})),prestige:p,word:standingWord(p),signature:signature(s),seen:f.seen.slice(0,4),past:f.past.slice(0,5),trends:trends(s),tastes:tastes(s),starts:f.starts,ask:ask(s),collabs:(f.collabs??[]).filter(x=>x.ends>=s.month).map(x=>({...x,item:W.item(COLLABS[x.kind].item),left:x.ends-s.month}))};
 }
