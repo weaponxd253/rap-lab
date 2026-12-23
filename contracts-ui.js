@@ -3,11 +3,11 @@
 import {el,money} from './ui.js';
 import * as K from './contracts.js';
 import * as L from './labels.js';
-import {DEAL_TYPES,ORDER,FIRST_FOUR,NOTE,CLAUSES,clause,clauseOf,advanceParts,examples,stepRevenue,revenueStep} from './deal-types.js';
+import {DEAL_TYPES,ORDER,FIRST_FOUR,NOTE,CLAUSES,clause,clauseOf,matters,advanceParts,examples,stepRevenue,revenueStep} from './deal-types.js';
 
 const full=n=>`${n<0?'−':''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
 const MAIN_ICON={advance:'advance',royalty:'royalty',commit:'albums',masters:'masters',marketing:'marketing',control:'creative-control'};
-export const icon=id=>el('img',{class:'clause-icon',src:`assets/business/clauses/${MAIN_ICON[id]??clauseOf(id)?.icon??id}.webp`,alt:'',loading:'lazy'});
+export const icon=id=>el('img',{class:'clause-icon',src:`assets/business/${id==='after'?'rights':'clauses'}/${MAIN_ICON[id]??clauseOf(id)?.icon??id}.webp`,alt:'',loading:'lazy'});
 export const typeArt=(type,cls='deal-art')=>DEAL_TYPES[type]?.art?el('img',{class:cls,src:`assets/business/contracts/${DEAL_TYPES[type].art}.webp`,alt:'',loading:'lazy'}):null;
 export const choiceName=(term,v)=>term.names?.[v]??K.CHOICE_LABEL[v]??v;
 export function termText(term,t){
@@ -16,7 +16,7 @@ export function termText(term,t){
 }
 // The clauses of a signed deal or an offer, each with what it means.
 export function clauseList(deal,{skip=[]}={}){
-  return el('ul',{class:'clause-list'},...CLAUSES.filter(c=>c.kind==='choice'&&!skip.includes(c.id)).map(c=>{const v=clause(deal,c.id);
+  return el('ul',{class:'clause-list'},...CLAUSES.filter(c=>c.kind==='choice'&&!skip.includes(c.id)&&matters(c.id,deal.masters)).map(c=>{const v=clause(deal,c.id);
     return el('li',{},icon(c.id),el('div',{},el('strong',{text:`${c.label}: ${c.names[v].toLowerCase()}`}),el('span',{text:c.does[v]})));}));
 }
 // How an advance arrives, in one line.
@@ -55,7 +55,7 @@ export function renderCompare({state,view,onRender}){
       el('p',{class:'muted small',text:NOTE})],
     offers:()=>{
       const base=K.yearlyGross(state),lo=Math.max(1000,base/10),hi=base*20;
-      const cols=K.compareOffers(state,base).rows,terms=K.TERMS,rank=(t,v)=>t.kind==='choice'?t.options.indexOf(v):t.id==='commit'?-v.n:t.id==='months'?-v:v;
+      const cols=K.compareOffers(state,base).rows,terms=K.TERMS,rank=(t,v,c)=>!matters(t.id,c.terms.masters)?9:t.kind==='choice'?t.options.indexOf(v):t.id==='commit'?-v.n:t.id==='months'?-v:v;
       return [el('p',{class:'muted',text:`Your music brings in about ${money(base)} a year before anyone takes a share. Move the slider to see what each offer pays you if it does better or worse.`}),
         ...slider('Your music brings in, a year ',view.yearly??base,lo,hi,r=>{
           const c=K.compareOffers(state,r);return [bars(c.rows.map(x=>Object.assign(x,{note:x.id==='independent'?'You pay for everything':`${L.DEAL_TYPES[x.type].label} · ${x.terms.advance?`${money(x.terms.advance)} advance`:'no advance'} · ${x.terms.months} months`})),c.top),...c.lines.map(t=>el('p',{text:t}))];
@@ -64,8 +64,8 @@ export function renderCompare({state,view,onRender}){
         el('h3',{class:'phone-h',text:'THE TERMS SIDE BY SIDE'}),
         el('div',{class:'compare-scroll',tabindex:'0',role:'region','aria-label':'The terms side by side'},el('table',{class:'compare-table'},
           el('thead',{},el('tr',{},el('th',{text:'Term'}),...cols.map(c=>el('th',{scope:'col',text:c.name})))),
-          el('tbody',{},...terms.map(t=>{const vs=cols.map(c=>rank(t,c.terms[t.id])),mine=vs.slice(1),top=Math.max(...mine),mark=mine.length>1&&mine.some(v=>v<top);
-            return el('tr',{},el('th',{scope:'row'},icon(t.id),document.createTextNode(t.id==='commit'?'You owe':t.label)),...cols.map((c,i)=>el('td',{class:i&&mark&&vs[i]===top?'best':null},document.createTextNode(i||!['commit','months','renew','exit','exclusive'].includes(t.id)?termText(t,c.terms):'—'),i&&mark&&vs[i]===top?el('small',{text:'best'}):null)));})))),
+          el('tbody',{},...terms.map(t=>{const vs=cols.map(c=>rank(t,c.terms[t.id],c)),mine=vs.slice(1),top=Math.max(...mine),mark=mine.length>1&&mine.some(v=>v<top);
+            return el('tr',{},el('th',{scope:'row'},icon(t.id),document.createTextNode(t.id==='commit'?'You owe':t.label)),...cols.map((c,i)=>el('td',{class:i&&mark&&vs[i]===top?'best':null},document.createTextNode(i||!['commit','months','renew','exit','exclusive','after'].includes(t.id)?matters(t.id,c.terms.masters)?termText(t,c.terms):'Always yours':'—'),i&&mark&&vs[i]===top?el('small',{text:'best'}):null)));})))),
         el('p',{class:'muted small',text:NOTE})];
     },
     kinds:()=>[el('div',{class:'deal-kinds'},...ORDER.map(id=>{const t=DEAL_TYPES[id];

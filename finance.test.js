@@ -30,7 +30,7 @@ test('royalties and rent are paid once a month, and songs share one total',()=>{
   assert.equal(F.entries(s,{kind:'streaming'}).length,1);assert.equal(F.entries(s,{kind:'living'}).length,1);
 });
 test('a label deal: the statement shows what the label kept and what paid off the advance',()=>{
-  const s=career();song(s,4e6);s.deal={label:'neon',type:'traditional',signed:0,ends:36,months:36,royalty:20,advance:1000,balance:1000,recouped:0,earned:0,marketing:0,control:'high',traps:[],revealed:[],commit:{n:2},delivered:0,masters:'label',statements:[],owed:0,satisfaction:60,period:{from:0,streams:0,gross:0,share:0,recouped:0,paid:0,withheld:0,skim:0}};
+  const s=career();song(s,4e6).label='neon';s.deal={label:'neon',type:'traditional',signed:0,ends:36,months:36,royalty:20,advance:1000,balance:1000,recouped:0,earned:0,marketing:0,control:'high',traps:[],revealed:[],commit:{n:2},delivered:0,masters:'label',statements:[],owed:0,satisfaction:60,period:{from:0,streams:0,gross:0,share:0,recouped:0,paid:0,withheld:0,skim:0}};
   C.endMonth(s);const st=s.finance.statements[0];assert.equal(st.recouped,1000);assert.ok(st.kept>st.gross*.7);assert.equal(st.kept+st.recouped+st.manager+st.producers+st.paid,st.gross);
   const k=F.whoKeeps(s);assert.ok(Math.abs(k.kept+k.recouped+k.manager+k.producers+k.you-1)<1e-9);assert.equal(F.debts(s).advance,0);
 });

@@ -76,11 +76,11 @@ const TRAP_STRAIN=.07;
 // How far each label moves on the clauses, and how much it minds being asked. The big machines hold the paper; a label
 // that has less money to give has more room here.
 const CLAUSE_GIVE={
-  sterling:{months:.15,approval:0,recoup:0,exclusive:0,renew:1,exit:1},'iron-crown':{months:.15,approval:0,recoup:1,exclusive:0,renew:0,exit:1},
-  'dynasty-cash':{months:.25,approval:0,recoup:0,exclusive:1,renew:1,exit:0},crown:{months:.25,approval:1,recoup:1,exclusive:0,renew:1,exit:0},
-  default:{months:.25,approval:1,recoup:1,exclusive:1,renew:1,exit:1}
+  sterling:{months:.15,approval:0,recoup:0,exclusive:0,renew:1,exit:1,after:1},'iron-crown':{months:.15,approval:0,recoup:1,exclusive:0,renew:0,exit:1,after:0},
+  'dynasty-cash':{months:.25,approval:0,recoup:0,exclusive:1,renew:1,exit:0,after:1},crown:{months:.25,approval:1,recoup:1,exclusive:0,renew:1,exit:0,after:1},
+  default:{months:.25,approval:1,recoup:1,exclusive:1,renew:1,exit:1,after:1}
 };
-const CLAUSE_CARE={months:.1,approval:.12,recoup:.12,exclusive:.08,renew:.1,exit:.08};
+const CLAUSE_CARE={months:.1,approval:.12,recoup:.12,exclusive:.08,renew:.1,exit:.08,after:.12};
 const careOf=(labelId,id)=>STYLES[labelId].care[id]??CLAUSE_CARE[id]*(STYLES[labelId].difficulty==='Hard'?1.3:1);
 // Some kinds of deal have their own room, whoever writes them.
 const TYPE_GIVE={

@@ -40,7 +40,7 @@ export function renderMoney({state,view,onRender,act}){
   }
   const VIEWS={
     home:()=>{
-      const n=F.netWorth(state),r=F.report(state,state.month),before=f.track.at(-13),next=F.forecast(state),coming=F.receivables(state),parts=[['Cash',n.cash],...(f.company?[['Company account',n.company]]:[]),['Money owed to you',n.owed],['Masters you own',n.masters],...(n.label?[['Your label\'s masters',n.label]]:[]),['What you owe',n.debts]];
+      const n=F.netWorth(state),r=F.report(state,state.month),before=f.track.at(-13),next=F.forecast(state),coming=F.receivables(state),parts=[['Cash',n.cash],...(f.company?[['Company account',n.company]]:[]),['Money owed to you',n.owed],['Masters you own',n.masters],['Songs you wrote',n.songs],...(n.label?[['Your label\'s masters',n.label]]:[]),['What you owe',n.debts]];
       const soon=next.months[0];
       return el('div',{class:'money-grid'},
         card('net-worth','What you\'re worth',el('p',{class:'money-hero',text:money(n.total)}),before?quiet(`${n.total>=before[3]?'Up':'Down'} ${money(Math.abs(n.total-before[3]))} in a year.`):null,el('dl',{class:'money-lines'},...parts.map(([k,v])=>cell(k,money(v),v<0?'down':null)))),
@@ -71,7 +71,7 @@ export function renderMoney({state,view,onRender,act}){
     royalties:()=>{
       const st=f.statements,best=[...state.songs].filter(s=>s.royalties>0).sort((a,b)=>b.royalties-a.royalties).slice(0,8);
       if(!st.length)return card('royalties','Royalty statements',quiet('Your first statement comes at the end of a month with plays.'));
-      return el('div',{},keeps(),el('div',{class:'money-grid'},...st.slice(0,6).map(s=>card('royalties',date(s.month),el('dl',{class:'money-lines'},cell(V.term(state,'Plays'),fmt(s.plays)),cell('Your music made',full(s.gross)),cell(s.label?`Kept by ${label(s.label).short}`:'Kept by the distributor',full(-s.kept)),s.recouped?cell('Went to your advance',full(-s.recouped)):null,s.manager?cell('Your manager',full(-s.manager)):null,s.producers?cell('Your producers',full(-s.producers)):null,cell('Paid to you',full(s.paid))),
+      return el('div',{},keeps(),el('div',{class:'money-grid'},...st.slice(0,6).map(s=>card('royalties',date(s.month),el('dl',{class:'money-lines'},cell(V.term(state,'Plays'),fmt(s.plays)),cell('Your music made',full(s.gross)),cell(s.label?`Kept by ${label(s.label).short}`:'Kept by the distributor',full(-s.kept)),s.label&&s.older?cell('Of it, older songs outside the deal',full(s.older)):null,s.recouped?cell('Went to your advance',full(-s.recouped)):null,s.manager?cell('Your manager',full(-s.manager)):null,s.producers?cell('Your producers',full(-s.producers)):null,cell('Paid to you',full(s.paid))),
           s.songs.length?el('details',{},el('summary',{text:'By song'}),el('ul',{class:'money-list plain'},...s.songs.map(x=>el('li',{},el('div',{},el('strong',{text:state.songs.find(y=>String(y.id)===x.id)?.title??'An earlier song'}),el('span',{text:`${fmt(x.plays)} ${V.term(state,'plays')}`})),el('b',{text:full(x.amount)})))),quiet('Your share before your manager, producers and advance.')):null))),
         best.length?card('income','What each song has earned you',el('ul',{class:'money-list plain'},...best.map(s=>el('li',{},el('div',{},el('strong',{text:s.title}),el('span',{text:s.masters==='label'?'The label owns the master':s.masters==='shared'?'You share the master':'You own the master'})),el('b',{text:money(s.royalties)}))))):null);
     },

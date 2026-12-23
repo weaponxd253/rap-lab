@@ -16,7 +16,9 @@ import * as P from './imprint.js';
 import * as Books from './finance.js';
 import {renderMoney} from './finance-ui.js';
 import * as Con from './contracts-ui.js';
-import {clause,runsOwn,advanceLeft} from './deal-types.js';
+import * as Rights from './rights.js';
+import {renderRights} from './rights-ui.js';
+import {clause,runsOwn,advanceLeft,matters} from './deal-types.js';
 import * as WR from './songwriting.js';
 import {renderLyricNotebook,writingArt} from './lyric-notebook.js';
 import * as B from './beats.js';
@@ -653,7 +655,7 @@ function renderNegotiation(){
   ngBox(
     el('p',{class:'iv-line'},el('b',{text:L.execOf(state,l).name}),document.createTextNode(ngReply?.line??(n.agreed?'We have a deal. Sign when you\'re ready.':n.rounds?'Well?':`${l.pitch} ${K.tone(state,o.id).line}`))),
     el('div',{class:'ng-terms'},...K.MAIN.map(row)),
-    el('h4',{class:'ng-head',text:'The clauses'}),el('div',{class:'ng-terms clauses'},...K.TERMS.slice(K.MAIN.length).map(row)),
+    el('h4',{class:'ng-head',text:'The clauses'}),el('div',{class:'ng-terms clauses'},...K.TERMS.slice(K.MAIN.length).filter(c=>matters(c.id,ngAsk.masters)).map(row)),
     el('p',{class:'offer-benefits'},el('span',{text:'Included: '}),document.createTextNode(o.benefits.join(' · '))),
     traps.length?el('div',{class:'ng-traps'},...traps.map(k=>el('label',{class:'ng-trap'},el('input',{type:'checkbox',checked:ngAsk.strike.includes(k),disabled:n.agreed,onchange:e=>set('strike',e.target.checked?[...ngAsk.strike,k]:ngAsk.strike.filter(x=>x!==k))}),
       el('span',{},el('strong',{text:`Strike: ${K.TRAPS[k].label}`}),el('small',{text:K.TRAPS[k].text}))))):null,
@@ -1559,13 +1561,13 @@ function renderPanel(){
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));
 }
-const PANEL_NAMES={compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
+const PANEL_NAMES={rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
 const PANELS={
   venue:()=>venuePanel(),
   tour:()=>tourPanel(),
   business:()=>{
     const list=Biz.open(state);
-    const goTo=x=>()=>{if(x.go.thread){hubTab='messages';hubThread=x.go.thread;Box.read(state,x.go.thread);save();sub('phone');}else if(x.go.panel==='meeting')enterMeeting();else sub(x.go.panel);};
+    const goTo=x=>()=>{if(x.go.thread){hubTab='messages';hubThread=x.go.thread;Box.read(state,x.go.thread);save();sub('phone');}else if(x.go.panel==='meeting')enterMeeting();else if(x.go.panel==='rights')openRights(x.go.page);else sub(x.go.panel);};
     return frame('Open business','What\'s waiting on you in the business: answers, meetings, money, favours and fights.',
       list.length?el('ul',{class:'biz-list'},...list.map(x=>el('li',{},el('button',{type:'button',class:`biz-item${x.urgent?' urgent':''}`,onclick:goTo(x)},
         el('img',{src:x.icon,alt:'','aria-hidden':'true'}),el('span',{},el('strong',{text:x.title}),el('small',{text:x.detail})),x.urgent?el('em',{text:'Now'}):null))))
@@ -1735,6 +1737,7 @@ const PANELS={
         el('button',{type:'button',class:'link-button',text:'Compare it with your other choices',onclick:()=>{compareView.page='offers';sub('compare');}}),
         el('button',{type:'button',class:'link-button',text:'Back to the labels',onclick:()=>{offerView=null;goTo('labels');}})));
   },
+  rights:()=>frame('Your rights','Every song is two things: the recording, and the song itself. Each has its own owners.',renderRights({state,view:rightsView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}})),
   compare:()=>frame('Compare deals','The biggest advance isn\'t always the best deal.',Con.renderCompare({state,view:compareView,onRender:()=>renderPanel()})),
   phone:()=>hubPanel()
 };
@@ -1825,24 +1828,15 @@ function statementBlock(){
     s.short?el('p',{class:'warn',text:`The numbers don't add up: about ${money(s.short)} short.${v.owed?' Raise it when they call you in.':''}`}):null,
     v.statements.length>1?el('p',{class:'muted small',text:`Earlier: ${v.statements.slice(1,4).map(x=>`${monthName(x.from)}–${monthName(x.to)} ${money(x.paid)}${x.short?' (short)':''}`).join(' · ')}`}):null);
 }
-// Your masters and the vault (money.js), on the laptop's Career tab.
+// Your masters and your songs in one line, with the way to the rights pages (rights-ui.js). On the laptop's Career and Money tabs.
 function mastersBlock(){
-  const v=Money.view(state),m=v.masters,held=Object.values(m.held),total=m.yours+m.shared+held.reduce((n,h)=>n+h.songs-h.shared,0);
-  if(!total&&!v.vault.length)return null;
-  const afford=(why,price)=>why&&/^They want/.test(why)?`Can't afford ${money(price)}`:why;
-  const act=(text,why,fn)=>el('button',{type:'button',class:'ghost-button small',disabled:!!why,title:why??'',text:why??text,onclick:()=>{try{fn();save();render();}catch(e){toast(e.message);}}});
-  return el('section',{class:'masters-block'},el('img',{class:'doc-icon',src:Biz.icon.doc('platinum'),alt:'','aria-hidden':'true'}),el('span',{class:'eyebrow',text:'YOUR MASTERS'}),
-    el('p',{text:`You own ${m.yours} of your ${total} released recordings${m.shared?`, and share ${m.shared}`:''}. Worth ${money(C.catalogue(state))} to your catalogue.`}),
-    ...held.map(h=>el('div',{class:'masters-row'},el('span',{text:`${L.label(h.label).short} holds ${h.songs}${h.shared?` (${h.shared} shared)`:''}`}),
-      act(`Buy back · ${money(h.price)}`,afford(Money.buybackBlocked(state,h.label),h.price),
-        ()=>{if(confirm(`Buy back ${h.songs} master${h.songs===1?'':'s'} from ${L.label(h.label).short} for ${money(h.price)}?`))Money.buyBack(state,h.label);}))),
-    v.sale.blocked?el('p',{class:'muted small',text:`Selling your catalogue: ${v.sale.blocked}`})
-      :el('div',{class:'masters-row'},el('span',{text:`${L.label(v.sale.buyer).short} would buy your catalogue`}),
-        act(`Sell half · ${money(v.sale.half)}`,null,()=>{if(confirm(`Sell half the rights to your masters to ${L.label(v.sale.buyer).short} for ${money(v.sale.half)}?`))Money.sell(state,true);}),
-        act(`Sell all · ${money(v.sale.full)}`,null,()=>{if(confirm(`Sell your masters to ${L.label(v.sale.buyer).short} for ${money(v.sale.full)}? You won't own them any more.`))Money.sell(state,false);})),
-    ...v.vault.map(s=>el('div',{class:'masters-row'},el('span',{text:`"${s.title}" is in ${L.label(s.vault).short}'s vault`}),
-      act(`Buy it out · ${money(Money.vaultPrice(state,s))}`,afford(Money.vaultBlocked(state,s),Money.vaultPrice(state,s)),()=>Money.freeSong(state,s.id)))));
+  const m=Money.masters(state),out=state.songs.filter(s=>s.status==='released').length,asks=Rights.ensure(state).requests.length;if(!out&&!Money.vault(state).length)return null;
+  return el('section',{class:'masters-block'},el('img',{class:'doc-icon',src:'assets/business/rights/masters-artist.webp',alt:'','aria-hidden':'true'}),el('span',{class:'eyebrow',text:'WHO OWNS YOUR MUSIC'}),
+    el('p',{text:`You own ${m.yours} of your ${out} released recordings${m.shared?`, and share ${m.shared}`:''}, worth ${money(C.catalogue(state))}. Your part of the songs themselves is worth ${money(Rights.songsWorth(state))}.`}),
+    el('button',{type:'button',class:'ghost-button',text:asks?`Open your rights · ${asks} waiting`:'Open your rights',onclick:()=>openRights(asks?'requests':'songs')}));
 }
+const rightsView={page:'songs'};
+function openRights(page='songs',song=null){Object.assign(rightsView,{page,song,note:null,more:0});sub('rights');}
 function lifeBlock(d){
   const f=D.life(state);if(!f)return null;
   if(f.meeting)state.deal.meetingSeen=true,queueMicrotask(()=>{save();badge();});
@@ -2421,7 +2415,8 @@ function releasePanel(){
     el('section',{class:'rl-section'},el('h3',{class:'phone-h',text:'PROMOTION'}),
       campaignBlock(song)),
     el('div',{class:'rl-go'},coverArt(rp.cover,song.title,'small'),
-      el('p',{text:`${C.songType(song).label} · quality ${song.quality}${feat?` · featuring ${feat.name}`:''}${price?` · ${money(price)} today`:''}`}),
+      el('p',{text:`${C.songType(song).label} · quality ${song.quality}${feat?` · featuring ${feat.name}`:''}${price?` · ${money(price)} today`:''} · you keep ${Rights.splitFor(state,{...song,prep:{feature:rp.feature}})[0].share}% of the song`}),
+      Rights.splitOf(state,song).length>1&&song.againOf==null?el('button',{type:'button',class:'link-button',text:'Settle the split first',onclick:()=>{rightsView.splits=true;openRights('songs');}}):null,
       choice(rp.when==='next'?`Announce for ${next}`:'Release it now',why||`${cost('release')}${price?` · ${money(price)}`:''}`,why||(price>state.cash?`You need ${money(price)}`:null),go,'hot')),
     el('button',{type:'button',class:'link-button',text:'Back to the laptop',onclick:()=>{rp=null;goTo('laptop');}}));
 }
@@ -2783,7 +2778,7 @@ async function exitAlbumStudio(then){
 $('as-leave').onclick=()=>exitAlbumStudio();
 const moneyView={page:'home'};
 const LAPTOP={
-  money:()=>renderMoney({state,view:moneyView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}}),
+  money:()=>el('div',{},mastersBlock(),renderMoney({state,view:moneyView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}})),
   identity:()=>renderIdentity({state,view:identityView,onRender:()=>renderPanel(),monthName,onSong:showDna,onProducer:id=>openBeats({producer:id,back:'laptop'})}),
   history:()=>renderMusicHistory({state,view:musicHistoryView(),onRender:()=>renderPanel(),onAction:musicHistoryAction,onProducer:id=>openBeats({producer:id,back:'laptop'}),onTour:()=>sub('tour'),onCollaboration:()=>{laptopTab='music';renderPanel();}}),
   gear:()=>{
@@ -2812,12 +2807,13 @@ const LAPTOP={
       return el('li',{class:`song ${s.status}`},
         el('div',{class:'song-head'},s.cover?coverArt(s.cover,s.title,'thumb'):null,el('div',{class:'song-title'},el('strong',{text:s.title}),el('span',{text:`${type.label}${s.target?` at ${R.rival(s.target).name} · ${R.STRATEGIES[s.strategy].label.toLowerCase()}`:''}${s.breakout?' · breakout':''}${s.album?` · on "${state.albums[s.album-1]?.title}"`:''}${partsText(s)}${s.studio==='pro'?' · pro studio':''}${s.campaign?` · ${Camp.describe(s.campaign)}`:''} · ${s.status==='released'?'released '+monthName(s.releasedMonth):s.status==='shelved'?(s.held?'held by the label until it\'s changed':s.vault&&state.deal?.label!==s.vault?`in ${L.label(s.vault).short}'s vault`:'shelved by the label'):s.status==='scheduled'?`announced${s.prep?.feature?` · featuring ${R.rival(s.prep.feature).name}`:''}`:s.status}${s.feature?` · featuring ${s.feature.name}`:''}`})),action),
         el('dl',{},...numbers.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:String(v)})))),
-        el('button',{type:'button',class:'link-button song-dna-link',text:`Song DNA${s.direction?` · ${directionOf(s.direction).label}`:''}`,onclick:()=>showDna(s.id)}));
+        el('button',{type:'button',class:'link-button song-dna-link',text:`Song DNA${s.direction?` · ${directionOf(s.direction).label}`:''}`,onclick:()=>showDna(s.id)}),
+        s.status==='released'?el('button',{type:'button',class:'link-button song-dna-link',text:'Who owns it',onclick:()=>openRights('songs',s.id)}):null);
     })));
   },
   stats:()=>{
     const st=state.stats,streaming=state.songs.reduce((n,s)=>n+(s.status==='released'?s.monthlyStreams:0),0);
-    return el('div',{},el('dl',{class:'stat-grid four'},...[['Fans',fmt(state.fans)],['Cash',money(state.cash)],[`${V.term(state,'Plays')} this month`,fmt(streaming)],['Payout this month',money(streaming*(state.deal?C.GROSS_PER_STREAM*state.deal.royalty/100:C.PAYOUT_PER_STREAM))],
+    return el('div',{},el('dl',{class:'stat-grid four'},...[['Fans',fmt(state.fans)],['Cash',money(state.cash)],[`${V.term(state,'Plays')} this month`,fmt(streaming)],['Payout this month',money(state.songs.reduce((n,s)=>n+(s.status==='released'?s.monthlyStreams*C.GROSS_PER_STREAM*(Rights.covered(state.deal,s)?(1-(s.sold??0))*state.deal.royalty/100:Rights.recordingShare(s)):0),0))],
         [`Lifetime ${V.term(state,'unit')}`,fmt(st.lifetimeStreams)],['Earned',money(st.earnings)],['Releases',String(st.releases)],['Shows',String(st.shows)],
         ['Loyalty',String(Math.round(state.loyalty))],['Peak fans',fmt(st.peakFans)],['Breakouts',String(st.breakouts)],['Best show',st.bestGrade??'—'],
         ...(state.feed?.followers!=null?[['Followers',fmt(state.feed.followers)]]:[]),['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[[`Paid to ${C.managerShort(state)}`,money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),

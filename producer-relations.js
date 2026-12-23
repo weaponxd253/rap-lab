@@ -3,6 +3,7 @@ import {producerDefinition} from './producer-data.js';
 const clamp=n=>Math.max(0,Math.min(100,n));
 const EFFECTS={payment:{trust:2,business:5},collaboration:{respect:3,chemistry:7,loyalty:2},success:{respect:4,chemistry:4,loyalty:3},
   commitment:{trust:-4,loyalty:-2,business:-4},disagreement:{respect:-1,chemistry:-4,business:-2},achievement:{respect:3,loyalty:2},partnership:{trust:3,loyalty:5,chemistry:3},
+  generous:{trust:4,chemistry:3,loyalty:3},
   // Creative chemistry: what happens in the room, not on the invoice.
   house:{respect:4,loyalty:3},suggestion:{respect:2,chemistry:4},compatible:{chemistry:2},experiment:{respect:2,chemistry:4},compromise:{chemistry:2,trust:1},synergy:{chemistry:5,loyalty:2},milestone:{trust:2,chemistry:3,loyalty:3},
   ambition:{respect:-1,chemistry:-4},friction:{chemistry:-3}};

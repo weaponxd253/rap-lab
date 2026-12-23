@@ -50,7 +50,8 @@ The game is one full-window page with four screens, switched by the URL hash:
   **Career saves** (`storage.js`, `save-db.js`, `save-codec.js`, `save-ui.js`): careers live in IndexedDB, packed without losing a word, with sizes and downloadable backups in the menu. See [docs/saves.md](docs/saves.md).
 
   **Money** (`finance.js`, `finance-ui.js`): every payment in a career, reports, royalty statements, taxes, loans, a forecast, and a separate account for your label. See [docs/finance.md](docs/finance.md).
-  **Contracts** (`deal-types.js`, `contracts.js`, `contracts-ui.js`): eight kinds of deal, twelve terms to negotiate, lawyers, leverage and a side-by-side comparison. See [docs/contracts.md](docs/contracts.md).
+  **Contracts** (`deal-types.js`, `contracts.js`, `contracts-ui.js`): eight kinds of deal, thirteen terms to negotiate, lawyers, leverage and a side-by-side comparison. See [docs/contracts.md](docs/contracts.md).
+  **Rights** (`rights.js`, `rights-ui.js`): who owns each recording and each song, writers' splits, publishers, film, TV and game licences, samples, songs for other artists, and getting masters back. See [docs/rights.md](docs/rights.md).
 
   **Balance** (`npm run balance`, `audience.js`): seven kinds of career played for twenty years to check that each is worth playing and none wins everything. See [docs/balance.md](docs/balance.md).
   **The industry** (`industry.js`, phase 7.6 slice 1): nineteen people in the business remember you: trust, respect, loyalty, resentment and favours, each moving on its own, and hidden personalities you learn by experience. Titan, Big Bank, Victoria Sterling, Leon Mercer, Mack Ellis, Voss, Curtis Walker and Naomi Cross introduce themselves as your career gives them a reason, and everyone you've met is in your phone's contacts.

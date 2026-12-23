@@ -21,6 +21,7 @@ import * as Camp from '../campaigns.js';
 import * as Music from '../music-world.js';
 import * as Art from '../artistry.js';
 import * as Arc from '../career-arc.js';
+import * as Rights from '../rights.js';
 import {ATTRIBUTES,PRESETS} from '../model.js';
 import {installCatalogue} from '../audio-catalogue.js';
 import fs from 'fs';
@@ -68,6 +69,8 @@ export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,
     const week=C.weekOf(s),due=k=>(s.month*4+week)*k/4;
     if(a.turns&&s.month>=48&&s.month%60===48&&week===0){const t=a.turns[did.turns%a.turns.length];for(const g of Music.trends(s).map(x=>x.id)){const mode=['personal','underground','commercial','earlier','emerging'].find(m=>!Music.reinventionBlocked(s,{mode:m,genre:g}));if(mode){if(attempt('turns',()=>C.reinvent(s,{mode,genre:g}))){style={...a,...t};break;}}}}
     if(careful&&week===0)respond();
+    // Songs: say yes to people who want to use one, and let somebody collect the publishing.
+    if(week===0){for(const q of [...Rights.ensure(s).requests])Rights.answer(s,q.id,'yes');if(careful&&!s.rights.publisher&&!Rights.publishingBlocked(s,'ledger-lane'))attempt('x',()=>Rights.signPublisher(s,'ledger-lane'));}
     // A deal, if that's the plan and one is on the table.
     if(a.signs&&!s.deal)for(const o of [...(s.labels?.offers??[])]){if(attempt('deals',()=>{K.open(s,o.id??o.label,r);K.sign(s,o.id??o.label,r);}))break;}
     for(const o of Book.openOffers(s))if(o.kind==='headline'?Book.expectedDoor(o)>o.hire*.1:o.kind!=='private'||s.cash<2000)attempt('x',()=>Book.accept(s,o.id));

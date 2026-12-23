@@ -31,6 +31,7 @@ The six terms from before (advance, royalty, albums owed, masters, marketing, cr
 | Exclusivity | Everything · side projects: your own label, and mixtapes and EPs keep their masters |
 | Renewal | Their option for 12 months while you owe · both agree · your option, at a better rate |
 | Way out | What you owe plus half the advance · plus a quarter · nothing more, and free if they were caught paying you short |
+| After the deal | They keep the masters · back after ten years · back after five (see [rights.md](rights.md)) |
 
 What the paper says out loud can't also be hidden in the fine print. Deals signed before this slice have none of these fields and `clause()` reads them the way they always worked, so saves needed no migration.
 
@@ -60,6 +61,5 @@ Shared or recoupable marketing is charged at most twice a year. Per release, a b
 
 ## Known limits
 
-- One deal's split still covers all your income while it runs, and none of it afterwards. Income song by song, by who owns the master and who wrote it, is slice 3.
 - The half paid on signing is yours even if the label drops you for not delivering.
 - A partnership's money goes to you, not to your label's account, until label ownership (slice 7).
