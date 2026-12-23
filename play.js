@@ -25,6 +25,8 @@ import {renderRollout} from './rollout-ui.js';
 import * as Merch from './merch.js';
 import * as Spon from './sponsors.js';
 import {renderMerch} from './merch-ui.js';
+import * as Hold from './holdings.js';
+import {renderHoldings} from './holdings-ui.js';
 import * as House from './house.js';
 import {renderLabel,labelMark} from './label-ui.js';
 import {clause,runsOwn,advanceLeft,matters} from './deal-types.js';
@@ -1577,7 +1579,7 @@ const PANELS={
   tour:()=>tourPanel(),
   business:()=>{
     const list=Biz.open(state);
-    const goTo=x=>()=>{if(x.go.thread){hubTab='messages';hubThread=x.go.thread;Box.read(state,x.go.thread);save();sub('phone');}else if(x.go.panel==='meeting')enterMeeting();else if(x.go.panel==='rights')openRights(x.go.page);else if(x.go.panel==='merch')openMerch('sponsors');else if(x.go.panel==='house')openHouse(x.go.page);else{if(x.go.panel==='team')Object.assign(teamView,{page:'desk',note:null});sub(x.go.panel);}};
+    const goTo=x=>()=>{if(x.go.thread){hubTab='messages';hubThread=x.go.thread;Box.read(state,x.go.thread);save();sub('phone');}else if(x.go.panel==='meeting')enterMeeting();else if(x.go.panel==='rights')openRights(x.go.page);else if(x.go.panel==='merch')openMerch('sponsors');else if(x.go.panel==='holdings')openHoldings();else if(x.go.panel==='house')openHouse(x.go.page);else{if(x.go.panel==='team')Object.assign(teamView,{page:'desk',note:null});sub(x.go.panel);}};
     return frame('Open business','What\'s waiting on you in the business: answers, meetings, money, favours and fights.',
       list.length?el('ul',{class:'biz-list'},...list.map(x=>el('li',{},el('button',{type:'button',class:`biz-item${x.urgent?' urgent':''}`,onclick:goTo(x)},
         el('img',{src:x.icon,alt:'','aria-hidden':'true'}),el('span',{},el('strong',{text:x.title}),el('small',{text:x.detail})),x.urgent?el('em',{text:'Now'}):null))))
@@ -1749,6 +1751,7 @@ const PANELS={
   },
   house:()=>frame(state.imprint?.name??'Your label',state.imprint?`${House.tier(state).label} · since ${monthName(state.imprint.founded)}`:'',housePage()),
   merch:()=>frame('Merch and sponsors','What you sell, who pays you to be seen, and your own clothes.',merchPage()),
+  holdings:()=>frame('Investments','What you own besides your own music.',holdingsPage()),
   rollout:()=>frame('Rollout','Build up to a release week by week, or drop it with no warning.',rolloutPage()),
   team:()=>frame('Your team','The people who work for you. They bring you ideas and do what you\'ve approved. The rest stays yours.',teamPage()),
   rights:()=>frame('Your rights','Every song is two things: the recording, and the song itself. Each has its own owners.',renderRights({state,view:rightsView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}})),
@@ -1862,6 +1865,16 @@ function housePage(){return renderLabel({state,view:houseView,face,onRender:()=>
 const merchView={page:'shop'};
 function openMerch(page='shop'){Object.assign(merchView,{page,draft:null,said:null});sub('merch');}
 function merchPage(){return renderMerch({state,view:merchView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}});}
+const holdView={page:'own'};
+function openHoldings(page='own'){Object.assign(holdView,{page,id:null,said:null,gone:null});sub('holdings');}
+function holdingsPage(){return renderHoldings({state,view:holdView,face,onRender:()=>renderPanel(),act:(run,done)=>{let r;try{r=run();}catch(e){toast(e.message);return null;}save();render();renderPanel();const t=typeof done==='function'?done(r):done;if(t)toast(t);return r??true;}});}
+// On the Money tab once there's money to put somewhere.
+function holdingsBlock(){
+  if(!Hold.open(state))return null;const v=Hold.view(state);
+  return el('section',{class:'masters-block'},el('img',{class:'doc-icon',src:'assets/business/holdings/catalog-acquisition.webp',alt:'','aria-hidden':'true'}),el('span',{class:'eyebrow',text:'INVESTMENTS'}),
+    el('p',{text:v.n?`You own ${v.n} ${v.n===1?'thing':'things'} worth ${money(v.worth)}. Last month ${v.month<0?`they cost you ${money(-v.month)}`:`they paid you ${money(v.month)}`}.`:'Old records, studios, small labels: money you don\'t need now can buy something that pays you later.'}),
+    el('button',{type:'button',class:'ghost-button',text:v.asks?`Open your investments · ${v.asks} waiting`:v.n?'Open your investments':'See what\'s for sale',onclick:()=>openHoldings(v.n?'own':'sale')}));
+}
 // On the Money tab: what you sell and who pays you, in a line.
 function merchBlock(){
   const m=Merch.ensure(state),s=Spon.ensure(state),left=m.lines.reduce((n,l)=>n+l.left,0),todo=s.offers.length+Spon.open(state).filter(x=>x.own).length;
@@ -2813,7 +2826,7 @@ $('as-leave').onclick=()=>exitAlbumStudio();
 const moneyView={page:'home'};
 const LAPTOP={
   team:()=>teamPage(),
-  money:()=>el('div',{},mastersBlock(),state.imprint?imprintBlock():null,merchBlock(),renderMoney({state,view:moneyView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}})),
+  money:()=>el('div',{},mastersBlock(),state.imprint?imprintBlock():null,holdingsBlock(),merchBlock(),renderMoney({state,view:moneyView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}})),
   identity:()=>renderIdentity({state,view:identityView,onRender:()=>renderPanel(),monthName,onSong:showDna,onProducer:id=>openBeats({producer:id,back:'laptop'})}),
   history:()=>renderMusicHistory({state,view:musicHistoryView(),onRender:()=>renderPanel(),onAction:musicHistoryAction,onProducer:id=>openBeats({producer:id,back:'laptop'}),onTour:()=>sub('tour'),onCollaboration:()=>{laptopTab='music';renderPanel();}}),
   gear:()=>{

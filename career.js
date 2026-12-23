@@ -11,6 +11,7 @@ import * as Press from './media.js';
 import * as Img from './image.js';
 import * as Merch from './merch.js';
 import * as House from './house.js';
+import * as Hold from './holdings.js';
 import * as Spon from './sponsors.js';
 import * as Feed from './feed.js';
 import * as Camp from './campaigns.js';
@@ -41,7 +42,7 @@ import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS,advanceLeft} from 
 export const WEEKS_PER_MONTH=4;
 export const ACTIONS_PER_WEEK=7;
 // What each activity costs in actions. Looking at messages, charts and news is free.
-export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1,night:1,tour:2,merch:1,promo:1,label:1};
+export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1,night:1,tour:2,merch:1,promo:1,label:1,invest:1};
 export const actionCost=action=>ACTION_COST[action]??1;
 export const WEEK_RECOVERY=12;   // energy back at the end of every week
 export const RETIRE_AFTER_MONTHS=36;
@@ -66,7 +67,7 @@ function managerTake(state,income){const m=manager(state);if(!m)return 0;const c
 export const BROKE_MONTHS_LIMIT=6;
 export const brokeLimit=state=>level(state).broke;
 export const livingCost=state=>Arc.upkeep(state);
-export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-20,rehearse:10,night:15,tour:20,merch:5,promo:10,label:5};
+export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-20,rehearse:10,night:15,tour:20,merch:5,promo:10,label:5,invest:5};
 
 // Attribute recipes from docs/career-mode.md.
 export const SONG_TYPES={
@@ -182,7 +183,7 @@ export const roomCeiling=(state,room)=>room==='home'?homeCeiling(state):ROOMS[ro
 export const eliteSessionCost=state=>discounted(state,ELITE_SESSION_COST*stature(state)**.8,250);
 export function roomCost(state,room){
   if(labelRoom(state)===room)return 0;
-  return room==='home'?HOME_RECORDING_COST:room==='local'?discounted(state,LOCAL_SESSION_COST):room==='pro'?proSessionCost(state):eliteSessionCost(state);
+  return Math.round((room==='home'?HOME_RECORDING_COST:room==='local'?discounted(state,LOCAL_SESSION_COST):room==='pro'?proSessionCost(state):eliteSessionCost(state))*Hold.roomPrice(state,room));   // your own studio costs you less, or nothing
 }
 // The rooms you could record in, best last.
 export function rooms(state){const l=labelRoom(state);return l?[l]:['home','local','pro','elite'];}
@@ -192,7 +193,7 @@ export function roomBlocked(state,songId,room){
   const lyrics=SongDrafts.recordingBlocked(state,state.songs.find(s=>s.id===songId));if(lyrics)return lyrics;
   const l=labelRoom(state);if(l&&room!==l)return 'Your label books the studio.';
   const why=blocked(state,'record',songId);if(why&&!/^Recording costs/.test(why))return why;
-  if(room==='elite'&&!l&&state.fans<1e5&&state.respect<50)return 'The elite studio books stars: 100K fans or 50 respect.';
+  if(room==='elite'&&!l&&!Hold.elite(state)&&state.fans<1e5&&state.respect<50)return 'The elite studio books stars: 100K fans or 50 respect.';
   const cost=roomCost(state,room);return cost&&state.cash<cost?`${room==='home'?'Recording':'A session'} costs $${cost.toLocaleString('en-US')}.`:null;
 }
 const softCeiling=(raw,ceiling)=>raw<=ceiling?raw:ceiling+(raw-ceiling)/3;
@@ -648,7 +649,7 @@ function closeMonth(state){
   Books.royalties(state,{streams,pay,rate});Rights.monthPlays(state,plays,rate);
   Music.recordRevenue(state,income,streams);
   const rent=livingCost(state);Books.post(state,-rent,'living','Rent and bills',{key:`rent:${state.month}`});state.stats.lifetimeStreams+=streams;
-  Merch.monthly(state);
+  Merch.monthly(state);Hold.monthly(state);
   const {lost}=Arc.monthly(state,{income});
   Books.producersPaid(state,Production.settleRoyalties(state,{period:state.month,artistIncome:income,streams,paid:pay.paid}).total);
   const lastRelease=Math.max(-99,...state.songs.filter(s=>s.status==='released').map(s=>s.releasedMonth));

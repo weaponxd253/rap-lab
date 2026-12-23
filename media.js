@@ -201,6 +201,32 @@ export const STORIES={
     business:[S('The Big Labels Have Company','{imprint} is {level}. The old names have started asking who {you} is having lunch with.','up')],
     spotlight:[S('From {city} to the Top Floor','{you} built {imprint} one artist at a time. The Spotlight takes the lift.','up')]
   },
+  catalogBought:{
+    business:[S('{you} Is Buying Other People\'s Records','The old catalog of {artist} has a new owner, and it\'s a rapper. Business Frequency runs the numbers.','up')],
+    vinyl:[S('Who Looks After {artist} Now?','{you} does. The Vinyl Room hopes somebody finds the original tapes.','up')]
+  },
+  labelBought:{
+    business:[S('{you} Buys {label}','The little label from {city} has a new owner. Everybody there is keeping their desk, for now.','up')]
+  },
+  labelFolded:{
+    business:[S('{label} Becomes Part of {imprint}','One name comes off the door. The artists move upstairs.')],
+    vinyl:[S('Goodbye, {label}','{imprint} has the records now. The Vinyl Room is keeping the old sleeves.')]
+  },
+  rivalCatalog:{
+    flashline:[S('{you} Owns the Records of {artist}. Yes, Really.','One of them gets paid when the other one gets played. Guess which.')],
+    business:[S('The Records of {artist} Change Hands','The buyer is {you}. Nobody asked {artist}, who does not own them.')]
+  },
+  recordsBack:{
+    vinyl:[S('{you} Gives {artist} Half of Their Records Back','For nothing. The Vinyl Room had to read it twice.','up')],
+    spotlight:[S('The Kindest Thing in Music This Year','{you} handed {artist} half of their own records back.','up')]
+  },
+  holdingSold:{
+    business:[S('{you} Cashes In','{what} sold for a price nobody will say out loud. Business Frequency heard it was high.')]
+  },
+  backedBroke:{
+    spotlight:[S('Before {artist} Was {artist}','There was a rent payment, a van, and {you}.','up')],
+    business:[S('The Money Behind {artist}','{you} paid for the first record when nobody else would pick up the phone.','up')]
+  },
   imprint:{
     business:[S('{you} Launches {imprint}','From signing deals to offering them. Business Frequency looks at the new label\'s first moves.','up')],
     vinyl:[S('{imprint}: A New Home in {city}?','{you} starts a label. The Vinyl Room wants to know who they\'ll sign.','up')]
@@ -257,6 +283,13 @@ function coverage(state,kind,f){
   if(kind==='labelRecord'){add('labelRecord','vinyl');add('labelRecord','business',state.imprint?.level>=3);}
   if(kind==='labelLevel')add('labelLevel','business');
   if(kind==='labelMajor'){add('labelMajor','business');add('labelMajor','spotlight');}
+  if(kind==='catalogBought'){add('catalogBought','business');add('catalogBought','vinyl');}
+  if(kind==='labelBought')add('labelBought','business');
+  if(kind==='labelFolded'){add('labelFolded','business');add('labelFolded','vinyl');}
+  if(kind==='rivalCatalog'){add('rivalCatalog','flashline');add('rivalCatalog','business');}
+  if(kind==='recordsBack'){add('recordsBack','vinyl');add('recordsBack','spotlight');}
+  if(kind==='holdingSold')add('holdingSold','business');
+  if(kind==='backedBroke'){add('backedBroke','spotlight');add('backedBroke','business');}
   if(kind==='imprint'){add('imprint','business');add('imprint','vinyl');}
   if(kind==='festival'){if(f.bad)add('festivalFlop','flashline');else{add('festival','flashline');add('festival','culturewire',f.heritage);add('festival','spotlight',f.big);}}
   if(kind==='show'){if(f.flop){add('showFlop','flashline');add('showFlop','spotlight',state.fans>=1e5);}else add('comeback','flashline');}

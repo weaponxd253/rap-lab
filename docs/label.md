@@ -43,4 +43,4 @@ Artists who broke through here count towards your influence at the end of your c
 
 ## Left for later
 
-Buying labels, studios and catalogues (slice 8). Rivals recruiting your artists and longer disputes (slice 9).
+Buying labels, studios and catalogs is in [holdings.md](holdings.md). Rivals recruiting your artists and longer disputes (slice 9).

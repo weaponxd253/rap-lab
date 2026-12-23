@@ -5,6 +5,7 @@
 // Pure rules: no DOM.
 import * as Spon from './sponsors.js';
 import * as House from './house.js';
+import * as Hold from './holdings.js';
 import * as Roll from './rollout.js';
 import * as C from './career.js';
 import * as Box from './inbox.js';
@@ -138,6 +139,7 @@ export function entries(state){
   if(state.deal?.ends!=null)add({id:'deal:ends',week:state.deal.ends*WPM,kind:'deadline',title:`Your deal with ${l?.short??'your label'} ends`,detail:life?.bidding?'Other labels can bid now.':'Renew, or go your own way.',spot:'phone'});
   if(state.imprint){const I=House.ensure(state);for(const p of I.projects)if(p.stage==='recording')add({id:`project:${p.id}`,week:p.due*WPM+2,kind:'deadline',title:`${p.name}: "${p.title}" is due`,detail:`${House.KINDS[p.kind].label} for ${I.name}.`,spot:'laptop'});
     for(const a of I.roster)add({id:`contract:${a.id}`,week:a.ends*WPM+2,kind:'deadline',title:`${a.name}'s contract runs out`,detail:'They\'ll talk to you about it before then.',spot:'laptop'});}
+  for(const x of Hold.asks(state))add({id:`holding:${x.id}`,week:x.by*WPM+2,kind:'deadline',title:x.title,detail:'They want an answer by then.',spot:'laptop'});
   for(const o of Spon.ensure(state).offers)add({id:`brand:${o.id}`,week:o.expires*WPM-1,kind:'brand',title:`${Spon.sponsor(o.id).name} offer runs out`,detail:'Answer it from the merch shop.',spot:'laptop'});
   for(const x of Spon.open(state))add({id:`duty:${x.deal}:${x.n}`,week:x.due*WPM+WPM-1,kind:'deadline',title:`${x.name}: ${Spon.duty(x.k).label.toLowerCase()}`,detail:Spon.duty(x.k).how,spot:x.k==='wear'?'exit':x.k==='talk'?'phone':'laptop'});
   for(const r of R.CAST){const c=state.rivals?.cast?.[r.id];if(c?.nextDrop==null)continue;const w=c.nextDrop*WPM+(c.dropWeek??0);

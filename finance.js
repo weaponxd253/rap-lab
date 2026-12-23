@@ -8,6 +8,7 @@ import * as Rights from './rights.js';
 import * as Team from './team.js';
 import * as Merch from './merch.js';
 import * as Spon from './sponsors.js';
+import * as Hold from './holdings.js';
 import {level} from './difficulty.js';
 import {runsOwn,costsOffTop} from './deal-types.js';
 
@@ -24,6 +25,8 @@ export const KINDS={
   publishing:K('Publishing','in','publishing',1),licensing:K('Licences and samples','in','licensing',1),'publishing-advance':K('Publishing advances','in','advance',1),
   'brand-sales':K('Your clothing company','in','endorsement',1),'brand-sale':K('Selling a company','in','wealth',1),
   feature:K('Features, favours and songs for others','in','manager',1),prize:K('Prizes','in','wealth',1),refund:K('Refunds','in','wealth',-1),'label-revenue':K('Label releases','in','physical-sales',1),'other-income':K('Other income','in','wealth',1),
+  'catalog-income':K('Catalogs you own','in','licensing',1),'holding-income':K('Companies and studios you own','in','wealth',1),'backed-artists':K('Artists you backed','in','advance',1),'investment-gain':K('Profit on things you sold','in','wealth',1),
+  'holding-costs':K('Looking after what you own','out','overhead',-1),backing:K('Backing new artists','out','advance',-1),
   living:K('Rent and living','out','living'),studio:K('Studio time','out','studio',-1),beats:K('Beats','out','beats',-1),marketing:K('Marketing','out','marketing',-1),equipment:K('Equipment','out','studio',-1),
   manager:K('Manager\'s cut','out','manager',-1),'label-cut':K('Label\'s cut of shows and brands','out','recoupment',-1),'royalties-paid':K('Royalties you pay','out','royalties-paid',-1),'tour-costs':K('Tour and show costs','out','tour-costs',-1),
   'merch-costs':K('Making merchandise','out','merchandise',-1),'brand-costs':K('Running your clothing company','out','overhead',-1),
@@ -31,6 +34,7 @@ export const KINDS={
   overhead:K('Company overhead','out','overhead',-1),distribution:K('Distributor\'s cut','out','physical-sales',-1),'label-staff':K('The label\'s staff','out','payroll',-1),recording:K('Recording your artists','out','studio',-1),scouting:K('Looking for artists','out','touring',-1),setup:K('Starting the company','out','overhead',-1),staff:K('Keeping people','out','payroll',-1),team:K('Your team','out','payroll',-1),leak:K('Loose spending','out','low-funds'),'other-cost':K('Other costs','out','low-funds'),
   interest:K('Loan interest','out','recoupment',-1),taxes:K('Taxes','out','taxes'),
   opening:K('Balance brought forward','move','wealth'),adjust:K('Correction','move','wealth'),loan:K('Loan received','move','wealth'),repayment:K('Loan repaid','move','recoupment'),
+  invested:K('Investments you bought','move','wealth'),divested:K('Investments sold: what you paid','move','wealth'),
   invest:K('Put into the company','move','overhead'),draw:K('Taken from the company','move','wealth')
 };
 export const icon=kind=>`assets/business/money/${KINDS[kind]?.icon??'wealth'}.webp`;
@@ -252,7 +256,7 @@ export function debts(state){
     total:sum(f.loans,l=>l.left)+sum(f.tax.bills,b=>b.left)+so.you+so.company};
 }
 export function netWorth(state){
-  const f=ensure(state),d=debts(state),owed=sum(f.due,x=>x.amount)+(state.deal?.unpaid??0)+round(state.rights?.pending??0),parts={cash:round(state.cash),company:round(companyCash(state)),owed,masters:C.catalogue(state),songs:Rights.songsWorth(state),label:state.imprint?.value??0,merch:Merch.worth(state),debts:-d.total};
+  const f=ensure(state),d=debts(state),owed=sum(f.due,x=>x.amount)+(state.deal?.unpaid??0)+round(state.rights?.pending??0),parts={cash:round(state.cash),company:round(companyCash(state)),owed,masters:C.catalogue(state),songs:Rights.songsWorth(state),label:state.imprint?.value??0,merch:Merch.worth(state),holdings:Hold.worth(state),debts:-d.total};
   return {...parts,total:round(sum(Object.values(parts),x=>x))};
 }
 // The next months if you put out nothing new: plays fade, bills keep coming. A plan, not a promise.
@@ -260,7 +264,7 @@ export function forecast(state,months=6){
   const f=ensure(state),d=state.deal,rate=Music.revenueFactor(state)*level(state).pay,m=state.manager,rent=C.livingCost(state),out=[],released=state.songs.filter(s=>s.status==='released'&&(s.monthlyStreams>=1||Rights.tail(state,s)>=1)),r=Rights.ensure(state);
   const loans=f.loans.map(l=>({...l})),bills=f.tax.bills.map(b=>({...b}));let balance=state.cash,owe=d?.balance??0,pot=costsOffTop(d)?d.pot??0:0,held=d?.unpaid??0,from=d?.period?.from??state.month,coming=0;const later=d?.pays==='quarter';let songs=r.pending,since=r.since,due=0;
   for(let i=0;i<months;i++){
-    const at=state.month+i,signed=d&&at<d.ends,rows={plays:0,owed:0,shows:0,merch:round(Merch.expected(state,i)),rent:-rent,team:-Team.wages(state),loans:0,tax:0};
+    const at=state.month+i,signed=d&&at<d.ends,rows={plays:0,owed:0,shows:0,merch:round(Merch.expected(state,i)),holdings:Hold.expected(state),rent:-rent,team:-Team.wages(state),loans:0,tax:0};
     let plays=0,older=0,producers=0,all=0;
     for(const s of released){const n=Math.max(s.monthlyStreams*(s.decay??.7)**i,Rights.tail(state,s)),inside=signed&&Rights.covered(d,s);all+=n;producers+=n*sum(s.producerCredits??[],c=>c.royaltyRate??0);
       if(inside)plays+=n*(1-(s.sold??0));else older+=n*C.GROSS_PER_STREAM*rate*(Rights.covered(d,s)?s.masters==='artist'?Rights.INDEPENDENT:s.masters==='shared'?Rights.INDEPENDENT/2:d.royalty/100:Rights.recordingShare(s));

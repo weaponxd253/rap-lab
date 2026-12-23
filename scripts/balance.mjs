@@ -28,6 +28,7 @@ import * as Merch from '../merch.js';
 import * as Spon from '../sponsors.js';
 import * as P from '../imprint.js';
 import * as House from '../house.js';
+import * as Hold from '../holdings.js';
 import {ATTRIBUTES,PRESETS} from '../model.js';
 import {installCatalogue} from '../audio-catalogue.js';
 import fs from 'fs';
@@ -62,10 +63,22 @@ export function runLabel(s,attempt=(k,f)=>{try{f();return true;}catch{return fal
   for(const p of [...House.ready(s)]){const a=House.artist(s,p.artist);attempt('x',()=>House.release(s,p.id,House.suggestPlan(s,a,p)));}
   for(const a of I.roster)if(!House.active(s,a.id)&&s.month-a.lastOut>=5){const x=House.suggest(s,a);if(House.cost(s,a,x)<cash()*.6+s.cash*.02)attempt('x',()=>House.start(s,a.id,x));}
 }
+// How a careful person invests: a part of what they have, checked first, a bit of everything, and nothing at silly prices.
+export function invest(s,attempt=(k,f)=>{try{f();return true;}catch{return false;}}){
+  if(!Hold.open(s))return;const H=Hold.ensure(s);if(!H.market.length&&H.refresh<=s.month)Hold.refresh(s);const spare=()=>s.cash*.35-Hold.worth(s)*.15;
+  for(const x of Hold.asks(s)){const own=Hold.get(s,x.ref),o=x.kind==='offer'?x.price>Hold.value(s,own)*1.15?'sell':'no':{claim:'settle',back:'half',founder:'promise',buyout:'take'}[x.kind];attempt('x',()=>Hold.answer(s,x.id,o));}
+  for(const x of H.owned)if(x.type==='studio'&&x.condition<45&&!Hold.renovateBlocked(s,x.id))attempt('x',()=>Hold.renovate(s,x.id));else if(x.type==='catalog'&&!Hold.useBlocked(s,x.id))attempt('x',()=>Hold.use(s,x.id,'film'));
+  if(s.actionsLeft<3&&!Hold.running(s))return;
+  for(const x of [...H.market].sort(()=>0)){
+    if(x.type==='artist'){if(x.talent>=68&&Hold.fundCost(x,'small')<spare()*.2&&!Hold.fundBlocked(s,x.id,'small')){attempt('invest',()=>Hold.fund(s,x.id,'small'));return;}continue;}
+    if(x.ask>spare()||x.ask<Hold.wealth(s)*.015)continue;if(!x.checked&&!Hold.checkBlocked(s,x.id))attempt('x',()=>Hold.check(s,x.id));if(x.flaw==='claim')continue;
+    const back=x.ask/Math.max(1,x.type==='studio'?Hold.rent(s,x)*12-Hold.upkeep(s,x)*12:Hold.yearly(s,x));if(back<(x.type==='studio'?11:10)&&(x.trend??0)>-.06&&!Hold.buyBlocked(s,x.id)){attempt('invest',()=>Hold.buy(s,x.id));return;}
+  }
+}
 export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,track=false,keep=false}={}){
   const full=ARCHETYPES[id],a={...full,rate:full.rate*effort,shows:full.shows*effort,every:full.every/effort,channels:effort<1?full.channels.slice(0,1):full.channels},r=B.seeded(`balance:${id}:${run}`),start=[1988,1996,2004,2012,2020,2024][run%6],home=['New York','Atlanta','Houston','Los Angeles','Chicago','Memphis'][(run*5)%6];
   const s=C.startCareer({name:'Test Artist',picks:{...a.picks},scene:home,era:'2020s'},{ambition:a.ambition,artistId:`balance-${id}-${run}`,startYear:start,difficulty});R.ensure(s);L.ensure(s);
-  const did={write:0,record:0,release:0,shows:0,projects:0,diss:0,rests:0,breaks:0,books:0,varied:0,campaigns:0,deals:0,turns:0,beats:0,hires:0,rollouts:0,surprises:0,merch:0,sponsors:0,duties:0,brand:0,label:0};let n=0,style=a,lastProject=0,lowest=s.cash;
+  const did={write:0,record:0,release:0,shows:0,projects:0,diss:0,rests:0,breaks:0,books:0,varied:0,campaigns:0,deals:0,turns:0,beats:0,hires:0,rollouts:0,surprises:0,merch:0,sponsors:0,duties:0,brand:0,label:0,invest:0};let n=0,style=a,lastProject=0,lowest=s.cash;
   const attempt=(what,f)=>{try{const out=f();if(did[what]!=null)did[what]++;return out??true;}catch(e){if(!/action|energy|Costs|cash|\$|recover|month|week|record|release|studio|battle|offer|room/i.test(e.message))throw e;return null;}};
   const can=x=>!C.blocked(s,x);
   const gig=()=>{const booked=Book.tonightBooking(s);
@@ -93,6 +106,7 @@ export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,
         if(p&&attempt('hires',()=>Team.hire(s,role,p.id))){for(const t of Team.tasksOf(role))Team.setTask(s,role,t.id,'do');break;}}}
     // A label once there's money for it: people first, then records, then everybody's opinions.
     if(careful&&week===0&&!s.ended){if(!s.imprint&&s.cash>P.IMPRINT_COST*4&&!P.foundBlocked(s))attempt('label',()=>P.found(s,''));if(s.imprint)runLabel(s,attempt);}
+    if(careful&&week===1&&!s.ended)invest(s,attempt);
     // Something to sell, sponsors that suit, and what was promised to them. A clothing line once there's money to lose.
     if(careful&&week===0&&!s.ended&&s.fans>=3000){const m=Merch.ensure(s),low=Merch.low(s);
       if(low&&s.cash>Merch.again(s,low.l.id,Merch.runFor(low.n))*5)attempt('x',()=>Merch.reorder(s,low.l.id,Merch.runFor(low.n)));

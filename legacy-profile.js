@@ -1,6 +1,7 @@
 // Six kinds of greatness, and the paths through them (docs/career-pressure.md).
 // No single number decides a career. An artist can be among the most influential ever without selling the most.
 import * as House from './house.js';
+import * as Hold from './holdings.js';
 import * as C from './career.js';
 import * as Music from './music-world.js';
 import {ensure as arcOf} from './career-arc.js';
@@ -28,7 +29,7 @@ export function dimensions(state){
     acclaim:(.75*scale(mean([mean(critics),critics.length?best.reduce((a,b)=>a+b,0)/Math.max(5,best.length):0]),54,98)+.25*st.peakRespect)*full,
     influence:fill(names*6+Math.sqrt(started)*4+Math.sqrt(of(LED))*2.5+Math.sqrt(Math.max(0,feuds))*3+(arc.connected??0)*4+Math.min(12,House.mentored(state)*2),60),
     originality:clamp(scale(mean(half),42,97)+Math.min(9,(arc.connected??0)*3))*full,
-    financial:scale(log(st.earnings+C.catalogue(state)+(state.imprint?.value??0)),4.3,9.2),
+    financial:scale(log(st.earnings+C.catalogue(state)+(state.imprint?.value??0)+Hold.worth(state)),4.3,9.2),
     longevity:.25*Math.min(100,st.releaseYears.length*4)+.45*fill(of(KEPT),80)+.15*100*Math.min(1,state.fans/Math.max(1,st.peakFans))+.15*(songs.length?arc.moment:0)
   };
   for(const k in out)out[k]=Math.round(clamp(out[k]));

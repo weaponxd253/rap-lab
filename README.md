@@ -56,6 +56,7 @@ The game is one full-window page with four screens, switched by the URL hash:
   **Rollouts** (`rollout.js`, `rollout-ui.js`): build up to a release over four to eight weeks with what the year offers, or drop it with no warning. See [docs/rollouts.md](docs/rollouts.md).
   **Merch and sponsors** (`merch.js`, `sponsors.js`, `merch-ui.js`): order stock and sell it, work with brands that suit you, or run your own clothing company. See [docs/merch.md](docs/merch.md).
   **Your record label** (`house.js`, `imprint.js`, `label-ui.js`): sign artists, pay for their records, hire staff and grow through six levels. See [docs/label.md](docs/label.md).
+  **Investments** (`holdings.js`, `holdings-ui.js`): old catalogs, independent labels, studios, parts of distributors and publishers, and new artists you back. See [docs/holdings.md](docs/holdings.md).
 
   **Balance** (`npm run balance`, `audience.js`): seven kinds of career played for twenty years to check that each is worth playing and none wins everything. See [docs/balance.md](docs/balance.md).
   **The industry** (`industry.js`, phase 7.6 slice 1): nineteen people in the business remember you: trust, respect, loyalty, resentment and favours, each moving on its own, and hidden personalities you learn by experience. Titan, Big Bank, Victoria Sterling, Leon Mercer, Mack Ellis, Voss, Curtis Walker and Naomi Cross introduce themselves as your career gives them a reason, and everyone you've met is in your phone's contacts.

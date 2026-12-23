@@ -6,6 +6,7 @@
 // seeded from the song and the month, so nothing here moves the game's own.
 import * as C from './career.js';
 import * as Books from './finance.js';
+import * as Hold from './holdings.js';
 import * as Relations from './producer-relations.js';
 import * as Legacy from './catalog-legacy.js';
 import * as Music from './music-world.js';
@@ -166,7 +167,7 @@ export function yearlyPublishing(state){
 }
 const steps=n=>round(n/500)*500;
 export function publishingTerms(state,id){
-  const p=publisherOf(id);return {id,advance:p.years?Math.max(1000,steps(yearlyPublishing(state)*p.years*(.8+.4*C.bizSkill(state)))):0,keep:p.keep,months:p.months,holds:p.holds};
+  const p=publisherOf(id);return {id,advance:p.years?Math.max(1000,steps(yearlyPublishing(state)*p.years*(.8+.4*C.bizSkill(state)))):0,keep:p.keep+(Hold.perk(state,id)?.05:0),months:p.months,holds:p.holds};
 }
 export function publishingBlocked(state,id){
   const r=ensure(state),p=publisherOf(id);if(!p)return 'Pick a publisher.';

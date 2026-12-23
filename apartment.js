@@ -83,6 +83,8 @@ export const ACHIEVEMENTS=[
   {id:'first-show',label:'First show',detail:'Play the Underground.',tier:'bronze',test:s=>s.stats.shows>0},
   {id:'battle-win',label:'Battle tested',detail:'Win a battle.',tier:'silver',test:s=>battleWins(s)>0},
   {id:'first-interview',label:'On air',detail:'Do an interview.',tier:'silver',test:s=>(s.stats.interviews??0)>0},
+  {id:'first-catalog',label:'Somebody else\'s songs',detail:'Buy a catalog of music you didn\'t make.',tier:'silver',art:'assets/business/badges/catalog-owned.webp',test:s=>!!s.holdings?.owned.some(x=>x.type==='catalog')||!!s.holdings?.history.some(x=>x.type==='catalog')},
+  {id:'investor',label:'It pays you back',detail:'Make $1M from things you own besides your music.',tier:'gold',art:'assets/business/badges/profit-growth.webp',test:s=>(s.holdings?.made??0)>=1e6},
   {id:'first-signing',label:'Talent scout',detail:'Sign an artist to your imprint.',tier:'silver',test:s=>(s.imprint?.roster?.length??0)>0},
   {id:'first-deal',label:'Signed',detail:'Sign a deal.',tier:'gold',test:s=>!!s.deal||(s.pastDeals?.length??0)>0},
   {id:'fans-10k',label:'10K fans',detail:'Reach 10,000 fans.',tier:'silver',test:s=>s.stats.peakFans>=10000},

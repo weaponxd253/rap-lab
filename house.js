@@ -9,6 +9,7 @@ import * as Art from './artistry.js';
 import * as Production from './production.js';
 import * as Press from './media.js';
 import * as Charts from './charts.js';
+import * as Hold from './holdings.js';
 import * as E from './era.js';
 import {PRODUCERS,producerDefinition} from './producer-data.js';
 import {REGIONAL_MARKETS,NPC_MARKETS} from './music-data.js';
@@ -159,7 +160,7 @@ export const PARTNERS={
   major:{label:'Grand Union Distribution',cut:.3,reach:2.2,line:'The same trucks and screens the big labels use.',level:4}
 };
 export const TERM=24;
-export const cutOf=(state,id)=>id==='hand'?0:round((PARTNERS[id].cut-.03*C.bizSkill(state)-.04*skill(state,'affairs'))*1000)/1000;
+export const cutOf=(state,id)=>id==='hand'?0:round((PARTNERS[id].cut-(Hold.perk(state,id)?.04:0)-.03*C.bizSkill(state)-.04*skill(state,'affairs'))*1000)/1000;
 export const partner=state=>({...PARTNERS[ensure(state).partner.id],...ensure(state).partner,cut:ensure(state).partner.cut??0});
 export const partners=state=>Object.entries(PARTNERS).filter(([,p])=>E.year(state)>=(p.from??0)&&E.year(state)<=(p.to??9999)).map(([id,p])=>({id,...p,cut:cutOf(state,id),now:ensure(state).partner.id===id,blocked:partnerBlocked(state,id)}));
 export const breakFee=state=>{const p=ensure(state).partner;return p.until>state.month?nice(Math.max(price(state,3000),(state.imprint.lastGross??0)*partner(state).cut*Math.min(6,p.until-state.month))):0;};
@@ -212,7 +213,7 @@ export const PLANS={none:{label:'Just put it out',cost:0,mult:1,people:0,art:'re
 export const HOUSE_PRODUCER=3;   // projects together before they feel like part of the label
 export const producers=(state,a)=>PRODUCERS.filter(p=>!Production.availability(state,p.id,{npc:true,fans:fansOf(state,a)})).map(p=>{const w=ensure(state).producers[p.id]??{n:0,hits:0},home=w.n>=HOUSE_PRODUCER;return {id:p.id,name:p.short,person:p.name,portraits:p.portraits,styles:p.styles,together:w.n,hits:w.hits,home,each:nice(((p.price[0]+p.price[1])/2)*Production.priceFactor(state,p.id)*(home?.8:1))};}).sort((x,y)=>x.each-y.each);
 export const planCost=(state,plan)=>price(state,PLANS[plan].cost);
-export function cost(state,a,s){const k=KINDS[s.kind],pr=s.producer?producers(state,a).find(x=>x.id===s.producer):null;return nice(price(state,k.cost)*BUDGETS[s.budget].f+(pr?pr.each*Math.ceil(k.songs*.6):0));}
+export function cost(state,a,s){const k=KINDS[s.kind],pr=s.producer?producers(state,a).find(x=>x.id===s.producer):null;return nice(price(state,k.cost)*BUDGETS[s.budget].f*Hold.labelRooms(state)+(pr?pr.each*Math.ceil(k.songs*.6):0));}
 export const active=(state,id)=>ensure(state).projects.find(p=>p.artist===id)??null;
 export const ready=state=>ensure(state)?.projects.filter(p=>p.stage==='ready')??[];
 export function startBlocked(state,id,s=null){
