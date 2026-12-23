@@ -1,43 +1,26 @@
 # Create your artist
 
-A design, not built yet. Four steps, with the walking character and the close-up on screen the whole time.
+Four steps and a last look, with the walking character and the close-up on screen the whole time (`create.js`).
 
-![Mock-up on a computer and a phone](reference/creator-mockup.webp)
+![The creator on a computer and a phone](reference/creator.webp)
 
-## The steps
-
-| Step | You choose | With today's art | Waits for art |
-| --- | --- | --- | --- |
-| 1. Appearance | Face, skin, body type | 3 faces, 8 skin tones | Body types, more faces, female characters |
-| 2. Grooming | Hair, hair color, facial hair | 2 haircuts, 8 colors, 3 kinds of facial hair | More haircuts. Facial hair is painted on the face, so choosing it changes the face too |
-| 3. Starting outfit | Top, trousers, shoes, hat, chain | The clothes every artist already owns | More hats |
-| 4. Artist identity | Stage name, hometown, starting era, musical direction | All of it | Nothing |
+| Step | You choose |
+| --- | --- |
+| 1. Appearance | One of the three ready-made artists, or: body type (male, female), face, skin |
+| 2. Grooming | Hairstyle, hair color, facial hair |
+| 3. Outfit | Top, T-shirt underneath, trousers or shorts, sneakers, hat, chain, each in a few colors |
+| 4. Identity | Stage name, hometown, era, musical direction, and "Adjust your strengths" for the 12 skills |
+| Last look | The finished card, ambition and difficulty |
 
 ## Rules
 
-- **Every change shows in both pictures at once.** Both come from one `build.wear` through `ready()` in `artist-wear.js`. The old picture stays until both new ones are ready, so they never disagree.
-- Turn, walk and expression buttons under the preview. With reduced motion, the walk stays still until asked.
-- Something that can't be worn together is greyed out with the reason beside it.
-- What has no art isn't shown. No locked rows.
-- **Clothes are free and give no advantage.** Only what everyone already owns is offered, so a new career starts level.
-- "Surprise me" picks from things that go together. Your earlier choices come back if you go back a step.
-
-## What happens to today's five steps
-
-| Today | Becomes |
-| --- | --- |
-| Appearance (three finished looks) | Steps 1 to 3. The three looks stay as quick starts |
-| Identity | Step 4 |
-| Direction | Step 4, as the musical archetype |
-| Artist DNA | "Adjust your strengths", an optional panel in step 4 |
-| Career preview | The last screen of step 4, with Begin career |
+- **Every change shows in both pictures.** Both come from the same choices through `ready()` in `artist-wear.js`. The old pair stays until both new pictures are ready.
+- Turn, walk and expression are under the preview. With reduced motion the walk waits until asked.
+- What doesn't go together is greyed out with the reason beside it. What has no art isn't shown.
+- **Clothes are free and give no advantage.** Everybody chooses from the same list (`BASICS` in `wardrobe.js`) and owns all of it.
+- "Surprise me" only picks things that go together, and never touches the career's dice.
+- A goatee is painted on its own face, so choosing one changes the face. Taking it off brings the clean face back.
 
 ## Saves
 
-Choices go in `build.wear`, which the game already reads, and in `wardrobe.body`. Older careers have neither and look as they always have. A drafted artist from before opens on step 1 with their look chosen.
-
-## Building it
-
-1. The four steps with today's art.
-2. Buzz-cut heads and the H1 cap, then more hair and hats.
-3. Body types, one fit at a time.
+`build.start` keeps the outfit and body chosen here. The wardrobe opens with them, "back to the clothes I started in" returns to them, and a saved artist can be brought back with them. A ready-made artist left as they are saves nothing extra. Older careers have no `build.start` and look as they always have. A half-made artist from the old five steps opens on step 1 with their name, direction and look.

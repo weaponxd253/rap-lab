@@ -1,0 +1,239 @@
+# Cuts the two plain bodies and the twelve plain heads (content/art/phase11/characters) into layers: bald head, buzz cut, T-shirt, bare arms, shorts, bare legs and
+# sneakers, in all sixteen walking frames, with close-ups to match, and the hats. Writes assets/artist/*.webp and body-art.js.
+# The hats come as close-ups only. From the side that picture is used small; from the front and from behind they are drawn here.
+# Run: python3 scripts/cut-bodies.py   (needs Pillow, numpy and scipy)
+import json,re,numpy as np
+from pathlib import Path
+from PIL import Image,ImageDraw,ImageFilter
+from scipy import ndimage as nd
+SRC,OUT=Path('content/art/phase11/characters'),Path('assets/artist');MID={};ANCHORS={}
+BEANIE=json.loads(re.search(r'ANCHORS=(\{.*?\});',Path('artist-art.js').read_text()).group(1))['beanie']
+read=lambda n:np.array(Image.open(SRC/f'{n}.webp').convert('RGBA'))
+lum=lambda a:a[...,:3].astype(float)@[.299,.587,.114]
+def save(n,a):
+  a=a.copy();a[a[...,3]<=60]=0;v=lum(a)[a[...,3]>0];MID[n]=int(round(np.percentile(v,60)));Image.fromarray(a).save(OUT/f'{n}.webp','WEBP',quality=88,method=6)
+def big(m):q,n=nd.label(m,np.ones((3,3)));z=np.bincount(q.ravel());z[0]=0;return q==z.argmax()
+def bits(m,least):q,n=nd.label(m,np.ones((3,3)));z=np.bincount(q.ravel());z[0]=0;return (z>least)[q]
+def grow(lab,on):i=nd.distance_transform_edt(lab==0,return_distances=False,return_indices=True);o=lab[tuple(i)];o[~on]=0;return o
+def fill(i,good,want):
+  j=nd.distance_transform_edt(~good,return_distances=False,return_indices=True);o=i.copy();q=want&~good;o[q]=i[tuple(j)][q];o[q,3]=255;o[~want]=0;return o
+def only(i,m):o=i.copy();o[~m]=0;return o
+
+# ---------- the walking bodies ----------
+HEAD,HAIR,TOP,ARM,SHORT,LEG,SHOE=range(1,8);Y,X=np.mgrid[:384,:256]
+def split(f,r,k,b):
+  on=big(f[...,3]>60);c=f[...,:3].astype(int);R,G,B=c[...,0],c[...,1],c[...,2];l=lum(f);m=np.zeros(on.shape,int)
+  skin=on&(R-B>52)&(l>70);buzz=on&(R-B>14)&(R-B<=52)&(l>45)&(Y<b['nape'][r]);grey=on&(R-B<=20)&(l>26)
+  m[skin&(Y<b['collar'][r]+6)]=HEAD
+  if r!=3:buzz&=~nd.binary_dilation(nd.binary_erosion(skin,iterations=2),iterations=2)|(Y<62)
+  m[bits(buzz,200)]=HAIR
+  m[bits(grey&(Y>b['collar'][r]-2)&(Y<b['hem'])&(l<82),36)]=TOP;m[bits(grey&(Y>b['hem']+3)&(Y<b['knee']),120)]=SHORT;m[bits(grey&(Y>306),30)]=SHOE;m[on&(R-B<=40)&(l>120)&(Y>312)]=SHOE
+  q,n=nd.label(skin&(Y>b['collar'][r]+8)&~nd.binary_dilation(m==TOP));
+  for i,s in enumerate(nd.find_objects(q)):
+    p=q==i+1
+    if p.sum()>25:m[p&(m==0)]=ARM if s[0].start<b['hem']-8 or s[0].stop<b['knee'] else LEG
+  return grow(m,on),on
+BODY={'m1':dict(sheet='male-walk',collar=(127,125,125,124),nape=(100,106,106,108),hem=229,knee=286,chin=122,back=113,top=34),
+      'f1':dict(sheet='female-walk',collar=(127,125,125,124),nape=(100,106,106,108),hem=224,knee=276,chin=121,back=113,top=34,front=31)}
+def body(name,b):
+  im=read(b['sheet']);S={};A=[];H={}
+  put=lambda n,r,k,a:S.setdefault(n,np.zeros((1536,1024,4),np.uint8)).__setitem__((slice(r*384,r*384+384),slice(k*256,k*256+256)),a)
+  for r in range(4):
+    for k in range(4):
+      f=im[r*384:r*384+384,k*256:k*256+256].copy();m,on=split(f,r,k,b);head=(m==HEAD)|(m==HAIR);y,x=np.where(head&(Y<b['collar'][r]-16));dy=int(y.min())-(b.get('front',b['top']) if r==0 else b['top'])
+      cx=float((x.min()+x.max())/2);cy=(b['back'] if r==3 else b['chin'])+dy
+      hem=np.where((m==TOP)&(np.abs(X-128)<60));wy=int(np.percentile([hem[0][hem[1]==u].max() for u in np.unique(hem[1])],70));sx=np.where((m==SHORT)&(Y>wy)&(Y<wy+14))[1];A.append([round(cx,1),cy,round(float(sx.min()+sx.max())/2,1),wy])
+      # A bald head under the haircut, and a neck long enough for any collar.
+      hair=m==HAIR;skin=(m==HEAD)&~hair;rim=head&~nd.binary_erosion(head,iterations=2);want=head.copy()
+      low=[u for u in range(256) if (skin[:,u]&(Y[:,u]>b['collar'][r]-4)).any()];low={0:low,3:low,1:low[7:],2:low[:-7]}[r]   # not the front edge of the neck, which would hang out over the collar
+      for u in low:
+        z=np.where(skin[:,u]&(Y[:,u]>cy-2))[0]
+        if len(z) and z.max()>b['collar'][r]-4:want[z.max():min(384,z.max()+18),u]=True
+      R=f[...,0].astype(int)-f[...,2];good=nd.binary_erosion(skin,iterations=3)&(R>52)&(lum(f)>95);face=fill(f,good if r!=3 else good&(Y>b['nape'][r]),want);keep=skin&~nd.binary_dilation(hair,iterations=2);face[keep]=f[keep];face[rim]=f[rim]
+      soft=nd.binary_dilation(hair,iterations=4 if r else 2)&want&~rim&~(skin&(lum(f)<70)&(Y>70));tone=np.median(f[nd.binary_erosion(skin,iterations=2)&(lum(f)>120)][:,:3].astype(float),axis=0)
+      # One skin tone, lit from the upper left and darker towards the edge, like the rest of the painting.
+      d=nd.distance_transform_edt(head|want);ys,xs=np.where(hair);cxh,cyh=(xs.min()+xs.max())/2,ys.min()+24;light=np.clip(.80+d/46,.8,1.0)+.1*np.exp(-(((X-cxh+9)/20)**2+((Y-cyh+6)/15)**2))
+      for ch in range(3):v=face[...,ch].astype(float);v[soft]=(tone[ch]*light)[soft];face[...,ch]=np.clip(v,0,255)
+      # A head only slides as it walks, so the standing one is used for the whole row and every step matches it exactly.
+      if k==0:H=dict(face=face,hair=only(f,hair),at=A[-1])
+      for n in ('face','hair'):put(n,r,k,np.roll(H[n],(cy-H['at'][1],round(A[-1][0]-H['at'][0])),(0,1)))
+      put('top',r,k,only(f,m==TOP));put('hands',r,k,only(f,m==ARM))
+      legs=m==SHORT;up=np.zeros_like(legs);xs=sx.min()+3,sx.max()-2
+      up[wy-14:wy+6,xs[0]:xs[1]]=True;
+      for u in range(wy,b['knee']+4):
+        z=np.where(legs[u])[0]
+        if len(z):up[u,z.min():z.max()+1]|=m[u,z.min():z.max()+1]==ARM
+      shorts=fill(f,nd.binary_erosion(legs,iterations=2)&(lum(f)>64)&~nd.binary_dilation(m==ARM,iterations=5),legs|up);own=legs&~nd.binary_dilation(m==ARM,iterations=5);shorts[own]=f[own];put('legs',r,k,shorts);put('skin',r,k,only(f,m==LEG));put('shoes',r,k,only(f,m==SHOE))
+  for n,a in S.items():save(f'{name}-{n}',a)
+  return name,A
+
+# ---------- walking heads ----------
+# Every face has its own head from four sides, painted on a sheet of its own and at its own size. Each is brought to the body's head: same
+# height from the top of the skull to the chin, in the same place. The body keeps its own neck, which is the one its collars were drawn for.
+WALK={f'{f}{i}':f'{f}1' for f in 'mf' for i in range(1,7)}
+def earat(h,r):
+  """Middle of the ear from the side: where the picture looks most like the ear of the first face."""
+  global EAR
+  l=nd.gaussian_filter(lum(h),.8);l=l if r==2 else l[:,::-1]
+  if EAR is None:
+    g=read('head-m1');EAR=ears(g)
+  t=EAR;best=None
+  for y in range(72,100):
+    for x in range(100,134):
+      p=l[y-13:y+13,x-9:x+10]
+      if (h[y-13:y+13,(x-9 if r==2 else 255-x-9):(x+10 if r==2 else 255-x+10),3]==0).any():continue
+      q=(p-p.mean())/(p.std()+6);v=(q*t).mean()
+      if best is None or v>best[0]:best=(v,x,y)
+  return (best[1] if r==2 else 255-best[1]),best[2]
+EAR=None
+def ears(g):
+  # The first face, from the right, at body size: its ear is at 41 percent of the head's width and just under the middle.
+  a=g[768:1152,:256].copy();on=big(a[...,3]>110);ys,xs=np.where(on);im=Image.fromarray(a[ys.min():,xs.min():]);im=im.resize((round(im.width*.611),round(im.height*.611)),Image.LANCZOS);l=nd.gaussian_filter(lum(np.array(im)),.8);x,y=EARS;p=l[y-13:y+13,x-9:x+10];return (p-p.mean())/(p.std()+6)
+EARS=(30,50)
+def head(name):
+  base=WALK[name];sheet=read(f'head-{name}');cell=lambda a,r,k:a[r*384:r*384+384,k*256:k*256+256];S={n:np.zeros((1536,1024,4),np.uint8) for n in('face','hair')}
+  own={n:np.array(Image.open(OUT/f'{base}-{n}.webp').convert('RGBA')) for n in('face','hair')};A=ANCHORS[base];s=None
+  for r in range(4):
+    a=cell(sheet,r,0).copy();on=big(a[...,3]>110);a[~on]=0;ys,xs=np.where(on);l=lum(a);of=cell(own['face'],r,0);oh=cell(own['hair'],r,0);old=of[...,3]>60;chin=A[r*4][1];oy=np.where(old)[0].min()
+    if s is None:   # the jaw is the last dark line above the end of the neck
+      c=int((xs.min()+xs.max())/2);z=range(int(ys.max())-32,int(ys.max())-7);jaw=min(z,key=lambda y:l[y,c-4:c+5].mean());s=(chin-oy)/(jaw-ys.min());print(name,'chin',jaw,'scale',round(s,3))
+    y0,y1,x0,x1=ys.min(),ys.max()+1,xs.min(),xs.max()+1;im=Image.fromarray(a[y0:y1,x0:x1]).convert('RGBa');im=np.array(im.resize((round((x1-x0)*s),round((y1-y0)*s)),Image.LANCZOS).convert('RGBA'));im[...,3]=np.where(im[...,3]>120,255,0)
+    ox=np.where(old&(Y<chin-10))[1];mid=(ox.min()+ox.max())/2;h=np.zeros((384,256,4),np.uint8);jawrow=im[:max(1,round((chin-oy)-10)),:,3]>0;w=np.where(jawrow)[1];x=round(mid-(w.min()+w.max())/2);h[oy:oy+im.shape[0],x:x+im.shape[1]]=im
+    # Above the jaw it is the new head; from there down, the body's neck in the same tone.
+    seam=chin+2 if r!=3 else chin-2;new=h[...,3]>0
+    top=new&(Y<seam);nx=np.where(old[chin+14])[0];neck=old&(Y>=seam)&(X>=nx.min()-1)&(X<=nx.max()+1)   # not the old jaw, which hangs in front of it
+    skin=lambda q,m:np.median(q[m&(q[...,0].astype(int)-q[...,2]>40)&(lum(q)>50)][:,:3].astype(float),axis=0)
+    face=of.copy();k=skin(h,nd.binary_erosion(new,iterations=4))/skin(of,nd.binary_erosion(old,iterations=4));face[...,:3]=np.clip(of[...,:3]*k,0,255);face[~neck]=0;face[top]=h[top]
+    on2=face[...,3]>60;want=on2.copy()
+    for u in range(nx.min(),nx.max()+1):   # some painted necks end a little above the body's
+      z=np.where(on2[:,u]&(Y[:,u]>chin-14))[0]
+      if len(z):want[z.min():z.max()+1,u]=True
+    face=fill(face,on2,want);on2=want
+    # The clipped hair that was cut from the body, over this skull. Where the painter tinted the scalp, plain skin goes underneath.
+    hy,hx=np.where(oh[...,3]>60);nb=np.where(new&(Y<hy.max()-22))[1];ob=np.where(old&(Y<hy.max()-22))[1];kx=(nb.max()-nb.min()+1)/(ob.max()-ob.min()+1)
+    sx=np.clip(np.round((X-nb.min())/kx+ob.min()).astype(int),0,255);hair=oh[Y,sx].copy();hair[~on2]=0;m=hair[...,3]>60;m=nd.binary_fill_holes(m) if r in(0,3) else m
+    ear=np.zeros_like(m)
+    if r in(1,2):
+      ex,ey=earat(h,r);ear=((X-ex)/11)**2+((Y-ey)/15)**2<1;m|=on2&(np.abs(Y-ey+4)<15)&((X-ex)*(1 if r==1 else -1)>4)&((X-ex)*(1 if r==1 else -1)<20);m&=~ear
+    rim=on2&~nd.binary_erosion(on2,iterations=2)
+    grow_=nd.binary_dilation(m,iterations=3)&on2;gap=on2&~m&(Y<hy.min()+14)
+    for y in range(int(hy.min()),int(hy.max())-(6 if r in(1,2) else 44)):   # out to the edge of the skull, behind and on top
+      z=np.where(m[y])[0]
+      if len(z):gap[y]|=on2[y]&~m[y]&((X[y]<z.min())&(r!=1)|(X[y]>z.max())&(r!=2))
+    gap&=~ear;hair=fill(hair,nd.binary_erosion(hair[...,3]>60,iterations=2)&m&~nd.binary_dilation(~on2,iterations=2),m|gap);m=m|gap;hair[rim&m,:3]=(face[rim&m,:3]*.7).astype(np.uint8)
+    d=nd.distance_transform_edt(on2);v=lum(face);brow=(v<70)&~rim;soft=(grow_|m)&~rim&~ear&~nd.binary_dilation(brow&~m,iterations=2);tone=skin(h,nd.binary_erosion(new,iterations=4))*1.06;ys2,xs2=np.where(m);cx,cy=(xs2.min()+xs2.max())/2,ys2.min()+24
+    light=np.clip(.80+d/46,.8,1.0)+.1*np.exp(-(((X-cx+9)/20)**2+((Y-cy+6)/15)**2));f2=face.astype(float)
+    for ch in range(3):f2[...,ch][soft]=(tone[ch]*light)[soft]
+    face[...,:3]=np.clip(f2[...,:3],0,255)
+    for k_ in range(4):
+      dx,dy=round(A[r*4+k_][0]-A[r*4][0]),A[r*4+k_][1]-A[r*4][1]
+      for n,q in(('face',face),('hair',hair)):cell(S[n],r,k_)[:]=np.roll(q,(dy,dx),(0,1))
+  return {n:a for n,a in S.items()}
+def heads(name):
+  for n,a in head(name).items():save(f'{name}-{n}',a)
+
+# ---------- close-ups ----------
+def fit(a,s,at,to,w=666,h=667):
+  """Scale by s and move point `at` onto `to`."""
+  im=Image.fromarray(a);W,H=round(im.width*s),round(im.height*s);im=im.convert('RGBa').resize((W,H),Image.LANCZOS).convert('RGBA');o=Image.new('RGBA',(w,h));o.paste(im,(round(to[0]-at[0]*s),round(to[1]-at[1]*s)));o=np.array(o);o[...,3]=np.where(o[...,3]>110,255,0);return o
+def strip(cells):o=np.zeros((667,2000,4),np.uint8);[o.__setitem__((slice(None),slice(i*666,i*666+666)),c) for i,c in enumerate(cells)];return o
+PY,PX=np.mgrid[:667,:666]
+FACE={n:dict(chin=(436,c),eye=e) for n,c,e in [('m1',469,242),('m2',468,244),('m3',471,242),('m4',473,242),('m5',469,246),('m6',474,244),('f1',473,251),('f2',478,254),('f3',480,254),('f4',474,251),('f5',475,254),('f6',475,253)]}
+def closeup(n):
+  p=FACE[n];rng=np.random.default_rng(7)
+  im=read(f'face-{n}');s=172/(p['chin'][1]-p['eye']);cells=[];buzz=[]
+  for e in range(3):
+    a=fit(im[:,round(e*666.67):round(e*666.67)+666],s,p['chin'],(393,375));on=a[...,3]>0
+    # The painted neck ends in a line. Leave the line out and carry the skin on, down inside the collar.
+    want=on.copy();good=nd.binary_erosion(on,iterations=5)|(on&(PY<400))
+    for x in range(666):
+      z=np.where(on[:,x])[0]
+      if len(z) and z.max()>430:want[z.max()-6:min(667,z.max()+46),x]=True
+    c=a.copy();q=want&(PY>400)&~nd.binary_erosion(on,iterations=5)&(PY>np.where(on.any(0),on.shape[0]-1-on[::-1].argmax(0),0)[None,:]-8);f=fill(a,good&~q,want);c[q]=f[q];cells.append(c)
+    # Clipped hair: everything behind the hairline, with the head's own light on it.
+    line=Image.new('L',(666,667));to=lambda x,y:((x-p['chin'][0])*s+393,(y-p['chin'][1])*s+375)
+    ImageDraw.Draw(line).polygon([to(*q) for q in [(520,0),(520,150),(478,143),(440,131),(390,126),(340,130),(300,141),(272,160),(262,190),(258,232),(240,262),(170,262),(120,330),(100,0)]],fill=255)
+    edge=nd.gaussian_filter(rng.normal(size=(667,666)),1.3)*26;m=(nd.gaussian_filter(np.array(line,float),2.2)+edge>128)&on&~((PX<to(245,0)[0])&(PY>to(0,258)[1]));m=big(m)
+    v=lum(a);v=nd.gaussian_filter(v,1.5);g=np.repeat(np.repeat(rng.normal(size=(334,333)),2,0),2,1)[:667,:666];v=np.clip(v*.62+g*3.2,0,255);h=np.zeros_like(a);rim=on&~nd.binary_erosion(on,iterations=3)
+    for ch,t in enumerate((1.12,.98,.92)):h[...,ch]=np.clip(np.where(rim,v*.45,v)*t,0,255)
+    h[...,3]=255;h[~m]=0;buzz.append(h)
+  save(f'{n}-face-p',strip(cells));save(f'{n}-hair-p',strip(buzz))
+BUST={'m1':('busts-male',(560,150,960,512),1.86,(777,195),(330,408)),'f1':('busts-female',(590,150,950,512),2.02,(784,200),(326,400))}
+def bust(n):
+  sheet,box,s,at,to=BUST[n]
+  a=fit(read(sheet)[box[1]:box[3],box[0]:box[2]],s,(at[0]-box[0],at[1]-box[1]),to);on=a[...,3]>0;c=a[...,:3].astype(int);l=lum(a);m=np.zeros(on.shape,int);skin=on&(c[...,0]-c[...,2]>45)&(l>50);m[bits(skin,900)]=1;m[bits(on&(c[...,0]-c[...,2]<24)&(l>20),900)]=2;m=grow(m,on);
+  t=big(m==2);ys=np.array([np.where(t[:,x])[0].min() if t[:,x].any() else 999 for x in range(666)]);mid=slice(200,460);lx=200+int(np.argmin(ys[200:326]));rx=326+int(np.argmin(ys[326:460]))
+  hole=np.zeros_like(t)
+  for x in range(lx,rx+1):hole[int(ys[lx]+(ys[rx]-ys[lx])*(x-lx)/(rx-lx)-6*np.sin(np.pi*(x-lx)/(rx-lx))):ys[x]+4,x]=True
+  # The collar curls back in at the far side, so go by rows too: whatever the shirt has on both sides of it.
+  for y in range(667):
+    z=np.where(t[y,200:470])[0]+200
+    if len(z):hole[y,z.min():z.max()+1]|=~t[y,z.min():z.max()+1]
+  tone=np.median(a[t][:,:3],axis=0)*.5;inside=np.zeros_like(a);inside[hole,:3]=tone.astype(np.uint8);inside[hole,3]=255
+  save(f'{n}-top-p',strip([only(a,t)]*3));save(f'{n}-back-p',strip([inside]*3))   # the sleeves end below the picture, so no arms
+
+# ---------- hats ----------
+# box in hats-closeup, where its lower back corner goes, how big. front: how the crown and brim are drawn.
+hats=read('hats-closeup');HAT={'cap':((930,18,1302,240),'round','curve'),'flat':((1368,15,1750,236),'tall','flat'),'bucket':((24,456,420,704),'round','all'),'field':((932,468,1300,676),'box','curve')}
+CROWN={'cap':296,'flat':292,'bucket':268,'field':290}
+def shape(draw,w=110,h=90):
+  im=Image.new('L',(w*8,h*8));draw(ImageDraw.Draw(im),8);return np.array(im.resize((w,h),Image.LANCZOS))>127
+def small(name,kind,brim,base,back):
+  """Front or back of a hat, 110 by 90, the middle of the head at x 55, the top of the skull at y 12."""
+  W,H=110,90;half=39;yb=46 if not back else 62;top=5 if kind!='tall' else 3;yy,xx=np.mgrid[:H,:W]
+  if name=='bucket':yb=40 if not back else 44;half=36
+  def crown(d,z):
+    if kind=='round':d.pieslice([(55-half)*z,top*z,(55+half)*z,(2*yb-top)*z],180,360,fill=255);d.rectangle([(55-half)*z,(yb-1)*z,(55+half)*z,(yb+2)*z],fill=255)
+    else:
+      e=9 if kind=='tall' else 5;d.rounded_rectangle([(55-half)*z,(top+(0 if kind=='tall' else 5))*z,(55+half)*z,(yb+20)*z],radius=(24 if kind=='tall' else 15)*z,fill=255);d.rectangle([0,(yb+2)*z,W*z,H*z],fill=0)
+  c=shape(crown);u=(xx-55)/half;v=(yy-top)/(yb-top);light=1.06-.42*np.abs(u+.22)**1.8-.16*np.clip(v,0,1)+.1*np.exp(-((u+.3)**2+(v-.35)**2)/.08);L=np.zeros((H,W));L[c]=light[c]
+  seam=lambda at:np.abs(u-at*np.sqrt(np.clip(v,0,1)))<.022
+  if name!='bucket':
+    for at in ((0,) if name=='field' else (-.52,.52) if not back else (-.6,0,.6)):L[c&seam(at)]*=.66
+    if name!='field':L[(np.abs(xx-55)<5)&(yy>=top-3)&(yy<top+1)]=.8;c|=(np.abs(xx-55)<5)&(yy>=top-3)&(yy<top+1)
+  if name in('field',):b=c&(yy>yb-14);L[b]*=.9;L[c&(yy==yb-14)]*=.55
+  if name=='bucket':L[c&(yy>yb-4)]*=.7
+  on=c.copy()
+  if name=='bucket':
+    b=shape(lambda d,z:d.polygon([(19*z,(yb-1)*z),(91*z,(yb-1)*z)]+[(x*z,(y-(6 if not back else -4))*z) for x,y in ((101,62),(80,66),(55,67),(30,66),(9,62))],fill=255));b&=~(c&(yy<yb-1));w=np.abs(xx-55)/46;L[b]=(1.0-.3*w**2-.08*((yy//4)%2))[b];on|=b
+  elif not back:
+    lo=60 if brim=='curve' else 56;hw=35 if brim=='curve' else 39
+    b=shape(lambda d,z:d.polygon([(( 55+hw*np.sin(t))*z,(yb-3-3*np.cos(t)**2+(lo-yb+3)*max(0,np.cos(t))**(.55 if brim=='flat' else .8) if abs(t)<1.5708 else 0)*z) for t in np.linspace(-1.5707,1.5707,40)]+[((55+hw*np.sin(t))*z,(yb-2-7*np.cos(t))*z) for t in np.linspace(1.5707,-1.5707,40)],fill=255))
+    L[b]=(1.05-.35*((xx-55)/hw)**2-.012*(yy-yb))[b];L[b&~nd.binary_erosion(b,iterations=1)&(yy<yb)]*=.55;L[b&(yy>lo-3)]*=.72;on|=b
+  else:   # the gap above the strap
+    if name!='field':g=shape(lambda d,z:d.ellipse([43*z,(yb-15)*z,67*z,(yb+9)*z],fill=255))&(yy<yb-3);L[g&nd.binary_dilation(~g)]*=.6;on&=~nd.binary_erosion(g,iterations=1)
+  out=np.zeros((H,W,4),np.uint8);noise=np.random.default_rng(3).normal(size=(H,W))*.025
+  for ch in range(3):out[...,ch]=np.clip(base[ch]*(L+noise),0,255)
+  edge=on&~nd.binary_erosion(on,iterations=1);out[edge,:3]=(np.array(base)*.2).astype(np.uint8);out[...,3]=np.where(on,255,0);return out
+def hat(name):
+  bx,kind,brim=HAT[name]
+  a=hats[bx[1]:bx[3],bx[0]:bx[2]].copy();on=big(a[...,3]>60);a[~on]=0;ys,xs=np.where(on);low=ys[xs<xs.min()+22].max();corner=(int(xs.min()),int(low))
+  s=dict(cap=1.0,flat=1.0,bucket=.98,field=1.0)[name];to=dict(cap=(164,214),flat=(164,212),bucket=(118,232),field=(164,212))[name];save(f'{name}-hat-p',strip([fit(a,s,corner,to)]*3))
+  v=a[on][:,:3].astype(float);base=np.percentile(v,68,axis=0)
+  sheet=np.zeros((1536,1024,4),np.uint8);side=fit(a,88/CROWN[name],corner,(20,66),150,100);rim=side[...,3]>0;rim&=~nd.binary_erosion(rim,iterations=1);side[rim,:3]=side[rim,:3]*.45
+  if name=='bucket':side=fit(a,.285,corner,(10,72),150,100)
+  for r in range(4):
+    h=[small(name,kind,brim,base,False),side[:,::-1],side,small(name,kind,brim,base,True)][r];hh,hw=h.shape[:2]
+    # Hats are placed on the plain head, then written in the beanie character's frame, so every hat is moved the same way.
+    m=ANCHORS['m1'][r*4];skull=(m[0],34)
+    for k in range(4):
+      b=BEANIE[r*4+k];ox={0:-55,3:-55,1:-(150-64),2:-64}[r];oy=-12;x=round(b[0]+(skull[0]-m[0])+ox);y=round(b[1]+(skull[1]-m[1])+oy);cell=np.zeros((384,256,4),np.uint8)
+      sy,sx=max(0,-y),max(0,-x);ey,ex=min(hh,384-y),min(hw,256-x);cell[y+sy:y+ey,x+sx:x+ex]=h[sy:ey,sx:ex];sheet[r*384:r*384+384,k*256:k*256+256]=cell
+  save(f'{name}-hat',sheet)
+def job(j):
+  k,n=j;MID.clear();out={'body':lambda:body(n,BODY[n]),'closeup':lambda:closeup(n),'bust':lambda:bust(n),'hat':lambda:hat(n),'head':lambda:heads(n)}[k]();return out,dict(MID)
+if __name__=='__main__':
+  from multiprocessing import Pool
+  with Pool(4) as p:
+    first=p.map(job,[('body','m1'),('body','f1'),*(('closeup',n) for n in FACE),*(('bust',n) for n in BUST)],1)
+  for out,mid in first:
+    MID.update(mid)
+    if out:ANCHORS[out[0]]=out[1]
+  whole=dict(MID)
+  with Pool(4) as p:   # forked now, so the hats know where the heads are
+    for _,mid in p.map(job,[*(('hat',n) for n in HAT),*(('head',n) for n in WALK if n!=WALK[n])],1):whole.update(mid)
+  with Pool(2) as p:   # last, because the others borrow these two necks
+    for _,mid in p.map(job,[('head',n) for n in WALK if n==WALK[n]],1):whole.update(mid)
+  MID.clear();MID.update(whole)
+  Path('body-art.js').write_text('// Made by scripts/cut-bodies.py: the plain bodies and the hats, in the same terms as artist-art.js.\nexport const BODY_ANCHORS='+json.dumps(ANCHORS,separators=(',',':'))+';\nexport const BODY_MID='+json.dumps(MID,separators=(',',':'))+';\n')
+  print(len(MID),'pictures')

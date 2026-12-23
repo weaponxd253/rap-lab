@@ -1,7 +1,10 @@
-// Creating an artist in five steps, with the character on screen the whole time.
+// Creating an artist in four steps and a last look, with the character on screen the whole time: walking, and close up.
+// What they look like is d.outfit and d.body, in the wardrobe's terms (wardrobe.js); every change draws both pictures from the same choices.
 import {DIFFICULTIES} from './difficulty.js';
 import {ATTRIBUTES,ERAS,SCENES,GROUPS,PRESETS,BUDGET,freshBuild,spent,overall,canPick,archetype,validBuild,applyPreset} from './model.js';
 import {LOOKS,baseLook} from './looks.js';
+import * as W from './wardrobe.js';
+import {ready,bust,thumb} from './artist-wear.js';
 import * as C from './career.js';
 import {effects} from './effects.js';
 import {$,el,artistName,toast,fadeThrough,EXPRESSION_X} from './ui.js';
@@ -24,19 +27,25 @@ function save(){write(KEYS.create,d);}
 
 const STEPS=[
   {id:'appearance',label:'Appearance',render:renderAppearance},
-  {id:'identity',label:'Identity',render:renderIdentity,check:()=>d.build.name.trim()?null:'Give your artist a stage name.'},
-  {id:'direction',label:'Direction',render:renderDirection,check:()=>d.preset?null:'Pick a direction, or Custom to start from scratch.'},
-  {id:'dna',label:'Artist DNA',render:renderDna},
-  {id:'preview',label:'Career preview',render:renderPreview}
+  {id:'grooming',label:'Grooming',render:renderGrooming},
+  {id:'outfit',label:'Outfit',render:renderOutfit},
+  {id:'identity',label:'Identity',render:renderIdentity,check:()=>!d.build.name.trim()?'Give your artist a stage name.':d.preset?null:'Pick a musical direction, or Custom to start from scratch.'},
+  {id:'preview',label:'Last look',render:renderPreview}
 ];
+const LAST=STEPS.length-1;
+// The clothes and body of one of the three ready-made artists.
+const fromLook=look=>({outfit:W.starting({build:{look}}),body:{face:null,skin:null,hair:null,hairColor:null}});
+const fromBuild=b=>b.start?{outfit:W.starting({build:b}),body:{...fromLook(b.look).body,...b.start.body}}:fromLook(baseLook(b).id);
 
 export function openCreate({fromDraft=false}={}){
-  const draft=read(KEYS.draft,null),resume=read(KEYS.create,null);
+  const draft=read(KEYS.draft,null),resume=read(KEYS.create,null),blank={v:2,step:0,visited:0,preset:null,ambition:'balanced',difficulty:'normal',sourceId:null};
   if(fromDraft&&validBuild(draft)){
-    d={step:4,visited:4,build:{...structuredClone(draft),look:baseLook(draft).id},preset:'custom',ambition:'balanced',difficulty:'normal',sourceId:null};
+    const build={...structuredClone(draft),look:baseLook(draft).id};d={...blank,visited:LAST,build,...fromBuild(build),preset:'custom'};
     history.replaceState(null,'','#new');
-  }else if(resume&&validBuild(resume.build)&&Number.isInteger(resume.step)){d=resume;d.build.look=baseLook(d.build).id;}
-  else d={step:0,visited:0,build:{...freshBuild(),name:''},preset:null,ambition:'balanced',difficulty:'normal',sourceId:null};
+  }else if(resume&&validBuild(resume.build)&&Number.isInteger(resume.step)){
+    d=resume;d.build.look=baseLook(d.build).id;
+    if(d.v!==2)d={...blank,...d,v:2,step:0,visited:d.preset&&d.build.name.trim()?LAST:0,...fromLook(d.build.look)};
+  }else{const build={...freshBuild(),name:''};d={...blank,build,...fromLook(build.look)};}
   save();renderAll(0);
 }
 
@@ -53,51 +62,128 @@ function renderSteps(){
   $('steps').replaceChildren(...STEPS.map((s,i)=>el('li',{},el('button',{type:'button',class:i===d.step?'current':i<=d.visited?'done':'',
     'aria-current':i===d.step?'step':null,disabled:i>d.visited+1,onclick:()=>goStep(i)},el('span',{text:String(i+1).padStart(2,'0')}),s.label))));
 }
+// ---------- the two pictures ----------
+const built=(change={})=>W.startBuild({...d.build,look:d.build.look},change.outfit??d.outfit,{...d.body,...change.body}),wearing=change=>built(change).wear??W.startWear(d.build,change?.outfit??d.outfit,{...d.body,...change?.body});
+const still=matchMedia('(prefers-reduced-motion: reduce)'),show={turn:0,walk:!still.matches,mood:null,look:null,job:0,timer:0,step:0};
+const TURNS=['facing you','facing left','from behind','facing right'],ROWS=[0,1,3,2],MOODS=[['neutral','Calm'],['pleased','Smiling'],['skeptical','Doubtful']];
+function drawFigure(){
+  const s=$('cc-sprite');s.style.backgroundPosition=`${(show.walk?show.step:0)*100/3}% ${ROWS[show.turn]*100/3}%`;
+  clearTimeout(show.timer);if(show.walk&&!$('create').hidden)show.timer=setTimeout(()=>{show.step=(show.step+1)%4;drawFigure();},1000/7);
+}
+function drawArtist(){
+  const job=++show.job,put=l=>{show.look=l;$('cc-portrait').style.backgroundImage=`url("${l.portraits}")`;$('cc-sprite').style.backgroundImage=`url("${l.sprite}")`;const c=document.querySelector('.fc-art');if(c)c.style.backgroundImage=`url("${l.portraits}")`;};
+  if(!show.look)put(baseLook(d.build));
+  // The old pictures stay until both new ones are ready, so they never disagree. Only the latest choice is shown.
+  show.drawn=ready(built()).then(l=>{if(job===show.job)put(l);});
+}
+function drawControls(){
+  const mood=show.mood??(d.step===LAST?'pleased':'neutral'),i=MOODS.findIndex(m=>m[0]===mood);$('cc-portrait').style.backgroundPosition=`${EXPRESSION_X[mood]} 0`;
+  $('cc-tools').replaceChildren(
+    el('button',{type:'button',class:'ghost-button',text:'⟲ Turn','aria-label':`Turn around. Now ${TURNS[show.turn]}`,onclick:()=>{show.turn=(show.turn+1)%4;drawFigure();drawControls();$('cc-tools').children[0].focus();}}),
+    el('button',{type:'button',class:'ghost-button','aria-pressed':String(show.walk),text:'Walk',onclick:()=>{show.walk=!show.walk;show.step=0;drawFigure();drawControls();$('cc-tools').children[1].focus();}}),
+    el('button',{type:'button',class:'ghost-button',text:MOODS[i][1],'aria-label':`Expression: ${MOODS[i][1]}. Change it`,onclick:()=>{show.mood=MOODS[(i+1)%3][0];drawControls();$('cc-tools').children[2].focus();}}));
+}
+function describe(){const w=wearing(),f=W.FACES.find(x=>x.id===w.face),h=W.HAIRS.find(x=>x.id===w.hair)?.label??'Hair under the cap',o=d.outfit;return `${W.FITS[f.fit]} artist, ${f.label.toLowerCase()}, ${h.toLowerCase()}, in ${[o.top,o.legs,o.hat].filter(Boolean).map(x=>W.item(x.id).name.toLowerCase()).join(', ')}`;}
 function renderCharacter(){
-  const b=d.build,look=baseLook(b),era=ERAS.find(e=>e.id===b.era),type=archetype(b);
-  const portrait=$('cc-portrait');
-  if(portrait.dataset.look!==look.id){portrait.dataset.look=look.id;portrait.classList.remove('swap');void portrait.offsetWidth;portrait.classList.add('swap');}
-  portrait.style.backgroundImage=`url("${look.portraits}")`;portrait.setAttribute('aria-label',`${look.name} look`);
-  portrait.style.backgroundPosition=`${EXPRESSION_X[d.step===4?'pleased':'neutral']} 0`;
-  $('cc-sprite').style.backgroundImage=`url("${look.sprite}")`;
-  $('cc-kicker').textContent=`${b.scene.toUpperCase()} · ${era.label} · AGE 18`;
+  const b=d.build,era=ERAS.find(e=>e.id===b.era),type=archetype(b);
+  drawArtist();drawFigure();drawControls();$('cc-portrait').setAttribute('aria-label',describe());$('create').dataset.step=STEPS[d.step].id;
+  $('cc-kicker').textContent=`${b.scene.toUpperCase()} · ${b.startYear??era.label} · AGE 18`;
   $('cc-name').textContent=b.name.trim()||'YOUR NAME';$('cc-name').classList.toggle('empty',!b.name.trim());
-  $('cc-archetype').textContent=d.step<2&&!d.preset?'Direction not set':type.name;
+  $('cc-archetype').textContent=!d.preset?'Direction not set':type.name;
   $('cc-ovr').textContent=overall(b);
   $('cc-groups').replaceChildren(...GROUPS.map(g=>{const v=groupAverage(b,g);return el('div',{class:'bar-row'},el('span',{text:g.label}),el('div',{class:'track'},el('i',{style:{width:`${(v-50)*2}%`}})),el('b',{text:String(v)}));}));
 }
 function renderPanel(direction){
   const panel=$('create-panel'),step=STEPS[d.step];
   const body=el('div',{class:`panel-inner ${direction>0?'enter-forward':direction<0?'enter-back':''}`},
-    el('div',{class:'eyebrow',text:`STEP ${String(d.step+1).padStart(2,'0')} / 05 · ${step.label.toUpperCase()}`}),...step.render());
+    el('div',{class:'eyebrow',text:d.step===LAST?'ONE LAST LOOK':`CREATE YOUR ARTIST · STEP ${d.step+1} OF 4`}),...step.render());
   panel.replaceChildren(body);panel.scrollTop=0;
 }
 function renderNav(){
   $('create-back').disabled=d.step===0;$('create-back').onclick=()=>goStep(d.step-1);
-  const next=$('create-next'),last=d.step===STEPS.length-1;
+  const next=$('create-next'),last=d.step===LAST;$('create-surprise').hidden=d.step>2;$('create-surprise').onclick=surprise;
   next.textContent=last?'Begin career ↗':`Next: ${STEPS[d.step+1].label} →`;next.classList.toggle('begin',last);
   next.onclick=last?begin:()=>goStep(d.step+1);
-  hint(d.step===3?`${BUDGET-spent(d.build)} of ${BUDGET} points left`:'');
+  hint('');
 }
 function hint(text,warn=false){const h=$('create-hint');h.textContent=text;h.classList.toggle('warn',warn);}
 const heading=(title,sub)=>[el('h2',{tabindex:'-1',text:title}),sub&&el('p',{class:'lede',text:sub})];
 
-// ---------- 01 appearance ----------
+// Something about the look changed: keep it, draw it, and draw the choices again so they show it too.
+function change(run){run();save();const f=document.activeElement?.dataset?.key,top=$('create-panel').scrollTop,all=$('create').scrollTop;renderCharacter();renderPanel(0);$('create-panel').scrollTop=top;$('create').scrollTop=all;if(f)document.querySelector(`[data-key="${CSS.escape(f)}"]`)?.focus({preventScroll:true});hint('');}
+const face=()=>wearing().face,faceInfo=()=>W.FACES.find(f=>f.id===face()),hairNow=()=>{const h=wearing().hair;return h==='beanie'?W.ownHair({build:d.build},d.body):h;};
+const field=(label,...kids)=>el('fieldset',{class:'cr-field'},el('legend',{text:label}),...kids);
+// The small pictures wait for the two big ones, then come one at a time. A choice made meanwhile drops the ones no longer on screen.
+// Until then a card keeps the picture it had.
+let line=Promise.resolve();const had=new Map();
+function paintCard(i,pic,key){if(had.has(key))i.style.backgroundImage=had.get(key);line=line.then(async()=>{await show.drawn;if(!i.isConnected)return;try{const u=await pic();had.set(key,i.style.backgroundImage=`url("${u}")`);}catch{}await new Promise(r=>setTimeout(r));});}
+// A card with a picture of you as you'd look.
+function card({key,label,on,why=null,run,pic,sub=null}){
+  const i=el('span',{class:'cr-pic'});if(pic)paintCard(i,pic,key);
+  return el('button',{type:'button',class:'cr-card',role:'radio','aria-checked':String(on),'data-key':key,disabled:!!why,onclick:()=>change(run)},i,el('strong',{text:label}),why||sub?el('small',{text:why??sub}):null);
+}
+const cards=(label,...list)=>el('div',{class:'cr-cards',role:'radiogroup','aria-label':label},...list);
+const dots=(label,key,items,now,run)=>el('div',{class:'cr-dots',role:'radiogroup','aria-label':label},...items.map(([v,name,paint])=>el('button',{type:'button',class:'wd-dot',role:'radio','aria-checked':String(now===v),'data-key':`${key}-${name}`,title:name,'aria-label':name,style:{background:paint},onclick:()=>change(()=>run(v))})),el('span',{class:'cr-now',text:items.find(([v])=>v===now)?.[1]??'As drawn'}));
+
+// ---------- 1 appearance ----------
+// Which clean face to go back to when the beard comes off.
+const setFace=id=>{const h=hairNow(),own=W.FACES.find(f=>f.id===id);d.body={...d.body,face:id,hair:W.hairBlocked(id,h)?null:h};if(own.beard==='None')d.clean=id;};
 function renderAppearance(){
-  const saved=loadArtists();
-  return [...heading('Who\'s stepping up?','Pick your playable character. This is who walks into every room.'),
-    el('div',{class:'look-grid',role:'radiogroup','aria-label':'Character'},...LOOKS.map(l=>el('button',{type:'button',class:'look-card',role:'radio','aria-checked':String(d.build.look===l.id),
-      onclick:()=>{d.build.look=l.id;save();renderCharacter();for(const b of document.querySelectorAll('.look-card'))b.setAttribute('aria-checked',String(b.dataset.look===l.id));},'data-look':l.id},
-      el('span',{class:'look-portrait',style:{backgroundImage:`url("${l.portraits}")`}}),el('strong',{text:l.name})))),
+  const saved=loadArtists(),now=faceInfo(),fits=W.FACES.filter(f=>f.fit===now.fit&&f.beard==='None'),worn=JSON.stringify([d.outfit,d.body]),skin=wearing().skin;
+  return [...heading('Who\'s stepping up?','Start from one of these artists, or build your own from the face up.'),
+    field('Quick start',el('div',{class:'look-grid',role:'radiogroup','aria-label':'Ready-made artists'},...LOOKS.map(l=>{const q=fromLook(l.id);return el('button',{type:'button',class:'look-card',role:'radio','data-key':`look-${l.id}`,'data-look':l.id,'aria-checked':String(d.build.look===l.id&&JSON.stringify([q.outfit,q.body])===worn),
+      onclick:()=>change(()=>{d.build.look=l.id;Object.assign(d,q);delete d.clean;})},el('span',{class:'look-portrait',style:{backgroundImage:`url("${l.portraits}")`}}),el('strong',{text:l.name}));}))),
+    field('Body type',cards('Body type',...Object.entries(W.FITS).map(([fit,label])=>{const first=W.FACES.find(f=>f.fit===fit&&f.plain).id;return card({key:`fit-${fit}`,label,on:now.fit===fit,run:()=>{if(now.fit!==fit)setFace(first);},pic:()=>figure({body:{face:now.fit===fit?face():first,hair:now.fit===fit?d.body.hair:W.hairBlocked(first,hairNow())?null:hairNow()}})});}))),
+    field('Face',cards('Face',...fits.map(f=>card({key:`face-${f.id}`,label:f.label,on:face()===f.id||now.beard!=='None'&&d.clean===f.id,run:()=>setFace(f.id),pic:()=>bust(wearing({body:{face:f.id,hair:W.hairBlocked(f.id,hairNow())?null:hairNow()}}))})))),
+    field('Skin tone',dots('Skin tone','skin',[...(W.SKINS.includes(W.drawnSkin(face()))?[]:[[W.drawnSkin(face()),'As drawn',W.drawnSkin(face())]]),...W.SKINS.map((s,i)=>[s,`Tone ${i+1} of ${W.SKINS.length}`,s])],skin,v=>{d.body={...d.body,skin:W.SKINS.includes(v)?v:null};})),
     saved.length?el('div',{class:'load-saved'},el('label',{},'Or bring back a saved artist',
       el('select',{id:'saved-select'},...saved.map(x=>el('option',{value:x.id,text:`${artistName(x.build)} · ${overall(x.build)} OVR`})))),
       el('button',{class:'ghost-button',type:'button',text:'Load',onclick:()=>{
         const x=saved.find(x=>x.id===$('saved-select').value);if(!x)return;
-        d={...d,build:{...structuredClone({...x.build,wear:undefined}),look:baseLook(x.build).id},preset:'custom',sourceId:x.id,visited:4};save();renderAll(0);
-        toast(`Loaded ${artistName(x.build)}. Check each step, or jump to the preview.`);}})):null];
+        // How they started, not what they wore at the end: those clothes were bought.
+        const build={...structuredClone({...x.build,wear:undefined}),look:baseLook(x.build).id};d={...d,build,...fromBuild(build),preset:'custom',sourceId:x.id,visited:LAST};delete d.clean;save();renderAll(0);
+        toast(`Loaded ${artistName(x.build)}. Check each step, or jump to the end.`);}})):null];
+}
+// You, standing, for the body cards.
+async function figure(c){const l=await ready(built(c)),i=new Image();i.src=l.sprite;await i.decode();const o=document.createElement('canvas');o.width=o.height=200;const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(i,0,0,256,384,33,0,133,200);return o.toDataURL();}
+
+// ---------- 2 grooming ----------
+function renderGrooming(){
+  const now=faceInfo(),h=hairNow(),hc=wearing().hairColor??null,beards=W.FACES.filter(f=>f.fit===now.fit&&f.beard!=='None'),clean=d.clean??(now.beard==='None'?now.id:'hoodie'),bare=W.without(d.outfit,'hat');
+  return [...heading('Fresh out of the chair','Pick a cut and a color. The barber in town can change both later.'),
+    field('Hairstyle',cards('Hairstyle',...W.HAIRS.map(x=>{const why=W.hairBlocked(now.id,x.id);return card({key:`hair-${x.id}`,label:x.label,on:h===x.id,why,run:()=>{d.body={...d.body,hair:x.id};},pic:why?null:()=>bust(wearing({outfit:bare,body:{hair:x.id}}))});}))),
+    h==='shaved'?null:field('Hair color',dots('Hair color','color',[[null,'As drawn',W.AS_MADE],...W.HAIR_COLOURS.map(c=>[c.hex,c.label,c.hex])],hc,v=>{d.body={...d.body,hairColor:v};})),
+    beards.length?field('Facial hair',cards('Facial hair',card({key:'beard-none',label:'None',on:now.beard==='None',run:()=>setFace(clean),pic:()=>bust(wearing({outfit:bare,body:{face:clean,hair:W.hairBlocked(clean,h)?null:h}}))}),
+      ...beards.map(f=>card({key:`beard-${f.id}`,label:f.beard,on:now.id===f.id,run:()=>{const back=now.beard==='None'?now.id:d.clean;setFace(f.id);d.clean=back;},pic:()=>bust(wearing({outfit:bare,body:{face:f.id,hair:W.hairBlocked(f.id,h)?null:h}}))}))),
+      el('p',{class:'cr-note',text:'A goatee is painted on its own face, so the face changes with it. Clipped cuts aren\'t drawn for those faces yet.'})):null,
+    d.outfit.hat?el('p',{class:'cr-note',text:'You\'re wearing a hat, so the pictures here leave it off.'}):null];
 }
 
-// ---------- 02 identity ----------
+// ---------- 3 starting outfit ----------
+const PARTS=[['top','Top'],['tee','T-shirt underneath'],['legs','Trousers and shorts'],['shoes','Sneakers'],['hat','Hat'],['chain','Chain']];
+function renderOutfit(){
+  const hex=c=>W.COLOURS[c]?.[1]??null,o=d.outfit;
+  return [...heading('What\'s in the closet?','Free, and everybody chooses from the same clothes. The rest is in the shops once you have money.'),
+    ...PARTS.map(([kind,label])=>{
+      if(kind==='tee'&&W.covers(o))return null;
+      const list=W.BASICS.filter(x=>x.kind===kind),on=o[kind],x=on&&W.item(on.id),no=kind==='chain'&&W.covers(o)?'Shows with a jacket or an open shirt.':null;
+      const choose=(id,c)=>{d.outfit=W.withItem(d.outfit,id,c);if(W.covers(d.outfit))d.outfit=W.without(d.outfit,'chain');};
+      return field(label,list.length>1||['hat','chain'].includes(kind)?cards(label,['hat','chain'].includes(kind)?card({key:`${kind}-none`,label:'None',on:!on,run:()=>{d.outfit=W.without(d.outfit,kind);}}):null,
+        ...list.map(y=>card({key:`${kind}-${y.id}`,label:y.name,on:on?.id===y.id,why:no,run:()=>choose(y.id,on?.id===y.id?on.c:undefined),pic:()=>thumb(kind,y.shape,hex(on?.id===y.id?on.c:y.colours[0]))}))):null,
+        x&&x.colours.length>1?dots(`Color of the ${x.name.toLowerCase()}`,kind,x.colours.map(c=>[c,c?W.colourName(c):'As it came',hex(c)??W.AS_MADE]),on.c??null,c=>choose(x.id,c)):null);
+    })];
+}
+// Anything that goes together, and nothing that doesn't. Never the career's own dice.
+function surprise(){
+  const roll=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n,any=l=>l[roll(l.length)];
+  change(()=>{
+    if(d.step===0){setFace(any(W.FACES.filter(f=>f.beard==='None')).id);d.body.skin=any(W.SKINS);}
+    if(d.step===1){d.body.hair=any(W.HAIRS.filter(h=>!W.hairBlocked(face(),h.id))).id;d.body.hairColor=roll(3)?null:any(W.HAIR_COLOURS).hex;}
+    if(d.step===2){let o=d.outfit;for(const [kind]of PARTS){if(['hat','chain'].includes(kind)&&roll(2)){o=W.without(o,kind);continue;}const x=any(W.BASICS.filter(x=>x.kind===kind));o=W.withItem(o,x.id,any(x.colours.length?x.colours:[null]));}d.outfit=W.covers(o)?W.without(o,'chain'):o;}
+  });
+}
+
+// ---------- 4 identity ----------
 function renderIdentity(){
   const b=d.build;
   const name=el('input',{id:'stage-name',maxlength:'28',autocomplete:'off',spellcheck:'false',placeholder:'Your stage name',value:b.name,
@@ -109,29 +195,31 @@ function renderIdentity(){
     el('div',{class:'field'},el('span',{id:'scene-label',text:'HOMETOWN'}),el('div',{class:'chip-row',role:'radiogroup','aria-labelledby':'scene-label'},
       ...SCENES.map(s=>el('button',{type:'button',class:'chip hometown-choice',role:'radio','data-scene':s,'aria-checked':String(b.scene===s),onclick:()=>choose('scene',s)},cityIllustration(s),el('span',{text:s}))))),
     el('div',{class:'field'},el('span',{id:'era-label',text:'ERA · WHEN YOUR STORY STARTS'}),el('div',{class:'era-grid',role:'radiogroup','aria-labelledby':'era-label'},
-      ...Music.MUSICAL_ERAS.map(e=>el('button',{type:'button',class:'era-card',role:'radio','data-era':e.id,'aria-checked':String(current.id===e.id),onclick:()=>{b.startYear=({pioneers:1984,golden:1992,expansion:2004,digital:2013,streaming:2018,independent:2026})[e.id];b.era=E.eraOf(b.startYear);save();renderAll(0);}},
+      ...Music.MUSICAL_ERAS.map(e=>el('button',{type:'button',class:'era-card',role:'radio','data-era':e.id,'aria-checked':String(current.id===e.id),onclick:()=>{b.startYear=({pioneers:1984,golden:1992,expansion:2004,digital:2013,streaming:2018,independent:2026})[e.id];b.era=E.eraOf(b.startYear);keepPlace();}},
         el('strong',{text:e.label}),el('span',{text:`${e.from}–${e.to??'onward'}`}),el('small',{text:e.emphasis}))))),
-    el('label',{class:'field'},el('span',{text:'EXACT STARTING YEAR'}),el('input',{type:'number',min:1984,max:2099,value:firstYear,'aria-label':'Starting year',onchange:e=>{const y=Number(e.target.value);if(!Number.isInteger(y)||y<1984||y>2099){e.target.value=String(firstYear);hint('Choose a year from 1984 to 2099.',true);return;}b.startYear=y;b.era=E.eraOf(y);save();renderAll(0);}}))];
+    el('label',{class:'field'},el('span',{text:'EXACT STARTING YEAR'}),el('input',{type:'number',min:1984,max:2099,value:firstYear,'aria-label':'Starting year',onchange:e=>{const y=Number(e.target.value);if(!Number.isInteger(y)||y<1984||y>2099){e.target.value=String(firstYear);hint('Choose a year from 1984 to 2099.',true);return;}b.startYear=y;b.era=E.eraOf(y);keepPlace();}})),
+    el('div',{class:'field'},el('span',{text:'MUSICAL DIRECTION'}),el('p',{class:'cr-note',text:'A starting set of influences built around one strength.'}),directions()),
+    d.preset?el('details',{class:'cr-dna',open:d.dna??false,ontoggle:e=>{d.dna=e.target.open;save();}},el('summary',{text:`Adjust your strengths · ${BUDGET-spent(d.build)} of ${BUDGET} points left`}),...renderDna()):null];
 }
+// Draw this step again where it was scrolled to.
+function keepPlace(){save();const top=$('create-panel').scrollTop,all=$('create').scrollTop;renderAll(0);$('create-panel').scrollTop=top;$('create').scrollTop=all;}
 
-// ---------- 03 direction ----------
-function renderDirection(){
-  return [...heading('Choose your direction','A starting set of influences built around one strength. You can fine-tune every pick next.'),
-    el('div',{class:'preset-grid',role:'radiogroup','aria-label':'Direction'},...PRESETS.map(p=>{
+function directions(){
+  return el('div',{class:'preset-grid',role:'radiogroup','aria-label':'Direction'},...PRESETS.map(p=>{
       const b=applyPreset(d.build,p.id),group=GROUPS.find(g=>g.id===p.id);
-      return el('button',{type:'button',class:'preset-card',role:'radio','aria-checked':String(d.preset===p.id),onclick:()=>{
+      return el('button',{type:'button',class:'preset-card',role:'radio','data-preset':p.id,'aria-checked':String(d.preset===p.id),onclick:()=>{
           if(d.preset&&d.preset!==p.id&&!samePicks(d.build.picks,PRESETS.find(x=>x.id===d.preset)?.picks??{})&&!confirm('This replaces the influences you picked. Continue?'))return;
-          d.preset=p.id;d.build=applyPreset(d.build,p.id);save();renderAll(0);hint('');}},
+          d.preset=p.id;d.build=applyPreset(d.build,p.id);keepPlace();hint('');}},
         el('div',{class:'preset-head'},el('strong',{text:p.label}),el('span',{class:'preset-ovr',text:`${overall(b)} OVR`})),
         el('span',{class:'preset-focus',text:group?`${group.label} focus`:p.id==='custom'?'Blank slate':'Balanced'}),
         el('p',{text:p.career}),
         el('div',{class:'mini-bars'},...GROUPS.map(g=>{const v=groupAverage(b,g);return el('div',{class:'bar-row'},el('span',{text:g.label}),el('div',{class:'track'},el('i',{style:{width:`${(v-50)*2}%`}})),el('b',{text:String(v)}));})));
-    }))];
+    }));
 }
 
-// ---------- 04 DNA ----------
+// ---------- strengths ----------
 function renderDna(){
-  return [...heading('Artist DNA',`Pick an influence for each of the 12 skills. You have ${BUDGET} points: your own voice costs 1, a signature influence 3, an elite one 4.`),
+  return [el('p',{class:'cr-note',text:`Pick an influence for each of the 12 skills. You have ${BUDGET} points: your own voice costs 1, a signature influence 3, an elite one 4.`}),
     el('div',{class:'points'},el('div',{class:'track big'},el('i',{id:'points-fill',style:{width:`${spent(d.build)/BUDGET*100}%`}})),el('span',{id:'points-text',text:`${spent(d.build)} / ${BUDGET} spent`})),
     el('div',{class:'group-tabs',role:'tablist'},...GROUPS.map(g=>el('button',{type:'button',role:'tab','aria-selected':String(dnaTab===g.id),'data-tab':g.id,
       onclick:()=>{dnaTab=g.id;renderDnaGroup();for(const t of document.querySelectorAll('.group-tabs button'))t.setAttribute('aria-selected',String(t.dataset.tab===g.id));}},
@@ -160,17 +248,17 @@ function pickOption(id,i){
   save();renderDnaGroup();renderCharacter();
   $('points-fill').style.width=`${spent(d.build)/BUDGET*100}%`;$('points-text').textContent=`${spent(d.build)} / ${BUDGET} spent`;
   for(const g of GROUPS){const t=document.querySelector(`[data-avg="${g.id}"]`);if(t)t.textContent=groupAverage(d.build,g);}
-  hint(`${BUDGET-spent(d.build)} of ${BUDGET} points left`);
+  document.querySelector('.cr-dna summary').textContent=`Adjust your strengths · ${BUDGET-spent(d.build)} of ${BUDGET} points left`;for(const c of document.querySelectorAll('.preset-card'))c.setAttribute('aria-checked',String(c.dataset.preset===d.preset));
   document.querySelector(`[data-attr="${id}"][data-option="${i}"]`)?.focus();
 }
 function renderDnaGroup(){$('dna-group').replaceChildren(...dnaCards());}
 
-// ---------- 05 preview ----------
+// ---------- a last look ----------
 function renderPreview(){
-  const b=d.build,era=ERAS.find(e=>e.id===b.era),type=archetype(b),look=baseLook(b);
+  const b=d.build,era=ERAS.find(e=>e.id===b.era),type=archetype(b),look=show.look??baseLook(b);
   return [...heading('Ready to go?','Check your artist, then choose what you want to be remembered for.'),
     el('div',{class:'final-card'},
-      el('div',{class:'fc-art',style:{backgroundImage:`url("${look.portraits}")`,backgroundPosition:`${EXPRESSION_X.pleased} 0`},role:'img','aria-label':look.name}),
+      el('div',{class:'fc-art',style:{backgroundImage:`url("${look.portraits}")`,backgroundPosition:`${EXPRESSION_X.pleased} 0`},role:'img','aria-label':describe()}),
       el('div',{class:'fc-body'},
         el('div',{class:'fc-top'},el('div',{},el('span',{class:'fc-kicker',text:`${b.scene.toUpperCase()} · CLASS OF ${b.startYear??era.year}`}),el('strong',{class:'fc-name',text:artistName(b)}),el('span',{class:'fc-type',text:type.name})),
           el('div',{class:'fc-ovr'},el('strong',{text:String(overall(b))}),el('span',{text:'OVR'}))),
@@ -188,7 +276,7 @@ function renderPreview(){
 }
 async function begin(){
   const blocked=blockedBefore(STEPS.length-1);if(blocked){goStep(blocked.step);hint(blocked.reason,true);return;}
-  const b=structuredClone(d.build);b.name=b.name.trim();
+  const b=structuredClone(built());b.name=b.name.trim();
   const old=d.sourceId&&careers[d.sourceId];
   if(old&&!old.ended&&!confirm(`${artistName(old.build)} already has a career in progress (${C.dateLabel(old)}). Starting over replaces it. Continue?`))return;
   const id=saveArtist(b,d.sourceId);

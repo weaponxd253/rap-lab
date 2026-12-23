@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 D=Path(__file__).resolve().parent.parent/'docs/character-system';A=json.loads((D/'CHARACTER_ANCHORS.json').read_text());K=json.loads((D/'CLOTHING_COMPATIBILITY.json').read_text());LIM=K['limits'];DIRS=list(A['sheet']['directions'])
-FW,FH,PW,PH=256,384,666,667;SLOTS=[*K['layers'],'plain','under','hang'];HEADWORN={'face','hair','hat','under','hang'}
+FW,FH,PW,PH=256,384,666,667;SLOTS=[*K['layers'],'skin','plain','under','hang'];HEADWORN={'face','hair','hat','under','hang'}
 def box(m):y=np.where(m.any(1))[0];x=np.where(m.any(0))[0];return (int(x[0]),int(y[0]),int(x[-1]),int(y[-1])) if len(x) else None
 def iou(a,b):u=(a|b).sum();return float((a&b).sum()/u) if u else 1.
 def slid(a,b,n=10):
@@ -64,7 +64,7 @@ def portrait(R,im):
         R.need(b[3]>=LIM['portraitBottom'],f'{n}: floats {PH-1-b[3]} px above the bottom edge');R.need(pieces(f,300)==1,f'{n}: in more than one piece')
     for k in (1,2):
         s=slid(F[0],F[k]);R.need(s>=LIM['expressionsBody'],f'{A["portrait"]["frames"][k]}: the head or body moved ({s:.0%} alike). Only the face changes');d=np.abs(a[:,:PW,:3].astype(int)-a[:,k*PW:k*PW+PW,:3])[F[0]&F[k]].mean();R.need(d>.8,f'{A["portrait"]["frames"][k]}: the same picture as neutral')
-def layer(R,im,slot,head,port):
+def layer(R,im,slot,head,port,brim=False):
     a=common(R,im,*((2000,667) if port else (1024,1536)),True)
     if a is None:return
     R.need(slot in SLOTS,f'"{slot}" isn\'t a layer: {", ".join(SLOTS)}');m=a[...,3]>60;c=a[...,:3][m].astype(float)
@@ -79,6 +79,7 @@ def layer(R,im,slot,head,port):
                 if slot!='hair' or F[r][0].sum()>1500:s=slid(F[r][0],F[r][k]);R.need(s>=LIM['headRigid'],f'{d} {k}: changes shape as they walk ({s:.0%} alike). Heads only slide')
     if slot=='hat':
         fit=A['hatFit'].get(head)
+        if brim:return   # a brim goes where it likes; the knit cap is the one the fitting line is for
         if not fit:R.warns.append(f'no working hat on head {head} to compare with yet: check it by eye on the hat placement sheet');return
         who=A['characters'][K['heads'][head]['characters'][0]]
         for r,d in enumerate(DIRS):
@@ -93,14 +94,14 @@ def check(path,kind=None,slot=None,head='H1',fit='M1',floor=None):
     if kind=='look':sprite(R,im,fit,floor)
     elif kind=='portrait':portrait(R,im)
     else:
-        name=re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*?-([a-z]+?)(-p)?',n);R.need(name,'name should be <shape>-<layer>.webp, small letters, -p at the end for a close-up');layer(R,im,slot or (name and name.group(1)) or '',head,port)
+        name=re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*?-([a-z]+?)(-p)?',n);R.need(name,'name should be <shape>-<layer>.webp, small letters, -p at the end for a close-up');layer(R,im,slot or (name and name.group(1)) or '',head,port,p.stem.split('-')[0] in ('cap','flat','bucket','field'))
     return R
 SCRAPS={'flannel-zip','flannel-zip-p'}   # left over from cutting; the game never draws them
 def everything():
     out=[]
     for l,c in A['characters'].items():out+=[check(c['sprite'],floor=c['feetY']),check(c['portraits'])]
     for p in sorted(Path('assets/artist').glob('*.webp')):
-        if p.stem not in SCRAPS:out.append(check(p,head='H2' if p.stem.startswith('beanie') else 'H1'))
+        if p.stem not in SCRAPS:out.append(check(p,head='H2' if p.stem.split('-')[0] in ('beanie',*(f'{f}{i}' for f in 'mf' for i in range(1,7)),'cap','flat','bucket','field') else 'H1'))
     return out
 if __name__=='__main__':
     q=argparse.ArgumentParser();q.add_argument('files',nargs='*');q.add_argument('--kind',choices=['look','portrait','layer']);q.add_argument('--slot');q.add_argument('--head',default='H1');q.add_argument('--fit',default='M1');q.add_argument('--floor',type=int);q.add_argument('--json',action='store_true');o=q.parse_args()

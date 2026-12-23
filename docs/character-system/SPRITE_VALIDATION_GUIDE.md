@@ -5,7 +5,7 @@
 | `python3 scripts/check-sprites.py` | Checks all working art, or the files you name |
 | `python3 scripts/character-spec.py --check` | Says whether the anchors still match the art |
 | `node scripts/character-compat.mjs` | Draws 32 combinations with the game's renderer, for looking at |
-| `node scripts/artist-check.mjs` | Dresses 48 combinations and checks all 912 pictures: whole, on the floor, not cut off |
+| `node scripts/artist-check.mjs` | Dresses 132 combinations and checks all 2,508 pictures: whole, on the floor, not cut off |
 | `node --test character-spec.test.js` | Says whether this standard matches the code |
 
 The Python scripts need Pillow, numpy and scipy.
@@ -35,7 +35,7 @@ python3 scripts/check-sprites.py new/sprite.webp --fit M1 --floor 372
 | Close-ups | Floating off the bottom, body moving between expressions, or two expressions the same |
 | Names | Not `<shape>-<layer>.webp` |
 
-The limits are in `CLOTHING_COMPATIBILITY.json`, a little outside what the working art measures. M2 to F3 get theirs from their first approved master; until then their size and floor aren't checked. Hats for H1 aren't checked for fit either until the first H1 cap is approved.
+The limits are in `CLOTHING_COMPATIBILITY.json`, a little outside what the working art measures. M2 to F3 get theirs from their first approved master; until then their size and floor aren't checked. Only the knit cap is checked against the fitting line; hats with a brim are looked at.
 
 ## What only an eye can check
 
@@ -56,7 +56,7 @@ Open these after any change to the art:
 | Pale crumbs beside a hand from behind | White hoodie |
 | The same arm leads in both side steps | All three |
 
-The first two go away with the first two pieces in [the generation guide](ASSET_GENERATION_GUIDE.md).
+None of these are on the plain heads (`m1` to `m6`, `f1` to `f6`).
 
 ## Before new art goes in
 

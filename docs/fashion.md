@@ -126,3 +126,7 @@ A poor fit costs nothing by itself, though the press may mention it.
 At most one every three months, and the same one not again for a year and a half: Nia proposes a new image, people copy your signature, the press writes about an outfit, a rival criticizes it, an old piece of yours comes back, or people connect you with an era. Two of them ask you something. If you don't answer in two months, the first answer stands.
 
 Endorsements add four: Stride wants a shoe with your name on it, Maison Verrin asks you to design with them, a campaign does better than expected, and a sponsor with an exclusive deal sees you in somebody else's clothes. The shoe needs 250,000 fans and a fashion standing of 50. The collection needs 500,000, a standing of 60 and a taste for luxury or originality, and takes 2 actions and 15 energy. Each pays some money now, a falling share for eight months, and leaves you a piece to keep.
+
+## Where the first clothes come from
+
+A new artist picks a starting outfit in the creator ([docs/character-system/CHARACTER_CREATOR.md](character-system/CHARACTER_CREATOR.md)) and owns every starting piece. `scripts/cut-bodies.py` cuts the plain bodies, clipped hair and hats.

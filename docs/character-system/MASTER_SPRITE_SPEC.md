@@ -12,12 +12,12 @@ The reference for every playable character, haircut, hat and garment. The three 
 
 **Working** means it's in the game. **Planned** means the rule is set and there's no art or code yet.
 
-## What needs deciding or making
+## What needs making next
 
-1. **There is one body in the game.** All three characters are the same build (M1). M2, M3, F1, F2 and F3 each need a master character before any clothes can be made for them.
-2. **There are two head sizes.** The beanie character's head is about a fifth larger. New characters use the smaller one, H1.
-3. **The only hat was painted for the larger head.** On H1 heads it hangs 9 to 13 px past the ears on each side, against 5 on its own. The first new hat to draw is a knit cap for H1.
-4. **No bare head exists.** The skull under each haircut is filled in by a script, so traces of the old hair can show under a new cut. One buzz-cut head per face fixes this for good.
+1. **Walking sheets for the other builds.** Slim, muscular, broad, heavyset and curvy have a front view and a close-up body. To walk they need the same sixteen frames the plain male and female bodies have.
+2. **Haircuts for the plain heads**, so twelve faces have more than four cuts between them. Each is a walking sheet and one close-up.
+3. **Hats from the front and from behind.** The four new hats were supplied as close-ups. Their sides come from that picture; `scripts/cut-bodies.py` draws the front and back. Painted ones can replace them, file for file.
+4. **Walking art for the leather jacket, team jacket, blazer and track top.** Their close-ups are in `content/art/phase11/characters/tops-closeup.webp`.
 
 ## 1. Files and frames
 
@@ -57,16 +57,18 @@ Columns are stand, step A, stand, step B, looping at 7 frames a second. Frame 0 
 
 | Fit | Builds | Status |
 | --- | --- | --- |
-| M1 | Slim and average male | Working |
+| M1 | Average male (and the three first characters) | Working |
 | M2 | Muscular and broad-shouldered male | Planned |
 | M3 | Heavyset male | Planned |
-| F1 | Slim and average female | Planned |
+| F1 | Average female | Working |
 | F2 | Athletic and curvy female | Planned |
 | F3 | Full-figured female | Planned |
 
 Slim and average share clothes only if their outlines agree within about 4 px at shoulder, waist and hip. Check that when each master is drawn, and split the fit if they don't.
 
-**The twelve body references** show builds well, and every body on a sheet has the same head, which is right. They can't be used as sprites: they're 7.5 to 8.3 heads tall and only face forward. Take the width of the shoulders, waist and hips from them, relative to height, and draw that on the working character's head, height and poses. The tall ones don't have a fit: there's no room above the head.
+**M1 and F1 share loose tops and long trousers**: both plain bodies are painted in the same poses at the same height, and those clothes hide the build. T-shirts, bare arms, shorts and legs have a drawing for each.
+
+**The first twelve body references** show builds well, and every body on a sheet has the same head, which is right. They can't be used as sprites: they're 7.5 to 8.3 heads tall and only face forward. Take the width of the shoulders, waist and hips from them, relative to height, and draw that on the working character's head, height and poses. The tall ones don't have a fit: there's no room above the head.
 
 ![Body references](reference/body-reference.webp)
 
@@ -100,7 +102,9 @@ Hoodie, frame 0 of each direction:
 
 ## 5. Heads and hats
 
-| | H1 (standard) | H2 (beanie only) |
+The plain heads were painted at the beanie character's size, and every hat was made for it, so **H2 is the standard for new characters**. H1 stays for the hoodie and flannel characters.
+
+| | H1 (hoodie, flannel) | H2 (standard) |
 | --- | --- | --- |
 | Eye to chin, front | 37–39 | 47 |
 | Eye to chin, side | 37 | 44 |
@@ -108,7 +112,7 @@ Hoodie, frame 0 of each direction:
 | Between the eyes | 23–25 | 29 |
 | Skull to chin (twice eye to chin) | 74–78 | 94 |
 
-Male and female characters share H1. Never scale a hat between head sizes; draw it for each.
+Male and female characters share H2. Never scale a hat between head sizes; draw it for each.
 
 A hat hangs from the neck join. This is the working knit cap on H2, relative to that point:
 
@@ -119,8 +123,6 @@ A hat hangs from the neck join. This is the working knit cap on H2, relative to 
 | right | −46 | −102 | 44 | −28 |
 | up | −44 | −94 | 44 | −16 |
 
-For H1, start from these and correct against a real head. They are the H2 numbers scaled by 0.82, not measured: down −35, −93, 37, −39; left −38, −84, 38, −22; right −38, −84, 36, −23; up −36, −77, 36, −13. The first approved H1 cap replaces them.
-
 Hats go on the head, not on the hair. A brim may pass the sides; a crown must stay inside the free rows above the head.
 
 ![Hat placement](reference/hat-placement.webp)
@@ -130,7 +132,8 @@ Hats go on the head, not on the hair. A brim may pass the sides; a crown must st
 | Haircut | With a hat | Status |
 | --- | --- | --- |
 | Short locs, swept back | Compress | Working |
-| Shaved, buzz cut, low fade | Standard | Planned |
+| Shaved, buzz cut | Standard. Only on plain heads: the first three faces have no bare scalp painted | Working |
+| Low fade | Standard | Planned |
 | Afro, short twists | A second drawing for under hats | Planned |
 | Long locs | Split: upper hair hidden, hanging locs stay | Planned |
 | Ponytail | Split, and not with fitted caps or bucket hats | Planned |
@@ -149,16 +152,17 @@ Drawn first to last:
 | | Layer | Hangs from | Close-up |
 | --- | --- | --- | --- |
 | 1 | shoes | trousers | No |
-| 2 | legs | waist | No |
-| 3 | back (inside of the collar) | top | Yes |
-| 4 | face | neck | Yes |
-| 5 | hair | neck | Yes |
-| 6 | hat | neck | Yes |
-| 7 | tee | top | Yes |
-| 8 | chain | top | Yes |
-| 9 | top | waist | Yes |
-| 10 | zip | top | Yes |
-| 11 | hands | top | No |
+| 2 | bare (legs under shorts; the file ends in `-skin`) | trousers | No |
+| 3 | legs | waist | No |
+| 4 | back (inside of the collar) | top | Yes |
+| 5 | face | neck | Yes |
+| 6 | hair | neck | Yes |
+| 7 | hat | neck | Yes |
+| 8 | tee | top | Yes |
+| 9 | chain | top | Yes |
+| 10 | top | waist | Yes |
+| 11 | zip | top | Yes |
+| 12 | hands | top | No |
 
 - Trousers go at least 14 px above the waist join; every hem covers it.
 - The neck goes at least 16 px below the neck join.
@@ -175,6 +179,7 @@ There are no separate mask images. **The layer is the mask**: every pixel in it 
 | Kind | Rule |
 | --- | --- |
 | Cloth, hair, hat | The whole layer takes the new color |
+| Buzz cut | The hair color mixed with three parts in ten of the skin, so the scalp shows through |
 | Skin | Only skin-colored pixels change (red at least 22 above blue). Eyes, brows, beard and earrings stay |
 | Shoes | The whole layer, but bright soles stay pale |
 | Zip and trim | Never recolored |
@@ -201,8 +206,8 @@ One three-quarter bust for everybody, facing right, made from the same layers.
 | A finished character | `assets/looks/<id>/sprite.webp` and `portraits.webp` |
 | A layer | `assets/artist/<shape>-<layer>.webp`, and `-p` for the close-up |
 | Extra hair drawings | `<hair>-under`, `<hair>-hang` |
-| Another fit | The fit goes first: `f1-hoodie-top.webp`. No prefix means M1 |
-| A hat for a head size | `<hat>-hat.webp` is H1. Another size adds it: `knit-h2-hat.webp`. The old `beanie-hat` stays as it is |
+| A plain body | `m1-` or `f1-`: `f1-top.webp` is the female T-shirt, `f1-hands.webp` its bare arms. A face has its own number: `f4-face.webp` walking, `f4-face-p.webp` close up |
+| A hat for a head size | `<hat>-hat.webp`, made for H2: `cap-hat.webp`. The knit cap is `beanie-hat` |
 | Originals | `content/art/phase11/characters/` |
 
 Small letters, numbers and hyphens. A color is never part of a name.
@@ -216,7 +221,7 @@ Every file passes `scripts/check-sprites.py`, every combination passes `scripts/
 It needs:
 
 1. A walking sheet and a close-up strip that pass the validator.
-2. Head H1 and one of the six fits. A build that matches none of them needs a new fit here first.
+2. Head H2 and one of the six fits. A build that matches none of them needs a new fit here first.
 3. A bare or buzz-cut version of the head, in four directions and close-up.
 4. All eleven layers it uses, its joins, and its floor row.
 5. An entry in `looks.js`, `CLOTHING_COMPATIBILITY.json` and `OWN` in `wardrobe.js`.
@@ -226,9 +231,7 @@ It needs:
 
 | Change in `artist-wear.js` | For |
 | --- | --- |
-| Choose the hat by shape and head size (it always draws `beanie-hat`) | Any second hat |
-| Choose clothes by fit | Any second body |
-| Read the hat rule for each haircut | Shaved, afro, twists, bun |
+| Read the hat rule for each haircut | Afro, twists, bun |
 | Add the `hang` layer | Long locs, ponytail |
 
 ### Asset Studio

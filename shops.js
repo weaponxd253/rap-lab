@@ -96,7 +96,7 @@ const CUT=15,DYE=45,nice=n=>Math.round(n/(n<100?1:n<1000?10:50))*(n<100?1:n<1000
 const now=state=>{const b=W.body(state);return {hair:b.hair??W.ownHair(state,b),hairColor:b.hairColor};};
 // What this change costs: the cut, and the color if that's new. Going back to your own is a cut too.
 export function cutPrice(state,hair,hairColor){const b=now(state);return nice(((hair!==b.hair?CUT:0)+(hairColor!==b.hairColor?DYE:0))*W.times(state)*(1-discount(state,'barber')));}
-export function cutBlocked(state,hair,hairColor){const p=cutPrice(state,hair,hairColor),b=now(state);return hair===b.hair&&hairColor===b.hairColor?'Pick a cut or a color first.':state.ended?'This career is over.':state.cash<p?`That's ${usd(p)}.`:null;}
+export function cutBlocked(state,hair,hairColor){const no=W.hairBlocked(W.body(state).face??state.build?.look,hair);if(no)return no;const p=cutPrice(state,hair,hairColor),b=now(state);return hair===b.hair&&hairColor===b.hairColor?'Pick a cut or a color first.':state.ended?'This career is over.':state.cash<p?`That's ${usd(p)}.`:null;}
 export function cut(state,hair,hairColor){
   const why=cutBlocked(state,hair,hairColor);if(why)throw new Error(why);const p=cutPrice(state,hair,hairColor);W.setBody(state,{hair,hairColor});Books.post(state,-p,'clothes','Haircut');know(state,'barber',5);return p;
 }

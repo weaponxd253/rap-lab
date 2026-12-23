@@ -6,12 +6,15 @@ Read [MASTER_SPRITE_SPEC.md](MASTER_SPRITE_SPEC.md) for the numbers. This is the
 
 | | Art | Why |
 | --- | --- | --- |
-| 1 | A buzz-cut head for each of the three faces, four directions and close-up | Hair and hats stop showing traces of old hair |
-| 2 | A knit cap for head H1, four directions and close-up | The only hat in the game doesn't fit two of the three heads |
-| 3 | One master character for F1, sixteen frames and close-up | The first new body |
-| 4 | A fitted cap and a snapback for H1 | Four drawings and one close-up each |
-| 5 | Shaved, low fade, afro (with its under-hat drawing) | |
-| 6 | Masters for F2, M2, F3, M3, then clothes for each | The most work: every garment again, for each fit |
+| 1 | Haircuts for the plain heads: afro (with its under-hat drawing), low fade, braids, ponytail | Twelve faces share four cuts. Four drawings and one close-up each |
+| 2 | Walking sheets for the slim, muscular, heavyset, athletic, curvy and full-figured bodies | The front views and close-up bodies are done |
+| 3 | Goatees and beards on the plain heads | Today a goatee brings its own face |
+| 4 | The four new hats from the front and from behind | A script draws those views now |
+| 5 | The leather, team, blazer and track jackets, walking | Their close-ups are done |
+
+### Another face
+
+Two pictures, named for the face: `face-f7.webp`, the bald head close up with the three expressions, and `head-f7.webp`, the same head from the front, left, right and behind on a walking sheet. Any size will do: `scripts/cut-bodies.py` finds the jaw and brings the head to the body. Keep the same framing as the twelve that are there, and put marks like moles and scars in both pictures.
 
 ## How much each piece takes
 
@@ -66,7 +69,7 @@ Read [MASTER_SPRITE_SPEC.md](MASTER_SPRITE_SPEC.md) for the numbers. This is the
 4. Check them:
 
    ```bash
-   python3 scripts/check-sprites.py fitted-hat.webp fitted-hat-p.webp --head H1
+   python3 scripts/check-sprites.py fitted-hat.webp fitted-hat-p.webp --head H2
    ```
 
 5. Move them to `assets/artist/`, and add the lightness (`MID`) and joins. Today `scripts/cut-artist.py` writes those for the three working characters only; the first new piece needs that step added.

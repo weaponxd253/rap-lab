@@ -2,9 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {ANCHORS,MID} from './artist-art.js';
+import {ANCHORS,MID as CAST_MID} from './artist-art.js';
+import {BODY_MID,BODY_ANCHORS} from './body-art.js';
 import {SPRITE,SPRITE_SIZE,PORTRAIT_SIZE,EXPRESSIONS,LOOKS} from './looks.js';
 import {ITEMS,HAIRS,FACES} from './wardrobe.js';
+const MID={...CAST_MID,...BODY_MID},each=t=>typeof t.art==='object'?Object.values(t.art):null;
 const D='docs/character-system/',read=f=>JSON.parse(readFileSync(D+f,'utf8')),A=read('CHARACTER_ANCHORS.json'),K=read('CLOTHING_COMPATIBILITY.json'),wear=readFileSync('artist-wear.js','utf8'),art=readFileSync('look-art.js','utf8');
 
 test('sheet, portrait and timing are what the engine uses',()=>{
@@ -24,16 +26,16 @@ test('layers are drawn in the order written down',()=>{
 });
 test('everything called working has its art, and everything in the wardrobe is in the table',()=>{
   const has=n=>assert.ok(existsSync(`assets/artist/${n}.webp`)&&n in MID,n);
-  for(const [id,t]of Object.entries(K.tops))if(t.status==='working'){has(id==='plain'?'flannel-plain':`${id}-top`);has(`${t.art}-back`);has(`${t.art}-hands`);}
-  for(const [id,t]of Object.entries(K.legs))if(t.status==='working'){has(`${id}-legs`);has(`${id}-shoes`);assert.equal(t.feetY,LOOKS.find(l=>l.id===id).feetY);}
-  for(const [id,h]of Object.entries(K.hair))if(h.status==='working'){has(`${id}-hair`);has(`${id}-hair-p`);}
+  for(const [id,t]of Object.entries(K.tops))if(each(t))for(const b of each(t)){has(`${b}-top`);has(`${b}-hands`);has(`${b}-top-p`);has(`${b}-back-p`);}else if(t.status==='working'){has(id==='plain'?'flannel-plain':`${id}-top`);has(`${t.art}-back`);has(`${t.art}-hands`);}
+  for(const [id,t]of Object.entries(K.legs))if(each(t))for(const b of each(t)){has(`${b}-legs`);has(`${b}-skin`);has(`${b}-shoes`);}else if(t.status==='working'){has(`${id}-legs`);has(`${id}-shoes`);assert.equal(t.feetY,LOOKS.find(l=>l.id===id).feetY);}
+  for(const [id,h]of Object.entries(K.hair))if(id==='buzz')for(const [f,x]of Object.entries(K.faces)){if(x.plain)has(`${f}-hair-p`);if(x.plain)has(`${f}-hair`);}else if(h.status==='working'&&!h.needs){has(`${id}-hair`);has(`${id}-hair-p`);}
   for(const h of Object.values(K.hats)){assert.equal(h.status==='working',Object.keys(h.art).length>0);for(const n of Object.values(h.art)){has(n);has(`${n}-p`);}}
   for(const x of ITEMS){if(x.kind==='top')assert.equal(K.tops[x.shape]?.status,'working',x.id);if(x.kind==='legs')assert.equal(K.legs[x.shape]?.status,'working',x.id);}
-  for(const h of HAIRS)assert.equal(K.hair[h.id]?.status,'working');for(const f of FACES){assert.equal(K.faces[f.id]?.status,'working');assert.ok(K.heads[K.faces[f.id].head].characters.includes(f.id));}
+  for(const h of HAIRS)assert.equal(K.hair[h.id]?.status,'working');for(const f of FACES){assert.equal(K.faces[f.id]?.status,'working');assert.ok(K.heads[K.faces[f.id].head].characters.includes(f.id));assert.equal(!!K.faces[f.id].plain,f.plain);assert.equal(K.fits[f.fit].status,'working');}
 });
 test('hair and hat rules name things that exist',()=>{
   for(const [id,h]of Object.entries(K.hair)){assert.ok(K.hatModes[h.hatMode],id);if(h.hatMode==='restrict')assert.ok(h.not?.length,id);for(const n of h.not??[])assert.ok(K.hats[n],`${id} ${n}`);}
-  for(const t of [...Object.values(K.tops),...Object.values(K.legs)])assert.ok(K.fits[t.fit]);for(const f of Object.values(K.fits)){assert.equal(f.status==='working',f.masters.length>0);for(const h of f.heads)assert.ok(K.heads[h]);}
+  for(const t of [...Object.values(K.tops),...Object.values(K.legs)])assert.ok(t.fit==='each'||K.fits[t.fit]);for(const f of Object.values(K.fits)){assert.equal(f.status==='working',f.masters.length>0);for(const h of f.heads)assert.ok(K.heads[h]);}
 });
 test('the documents are there, and the pictures they show exist',()=>{
   for(const f of ['MASTER_SPRITE_SPEC.md','ASSET_GENERATION_GUIDE.md','SPRITE_VALIDATION_GUIDE.md','CHARACTER_CREATOR.md']){const t=readFileSync(D+f,'utf8');for(const [,p]of t.matchAll(/\]\((?!http|#)([^)#]+)/g))assert.ok(existsSync(D+p),`${f}: ${p}`);}

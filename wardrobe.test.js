@@ -6,7 +6,9 @@ import * as F from './finance.js';
 import * as W from './wardrobe.js';
 import {freshBuild} from './model.js';
 import {LOOKS,lookFor,wearKey} from './looks.js';
-import {MID,ANCHORS} from './artist-art.js';
+import {MID as CAST_MID,ANCHORS as CAST} from './artist-art.js';
+import {BODY_MID,BODY_ANCHORS} from './body-art.js';
+const MID={...CAST_MID,...BODY_MID},ANCHORS={...CAST,...BODY_ANCHORS};
 
 function career({year=1997,cash=5000,look='hoodie'}={}){const s=C.startCareer({...freshBuild(),look},{artistId:'test',startYear:year,difficulty:'normal'});F.ensure(s);if(cash!==s.cash)F.post(s,cash-s.cash,'adjust','Test');return s;}
 const at=(s,year)=>{s.month=(year-s.startYear)*12;return s;};
@@ -63,8 +65,29 @@ test('a suggestion uses only what you own, and dearer isn\'t better everywhere',
 });
 test('everything there is to wear has its layers, for walking and for portraits',()=>{
   const has=n=>assert.ok(n in MID&&fs.existsSync(`assets/artist/${n}.webp`),n);
-  for(const f of W.FACES){has(`${f.id}-face`);has(`${f.id}-face-p`);assert.equal(ANCHORS[f.id].length,16);}for(const h of W.HAIRS){has(`${h.id}-hair`);has(`${h.id}-hair-p`);}
-  for(const x of W.ITEMS){for(const c of x.colours)assert.ok(W.COLOURS[c],`${x.id} ${c}`);if(x.kind==='top'){const t=x.shape==='plain'?'flannel':x.shape,g=x.shape==='plain'?'plain':'top';for(const p of ['','-p']){has(`${t}-${g}${p}`);has(`${t}-back${p}`);has(`${t}-tee${p}`);}}if(x.kind==='legs'){has(`${x.shape}-legs`);has(`${x.shape}-shoes`);}}
+  for(const f of W.FACES){const walk=f.plain?f.id[0]+'1':f.id;has(`${f.id}-face`);has(`${f.id}-face-p`);assert.equal(ANCHORS[walk].length,16);if(f.plain){has(`${f.id}-hair`);has(`${f.id}-hair-p`);}}for(const h of W.HAIRS)if(!h.plain){has(`${h.id}-hair`);has(`${h.id}-hair-p`);}
+  for(const x of W.ITEMS){for(const c of x.colours)assert.ok(c===null||W.COLOURS[c],`${x.id} ${c}`);if(x.kind==='hat'&&x.shape!=='-'){has(`${x.shape}-hat`);has(`${x.shape}-hat-p`);}if(['tee','short'].includes(x.shape)){for(const b of ['m1','f1'])for(const l of x.shape==='tee'?['top','hands','top-p','back-p']:['legs','skin','shoes'])has(`${b}-${l}`);continue;}if(x.kind==='top'){const t=x.shape==='plain'?'flannel':x.shape,g=x.shape==='plain'?'plain':'top';for(const p of ['','-p']){has(`${t}-${g}${p}`);has(`${t}-back${p}`);has(`${t}-tee${p}`);}}if(x.kind==='legs'){has(`${x.shape}-legs`);has(`${x.shape}-shoes`);}}
   assert.equal(new Set(W.ITEMS.map(x=>x.id)).size,W.ITEMS.length);for(const k of Object.keys(W.OCCASIONS))assert.ok(fs.existsSync(`assets/fashion/occasions/${k}.webp`),k);
 });
 test('a new career never starts in someone else\'s clothes',()=>{assert.equal(freshBuild().wear,undefined);assert.ok(fs.readFileSync('create.js','utf8').includes('wear:undefined'));});
+
+test('choices made with the artist come along, and nobody starts ahead',()=>{
+  const plain=freshBuild(),o=W.starting({build:plain});assert.deepEqual(W.startBuild(plain,o,{}),plain,'untouched choices leave the build as it always was');
+  let out=o;for(const [id,c]of [['start-plain','white'],['start-shorts','navy'],['start-flat','royal'],['start-shoes','red']])out=W.withItem(out,id,c);
+  const who={face:'f1',skin:W.SKINS[2],hair:'buzz',hairColor:W.HAIR_COLOURS[4].hex},b=W.startBuild(plain,out,who);
+  assert.deepEqual([b.wear.face,b.wear.top[0],b.wear.legs[0],b.wear.cap,b.wear.hair],['f1','f1','f1','flat','buzz']);
+  const s=C.startCareer(JSON.parse(JSON.stringify(b)),{artistId:'t',startYear:1997}),base=C.startCareer(plain,{artistId:'t',startYear:1997});
+  assert.equal(s.wardrobe,undefined);assert.ok(W.same(W.outfit(s),W.starting(s)));assert.deepEqual(W.buildFor(s).wear,b.wear);assert.equal(s.cash,base.cash);assert.deepEqual(W.missing(s,W.outfit(s)),[]);
+  for(const x of W.BASICS){assert.ok(W.owns(s,x.id));assert.equal(x.price,0);assert.equal(W.stock(s,x),null);}
+  W.setBody(s,{skin:W.SKINS[4]});assert.equal(s.build.wear.face,'f1');W.wear(s,W.withItem(W.outfit(s),'start-hoodie'));W.restore(s);assert.ok(W.same(W.outfit(s),W.starting(s)),'going back means the clothes they chose');
+});
+test('clipped cuts only go on heads painted for them, and a broken choice falls back',()=>{
+  for(const f of W.FACES)for(const h of W.HAIRS)assert.equal(!!W.hairBlocked(f.id,h.id),h.plain&&!f.plain);
+  const s=career();W.setBody(s,{face:'m1',hair:'buzz'});assert.equal(s.build.wear.hair,'buzz');W.setBody(s,{face:'flannel'});assert.equal(s.build.wear.hair,'flannel');assert.equal(W.ownHair(s),'flannel');
+  const bad={...freshBuild(),start:{outfit:{top:{id:'satin-bomber',c:'gold'}},body:{face:'nobody',skin:'red'}}};assert.ok(W.same(W.starting({build:bad}),W.starting({build:freshBuild()})));assert.equal(W.body({build:bad}).face,null);
+  const free={...W.starting({build:freshBuild()}),top:{id:'satin-bomber',c:'gold'}};assert.ok(!W.owns({build:{...freshBuild(),start:{outfit:free,body:{}}}},'satin-bomber'),'a bought jacket can\'t be a starting choice');
+});
+test('there are as many clean faces for women as for men, and every one is different',()=>{
+  const of=f=>W.FACES.filter(x=>x.fit===f&&x.plain);assert.equal(of('M1').length,6);assert.equal(of('F1').length,6);assert.equal(new Set(W.FACES.map(x=>x.label)).size,W.FACES.length);
+  const seen=new Set(W.FACES.filter(f=>f.plain).flatMap(f=>['face','face-p'].map(k=>fs.readFileSync(`assets/artist/${f.id}-${k}.webp`).toString('base64'))));assert.equal(seen.size,24);
+});
