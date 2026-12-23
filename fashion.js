@@ -1,5 +1,5 @@
 // What's in fashion, and what your clothes say about you over time (docs/fashion.md). Plain rules on `state`; fashion-ui.js draws them.
-//   state.fashion: {metrics, months, worn: {item: months}, seen: [{month, occasion, score, outfit}], identity: {id, since}, lead: {id, months}, aim,
+//   state.fashion: {metrics, months, worn: {item: months}, seen: [{month, occasion, score, outfit}], identity: {id, since, chosen: you aimed for it}, lead: {id, months}, aim, icon: months at 80 standing or more,
 //                   reinventions, starts, trend: the one you started, ask: an event waiting for an answer, past: [events], week}
 // It begins with the first thing you do in the wardrobe. A career that never opens it has none of this and plays as before.
 // Every roll is seeded from the career and the month. Nothing here touches how well you write, rap or perform.
@@ -208,9 +208,10 @@ export function monthly(s){
   for(const id of new Set([W.outfit(s),...seen].flatMap(parts).map(x=>x.id)))f.worn[id]=(f.worn[id]??0)+1;f.months++;
   // The month that just ended is what counts.
   const {to}=targets({...s,month:s.month-1});for(const k of Object.keys(METRICS))f.metrics[k]=r1(f.metrics[k]+(to[k]-f.metrics[k])*.16);
+  if(prestige(s)>=80)f.icon=(f.icon??0)+1;
   const v=scores(s),top=Object.keys(v).sort((a,b)=>v[b]-v[a]||(a===f.identity?.id?-1:1))[0],cur=f.identity;
   if(v[top]>=KNOWN&&top!==cur?.id&&(!cur||v[top]>=v[cur.id]+4)){f.lead=f.lead?.id===top?{id:top,months:f.lead.months+1}:{id:top,months:1};
-    if(f.lead.months>=HOLD){f.identity={id:top,since:s.month};f.lead=null;const I=IDENTITIES[top];
+    if(f.lead.months>=HOLD){f.identity={id:top,since:s.month,chosen:!!cur&&f.aim?.id===top};f.lead=null;const I=IDENTITIES[top];
       if(cur&&f.aim?.id===top){f.reinventions++;Img.shift(s,{sentiment:3,mainstream:2},{why:`A new image: ${I.label.toLowerCase()}.`});s.hype=clamp(s.hype+3);C.addLog(s,`You changed how people see you: ${I.label.toLowerCase()}. ${I.line}`,'good');}
       else C.addLog(s,`People have a word for how you dress: ${I.label.toLowerCase()}. ${I.line}`,'good');
       if(f.aim?.id===top)f.aim=null;}

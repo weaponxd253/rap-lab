@@ -238,6 +238,7 @@ def cells(name,cols,rows,names,size,folder):
 cells('occasions',4,2,'everyday studio performance video media business awards formal',(220,220),'occasions')
 cells('icons-kinds',4,4,'tee hoodie jacket legs shorts shoes boots hat hair beard chain watch glasses bag suit outfit',(96,96),'icons')
 cells('icons-states',4,3,'worn owned sale locked favourite save swap colour era rare stage sponsored',(96,96),'icons')
+cells('achievements',4,3,'outfit wardrobe luxury custom stage sponsor reinvention identity designer collection trendsetter icon',(192,192),'badges')
 # The six places and the five people in them.
 for n in 'street sneakers designer jeweler barber studio'.split():
   (F/'shops').mkdir(exist_ok=True);Image.open(SRC/f'shop-{n}.webp').convert('RGB').resize((1254,706),Image.LANCZOS).save(F/'shops'/f'{n}.webp','WEBP',quality=82,method=6)
