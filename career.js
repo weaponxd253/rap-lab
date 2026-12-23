@@ -36,6 +36,7 @@ import * as Dialogue from './dialogue.js';
 import {DIFFICULTIES,DEFAULT as NORMAL,level} from './difficulty.js';
 import {projectType} from './artistry-data.js';
 import * as Books from './finance.js';
+import * as Week from './week.js';
 import * as Rights from './rights.js';
 import * as Team from './team.js';
 import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS,advanceLeft} from './deal-types.js';
@@ -46,7 +47,7 @@ export const ACTIONS_PER_WEEK=7;
 // What each activity costs in actions. Looking at messages, charts and news is free.
 export const ACTION_COST={write:1,beat:1,record:2,mix:1,release:1,perform:2,interview:1,negotiate:1,rest:1,rehearse:1,night:1,tour:2,merch:1,promo:1,label:1,invest:1};
 export const actionCost=action=>ACTION_COST[action]??1;
-export const WEEK_RECOVERY=12;   // energy back at the end of every week
+export const WEEK_RECOVERY=45;   // energy back at the end of every week, without spending an action on it
 export const RETIRE_AFTER_MONTHS=36;
 export const START_CASH=1500;
 export const LIVING_COST=150;  // still living at home
@@ -69,7 +70,7 @@ function managerTake(state,income){const m=manager(state);if(!m)return 0;const c
 export const BROKE_MONTHS_LIMIT=6;
 export const brokeLimit=state=>level(state).broke;
 export const livingCost=state=>Arc.upkeep(state);
-export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-20,rehearse:10,night:15,tour:20,merch:5,promo:10,label:5,invest:5};
+export const ENERGY={write:20,beat:0,record:25,mix:10,release:10,perform:30,interview:15,negotiate:5,rest:-30,rehearse:10,night:15,tour:20,merch:5,promo:10,label:5,invest:5};
 
 // Attribute recipes from docs/career-mode.md.
 export const SONG_TYPES={
@@ -227,7 +228,7 @@ export function blocked(state,action,songId){
 }
 export function spend(state,action){
   const reason=blocked(state,action,arguments[2]);if(reason)throw new Error(reason);
-  state.actionsLeft-=actionCost(action);state.energy=clamp(state.energy-ENERGY[action],0,100);Arc.onAction(state,action);
+  state.actionsLeft-=actionCost(action);state.energy=clamp(state.energy-ENERGY[action],0,100);Arc.onAction(state,action);Week.note(state,action,arguments[2]);
 }
 
 export function write(state,type,random=Math.random,{direction=null}={}){
@@ -257,7 +258,7 @@ export function startRecord(state,songId,{booked=false,beat=null,room=null}={}){
   if(beat==null&&song?.instrumental)beat=song.instrumental.id;
   if(!B.find(state,beat,song?.type))throw new Error('You don\'t have that beat.');
   const why=roomBlocked(state,songId,room);if(why)throw new Error(why);
-  state.actionsLeft-=actionCost('record');state.energy=clamp(state.energy-ENERGY.record,0,100);Arc.onAction(state,'record');
+  state.actionsLeft-=actionCost('record');state.energy=clamp(state.energy-ENERGY.record,0,100);Arc.onAction(state,'record');Week.note(state,'record',songId);
   const cost=roomCost(state,room);
   // Signed: the label books its studio and adds the cost to what you owe. Independent: you pay the room.
   if(labelRoom(state)&&clause(state.deal,'recoup')!=='advance')payLater(state.deal,state.deal.recording);
@@ -620,10 +621,12 @@ function weekTick(state){
   const newFans=newListeners*Audience.room(state)**2;   // the fewer left who'd like this, the fewer you win
   state.fans+=Math.round(newFans);state.monthStreams=(state.monthStreams??0)+streams;
   Music.syncFans(state);
-  state.hype=Math.round(state.hype*HYPE_WEEK*10)/10;state.energy=clamp(state.energy+WEEK_RECOVERY+Team.recovery(state)-Standing.desk(state).energy,0,100);
+  state.hype=Math.round(state.hype*HYPE_WEEK*10)/10;state.energy=clamp(state.energy+recovery(state),0,100);
   state.stats.peakFans=Math.max(state.stats.peakFans,state.fans);
   return streams;
 }
+// Energy that comes back by itself when a week ends: more with people looking after you, less with a business to look after.
+export const recovery=state=>Math.max(0,WEEK_RECOVERY+Team.recovery(state)-Standing.desk(state).energy);
 export const HYPE_WEEK=.85**(1/WEEKS_PER_MONTH);   // hype cools 15% a month, a little every week
 // End the week: its streams and fans, then the next week, or on the last week the whole month.
 // Returns true when a month ended.

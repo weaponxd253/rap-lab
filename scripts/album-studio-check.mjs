@@ -20,7 +20,7 @@ try{
     for(const [title,type,direction,concept,tone]of T){s.actionsLeft=7;s.energy=100;const song=C.write(s,type,r,{direction});Object.assign(song,{title});if(song.lyricDraft)Object.assign(song.lyricDraft,{concept,tone});s.actionsLeft=7;s.energy=100;C.record(s,song.id,r);}
     s.artistry.studio.pending=null;for(const k in s.artistry.studio.last)delete s.artistry.studio.last[k];const last=s.songs.at(-1);A.Studio.open(s,last,'breakthrough');s.actionsLeft=7;s.energy=100;await S.restore(s);});
   await page.reload();await page.waitForTimeout(2300);
-  const open=async spot=>{await page.click(`.hot-item[data-spot="${spot}"]`);await page.waitForSelector('#panel:not([hidden])');await page.waitForTimeout(400);};
+  const open=async spot=>{await page.click(`.cat-item[data-cat="${{laptop:'career',notebook:'create',mic:'create'}[spot]??'lifestyle'}"]`);await page.click(`.hub-item[data-spot="${spot}"]`);await page.waitForSelector('#panel:not([hidden])');await page.waitForTimeout(400);};
   await open('laptop');check('a studio moment waits on the laptop',await page.isVisible('text=Creative breakthrough'));
   await page.click('.choice:has-text("Go back in")');await page.waitForTimeout(300);await shot('event');await fits('studio event');await page.click('.studio-event .choice >> nth=1');await page.waitForTimeout(500);
   check('the choice lands on the song',await saved('s.songs.at(-1).dnaBoosts?.originality===4'),await page.textContent('.studio-line'));await page.click('.studio-event .cta');await page.waitForTimeout(300);

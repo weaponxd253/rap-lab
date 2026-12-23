@@ -22,7 +22,13 @@ async function fresh(){if(ctx)await ctx.close();ctx=await browser.newContext(mob
 const shot=async o=>{if(out)await page.screenshot(o);};
 const check=(name,ok,detail='')=>{results.push({name,ok:!!ok,detail});console.log(`${ok?'ok  ':'FAIL'} ${name}${detail?` · ${String(detail).slice(0,300)}`:''}`);};
 const text=async sel=>(await page.innerText(sel)).replace(/\n+/g,' / ');
-const open=async spot=>{await page.click(`.hot-item[data-spot="${spot}"]`);await page.waitForSelector('#panel:not([hidden])');await page.waitForTimeout(450);};
+// The menus under the room: everything has a heading, and an object's entry carries its spot.
+const CAT={notebook:'create',mic:'create',laptop:'career',phone:'connect',bed:'lifestyle',wardrobe:'lifestyle',calendar:'lifestyle',magazines:'lifestyle',radio:'lifestyle',plaques:'lifestyle',exit:'city'};
+const tap=async(spot,o={})=>{const item=`.hub-item[data-spot="${spot}"]`;if(!await page.isVisible(item))await page.click(`.cat-item[data-cat="${CAT[spot]}"]`,o);await page.click(item,o);};
+const menu=async(what='spot')=>{const out=[];for(const c of await page.$$eval('.cat-item',a=>a.map(e=>e.dataset.cat))){await page.click(`.cat-item[data-cat="${c}"]`);out.push(...await page.$$eval('.hub-item',(a,w)=>a.map(e=>w==='spot'?e.dataset.spot:e.querySelector('strong').textContent).filter(Boolean),what));}await page.keyboard.press('Escape');return out;};
+// Put away the screen that follows finishing something.
+const settle=async()=>{for(let k=0;k<3&&await page.isVisible('#flow');k++){await page.click('#flow .flow-home');await page.waitForTimeout(500);}};
+const open=async spot=>{await settle();await tap(spot);await page.waitForSelector('#panel:not([hidden])');await page.waitForTimeout(450);};
 const close=async()=>{for(let k=0;k<4;k++){if(await page.isVisible('#panel')){await page.keyboard.press('Escape');await page.waitForTimeout(250);}}};
 // The game's own storage, read and written from inside the page (storage.js).
 const careerCount=()=>page.evaluate(async()=>{const S=await import('./storage.js');return Object.keys(S.careers).length;});
@@ -57,11 +63,12 @@ async function j1(){
     await engine(`s.startYear=${y};s.month=0;s.week=0;delete s.tech;s.guide=null;return null;`);
     const dev=await engine('return {phone:m.T.phone(s)?.id,computer:m.T.computer(s)?.id??null,plays:m.V.term(s,"Plays")};',false);
     check(`${y}: phone is a ${x.phone}`,dev.phone===x.phone,dev.phone);check(`${y}: computer`,dev.computer===x.computer,dev.computer);
-    const labels=await page.$$eval('.hot-item strong',a=>a.map(e=>e.textContent));
+    const labels=await menu('label');
     const hud=await text('#hud-phone');
     console.log(`     ${y} objects: ${labels.join(', ')} · HUD: ${hud} · plays word: ${dev.plays}`);
     let seen='';
-    for(const sp of ['phone','laptop','radio','calendar','notebook','magazines']){if(!await page.$(`.hot-item[data-spot="${sp}"]`))continue;await open(sp);seen+=' '+await text('#panel');await close();}
+    const spots=await menu();
+    for(const sp of ['phone','laptop','radio','calendar','notebook','magazines']){if(!spots.includes(sp))continue;await open(sp);seen+=' '+await text('#panel');await close();}
     await open('laptop');const tabs=await page.$$eval('#panel .tabs [role=tab]',a=>a.map(e=>e.textContent));
     check(`${y}: the chart is ${x.chart}`,tabs.some(t=>t.includes(x.chart.replace(/^The /,'')))||seen.includes(x.chart),tabs.join(','));
     const hasWeb=tabs.some(t=>/Browser|Desktop/.test(t));check(`${y}: ${x.computer?'a':'no'} computer tab`,hasWeb===!!x.computer,tabs.join(','));
@@ -104,7 +111,7 @@ async function j2(){
   check('no era news twice',!r.eraDup.length,JSON.stringify(r.eraDup));
   // And the game plays on in 2010.
   await open('laptop');const tabs=await page.$$eval('#panel .tabs [role=tab]',a=>a.map(e=>e.textContent));check('2010: the laptop has a browser tab',tabs.some(t=>/Browser|Desktop/.test(t)),tabs.join(','));await close();
-  await page.click('#hud-end');await page.waitForTimeout(1200);if(await page.isVisible('#report'))await page.click('#report .cta');
+  await page.click('#hud-end');for(let k=0;k<2;k++){await page.waitForTimeout(600);if(await page.isVisible('#report'))await page.click('#report .cta');}
   await shot({path:out+p('j2-2010.png')});
 }
 
@@ -132,9 +139,9 @@ async function j3(){
       check(`${v.year}: buying from them counts as going`,after.inv?.status==='went',JSON.stringify(after.inv));
     }else{
       // Ignore it: end the weeks; the calendar warns in its last week, then it's missed.
-      const n0=dialogs.length;
-      for(let k=0;k<3;k++){await close();await page.click('#hud-end');await page.waitForTimeout(1300);if(await page.isVisible('#report')){console.log('      report:',(await text('#report')).match(/Missed appointments[^/]*/)?.[0]??'(none)');await page.click('#report .cta');await page.waitForTimeout(400);}}
-      check(`${v.year}: End week warned first`,dialogs.slice(n0).some(d=>/studio session with/.test(d)),dialogs.slice(n0).join(' | '));
+      let recaps='';   // the recap warns before the week ends
+      for(let k=0;k<3;k++){await close();await settle();await page.click('#hud-end');await page.waitForTimeout(500);recaps+=await text('#report');await page.click('#report .cta');await page.waitForTimeout(900);if(await page.isVisible('#report')){console.log('      report:',(await text('#report')).match(/Missed appointments[^/]*/)?.[0]??'(none)');await page.click('#report .cta');await page.waitForTimeout(400);}}
+      check(`${v.year}: End week warned first`,/studio session with/.test(recaps),recaps.match(/[^/]*studio session with[^/]*/)?.[0]??recaps.slice(0,200));
       const after=await engine('return {inv:s.beats.invite,missed:s.calendar?.missed?.map(x=>x.title),log:s.log.slice(0,12).map(e=>e.text).filter(t=>/session/.test(t))};',false);
       check(`${v.year}: ignoring it is a miss`,after.inv?.status==='missed'&&after.missed?.some(t=>/Studio session/.test(t)),JSON.stringify(after));
     }
@@ -143,10 +150,11 @@ async function j3(){
 
 
 // ---------- 4. A single's release reaches the chart, the radio or Heat Check, the magazine and the feed ----------
-const OVERLAYS=['#interview','#negotiate','#writing','#mix','#booth','#beats','#talk','#intro','#legacy'];
-const atHome=async()=>{if(!await page.isVisible('#play'))return false;if(await page.isVisible('#panel')||await page.evaluate(()=>document.body.classList.contains('show-mode')))return false;for(const o of OVERLAYS)if(await page.isVisible(o))return false;return !await page.isVisible('#report');};
-const endWeek=async()=>{await close();await page.click('#hud-end');await page.waitForTimeout(1300);
-  for(let k=0;k<3&&await page.isVisible('#report');k++){await page.click('#report .cta');await page.waitForTimeout(500);}
+const OVERLAYS=['#interview','#negotiate','#writing','#mix','#booth','#beats','#album-studio','#talk','#intro','#legacy'];
+const atHome=async()=>{if(!await page.isVisible('#play'))return false;if(await page.isVisible('#panel')||await page.evaluate(()=>document.body.classList.contains('show-mode')))return false;for(const o of OVERLAYS)if(await page.isVisible(o))return false;return !await page.isVisible('#report')&&!await page.isVisible('#flow');};
+const endWeek=async()=>{await settle();await close();await page.click('#hud-end');await page.waitForTimeout(1300);
+  for(let k=0;k<3&&await page.isVisible('#report');k++){await page.click('#report .cta');await page.waitForTimeout(900);}
+  await settle();
   if(await page.isVisible('#call')){const later=await page.$('#call .ghost-button:has-text("Later"), #call .ghost-button:has-text("Let it ring")');if(later)await later.click();await page.waitForTimeout(300);}};
 async function j4(){
   for(const [era,y] of eras([['2020s',2026],['1990s',1994]])){
@@ -182,7 +190,7 @@ async function j5(){
     if(s.inbox)for(const x of s.inbox.invites??[])delete x.expiresWeek;
     s.actionsLeft=Math.min(s.actionsLeft??4,4);return null;`);
   check('the old save loads to the room',await atHome(),await page.isVisible('#play'));
-  for(const sp of await page.$$eval('.hot-item',a=>a.map(e=>e.dataset.spot))){if(['bed','exit','mic','notebook'].includes(sp))continue;await open(sp);await close();}
+  for(const sp of await menu()){if(['bed','exit','mic','notebook'].includes(sp))continue;await open(sp);await close();}
   await page.click('#hud-phone');await page.waitForTimeout(400);await close();
   for(let k=0;k<5;k++)await endWeek();
   const st=await engine('return {week:s.week,month:s.month,tech:!!s.tech,cal:!!s.calendar,charts:!!s.chart?.lists};',false);
@@ -209,9 +217,9 @@ async function j6(){
     const snap=await page.evaluate(async()=>{const S=await import('./storage.js');return JSON.stringify(Object.values(S.careers)[0]);});
     const restore=async()=>{await page.evaluate(async v=>{const S=await import('./storage.js');await S.restore(JSON.parse(v));},snap);await page.reload();await page.waitForTimeout(2200);};
     let screens=0,stuck=0;
-    const spots=await page.$$eval('.hot-item',a=>a.map(e=>e.dataset.spot));
+    const spots=await menu();
     for(const sp of [...spots,'hud-phone'].filter((_,i)=>i%shards===shard-1)){
-      const openIt=async()=>{if(sp==='hud-phone')await page.click('#hud-phone');else await page.click(`.hot-item[data-spot="${sp}"]`);await page.waitForTimeout(800);};
+      const openIt=async()=>{if(sp==='hud-phone')await page.click('#hud-phone');else await tap(sp);await page.waitForTimeout(800);};
       await openIt();screens++;
       if(!await page.isVisible('#panel')){if(!await home(sp))stuck++;continue;}
       // Tabs
@@ -229,9 +237,9 @@ async function j6(){
       }
     }
     // The map's pins.
-    await page.click('.hot-item[data-spot="exit"]');await page.waitForTimeout(500);
+    await tap('exit');await page.waitForTimeout(500);
     const pins=shard===shards?await page.$$eval('#panel .pin:not([disabled])',a=>a.length):0;await home('the map');
-    for(let i=0;i<pins;i++){await page.click('.hot-item[data-spot="exit"]');await page.waitForTimeout(500);const pin=page.locator('#panel .pin:not([disabled])').nth(i);await pin.click({force:true}).catch(()=>{});await page.waitForTimeout(700);screens++;if(!await home(`map pin ${i}`)){stuck++;await restore();}}
+    for(let i=0;i<pins;i++){await tap('exit');await page.waitForTimeout(500);const pin=page.locator('#panel .pin:not([disabled])').nth(i);await pin.click({force:true}).catch(()=>{});await page.waitForTimeout(700);screens++;if(!await home(`map pin ${i}`)){stuck++;await restore();}}
     check(`${era}: crawled ${screens} screens, none a dead end`,!stuck,`${stuck} stuck`);
     check(`${era}: no errors on the crawl`,!errors.length,errors.slice(0,4).join(' | '));
     await shot({path:out+p(`j6-home-${era}.png`)});
@@ -242,7 +250,8 @@ async function j7(){
   await newCareer('2020s');const now=body=>engine(body,false);
   await page.click('#hud-phone').catch(()=>{});await page.waitForTimeout(300);await close();
   const settle=async()=>{for(let k=0;k<30;k++){
-    if(await page.isVisible('.studio-event .choice')){await page.click('.studio-event .choice >> nth=0');await page.waitForTimeout(300);await page.click('.studio-event .cta');}
+    if(await page.isVisible('#flow')){await page.click('#flow .flow-home').catch(()=>{});}
+    else if(await page.isVisible('.studio-event .choice')){await page.click('.studio-event .choice >> nth=0');await page.waitForTimeout(300);await page.click('.studio-event .cta');}
     else if(await page.isVisible('#talk .ghost-button')){await page.click('#talk .ghost-button',{force:true}).catch(()=>{});}
     else if(await page.isVisible('#report .cta')){await page.click('#report .cta').catch(()=>{});}
     else if(await atHome())break;await page.waitForTimeout(400);}};
@@ -254,7 +263,7 @@ async function j7(){
     await need(1,20);await open('notebook');if(!await page.isVisible('.direction'))await page.click('.direction-details summary');await page.click(`.direction:has-text("${DIRECTIONS[n]}")`);await page.waitForTimeout(250);
     await page.click(`#panel .choice:has-text("${n===1?'Build Your Bars':'Story'}") >> nth=0`);await page.waitForSelector('#writing:not([hidden])');await page.waitForTimeout(700);
     await page.click('#writing button:has-text("Assist the full song")');await page.waitForTimeout(600);if(!n){await shot({path:out+p('j7-writing.png')});}
-    await page.click('#writing button:has-text("Keep song"):not([disabled])');await page.waitForSelector('#writing',{state:'hidden'});await page.waitForTimeout(800);await settle();}
+    await page.click('#writing button:has-text("Keep song"):not([disabled])');await page.waitForSelector('#flow[open]');if(!n)check('finishing a song offers the booth next',/Continue to recording/.test(await text('#flow')));await page.click('#flow .flow-home');await page.waitForSelector('#writing',{state:'hidden'});await page.waitForTimeout(800);await settle();}
   let st=await now('return s.songs.map(x=>({d:x.direction,lines:x.lines?.length??0,status:x.status}));');
   check('three songs are written, with words and a direction',st.length===3&&st.every(x=>x.d&&x.lines>=6),JSON.stringify(st));
   // Work with a producer
@@ -280,10 +289,10 @@ async function j7(){
   await page.click('.choice:has-text("Open the album studio")');await page.waitForSelector('.as-track');await page.waitForTimeout(600);await page.click('.as-report .cta:not([disabled])');await page.waitForSelector('#panel[aria-label="reactions"]',{timeout:20000});await page.waitForTimeout(400);await shot({path:out+p('j7-released.png')});await close();
   st=await now('const a=s.albums?.[0];return a&&{t:a.title,type:a.type,c:a.cohesion?.score,critic:a.critic,streams:a.streams,spent:!s.campaign,locked:s.songs.every(x=>x.dna.locked)};');check('the EP is out and promoted, and its songs are permanent',st?.t==='First Light'&&st.type==='ep'&&st.streams>0&&st.spent&&st.locked,JSON.stringify(st));
   // Perform live
-  await need(2,40);const shows=await now('return s.stats.shows;');await page.click('.hot-item[data-spot="exit"]');await page.waitForTimeout(700);await page.click('#panel .pin:has-text("Underground")',{force:true});await page.waitForTimeout(600);
+  await need(2,40);const shows=await now('return s.stats.shows;');await tap('exit');await page.waitForTimeout(700);await page.click('#panel .pin:has-text("Underground")',{force:true});await page.waitForTimeout(600);
   const stage=page.locator('#panel .choice:has-text("Play"):not([disabled]), #panel .choice:has-text("Perform"):not([disabled])').first();if(!await stage.count())await page.click('#panel .hub-tab:has-text("Stage")').catch(()=>{});await shot({path:out+p('j7-venue.png')});await stage.click();
   let shown=false;for(let k=0;k<150;k++){await page.waitForTimeout(500);if(!shown&&await page.isVisible('#leave-show')){shown=true;await page.waitForTimeout(1500);await shot({path:out+p('j7-stage.png')});}
-    if(await now('return s.stats.shows;')>shows&&await atHome())break;if(await page.isVisible('#report[open] button'))await page.click('#report[open] button >> nth=0').catch(()=>{});else await page.keyboard.press(k%3?'Space':'1');}
+    if(await now('return s.stats.shows;')>shows&&await atHome())break;if(await page.isVisible('#flow[open]'))await page.click('#flow .flow-home').catch(()=>{});else if(await page.isVisible('#report[open] button'))await page.click('#report[open] button >> nth=0').catch(()=>{});else await page.keyboard.press(k%3?'Space':'1');}
   await settle();check('a show is played through to the end',shown&&await now('return s.stats.shows;')>shows&&await atHome());
   check('the career is still going, on its own money',await now('return !s.ended&&s.cash>=0;'),`${weeks} weeks, $${await now('return Math.round(s.cash);')}`);
   await endWeek();await settle();check('and the next week starts',await atHome());

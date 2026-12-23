@@ -26,6 +26,7 @@ import * as Spon from './sponsors.js';
 import * as House from './house.js';
 import * as Hold from './holdings.js';
 import * as Disputes from './disputes.js';
+import * as Week from './week.js';
 
 export const RIVALS_WEEK=1,BUSINESS_WEEK=2;   // 0-based: the end of week 2 and week 3
 export const MAX_SKIP=12;                      // weeks "the next event" looks ahead
@@ -60,6 +61,7 @@ export function endWeek(state,random=Math.random){
   Spon.check(state);           // shows and interviews that kept a promise to a sponsor
   Box.refresh(state);
   if(ended)state.monthStart=snapshot(state);
+  Week.begin(state);           // a clean week to plan and to measure
   return {month:ended?before:null};
 }
 

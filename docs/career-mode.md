@@ -1495,6 +1495,8 @@ Phases 1–7 built the systems: songs, labels, media, rivals, the inbox, the fee
 
 **Built.** `next.js` (rules) and the HUD and objectives card in `play.js`.
 
+**Since replaced.** The objectives card and the object bar gave way to the weekly planner and the five menus. See [career-flow.md](career-flow.md).
+
 **How slice 1 plays.**
 - **The HUD** shows your status first: Unsigned, Signed and the label, or Independent with your distributor or imprint. Then the scene, the era and your age. Cash, fans, energy, hype and respect have icons (cut from `stats.webp` into `assets/ui/stats/`). Hovering one says what moves it.
 - **"Due this month".** An orange chip under the date counts what runs out this month: invites, label deadlines and releases. It opens the phone.

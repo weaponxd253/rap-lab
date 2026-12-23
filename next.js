@@ -24,7 +24,7 @@ const weeks=n=>n<=0?'this week':n===1?'next week':`in ${n} weeks`;
 
 // What an activity costs, as words: "1 action · −20 energy · $75".
 export function cost(state,action,{cash=null}={}){
-  if(action==='end')return C.lastWeek(state)?'Ends the month: pay, rent and the report':`Next week: ${C.ACTIONS_PER_WEEK} actions, +${C.WEEK_RECOVERY} energy`;
+  if(action==='end')return C.lastWeek(state)?'Ends the month: pay, rent and the report':`Next week: ${C.ACTIONS_PER_WEEK} actions, +${C.recovery(state)} energy`;
   if(action==='phone')return 'Free';
   const a=C.actionCost(action),e=C.ENERGY[action],parts=[a===1?'1 action':`${a} actions`];
   if(e)parts.push(e<0?`+${-e} energy`:`−${e} energy`);
@@ -48,7 +48,7 @@ export function candidates(state){
     const life=D.life(state);
     for(const o of life?.open??[])if(o.left<=2)add({id:`deal:${o.kind}:${o.n}`,goal:o.label,detail:`${labelOf(state.deal.label)?.name??'Your label'} wants it ${months(o.left)}.`,
       spot:o.kind==='interview'?'phone':o.kind==='show'?'phone':o.kind==='album'?'laptop':'laptop',action:o.kind==='interview'?'interview':o.kind==='show'?'perform':'release',urgency:o.left<=0?95:80-o.left*10,due:o.due});
-    if(life?.meeting&&!state.deal.meetingSeen)add({id:'deal:meeting',goal:'Go to the label meeting',detail:`${labelOf(state.deal.label)?.name??'Your label'} called you in.`,spot:'phone',action:'phone',urgency:75});
+    if(life?.meeting&&!state.deal.meetingSeen)add({id:'deal:meeting',goal:'Go to the label meeting',detail:`${labelOf(state.deal.label)?.name??'Your label'} called you in.`,spot:'phone',action:'negotiate',urgency:75});
   }
   // Invites that run out.
   for(const x of Box.openInvites(state)){
@@ -122,7 +122,7 @@ export function next(state){
   const w=['phone','end'].includes(action)?null:why(state,action,o.song);
   if(w?.fix==='rest')return {text:'Rest',cost:cost(state,'rest'),spot:'bed',action:'rest',because:w.reason};
   if(w?.fix==='end')return {text:'End the week',cost:cost(state,'end'),spot:'end',action:'end',because:w.reason};
-  const verb={write:'Write a song',record:'Record',release:'Release',perform:'Play a show',rest:'Rest',interview:'Do the interview',phone:'Check the phone',end:'End the week'}[action];
+  const verb={write:'Write a song',record:'Record',release:'Release',perform:'Play a show',rest:'Rest',interview:'Do the interview',negotiate:'Go to the meeting',phone:'Check the phone',end:'End the week'}[action];
   const song=o.song!=null?state.songs.find(s=>s.id===o.song):null;
   return {text:song?`${verb} ${quote(song.title)}`:o.guide?o.goal:verb,cost:cost(state,action),spot:o.spot,action,song:o.song??null};
 }

@@ -1,7 +1,7 @@
 // Life on a label: obligations, the executive's satisfaction, meetings, buyouts and getting dropped.
 // Pure rules on state.deal, which contracts.js creates when you sign. docs/career-mode.md section 5 has the plan.
 import * as Art from './artistry.js';
-import {addLog,changeRespect,endDeal,marketingPush,songQuality} from './career.js';
+import {addLog,changeRespect,endDeal,marketingPush,songQuality,spend} from './career.js';
 import {skill,rating} from './freestyle.js';
 import {label,marketValue,execOf} from './labels.js';
 import {maxLevel,rival} from './rivals.js';
@@ -211,6 +211,7 @@ export function attend(state,choice,random=Math.random){
   const d=state.deal,mt=d?.meeting;if(!mt)throw new Error('No meeting.');
   if(choice==='andrea')return {kind:mt.kind,choice,advice:advise(state)};
   const M=MEETINGS[mt.kind];if(!M.options[choice])throw new Error('Not an option here.');
+  spend(state,'negotiate');   // sitting down with the label is work: one action, like any business meeting
   const l=label(d.label),m=state.month,won=M.options[choice].biz?random()<meetingChance(state):null;
   let line='',note='',face='neutral';
   const ask=(kind,months=3)=>d.obligations.push({kind,created:m,due:m+months,status:'open'});

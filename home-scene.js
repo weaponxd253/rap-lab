@@ -58,7 +58,8 @@ export class HomeScene extends Phaser.Scene{
     // The current objective: a lime arrow bobbing over the object.
     this.goal=this.add.graphics().setDepth(29).fillStyle(0xd8f780,1).fillTriangle(-22,-30,22,-30,0,0).lineStyle(4,0x0b0c0b,1).strokeTriangle(-22,-30,22,-30,0,0).setVisible(false);
     this.setGoal(this.goalId);
-    this.label=this.add.text(0,0,'',{fontFamily:FONT,fontSize:'30px',fontStyle:'700',color:'#0b0c0b',backgroundColor:'#d8f780',padding:{x:14,y:6}}).setOrigin(.5,1).setDepth(30).setVisible(false);
+    this.label=this.add.text(0,0,'',{fontFamily:FONT,fontSize:'22px',fontStyle:'600',color:'#f1f3ea',backgroundColor:'#0b0c0bd9'}).setOrigin(.5,1).setDepth(30).setVisible(false);
+    this.hints=this.add.graphics().setDepth(4);
     this.zones={};
     for(const h of HOTSPOTS){
       const [x,y,w,hh]=h.rect;
@@ -87,7 +88,7 @@ export class HomeScene extends Phaser.Scene{
     this.objects=list;const here=new Map((list??HOTSPOTS).map(o=>[o.id,o]));
     for(const h of HOTSPOTS){const o=here.get(h.id);h.present=!!o;if(o){h.label=o.label;h.verb=o.verb;}this.zones?.[h.id]?.setVisible(!!o);if(this.zones?.[h.id]?.input)this.zones[h.id].input.enabled=!!o;}
     if(this.hovered&&!this.hovered.present)this.hovered=null;
-    this.refreshHighlight?.();
+    this.refreshHighlight?.();this.drawOutlines();
   }
   // A badge on each object that needs you: a count, or "!" on the bed when you're too tired.
   setBadges(map={}){
@@ -132,6 +133,7 @@ export class HomeScene extends Phaser.Scene{
       dy=(k.S.isDown||k.DOWN.isDown?1:0)-(k.W.isDown||k.UP.isDown?1:0);
     }
     if(dx||dy){
+      this.byKeys=true;
       if(this.walking)this.stopWalk();
       const len=Math.hypot(dx,dy),step=SPEED*delta/1000;
       a.x=clamp(a.x+dx/len*step,FLOOR.left,FLOOR.right);a.y=clamp(a.y+dy/len*step,FLOOR.top,FLOOR.bottom);
@@ -149,17 +151,31 @@ export class HomeScene extends Phaser.Scene{
     if(best!==this.near){this.near=best;this.refreshHighlight();this.events.emit('near',best?.id??null);}
   }
   refreshHighlight(){
-    const h=this.controls?(this.hovered??this.near):null;
+    // The object you're next to gets a tag only while you walk with the keys, where E would use it. A mouse has the hover.
+    const h=this.controls?(this.hovered??(this.byKeys?this.near:null)):null;
     this.outline.clear();this.tweens.killTweensOf(this.outline);
     if(!h){this.label.setVisible(false);return;}
-    const [x,y,w,hh]=h.rect;
-    this.outline.lineStyle(4,0xd8f780,.9).strokeRoundedRect(x-6,y-6,w+12,hh+12,12);
-    this.outline.setAlpha(1);if(!reducedMotion())this.tweens.add({targets:this.outline,alpha:{from:1,to:.35},duration:700,yoyo:true,repeat:-1});
-    const key=h===this.near&&!this.sys.game.device.input.touch?'  [E]':'';
-    this.label.setText(`${h.label.toUpperCase()} · ${h.verb.toUpperCase()}${key}`).setPosition(clamp(x+w/2,170,W-170),Math.max(48,y-14)).setVisible(true);
+    const [x,y,w,hh]=h.rect,k=this.unit();
+    this.outline.lineStyle(Math.max(2,1.5*k),0xd8f780,.8).strokeRoundedRect(x-4,y-4,w+8,hh+8,12);
+    this.outline.setAlpha(1);if(!reducedMotion())this.tweens.add({targets:this.outline,alpha:{from:1,to:.4},duration:700,yoyo:true,repeat:-1});
+    // A small tag over the object, the same size on every screen however far the room is scaled down.
+    const key=h===this.near&&!this.sys.game.device.input.touch?'  E':'';
+    this.label.setFontSize(Math.round(13*k)).setPadding(Math.round(7*k),Math.round(3*k)).setText(`${h.label} · ${h.verb}${key}`);
+    const half=this.label.width/2+6;
+    this.label.setPosition(clamp(x+w/2,half,W-half),Math.max(this.label.height+6,y-8)).setVisible(true);
+  }
+  // Canvas pixels to one on the page.
+  unit(){const c=this.sys.game.canvas.getBoundingClientRect().width;return c?W/c:1;}
+  // A thin line round everything you can use, for anyone who turns it on in Settings.
+  setOutlines(on){if(this.outlinesOn===on)return;this.outlinesOn=on;this.drawOutlines();}
+  drawOutlines(){
+    if(!this.hints)return;this.hints.clear();if(!this.outlinesOn)return;
+    this.hints.lineStyle(Math.max(2,this.unit()),0xf1f3ea,.45);
+    for(const h of HOTSPOTS)if(h.present!==false){const [x,y,w,hh]=h.rect;this.hints.strokeRoundedRect(x,y,w,hh,10);}
   }
   clickFloor(p){
     if(!this.controls)return;
+    this.byKeys=false;this.refreshHighlight();
     this.walkTo(clamp(p.worldX,FLOOR.left,FLOOR.right),clamp(p.worldY,FLOOR.top,FLOOR.bottom));
   }
   stopWalk(){this.tweens.killTweensOf(this.artist);this.walking?.resolve(false);this.walking=null;}
@@ -183,7 +199,7 @@ export class HomeScene extends Phaser.Scene{
 
   // ---------- hotspots ----------
   enter(){return this.walkTo(IDLE.x,IDLE.y,IDLE.face);}
-  goToHotspot(id){const h=HOTSPOTS.find(h=>h.id===id)??HOTSPOTS.at(-1);return this.walkTo(h.stand.x,h.stand.y,h.stand.face);}
+  goToHotspot(id){this.byKeys=false;const h=HOTSPOTS.find(h=>h.id===id)??HOTSPOTS.at(-1);return this.walkTo(h.stand.x,h.stand.y,h.stand.face);}
   // The player chose a hotspot: walk there, then tell the page (through the game's event bus).
   async use(id){if(await this.goToHotspot(id))this.game.events.emit('home-hotspot',id);}
   // Turn player control on or off, e.g. while a panel is open.

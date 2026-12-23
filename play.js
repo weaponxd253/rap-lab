@@ -82,6 +82,12 @@ import * as Print from './print.js';
 import * as Cal from './calendar.js';
 import * as Snd from './sound.js';
 import * as Display from './display.js';
+import * as Week from './week.js';
+import * as Plan from './planner.js';
+import * as Recap from './recap.js';
+import * as Flow from './flow.js';
+import * as Hub from './hub.js';
+import {renderPlanner,flowCard,recapCard} from './planner-ui.js';
 import {previewBeat,guideVocal} from './beat.js';
 import {audioEngine} from './audio-engine.js';
 import {playInstrumental} from './audio-playback.js';
@@ -115,6 +121,7 @@ export async function openPlay(id){
   void Dialogue.load().catch(()=>{});
   if(!state.ended&&(!state.rivals||!state.labels||L.LABELS.some(l=>!state.labels.rel[l.id]))){R.ensure(state);L.ensure(state);save();}
   if(C.ensureWeeks(state))save();
+  if(!Week.ensure(state).mark)Week.begin(state);   // an older save: measure the week from here
   Art.ensure(state);
   const intro=introNext;introNext=false;
   closePanel();render();
@@ -145,8 +152,12 @@ export async function openPlay(id){
   }else{switchTo('home',homeData('idle'));whenHome().then(()=>showUnread());}
 }
 // What the bedroom scene needs: the artist, where they start, the current objective and anyone who may visit.
-function homeData(spot){return {build:state.build,spot,goal:G.current(state)?.spot??null,guests:state.guide&&!state.guide.skipped?[PRODUCER_LOOK]:[],
-  objects:A.present(state),badges:A.attention(state),plaque:bestPlaque(),devices:devices()};}
+function homeData(spot){return {build:state.build,spot,goal:goalSpot(),guests:state.guide&&!state.guide.skipped?[PRODUCER_LOOK]:[],
+  objects:A.present(state),badges:roomBadges(),plaque:bestPlaque(),devices:devices()};}
+// The arrow in the room follows the plan: the object for the next thing on it.
+function goalSpot(){const id=Plan.spot(Plan.next(state)?.go);return HOTSPOTS.some(h=>h.id===id)?id:null;}
+// The phone counts its own messages on the HUD, so the one on the nightstand doesn't say it again.
+function roomBadges(){const {phone,...rest}=A.attention(state);return rest;}
 // The phone and the desk's art in the room, from what you own.
 function devices(){const r=A.objects(state);return {phone:r.find(o=>o.id==='phone').art,desk:r.find(o=>o.id==='laptop').art};}
 // The plaque that hangs in the room: the best one you have.
@@ -178,6 +189,7 @@ export function closePlay(){
   if(game)for(const k of ['home','freestyle','show'])if(game.scene.isActive(k))game.scene.stop(k);
   document.body.classList.remove('show-mode','interview-mode');closePanel();
   if($('report').open)$('report').close();
+  if($('flow').open)$('flow').close();shutMenu();plannerOpen=null;nextBeat=null;
   $('intro').hidden=true;endTalk('closed');$('interview').hidden=true;$('negotiate').hidden=true;$('writing').hidden=true;wr=null;$('album-studio').hidden=true;asView=null;$('beats').hidden=true;bl=null;stopPreview();$('booth').hidden=true;stopTake();$('mix').hidden=true;stopMixAudio();mx=null;ngOffer=null;ngSigned=null;ivFreestyle=false;
 }
 function switchTo(key,data){
@@ -191,23 +203,30 @@ function caption(title,sub){
 }
 
 // ---------- actions ----------
-async function act(action,run,popText,after=null){
+// card: what to show once it's done, from the result: [kind, ref] for flow.js. after: a page to open instead.
+async function act(action,run,popText,{card=null,after=null}={}){
   if(busy)return;
   let result;
   try{result=run();}catch(e){toast(e.message);return;}
   closePanel();save();busy=true;render();
   const h=home();
   if(h){h.setControls(false);await h.act(action);const text=popText?.(result);if(text&&home())h.pop(text);h.setControls(true);}
-  busy=false;if(active){render();checkGuide();
-    // Tez's guide message comes first; the reactions wait in the laptop.
-    if(after&&result&&!(state.guide&&G.unread(state))&&!busy){await whenHome();if(!panel&&!busy)after(result);}}
+  busy=false;if(!active)return;
+  render();
+  if(card&&result!=null&&showFlow(...card(result)))return;
+  // Tez's guide message comes first, then the page.
+  await checkGuide();
+  if(after&&result&&active&&!panel&&!busy){await whenHome();if(!panel&&!busy)after(result);}
+  else settled();
 }
-const writeSong=type=>act('write',()=>C.write(state,type,Math.random,{direction:directionFor(type)}),s=>`"${s.title.toUpperCase()}"`);
-const recordSong=(id,beat,room)=>(state.lastRoom=room,act('record',()=>C.record(state,id,Math.random,{beat,room}),s=>`QUALITY ${s.quality}`,s=>{saidInStudio(s);showStudioEvent();}));
+// Nothing more to show for that. With the plan running itself, this is where it offers the next thing.
+function settled(title){if(active&&!busy&&!panel&&!document.querySelector('dialog[open]'))showFlow('done',{title});}
+const writeSong=type=>act('write',()=>C.write(state,type,Math.random,{direction:directionFor(type)}),s=>`"${s.title.toUpperCase()}"`,{card:s=>['wrote',s.id]});
+const recordSong=(id,beat,room)=>(state.lastRoom=room,act('record',()=>C.record(state,id,Math.random,{beat,room}),s=>`QUALITY ${s.quality}`,{card:s=>{saidInStudio(s);return ['recorded',s.id];}}));
 // What the producer said about the take that just went down.
 function saidInStudio(song){const x=Dialogue.lines(state,'studio').findLast(l=>l.songId===song?.id),who=x&&Dialogue.sender(state,x.from);if(who)toast(`${who.name}: “${x.text}”`,6500);}
-const releaseSong=(id,plan={})=>act('release',()=>{Rel.prepare(state,id,plan);return R.releaseDiss(state,id);},s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} ${V.term(state,'unit').toUpperCase()}`,s=>showReactions({songId:s.id}));
-const releaseProject=id=>act('release',()=>C.releaseProject(state,id),a=>`"${a.title.toUpperCase()}" IS OUT`,a=>showReactions({album:a.id}));
+const releaseSong=(id,plan={})=>act('release',()=>{Rel.prepare(state,id,plan);return R.releaseDiss(state,id);},s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} ${V.term(state,'unit').toUpperCase()}`,{after:s=>showReactions({songId:s.id,fresh:true})});
+const releaseProject=id=>act('release',()=>C.releaseProject(state,id),a=>`"${a.title.toUpperCase()}" IS OUT`,{after:a=>showReactions({album:a.id,fresh:true})});
 const writeDiss=(id,strategy)=>act('write',()=>R.writeDiss(state,id,strategy),s=>`"${s.title.toUpperCase()}"`);
 const takeBreak=()=>act('rest',()=>{const before=state.arc.strain;Arc.takeBreak(state);return Math.round(before-state.arc.strain);},n=>n>0?'A REAL BREAK':'A QUIET WEEK');
 const rest=()=>act('rest',()=>{const before=state.energy;C.rest(state);return state.energy-before;},n=>`+${n} ENERGY`);
@@ -231,7 +250,7 @@ function goToShow(){
   launchShow(set,show,ev);
 }
 function launchShow(set,show,ev){
-  let incident=null,booked=null,toured=null,fested=null;
+  let incident=null,booked=null,toured=null,fested=null,played=null;
   const b=Book.current(state),td=Tour.current(state),fe=Fest.current(state),v=b?Book.stageVenue(state):td?Tour.stageVenue(state):fe?Fest.stageVenue(state,fe):Live.tonight(state);
   const stage=performanceStage({venueId:v.id,touring:!!td,festivalStage:fe?Fest.stageFor(fe):null,
     attendance:td?.sold??b?.attendance??b?.crowd??b?.expected??(fe?Fest.crowd(fe):C.expectedCrowd(state)),capacity:v.max,
@@ -241,11 +260,11 @@ function launchShow(set,show,ev){
     venueLine:fe?`${Fest.title(state,fe).toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`:td?`${state.tour.label.toUpperCase()} · ${Tour.title(state,td).toUpperCase()} · DATE ${td.n} OF ${state.tour.dates.length}`:b?`${Book.KINDS[b.kind].label.toUpperCase()} · ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`:`LIVE AT ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
     show,stage,
     onResult:r=>{if(!state?.pendingShow)return;const fin=C.finishShow(state,r,Math.random,Book.terms(state)??Tour.terms(state)??Fest.terms(state,show?.songs??[]));R.afterShow(state,fin.crowd);
-      booked=Book.afterShow(state,r,fin);toured=Tour.afterShow(state,r,fin);fested=Fest.afterShow(state,r,fin);incident=Inc.after(state,ev,r,fin);save();render();},
-    onDone:()=>{const out=incident,bk=booked,tr=toured,fs=fested;incident=null;booked=null;toured=null;fested=null;
-      const events=()=>{if(!out)return backHome();
-        if(out.options)return showIncident(out,'AFTER THE SHOW',i=>{Inc.resolve(state,ev,out,i);save();render();showIncident(out,'AFTER THE SHOW',backHome);});
-        showIncident(out,'AFTER THE SHOW',backHome);};
+      played={grade:state.lastShow.grade,crowd:fin.crowd,fee:fin.fee??0,fans:fin.newFans??0,where:v.name};booked=Book.afterShow(state,r,fin);toured=Tour.afterShow(state,r,fin);fested=Fest.afterShow(state,r,fin);incident=Inc.after(state,ev,r,fin);save();render();},
+    onDone:()=>{const out=incident,bk=booked,tr=toured,fs=fested,home=()=>bk||tr||fs||!played||!showFlow('show',played,{leave:backHome})?backHome():null;incident=null;booked=null;toured=null;fested=null;
+      const events=()=>{if(!out)return home();
+        if(out.options)return showIncident(out,'AFTER THE SHOW',i=>{Inc.resolve(state,ev,out,i);save();render();showIncident(out,'AFTER THE SHOW',home);});
+        showIncident(out,'AFTER THE SHOW',home);};
       if(bk)return showBooked(bk,events);
       if(tr)return showTourNight(tr,events);
       if(fs)return showFestival(fs,events);
@@ -491,7 +510,7 @@ function showIncident(out,eyebrow,then){
   d.onclose=()=>{d.onclose=null;const i=Number(d.returnValue);then(Number.isInteger(i)&&i>=0&&i<opts.length?i:0);};
   d.returnValue='';d.showModal();
 }
-function backHome(){document.body.classList.remove('show-mode');if(!active)return;switchTo('home',homeData('door'));render();whenHome().then(h=>h&&wait(2200).then(checkGuide));}
+function backHome(then){document.body.classList.remove('show-mode');if(!active)return;switchTo('home',homeData('door'));render();whenHome().then(async h=>{if(!h)return;if(typeof then==='function')return then();await wait(2200);await checkGuide();settled();});}
 $('leave-show').onclick=()=>{if(state.pendingShowcase){if(!confirm('Walk out of the showcase? The label will remember it.'))return;L.skipShowcase(state);save();showcaseResult=null;backHome();return;}if(state.pendingBattle){if(!confirm('Walk off before your verse? That counts as a loss, and the crowd will remember.'))return;R.forfeitBattle(state);save();battleResult=null;backHome();return;}if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingNight){Nights.cancel(state);save();}if(state.pendingBooking){Book.cancel(state);save();}if(state.pendingTour){Tour.cancel(state);save();}if(state.pendingFestival){Fest.cancel(state);save();}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
 // ---------- battles ----------
 // Head out, hear the rival's opening line, then take the beat. The verdict comes after your verse.
@@ -708,6 +727,7 @@ function signDeal(){
 async function exitNegotiation(){
   ngOffer=null;ngAsk=null;ngReply=null;ngSigned=null;mtResult=null;mtAdvice=false;
   await fadeThrough(()=>{$('negotiate').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('door'));render();}},150);
+  if(active)whenHome().then(h=>h&&settled());
 }
 $('ng-leave').onclick=()=>exitNegotiation();
 
@@ -756,6 +776,12 @@ async function exitWriting(then){
   await fadeThrough(()=>{$('writing').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('notebook'));render();}},150);
   if(then&&active){await whenHome();then();}
 }
+// The song is kept: say so at the desk, with the next step there, instead of a walk back to the bed.
+function wroteIt(song){
+  if(!song)return;
+  if(nextBeat&&!beatPick[song.id]&&B.find(state,nextBeat,song.type))beatPick[song.id]=nextBeat;nextBeat=null;
+  const kept=state.songs.find(s=>s.id===song.id);if(!kept||kept.status!=='written'||!showFlow('wrote',song.id,{leave:exitWriting}))exitWriting(()=>checkGuide().then(()=>settled()));
+}
 $('wr-leave').onclick=()=>{if(wr?.version!==2&&!wr?.persistentId&&wr?.picks.length&&!confirm('Close the notebook? This draft is lost, but nothing is spent.'))return;exitWriting();};
 addEventListener('keydown',e=>{
   if(!wr||$('writing').hidden||e.target.closest?.('input,textarea'))return;
@@ -769,7 +795,7 @@ const wrDo=async f=>{
 };
 function renderWriting(){
   if(!wr)return;
-  if(wr.version===2){renderLyricNotebook({state,draft:wr,view:wrView,preview:writingPreview,onAction:writingAction,onRender:renderWriting,onPreview:previewWritingBeat,onStop:()=>{stopWritingAudio();renderWriting();},onFinish:()=>exitWriting(),onExit:()=>exitWriting()});return;}
+  if(wr.version===2){renderLyricNotebook({state,draft:wr,view:wrView,preview:writingPreview,onAction:writingAction,onRender:renderWriting,onPreview:previewWritingBeat,onStop:()=>{stopWritingAudio();renderWriting();},onFinish:wroteIt,onExit:()=>exitWriting()});return;}
   $('wr-book').classList.remove('lyric-notebook');
   const b=state.build,g=WR.game(wr),sub=WR.subjectInfo(wr),sl=WR.slots(wr),i=wr.picks.length,target=wr.ctx.target&&R.rival(wr.ctx.target);
   $('wr-title').textContent=`${artistName(b).toUpperCase()} · ${g.label.toUpperCase()}`;
@@ -809,7 +835,7 @@ function renderWriting(){
       el('div',{class:'wr-scores'},...o.sections.map(x=>el('div',{},el('span',{class:'wr-label',text:`${x.label} · ${Math.round(100*x.total)}`}),
         ...Object.entries(x.parts).filter(([,v])=>v!=null).map(([k,val])=>el('div',{class:'bar-row'},el('span',{text:WR.PART_LABEL[k]??k}),el('div',{class:'track'},el('i',{style:`width:${Math.round(100*val)}%`})),el('span',{text:Math.round(100*val)})))))),
       el('p',{class:'wr-small',text:`Expect a draft around ${Math.round(100*o.pen)} (lyrics ${o.lyrics}, hook ${o.hook}). Quick write would land about ${o.quick}.${auth?` It's about something real: critics +${auth}.`:''}${fabricated?` ${fabricated===1?'One line is a rumour':`${fabricated} lines are rumours`}: if they have receipts, it backfires.`:''}`}),
-      tools(el('button',{class:'cta',type:'button',disabled:!!keepWhy||busy||wr.savedSongId!=null||wr.status==='archived',title:keepWhy??'',onclick:()=>{const s=wr;if(s.persistentId){void writingAction(options=>Production.atomic(state,copy=>WR.finish(copy,WR.drafts.ensure(copy).legacySessions.find(x=>x.id===s.persistentId)),options)).then(song=>{if(song)exitWriting();});}else exitWriting(()=>act('write',()=>WR.finish(state,s),x=>`"${x.title.toUpperCase()}"`));},text:`Keep it · ${cost('write',wr.extraEnergy?`−${wr.extraEnergy} more`:'')}`}),backButton()));
+      tools(el('button',{class:'cta',type:'button',disabled:!!keepWhy||busy||wr.savedSongId!=null||wr.status==='archived',title:keepWhy??'',onclick:()=>{const s=wr;if(s.persistentId){void writingAction(options=>Production.atomic(state,copy=>WR.finish(copy,WR.drafts.ensure(copy).legacySessions.find(x=>x.id===s.persistentId)),options)).then(wroteIt);}else exitWriting(()=>act('write',()=>WR.finish(state,s),x=>`"${x.title.toUpperCase()}"`,{card:x=>['wrote',x.id]}));},text:`Keep it · ${cost('write',wr.extraEnergy?`−${wr.extraEnergy} more`:'')}`}),backButton()));
   }
   $('wr-right').replaceChildren(...right.filter(Boolean));
   if(wr.persistentId)$('wr-right').append(el('div',{class:'wr-tools'},el('button',{type:'button',class:'ghost-button',text:'Save and return later',onclick:()=>exitWriting()}),
@@ -822,13 +848,14 @@ function renderWriting(){
 // bl: what the library shows. tab: a producer id or 'stash'; type: the song type production is shown for; back: the panel to return to.
 let bl=null,audio=null,preview=null,previewRequest=0,marketFocus=null;
 const beatPick={};
+let nextBeat=null;   // a beat you said you'd write to next
 const DIFFICULTY=d=>d<.4?'Easy':d<.65?'Medium':'Hard';
 const termsLabel={lease:'Lease',exclusive:'Exclusive',label:'From the label',free:'Free'};
-function openBeats({type=null,back=null,producer=null}={}){
+function openBeats({type=null,back=null,producer=null,forSong=null}={}){
   if(busy)return;
   const written=state.songs.find(s=>s.status==='written');
   marketFocus??=audioEngine.focusMusic();
-  bl={tab:producer??'all',type:type??written?.type??'commercial',selected:null,back,licenseType:'nonexclusive',filters:{search:'',era:'',genre:'',mood:'',sort:'quality'},loading:!catalogueReady()};
+  bl={tab:producer??'all',type:type??written?.type??'commercial',selected:null,back,forSong,producer,had:B.ensure(state).owned.map(b=>b.id),licenseType:'nonexclusive',filters:{search:'',era:'',genre:'',mood:'',sort:'quality'},loading:!catalogueReady()};
   const view=bl;
   void B.loadCatalogue().then(()=>{if(bl===view){bl.loading=false;renderBeats();}}).catch(e=>{if(bl===view){bl.loading=false;bl.error=e.message;renderBeats();}});
   closePanel();
@@ -838,10 +865,15 @@ function openBeats({type=null,back=null,producer=null}={}){
     renderBeats();render();},150);
 }
 async function exitBeats(){
-  stopPreview();const back=bl?.back;bl=null;
+  stopPreview();const was=bl,back=bl?.back;bl=null;
+  // The beat you picked or just bought is the one that song gets.
+  const owned=B.ensure(state).owned,bought=owned.filter(b=>!was?.had.includes(b.id)).at(-1),chosen=owned.find(b=>b.id===was?.selected)??bought;
+  if(was?.forSong!=null&&chosen)beatPick[was.forSong]=chosen.id;
   marketFocus?.release();marketFocus=null;
-  await fadeThrough(()=>{$('beats').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData(back??'laptop'));render();}},150);
-  if(back&&active){await whenHome();openPanel(back);}
+  await fadeThrough(()=>{$('beats').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData(!back||back==='flow'?'laptop':back));render();}},150);
+  if(!active)return;await whenHome();
+  if(was?.forSong!=null&&showFlow('wrote',was.forSong))return;
+  if(back)openPanel(back);else if(was?.producer&&bought)showFlow('session',{producer:was.producer,beat:bought.id});else settled();
 }
 $('bt-leave').onclick=()=>exitBeats();
 $('bt-audio').onclick=()=>Display.open();
@@ -911,11 +943,12 @@ async function exitBooth(){
   let song=null;
   try{song=T.finishSession(state);}catch(e){toast(e.message);return;}
   save();
-  await fadeThrough(()=>{$('booth').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('mic'));render();}},150);
-  if(!active)return;
-  const h=await whenHome();
-  if(h){busy=true;render();h.setControls(false);await h.act('record');if(home())h.pop(`QUALITY ${song.quality}`);h.setControls(true);busy=false;saidInStudio(song);}
-  if(active){render();checkGuide();if(!panel&&!(state.guide&&G.unread(state)))showStudioEvent();}
+  const leave=async then=>{
+    await fadeThrough(()=>{$('booth').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('mic'));render();}},150);
+    if(active&&await whenHome()&&then)then();
+  };
+  saidInStudio(song);
+  if(!showFlow('recorded',song.id,{leave}))leave(()=>checkGuide().then(()=>settled()));
 }
 $('bo-leave').onclick=()=>{
   const t=state?.pendingTake;if(!t)return;
@@ -1051,9 +1084,10 @@ function openMix(songId,back='laptop'){
     renderMix();render();},150);
 }
 async function exitMix(){
-  stopMixAudio();const back=mx?.back;mx=null;
-  await fadeThrough(()=>{$('mix').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData(back??'laptop'));render();}},150);
-  if(back&&active){await whenHome();openPanel(back);}
+  stopMixAudio();const back=mx?.back,id=mx?.songId;mx=null;
+  await fadeThrough(()=>{$('mix').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData(!back||back==='flow'?'laptop':back));render();}},150);
+  if(!active)return;await whenHome();
+  if(back==='flow'){if(!showFlow('recorded',id))settled();}else if(back)openPanel(back);
 }
 $('mx-leave').onclick=()=>exitMix();
 const mxSong=()=>state.songs.find(s=>s.id===mx?.songId);
@@ -1154,6 +1188,7 @@ const MEET_ROOMS={negotiation:'assets/backgrounds/negotiation-room.webp',vip:'as
 const MEET_TRAIT={comply:'Comply',negotiate:'Negotiate',refuse:'Refuse',push:'Push back',public:'Go public',andrea:'Advice',audit:'Audit',legal:'Legal action'};
 function enterMeeting(){
   if(busy||!state.deal?.meeting)return;
+  {const why=C.blocked(state,'negotiate');if(why){toast(why);return;}}
   mtResult=null;mtAdvice=false;ngOffer=null;ngSigned=null;closePanel();
   fadeThrough(()=>{if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
     document.body.classList.add('interview-mode');showMeeting();render();},150);
@@ -1207,9 +1242,7 @@ function showAdvice(mt,l){
 $('play-menu').onclick=()=>{location.hash='';};
 $('hud-phone').onclick=()=>{if(busy)return;panel==='phone'?closePanel():openPanel('phone');};
 $('hud-end').onclick=()=>endWeek();
-$('hud-due').onclick=()=>{if(!busy)go('phone');};
-$('hud-new').onclick=()=>{if(!busy){closePanel();openPanel('shop');}};
-$('hud-biz').onclick=()=>{if(!busy){if(panel==='business')closePanel();else{closePanel();openPanel('business');}}};
+$('hud-needs').onclick=()=>{if(!busy){if(panel==='business')closePanel();else{closePanel();openPanel('business');}}};
 $('hud-skip').onclick=()=>{if(stuck())return;panel==='skip'?closePanel():openPanel('skip');};
 
 // The year in review, on the report of the month a new year starts.
@@ -1221,22 +1254,34 @@ function yearCard(state){
 }
 // End the week for everyone (world.js). On the month's last week that's the month too: pay, rent and the report.
 const stuck=()=>busy||state.pendingShow||state.pendingInterview||state.pendingBattle||state.pendingShowcase;
-// Before the week ends: an appointment that runs out this week gets a warning (calendar.js).
+// Skipping several weeks: an appointment that runs out gets a warning first (calendar.js).
 function warnFirst(){const w=Cal.warning(state);return !w||confirm(w);}
+// End week shows what the week added up to and what the next one starts with (recap.js). Nothing ends until you say so.
 function endWeek(){
-  if(stuck()||!warnFirst())return;
-  closePanel();const was=state.rollouts?.[0],r=World.endWeek(state),out=state.rollouts?.[0];save();render();
-  if(out&&out!==was&&!r.month){toast(`"${out.title}" is out.`);showReactions(out.kind==='song'?{songId:out.id}:{album:out.id});return;}
-  if(r.month)showReport(r.month);
-  else toast(`${C.weekLabel(state)}. ${C.ACTIONS_PER_WEEK} actions, energy ${Math.round(state.energy)}.`);
+  if(stuck()||document.querySelector('dialog[open]'))return;
+  closePanel();const d=$('report');let go=false;
+  d.replaceChildren(recapCard(Recap.view(state),{money,onGo:()=>{go=true;d.close();},onStay:()=>d.close()}));
+  d.onclose=()=>{d.onclose=null;if(go&&active)closeWeek();};
+  d.showModal();d.scrollTop=0;d.querySelector('.cta').focus({preventScroll:true});
+}
+const offerIds=()=>(state.labels?.offers??[]).map(o=>o.id);
+const freshOffer=had=>offerIds().filter(id=>!had.includes(id)).at(-1)??null;
+function closeWeek(){
+  const was=state.rollouts?.[0],had=offerIds(),r=World.endWeek(state),out=state.rollouts?.[0];Plan.tidy(state);save();render();
+  const offer=freshOffer(had);
+  if(out&&out!==was&&!r.month){toast(`"${out.title}" is out.`);showReactions(out.kind==='song'?{songId:out.id,fresh:true}:{album:out.id,fresh:true});return;}
+  if(r.month){showReport(r.month,null,()=>offer!=null&&showFlow('offer',offer));return;}
+  toast(`${C.weekLabel(state)}. ${C.ACTIONS_PER_WEEK} actions, energy ${Math.round(state.energy)}.`);
+  if(offer!=null)showFlow('offer',offer);
 }
 // Skip ahead: to the end of the month, or to the next thing that needs you. Stops early for anything new.
 function skip(mode){
   if(stuck()||!warnFirst())return;
-  closePanel();const out=World.advance(state,{mode});save();render();
+  closePanel();const had=offerIds(),out=World.advance(state,{mode});Plan.tidy(state);save();render();
+  const offer=freshOffer(had),then=()=>offer!=null&&showFlow('offer',offer);
   const said=`Skipped ${out.weeks===1?'a week':`${out.weeks} weeks`}. ${out.reason.text}.${out.delegated.includes('show')?` ${C.managerShort(state)} booked a show.`:''}`;
-  if(out.months.length)showReport(out.months.at(-1),said);
-  else toast(said);
+  if(out.months.length)showReport(out.months.at(-1),said,then);
+  else{toast(said);then();}
 }
 function retire(){
   if(busy||state.pendingShow||!confirm('Retire now? Your legacy is scored and this career ends.'))return;
@@ -1344,7 +1389,7 @@ function wrapUp(freestyle){
 async function exitInterview(){
   ivStep=null;
   await fadeThrough(()=>{$('interview').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('door'));render();}},150);
-  if(active)whenHome().then(h=>h&&wait(1800).then(checkGuide));
+  if(active)whenHome().then(async h=>{if(!h)return;await wait(1800);await checkGuide();settled('That\'s the interview');});
 }
 $('iv-walk').onclick=()=>{
   if(!state?.pendingInterview||!confirm('Walk out of the interview? You lose respect, and people will talk.'))return;
@@ -1356,10 +1401,10 @@ addEventListener('keydown',e=>{
 });
 
 // ---------- the first steps: Tez and the objectives ----------
-function checkGuide(){
+async function checkGuide(){
   if(!active||!state.guide)return;
   if(G.advance(state))save();
-  render();showUnread();
+  render();await showUnread();
 }
 const REPLY={hello:'Bet. I\'m on it',write:'On my way to the mic',record:'Say less',release:'Let\'s go',show:'Appreciate you, Tez'};
 // Show Tez's unread message: a call or text, or in person when he comes round to hear the demo.
@@ -1434,8 +1479,9 @@ function render(){
   if(!state||!active)return;
   if(state.tour?.status==='road'&&!state.pendingTour){const was=JSON.stringify(state.tour.dates.map(d=>d.status));Tour.refresh(state);if(state.tour.status!=='road'||JSON.stringify(state.tour.dates.map(d=>d.status))!==was)save();}   // weeks on the road that went by
   {const got=A.check(state),lb=LC.check(state),say=[];
-    if(got.length)say.push(got.length===1?`Achievement: ${got[0].label}. ${got[0].detail}`:`${got.length} achievements: ${got.map(a=>a.label).join(', ')}.`);
-    if(lb.length)say.push(lb.length===1?`Live badge: ${lb[0].label}. ${lb[0].detail}`:`${lb.length} live badges: ${lb.map(b=>b.label).join(', ')}.`);
+    const few=l=>l.length<4?l.map(x=>x.label).join(', '):`${l.slice(0,2).map(x=>x.label).join(', ')} and ${l.length-2} more`;
+    if(got.length)say.push(got.length===1?`Achievement: ${got[0].label}. ${got[0].detail}`:`${got.length} achievements: ${few(got)}.`);
+    if(lb.length)say.push(lb.length===1?`Live badge: ${lb[0].label}. ${lb[0].detail}`:`${lb.length} live badges: ${few(lb)}.`);
     if(say.length){toast(say.join(' '));save();}}
   const b=state.build,era=ERAS.find(e=>e.id===b.era),showing=document.body.classList.contains('show-mode')||document.body.classList.contains('interview-mode');
   Snd.home(!showing);   // the room tone, when it's switched on: only in the apartment
@@ -1444,67 +1490,147 @@ function render(){
   const st=Nx.status(state);
   $('hud-meta').textContent=`${st.word} · ${b.scene} · ${Music.profile(state).label} · age ${C.age(state)}`;
   $('hud-date').textContent=C.dateLabel(state);
-  const fresh=Tech.unseen(state);$('hud-new').hidden=!fresh.length||showing;if(fresh.length){$('hud-new').textContent=`New: ${fresh[0].device.short.toLowerCase()}${fresh.length>1?` +${fresh.length-1}`:''}`;$('hud-new').title=Tech.noticeText(fresh[0].device);}
-  // Open business (17H): what's waiting on you in the business, on the HUD.
-  {const biz=Biz.open(state),h=$('hud-biz');h.hidden=!biz.length||showing;h.classList.toggle('urgent',biz.some(x=>x.urgent));
-    h.replaceChildren(el('img',{src:Biz.icon.mark('pending'),alt:'','aria-hidden':'true'}),document.createTextNode(`Open business · ${biz.length}`));h.title=biz.map(x=>x.title).join('\n');}
-  const al=Nx.alerts(state);$('hud-due').hidden=!al.appointments;$('hud-due').textContent=al.appointments===1?'1 due this month':`${al.appointments} due this month`;
-  $('hud-actions').textContent=state.pendingShow||state.pendingBattle||state.pendingShowcase?'On stage':state.pendingInterview?'On air':`${C.weekLabel(state)} · ${state.actionsLeft} of ${C.ACTIONS_PER_WEEK} actions`;
+  // Everything that's waiting on you, behind one button (hub.js). The phone counts its own messages.
+  {const list=Hub.needs(state),h=$('hud-needs'),now=list.filter(x=>x.urgent).length;h.hidden=!list.length||showing;h.classList.toggle('urgent',now>0);
+    h.replaceChildren(el('img',{src:`assets/ui/hud/${now?'warning':'info'}.webp`,alt:'','aria-hidden':'true'}),el('span',{text:'Needs you'}),el('b',{text:String(list.length)}));h.title=list.map(x=>x.title).join('\n');}
+  const stage=state.pendingShow||state.pendingBattle||state.pendingShowcase?'On stage':state.pendingInterview?'On air':null;
+  $('hud-week').textContent=stage??C.weekLabel(state);
+  $('hud-actions').classList.toggle('out',!state.actionsLeft);
+  $('hud-actions').replaceChildren(el('b',{text:String(state.actionsLeft)}),el('span',{},el('small',{text:`of ${C.ACTIONS_PER_WEEK} actions left`}),el('span',{class:'pl-pips','aria-hidden':'true'},...Array.from({length:C.ACTIONS_PER_WEEK},(_,i)=>el('i',{class:i<state.actionsLeft?'free':'used'})))));
   $('hud-end').textContent=C.lastWeek(state)?'End month →':'End week →';$('hud-end').title=Nx.cost(state,'end');
   const icon=id=>el('img',{class:'hud-icon',src:`assets/ui/stats/${id}.webp`,alt:'','aria-hidden':'true'});
   const meter=(label,v,id,tip)=>el('div',{class:'hud-meter',title:tip},el('dt',{},icon(id),label),el('dd',{},el('div',{class:'track',role:'meter','aria-label':label,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(v))},el('i',{style:{width:`${Math.max(0,Math.min(100,v))}%`}})),el('b',{text:String(Math.round(v))})));
   $('hud-stats').replaceChildren(
     el('div',{title:`Cash. Living costs ${money(C.livingCost(state))} a month; streams, shows and deals pay.`},el('dt',{},icon('cash'),'Cash'),el('dd',{class:state.cash<0?'down':null,text:money(state.cash)})),
     el('div',{title:'Fans. Releases, shows and press bring them; going quiet loses a few.'},el('dt',{},icon('fans'),'Fans'),el('dd',{text:fmt(state.fans)})),
-    meter('Energy',state.energy,'energy',`Energy. Writing and recording take ${C.ENERGY.write}, a show ${C.ENERGY.perform}. Rest gives ${-C.ENERGY.rest}; a new month gives some back.`),
+    meter('Energy',state.energy,'energy',`Energy. Writing and recording take ${C.ENERGY.write}, a show ${C.ENERGY.perform}. Rest gives ${-C.ENERGY.rest}, and a new week up to ${C.recovery(state)}.`),
     meter('Hype',state.hype,'hype','Hype. Releases, shows and buzz raise it; it cools every month.'),
     meter('Respect',state.respect,'star','Respect. Quality, battles and good press raise it.'));
   badge();
   $('hud-phone').disabled=busy;
   const dev=Box.device(state);$('hud-phone-word').textContent=dev.hud;$('hud-phone').setAttribute('aria-label',dev.label);
-  const obj=Nx.objectives(state),nx=Nx.next(state),main=obj.main;
-  const goal=showing?null:HOTSPOTS.some(h=>h.id===nx?.spot)?nx.spot:HOTSPOTS.some(h=>h.id===main?.spot)?main.spot:null;
-  const h=home(),room=A.present(state),att=A.attention(state);
+  const goal=showing||state.ended?null:goalSpot();
+  const h=home(),room=A.present(state),att=roomBadges();
   if(h){if(h.goalId!==goal)h.setGoal(goal);
     const key=room.map(o=>`${o.id}:${o.label}:${o.verb}`).join('|');if(h.roomKey!==key){h.roomKey=key;h.setObjects(room);}
     const bk=JSON.stringify(att);if(h.badgeKey!==bk){h.badgeKey=bk;h.setBadges(att);}
     const pl=bestPlaque();if(h.plaque!==pl)h.setPlaque(pl);
-    const dv=devices();if(JSON.stringify(h.devices)!==JSON.stringify(dv))h.setDevices(dv);}
-  const o=$('objective');o.hidden=!main||showing||!!state.ended;
-  if(main&&!o.hidden){
-    const hud=id=>el('img',{class:'obj-icon',src:`assets/ui/hud/${id}.webp`,alt:'','aria-hidden':'true'});
-    const same=nx&&!nx.because&&nx.spot===main.spot;
-    o.replaceChildren(...[
-      el('button',{type:'button',class:'obj-main',disabled:busy,onclick:()=>goDo(main)},
-        el('span',{class:'eyebrow'},hud('objective'),main.guide?`OBJECTIVE ${main.guide.step} OF ${main.guide.total}`:'OBJECTIVE'),el('strong',{text:main.goal}),el('span',{class:'objective-detail',text:main.detail}),same?el('span',{class:'obj-cost'},hud('tap'),nx.cost):null),
-      nx&&!same?el('button',{type:'button',class:'obj-next',disabled:busy,onclick:()=>goDo(nx),title:nx.because??null},
-        hud(nx.because?'warning':'tap'),el('span',{},el('b',{text:'Next: '}),nx.text),el('small',{text:nx.because?`${nx.because.split('. ')[0]}. ${nx.cost}`:nx.cost})):null,
-      ...obj.optional.map(x=>el('button',{type:'button',class:`obj-opt${x.urgency>=70?' urgent':''}`,disabled:busy,onclick:()=>goDo(x)},
-        hud(x.locked?'locked':x.urgency>=70?'hourglass':'optional'),el('span',{},el('b',{text:x.goal}),el('small',{text:x.locked?`${x.locked.split('. ')[0]}. ${x.detail}`:x.detail}))))].filter(Boolean));
-  }
+    const dv=devices();if(JSON.stringify(h.devices)!==JSON.stringify(dv))h.setDevices(dv);h.setOutlines(!!Display.settings().outlines);}
+  drawPlanner(showing);
   $('hud-end').disabled=busy||state.pendingShow||!!state.pendingInterview||!!state.pendingBattle||!!state.pendingShowcase;$('hud-end').classList.toggle('primary',!state.actionsLeft);$('hud-skip').disabled=$('hud-end').disabled;
   $('leave-show').hidden=!document.body.classList.contains('show-mode');$('leave-show').textContent=ivFreestyle?'Stop the beat':state.pendingShowcase?'Walk out':state.pendingBattle?'Walk off':'Leave the venue';
-  const focused=document.activeElement?.closest?.('.hot-item')?.dataset.spot;
-  const count=att;
-  $('hotbar').replaceChildren(...room.map(h=>{
-    const act=SPOT_ACTION[h.id],why=act?C.blocked(state,act):null,tip=act?`${h.verb}: ${Nx.cost(state,act)}${why?`. ${why}`:''}`:h.verb;
-    return el('button',{type:'button',class:`hot-item${h.id===goal?' goal':''}${why?' locked':''}`,'data-spot':h.id,disabled:busy,onclick:()=>useSpot(h.id),title:tip,'aria-description':tip},
-      el('img',{class:'hot-icon',src:`assets/ui/${h.icon}.webp`,alt:'','aria-hidden':'true'}),el('strong',{text:h.label}),el('small',{text:why?why.split(/[.:(]/)[0].trim():act?`${h.verb} · ${Nx.cost(state,act).replace('1 action · ','')}`:h.verb}),
-      count[h.id]?el('b',{class:`hot-badge${h.id==='bed'?' warn':''}`,'aria-label':h.id==='bed'?'Low energy':`${count[h.id]} waiting`,text:h.id==='bed'?'!':String(count[h.id])}):null);}));
-  if(focused)document.querySelector(`.hot-item[data-spot="${focused}"]`)?.focus({preventScroll:true});
+  drawHub();
   const latest=state.log[0];
-  $('action-hint').textContent=state.actionsLeft?latest?.text??'':C.lastWeek(state)?'No actions left. End the month to get paid.':'No actions left this week. End the week for seven more.';
-  $('action-hint').className='action-hint '+(state.actionsLeft?latest?.tone??'':'');
+  $('action-hint').textContent=latest?.text??'';
+  $('action-hint').className='action-hint '+(latest?.tone??'');
   callCard(showing||busy||!!panel||!!state.ended||!!document.querySelector('dialog[open]')||!!state.pendingShow||!!state.pendingInterview||!!state.pendingBattle||!!state.pendingShowcase);
   if(panel)renderPanel();
 }
 // The phone's count: unread messages and invites, rivalry developments and a meeting to go to.
 function badge(){
   const waiting=A.phoneCount(state);
-  $('phone-badge').hidden=!waiting;$('phone-badge').textContent=String(waiting);
+  $('phone-badge').hidden=!waiting;$('phone-badge').textContent=waiting>99?'99+':String(waiting);
 }
-const SPOT_ACTION={mic:'record',bed:'rest'};
-// From the objectives card: an apartment object, the phone, or the end of the month.
+// ---------- the planner beside the room (planner.js, planner-ui.js) ----------
+// Open: beside the room on a wide screen, a drawer over its foot on a small one. Shut: a bar with the next thing on it.
+const wide=matchMedia('(min-width:1100px) and (min-height:560px)');
+let plannerOpen=null;   // null: open where there's room for it
+const plannerShown=()=>plannerOpen??(wide.matches&&Display.settings().planner!==false);
+wide.addEventListener('change',()=>{plannerOpen=null;if(active)render();});
+function togglePlanner(on=!plannerShown()){plannerOpen=on;if(wide.matches)Display.set({planner:on});if(on)shutMenu();render();}
+function drawPlanner(showing){
+  const root=$('planner'),open=plannerShown();root.hidden=showing||!!state.ended;
+  $('play').classList.toggle('planning',open&&!root.hidden);
+  if(root.hidden)return;
+  const change=run=>{try{run();}catch(e){toast(e.message);return;}save();render();};
+  renderPlanner({state,root,open,busy,on:{toggle:()=>togglePlanner(),start:x=>startItem(x),end:()=>endWeek(),add:x=>change(()=>Plan.add(state,x)),drop:id=>change(()=>Plan.remove(state,id)),move:(id,by)=>change(()=>Plan.move(state,id,by)),
+    fill:()=>change(()=>{const n=Plan.view(state).items.length;Plan.suggestPlan(state);if(Plan.view(state).items.length===n)toast('Nothing else worth doing fits. Play it by ear.');}),
+    first:()=>change(()=>Plan.expiringFirst(state)),auto:v=>change(()=>Plan.setAuto(state,v)),focus:id=>change(()=>Plan.setFocus(state,id))}});
+}
+// Start something from the plan. Looking costs nothing and ticks nothing off by itself, so free items go when you open them.
+function startItem(x){
+  if(busy)return;if(!wide.matches)plannerOpen=false;
+  if(x.why){toast(x.why);return;}
+  if(x.planned!==false&&!x.action&&Plan.ensure(state).queue.some(q=>q.id===x.id)){Plan.remove(state,x.id);save();render();}
+  route(x.go,x);
+}
+// ---------- the five headings under the room (hub.js) ----------
+let menuOpen=null;
+function shutMenu(){if(menuOpen){menuOpen=null;$('hub-menu').hidden=true;}}
+function drawHub(){
+  const menus=Hub.menus(state),was=document.activeElement?.closest?.('#hotbar,#hub-menu')?document.activeElement.dataset.key:null;
+  if(busy||panel)menuOpen=null;
+  $('hotbar').replaceChildren(...menus.map(m=>el('button',{type:'button',class:`cat-item${menuOpen===m.id?' on':''}`,'data-cat':m.id,'data-key':m.id,'aria-expanded':String(menuOpen===m.id),'aria-controls':'hub-menu',disabled:busy,onclick:()=>{const at=menuOpen;closePanel();if(!wide.matches)plannerOpen=false;menuOpen=at===m.id?null:m.id;render();if(menuOpen)$('hub-menu').querySelector('button')?.focus({preventScroll:true});}},
+    el('img',{class:'hot-icon',src:`assets/ui/${m.icon}.webp`,alt:'','aria-hidden':'true'}),el('strong',{text:m.label}))));
+  const box=$('hub-menu'),m=menus.find(m=>m.id===menuOpen);box.hidden=!m;
+  if(m){box.setAttribute('aria-label',m.label);box.dataset.cat=m.id;
+    box.replaceChildren(...m.items.map(i=>el('button',{type:'button',class:`hub-item${i.why?' locked':''}`,'data-go':i.id,...(i.spot?{'data-spot':i.spot}:{}),'data-key':`${m.id}:${i.id}`,disabled:busy,title:i.why??null,onclick:()=>{shutMenu();render();route(i.id);}},
+      el('img',{class:'hot-icon',src:`assets/ui/${i.icon}.webp`,alt:'','aria-hidden':'true'}),el('span',{},el('strong',{text:i.label}),el('small',{text:i.why?i.why.split(/[.:(]/)[0].trim():i.detail})))));}
+  if(was)document.querySelector(`#hotbar [data-key="${was}"],#hub-menu [data-key="${was}"]`)?.focus({preventScroll:true});
+}
+addEventListener('pointerdown',e=>{if(menuOpen&&!e.target.closest?.('#hub-menu,#hotbar')){shutMenu();render();}},true);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&menuOpen){e.preventDefault();e.stopImmediatePropagation();const m=menuOpen;shutMenu();render();document.querySelector(`.cat-item[data-cat="${m}"]`)?.focus({preventScroll:true});}},true);
+
+// Where a name leads: the menus, the plan and the screen after something all use the same ones. Going costs nothing,
+// except rest and an interview you chose to do, which start on the spot.
+const desk=tab=>()=>{laptopTab=tab;openPanel('laptop');};
+const ROUTES={
+  end:()=>endWeek(),home:()=>{},write:a=>{nextBeat=a||null;openPanel('notebook');if(a)toast('That beat will be waiting when you record.');},diss:()=>{openPanel('notebook');openDiss(null);},
+  record:a=>{const [id,...beat]=(a??'').split(':');if(id&&beat.length)beatPick[+id]=beat.join(':');if(!id||!quickRecord({action:'record',song:+id}))openPanel('mic');},studios:()=>openPanel('mic'),
+  beat:a=>openBeats({type:state.songs.find(s=>s.id===+a)?.type,forSong:+a}),beats:a=>openBeats({producer:a}),
+  mix:a=>openMix(+a,'flow'),album:()=>openAlbumStudio(),collab:a=>startCollab(a),
+  release:a=>{desk('music')();if(a)openRelease(+a);},desk:desk('music'),gear:desk('gear'),money:desk('money'),career:desk('stats'),history:desk('history'),charts:desk('stats'),
+  rollout:a=>{openPanel('laptop');a?openRollout('song',+a):openRollout();},campaign:()=>{openPanel('laptop');openRollout();},
+  contracts:()=>openPanel('labels'),labels:()=>openPanel('labels'),compare:()=>openPanel('compare'),offer:a=>{offerView=state.labels.offers.find(o=>String(o.id)===a)?.id??null;openPanel('offer');},
+  lawyer:a=>{const o=state.labels.offers.find(o=>String(o.id)===a);if(o){enterNegotiation(o.id);setTimeout(()=>{const d=$('ng-box').querySelector('.ng-other');if(d){d.open=true;d.scrollIntoView({block:'center'});}},500);}},
+  rights:()=>{openPanel('laptop');openRights();},team:()=>{Object.assign(teamView,{page:'desk',note:null});openPanel('team');},house:()=>openHouse(),holdings:()=>openHoldings(),disputes:()=>openPanel('disputes'),
+  phone:()=>openPanel('phone'),feed:()=>{hubTab='feed';hubThread=null;openPanel('phone');},media:()=>openPanel('media'),interview:a=>bookInterview(a),people:()=>{netTab='people';openPanel('network');},rivals:()=>openPanel('rivals'),
+  bed:()=>openPanel('bed'),rest:()=>rest(),venue:a=>{venueRoom=a??'outside';Live.visit(state);save();openPanel('venue');},tour:()=>{tourDraft=null;openPanel('tour');},
+  sponsors:()=>openMerch('sponsors'),merch:()=>openMerch('shop'),shop:()=>openPanel('shop'),meeting:()=>enterMeeting()
+};
+function route(to){
+  if(stuck())return;const [k,...a]=String(to??'').split(':'),run=ROUTES[k];
+  closePanel();shutMenu();
+  if(run)run(a.join(':')||null);else if(PANELS[k])openPanel(k);
+  render();
+}
+// A collaborative album with a producer: open the one you've started, or start it.
+async function startCollab(producer){
+  const have=Art.Album.drafts(state).find(p=>p.type==='collaborative'&&p.partner===producer);
+  if(have)return openAlbumStudio(have.id);
+  await artistryChange(copy=>{const p=Art.Album.create(copy,{type:'collaborative'});Art.Album.update(copy,p.id,{partner:producer});return p.id;},id=>openAlbumStudio(id));
+}
+// ---------- the screen after something (flow.js) ----------
+// Shown over wherever you finished. leave(then) closes that place first. False if there's nothing worth showing.
+let flowTimer=null;
+function showFlow(kind,ref,{leave=null}={}){
+  const x=active?Flow.after(state,kind,ref):null,d=$('flow');if(!x||d.open)return false;
+  if(kind==='wrote'){const s=state.songs.find(s=>s.id===ref),b=s&&B.find(state,songBeat(s),s.type);if(b){const own=beatPick[ref]!=null;x.line=`It'll go over "${b.name}"${own?'':' unless you choose another'}.`;if(own)x.steps=Flow.pipeline(state,{...s,instrumental:b});}}
+  let pick=null;const stop=()=>{clearInterval(flowTimer);flowTimer=null;d.querySelector('.flow-auto')?.remove();};
+  d.replaceChildren(flowCard(x,{onPick:p=>{pick=p;d.close();},close:leave?'Return to your place':'Stay here'}));
+  d.onclose=async()=>{
+    d.onclose=null;stop();if(!active)return;
+    if(pick?.plan){try{Plan.add(state,pick.plan);save();toast(`On your plan: ${pick.plan.goal}.`);}catch(e){toast(e.message);}}
+    const on=async()=>{
+      await checkGuide();if(!active)return;
+      if(pick?.go)pick.item?startItem(pick.item):route(pick.go);
+      if(kind==='recorded'&&!['mix','album'].includes(pick?.go?.split(':')[0]))showStudioEvent();
+      render();
+    };
+    leave?leave(on):on();
+  };
+  // You may still be hitting pads or skipping lines when this comes up: the first moment of keys goes nowhere.
+  const shown=performance.now();d.onkeydown=e=>{if(performance.now()-shown<900&&e.key!=='Tab')e.preventDefault();};
+  d.showModal();d.scrollTop=0;(d.querySelector('.flow-main:not(:disabled)')??d.querySelector('.flow-home')).focus({preventScroll:true});
+  // The plan running itself: a few seconds to change your mind. Any key or click stops the clock.
+  if(x.auto&&!x.primary.why){
+    let n=6;const note=el('p',{class:'flow-auto',role:'status'}),tick=()=>{if(--n<=0){stop();pick=x.primary;d.close();return;}note.textContent=`Starting in ${n}. Tap anywhere to stay here.`;};
+    d.querySelector('.flow-main').after(note);tick();flowTimer=setInterval(tick,1000);
+    const guard=d.onkeydown;d.onpointerdown=stop;d.onkeydown=e=>{guard(e);stop();};
+  }
+  return true;
+}
+// From the objects and the phone: a spot in the apartment, or the end of the week.
 // Quick repeats (section 16I): once you've recorded a song, "Record" from the objectives or the week's plan goes
 // straight into the booth with the song's beat and the room you used last. The mic still has every choice.
 function quickRecord(x){
@@ -1517,7 +1643,6 @@ function quickRecord(x){
   if(state.pendingTake)toast(`Straight to the booth: "${song.title}", ${C.ROOMS[room].label.toLowerCase()}. The mic has the other choices.`);
   return true;
 }
-function goDo(x){if(busy)return;if(x.spot==='laptop'&&x.action==='release')laptopTab='music';if(String(x.id).startsWith('arc:'))laptopTab='stats';if(!quickRecord(x))go(x.spot);}
 function go(spot){
   if(busy)return;
   if(spot==='end'){endWeek();return;}
@@ -1541,7 +1666,7 @@ function closePanel(){
   if(!panel)return;
   const was=panelBack[0]??panel;panel=null;panelBack=[];web.dialed=false;$('panel').hidden=true;$('panel').replaceChildren();home()?.setControls(true);
   queueMicrotask(render);
-  document.querySelector(`.hot-item[data-spot="${was}"]`)?.focus({preventScroll:true});
+  if(!document.querySelector('dialog[open]')&&(!document.activeElement||document.activeElement===document.body))document.querySelector('#hotbar button')?.focus({preventScroll:true});
 }
 addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!document.querySelector('dialog[open]')){e.preventDefault();panelBack.length?back():closePanel();}});
 // One back-and-close rule everywhere (section 16I): Esc does what the visible leave button does, with the same
@@ -1572,19 +1697,19 @@ function frame(title,sub,...body){
     el('button',{class:'ghost-button panel-close',type:'button','aria-label':'Close',text:'✕',onclick:closePanel})),...body.filter(x=>x!=null&&x!==false)];
 }
 function renderPanel(){
-  const p=$('panel');p.hidden=false;
+  const p=$('panel'),fresh=p.hidden||p.getAttribute('aria-label')!==panel;p.hidden=false;
   p.className=`spot-panel ${panel==='laptop'||panel==='media'||panel==='rivals'||panel==='diss'||panel==='labels'||panel==='offer'||panel==='compare'||panel==='dna'||panel==='studio'||panel==='release'||panel==='reactions'||panel==='radio'||panel==='magazines'||panel==='plaques'||panel==='calendar'||panel==='network'||panel==='business'||panel==='venue'||panel==='tour'||panel==='rights'||panel==='team'||panel==='rollout'||panel==='merch'||panel==='house'?'wide':panel==='phone'?'phone':panel==='exit'?'map':''} p-${panel}`;
   p.setAttribute('aria-label',panel);
-  p.replaceChildren(...(PANELS[panel]?.()??[]));
+  p.replaceChildren(...(PANELS[panel]?.()??[]));if(fresh)p.scrollTop=0;
 }
-const PANEL_NAMES={house:'your label',merch:'the merch shop',rollout:'the rollout',team:'your team',rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'open business',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
+const PANEL_NAMES={house:'your label',merch:'the merch shop',rollout:'the rollout',team:'your team',rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'what needs you',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
 const PANELS={
   venue:()=>venuePanel(),
   tour:()=>tourPanel(),
   business:()=>{
-    const list=Biz.open(state);
-    const goTo=x=>()=>{if(x.go.thread){hubTab='messages';hubThread=x.go.thread;Box.read(state,x.go.thread);save();sub('phone');}else if(x.go.panel==='meeting')enterMeeting();else if(x.go.panel==='disputes')sub('disputes');else if(x.go.panel==='rights')openRights(x.go.page);else if(x.go.panel==='merch')openMerch('sponsors');else if(x.go.panel==='holdings')openHoldings();else if(x.go.panel==='house')openHouse(x.go.page);else{if(x.go.panel==='team')Object.assign(teamView,{page:'desk',note:null});sub(x.go.panel);}};
-    return frame('Open business','What\'s waiting on you in the business: answers, meetings, money, favours and fights.',
+    const list=Hub.needs(state);
+    const goTo=x=>()=>{if(typeof x.go==='string'){route(x.go);return;}if(x.go.thread){hubTab='messages';hubThread=x.go.thread;Box.read(state,x.go.thread);save();sub('phone');}else if(x.go.panel==='meeting')enterMeeting();else if(x.go.panel==='disputes')sub('disputes');else if(x.go.panel==='rights')openRights(x.go.page);else if(x.go.panel==='merch')openMerch('sponsors');else if(x.go.panel==='holdings')openHoldings();else if(x.go.panel==='house')openHouse(x.go.page);else{if(x.go.panel==='team')Object.assign(teamView,{page:'desk',note:null});sub(x.go.panel);}};
+    return frame('Needs you','Appointments, answers, money and fights, most pressing first. Messages stay on your phone.',
       list.length?el('ul',{class:'biz-list'},...list.map(x=>el('li',{},el('button',{type:'button',class:`biz-item${x.urgent?' urgent':''}`,onclick:goTo(x)},
         el('img',{src:x.icon,alt:'','aria-hidden':'true'}),el('span',{},el('strong',{text:x.title}),el('small',{text:x.detail})),x.urgent?el('em',{text:'Now'}):null))))
         :el('p',{class:'muted',text:'Nothing open. Nobody is waiting on you.'}));
@@ -1665,7 +1790,7 @@ const PANELS={
     el('div',{class:'choices'},choice('Rest',`Recharge. ${cost('rest')}`,C.blocked(state,'rest'),rest),
       choice('Take the week off','No studio, no phone. The only real cure for burnout: this week\'s actions are gone and the hype cools a little.',Arc.breakBlocked(state),takeBreak),
       C.lastWeek(state)?choice('Sleep until next month',`Ends ${C.dateLabel(state)}: ${V.term(state,'plays')} pay out, and ${money(C.livingCost(state))} goes on rent and bills.`,null,endWeek,state.actionsLeft?'':'hot')
-        :choice('Sleep until next week',`${C.weekLabel(state)} ends. Seven new actions and +${C.WEEK_RECOVERY} energy. Pay and rent come at the end of the month.`,null,endWeek,state.actionsLeft?'':'hot'))),
+        :choice('Sleep until next week',`${C.weekLabel(state)} ends. Seven new actions and up to +${C.recovery(state)} energy. Pay and rent come at the end of the month.`,null,endWeek,state.actionsLeft?'':'hot'))),
   wardrobe:()=>{
     const look=lookFor(state.build);
     return frame('Wardrobe',null,el('div',{class:'wardrobe'},el('div',{class:'wardrobe-look',style:{backgroundImage:`url("${look.portraits}")`,backgroundPosition:`${EXPRESSION_X.neutral} 0`},role:'img','aria-label':look.name}),
@@ -2289,8 +2414,15 @@ function hubInvites(inv){
       x.short&&!x.used&&!x.expired?el('p',{class:'muted',text:`They had trouble reaching you, so it's only open ${Tech.BEHIND_WEEKS} weeks. A newer phone fixes that.`}):null,
       x.used||x.expired?null:gig?choice('Book the show',why||cost('perform'),why,perform,'hot')
         :choice('Book the interview',why||cost('interview'),why,()=>bookInterview(o.id),'hot'),
+      x.used||x.expired?null:planIt(`invite:${x.id}`),
       gig?null:el('button',{type:'button',class:'link-button',text:'See every show',onclick:()=>sub('media')}));
   })];
+}
+// Put it on the week's plan for later, which also tells them you're coming.
+function planIt(key){
+  const x=Plan.suggestions(state,{all:true}).find(y=>y.id===key);if(!x)return null;
+  if(Plan.ensure(state).queue.some(q=>q.key===key))return el('p',{class:'muted',text:'On your plan.'});
+  return choice('Plan it for later','Goes on your week. They\'ll expect you.',null,()=>{try{Plan.add(state,x);}catch(e){toast(e.message);return;}save();render();},'small');
 }
 // Everyone in your phone, and where you stand with them.
 // Calls and pages, newest first; and what's waiting on the machine, in voicemail or on the pager.
@@ -2458,7 +2590,7 @@ function releasePanel(){
   const next=monthName(state.month+1);
   const go=()=>{
     const plan={cover:rp.cover,feature:rp.feature};
-    if(rp.when==='next'){act('release',()=>Rel.schedule(state,song.id,plan),()=>`OUT IN ${next.toUpperCase()}`);rp=null;return;}
+    if(rp.when==='next'){act('release',()=>Rel.schedule(state,song.id,plan),()=>`OUT IN ${next.toUpperCase()}`,{card:()=>['scheduled',song.id]});rp=null;return;}
     releaseSong(song.id,plan);rp=null;
   };
   return frame(`Release "${song.title}"`,diss?'A diss goes out now, while it\'s hot. Pick the cover.':'Pick a cover, a date and a guest. Then put it out.',
@@ -2500,9 +2632,15 @@ function reactionsPanel(){
         song?.campaign?.channels?el('p',{class:'muted rx-campaign',text:`Campaign (${song.campaign.by==='you'?'yours':L.label(song.campaign.by)?.short??'the label'}): ${Camp.describe(song.campaign)}.${Camp.share(song)?` About ${fmt(Camp.share(song))} of the new listeners came from it.`:''}`}):null,
         r.voices.length?el('h3',{class:'phone-h',text:'THE INDUSTRY'}):null,
         ...r.voices.map(v=>el('article',{class:'message from-npc'},el('header',{},face(v.portraits,v.mood,'message-face'),el('strong',{text:`${v.who} · ${v.role}`})),el('p',{text:v.text}))))),
+    nextUp(),
     el('button',{type:'button',class:'link-button',text:'Back to the laptop',onclick:()=>{rv=null;goTo('laptop');}}));
 }
 function showReactions(view){rv=view;sub('reactions');}
+// Right after a release, the page about it also says what to do next.
+function nextUp(){
+  if(!rv?.fresh)return null;const x=rv.album?Flow.after(state,'project',rv.album):Flow.after(state,'released',rv.songId);
+  return x?flowCard({...x,auto:false},{inline:true,onPick:p=>{if(p?.plan){try{Plan.add(state,p.plan);save();toast(`On your plan: ${p.plan.goal}.`);}catch(e){toast(e.message);}render();}if(p?.go)p.item?startItem(p.item):route(p.go);}}):null;
+}
 
 // Places on the city map, by position on the art. Only the Underground is open in this version.
 // What each place on the map does (apartment.js says where it is).
@@ -2708,18 +2846,15 @@ function calendarPanel(){
     el('strong',{text:`Week ${i+1}`}),el('span',{text:i<w?'Done':i===w?`${state.actionsLeft} of ${C.ACTIONS_PER_WEEK} actions left`:i===C.WEEKS_PER_MONTH-1?'Month ends':'Coming up'}))));
   let body;
   if(calTab==='week'){
-    const p=Cal.plan(state),week=Cal.thisWeek(state).filter(x=>!x.appointment);
-    const slots=[];for(const st of p.steps)for(let k=0;k<Math.max(1,st.actions);k++)slots.push(st.action);while(slots.length<state.actionsLeft)slots.push(null);
+    const plan=Plan.view(state),week=Cal.thisWeek(state).filter(x=>!x.appointment);
     body=[strip,
       el('h3',{class:'phone-h',text:`APPOINTMENTS${appts.length?` · ${appts.length}`:''}`}),
       appts.length?el('ul',{class:'cal-list appts'},...appts.map(calAppointment)):el('p',{class:'muted',text:'Nobody is waiting on you.'}),
       el('h3',{class:'phone-h',text:'THIS WEEK'}),
       week.length?el('ul',{class:'cal-list'},...week.map(calItem)):el('p',{class:'muted',text:'Nothing else falls this week.'}),
-      el('h3',{class:'phone-h',text:'A PLAN FOR THE WEEK'}),
-      el('div',{class:'cal-slots','aria-label':`${state.actionsLeft} actions left`},...slots.map((a,i)=>el('span',{class:a?`on a-${a}`:null,title:a??'free'},a?el('img',{src:`assets/ui/activities/${a==='meeting'?'deal':a}.webp`,alt:a}):null))),
-      p.steps.length?el('ol',{class:'cal-plan'},...p.steps.map(st=>el('li',{},el('button',{type:'button',class:'link-button',text:st.goal,onclick:()=>{if(!quickRecord(st))calGo({spot:st.spot});}}),el('small',{text:st.cost}))))
-        :el('p',{class:'muted',text:state.actionsLeft?'Nothing pressing fits what you have left. Rest, or end the week.':'No actions left. End the week.'}),
-      el('p',{class:'muted small',text:`After the plan: ${p.left} action${p.left===1?'':'s'} left, energy about ${p.energy}. A suggestion from what's most pressing; nothing is booked.`})];
+      el('h3',{class:'phone-h',text:'YOUR PLAN'}),
+      plan.items.length?el('ol',{class:'cal-plan'},...plan.items.filter(x=>x.when!=='gone').map(x=>el('li',{},el('button',{type:'button',class:'link-button',text:x.goal,onclick:()=>startItem(x)}),el('small',{text:`${x.when==='now'?'':x.when==='next'?'Next week · ':'Later · '}${x.cost}`})))):el('p',{class:'muted',text:'Nothing planned yet.'}),
+      el('button',{type:'button',class:'ghost-button',text:'Open the planner',onclick:()=>{closePanel();togglePlanner(true);}})];
   }else{
     body=Cal.months(state).map(mo=>el('section',{class:'cal-month'},el('h3',{class:'phone-h',text:monthName(mo.month).toUpperCase()}),
       el('ol',{class:'cal-grid'},...mo.weeks.map(wk=>el('li',{class:wk.past?'past':wk.now?'now':null},el('strong',{text:`Week ${wk.n}`}),
@@ -2822,8 +2957,8 @@ function studioPanel(){
   return frame(shown.label,null,renderStudioEvent({event:shown,outcome:studioOutcome,onChoose:id=>artistryChange(copy=>Art.Studio.choose(copy,id),r=>{studioOutcome=r;}),onDone:()=>{studioOutcome=null;if(panelBack.length)back();else closePanel();}}));
 }
 // The album studio is a room of its own: the workstation, with the running order on the desk (album-studio-ui.js).
-function openAlbumStudio(){
-  if(busy||asOpening)return;asOpening=true;const career=state,drafts=Art.Album.drafts(state);asView={id:drafts.length===1?drafts[0].id:null,pending:false};closePanel();
+function openAlbumStudio(id=null){
+  if(busy||asOpening)return;asOpening=true;const career=state,drafts=Art.Album.drafts(state);asView={id:id??(drafts.length===1?drafts[0].id:null),pending:false};closePanel();
   fadeThrough(()=>{asOpening=false;if(!active||state!==career){asView=null;return;}if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
     document.body.classList.add('interview-mode');$('album-studio').hidden=false;renderStudioRoom();render();},150);
 }
@@ -2838,6 +2973,7 @@ async function studioChange(run,done){
   catch(e){toast(e.message);}finally{view.pending=false;if(asView===view)renderStudioRoom();}
 }
 async function exitAlbumStudio(then){
+  if(!asView)return;   // already on the way out
   asView=null;await fadeThrough(()=>{$('album-studio').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('laptop'));render();}},150);
   if(active){await whenHome();if(then)then();else if(!panel){laptopTab='music';openPanel('laptop');}}
 }
@@ -2996,7 +3132,7 @@ function businessCard(monthN){
   return el('section',{class:'biz-card'},el('img',{class:'biz-scene',src:items[0].image,alt:''}),
     el('div',{},el('h3',{class:'phone-h',text:'THE BUSINESS'}),el('ul',{class:'log'},...items.slice(0,4).map(x=>el('li',{text:x.text})))));
 }
-function showReport(before,skipped=null){
+function showReport(before,skipped=null,then=null){
   // Your label's money has its own row, so take it out of streaming income.
   const d=$('report'),income=state.stats.earnings-before.earnings-(state.imprint&&state.imprint.founded<=before.month?state.imprint.lastEarn??Math.max(0,state.imprint.lastNet??0):0),streams=state.stats.lifetimeStreams-before.streams;
   const recouped=before.recouped===null?0:(state.deal?state.deal.recouped:state.pastDeals?.at(-1)?.recouped??before.recouped)-before.recouped;
@@ -3046,6 +3182,6 @@ function showReport(before,skipped=null){
     upcomingBlock(),
     yearCard(state),
     el('button',{class:'cta',value:'ok',text:state.ended?'See your legacy':`On to ${C.dateLabel(state)}`})));
-  d.onclose=()=>{if(state.ended&&active)openLegacy(state);};
+  d.onclose=()=>{d.onclose=null;if(!active)return;if(state.ended)openLegacy(state);else then?.();};
   d.showModal();
 }

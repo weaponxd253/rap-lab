@@ -103,7 +103,7 @@ test('requests: films and samples over your limit, never a commercial or somebod
 });
 
 test('an assistant rests you with what\'s left of the week, through your own actions',()=>{
-  const s=career();steady(put(s,'assistant'));s.energy=30;s.actionsLeft=2;T.weekly(s);assert.equal(s.actionsLeft,0);assert.equal(s.energy,70);assert.ok(T.setTask(s,'assistant','rest','off')===undefined);assert.throws(()=>T.setTask(s,'assistant','rest','ask'),/setting/);
+  const s=career();steady(put(s,'assistant'));s.energy=30;s.actionsLeft=2;T.weekly(s);assert.equal(s.actionsLeft,0);assert.equal(s.energy,90);assert.ok(T.setTask(s,'assistant','rest','off')===undefined);assert.throws(()=>T.setTask(s,'assistant','rest','ask'),/setting/);
 });
 
 test('the manager\'s seat is the one you already know',()=>{
