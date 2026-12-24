@@ -14,7 +14,7 @@ const career=(year=2004,o={},id='badges')=>{const s=C.startCareer(freshBuild(),{
 const got=s=>B.ACHIEVEMENTS.filter(a=>a.test(s)).map(a=>a.id.slice(8));
 const has=(s,id)=>got(s).includes(id);
 const own=(s,ids,paid=100)=>ids.forEach(id=>W.receive(s,id,{paid}));
-const best=(s,occ)=>{let o=W.suggest(s,occ),at=F.appeal(s,o,occ).score;for(let i=0;i<3;i++)for(const x of W.ITEMS)if(W.owns(s,x.id))for(const c of x.colours){const q=W.withItem(o,x.id,c),n=F.appeal(s,q,occ).score;if(n>at){o=q;at=n;}}W.wear(s,o,occ);return at;};
+const best=(s,occ)=>{let o=W.suggest(s,occ),at=F.appeal(s,o,occ).score;for(let i=0;i<3;i++)for(const x of W.ITEMS)if(W.owns(s,x.id)&&!W.hatBlocked(s,x.id))for(const c of x.colours){const q=W.withItem(o,x.id,c),n=F.appeal(s,q,occ).score;if(n>at){o=q;at=n;}}W.wear(s,o,occ);return at;};
 
 test('twelve badges with pictures, on the wall once each, and a career that never opens the wardrobe is untouched',()=>{
   assert.equal(B.ACHIEVEMENTS.length,12);assert.equal(new Set(A.ACHIEVEMENTS.map(a=>a.id)).size,A.ACHIEVEMENTS.length);

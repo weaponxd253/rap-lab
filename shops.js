@@ -96,7 +96,7 @@ const CUT=15,DYE=45,nice=n=>Math.round(n/(n<100?1:n<1000?10:50))*(n<100?1:n<1000
 const now=state=>{const b=W.body(state);return {hair:b.hair??W.ownHair(state,b),hairColor:b.hairColor};};
 // What this change costs: the cut, and the color if that's new. Going back to your own is a cut too.
 export function cutPrice(state,hair,hairColor){const b=now(state);return nice(((hair!==b.hair?CUT:0)+(hairColor!==b.hairColor?DYE:0))*W.times(state)*(1-discount(state,'barber')));}
-export function cutBlocked(state,hair,hairColor){const no=W.hairBlocked(W.body(state).face??state.build?.look,hair);if(no)return no;const p=cutPrice(state,hair,hairColor),b=now(state);return hair===b.hair&&hairColor===b.hairColor?'Pick a cut or a color first.':state.ended?'This career is over.':state.cash<p?`That's ${usd(p)}.`:null;}
+export function cutBlocked(state,hair,hairColor){const no=W.cutBlocked(state,hair);if(no)return no;const p=cutPrice(state,hair,hairColor),b=now(state);return hair===b.hair&&hairColor===b.hairColor?'Pick a cut or a color first.':state.ended?'This career is over.':state.cash<p?`That's ${usd(p)}.`:null;}
 export function cut(state,hair,hairColor){
   const why=cutBlocked(state,hair,hairColor);if(why)throw new Error(why);const p=cutPrice(state,hair,hairColor);W.setBody(state,{hair,hairColor});Books.post(state,-p,'clothes','Haircut');know(state,'barber',5);return p;
 }
@@ -129,13 +129,13 @@ export const moves=occasion=>MOVES[occasion];
 // She works from your own rail and adds up to three pieces that are out now and that you can comfortably pay for, one change at a time,
 // and only while the whole outfit gets better for the occasion. Null when she can't beat what you wear already.
 export function plan(state,occasion){
-  const now=W.outfit(state,occasion),score=o=>W.suits(o,occasion).score,room=(state.cash-styleFee(state))*.1,pool=W.ITEMS.filter(x=>W.owns(state,x.id)||shopOf(x)&&W.stock(state,x)),cost=o=>W.missing(state,o).reduce((n,x)=>n+price(state,x),0);
+  const now=W.outfit(state,occasion),score=o=>W.suits(o,occasion).score,room=(state.cash-styleFee(state))*.1,pool=W.ITEMS.filter(x=>!W.hatBlocked(state,x.id)&&(W.owns(state,x.id)||shopOf(x)&&W.stock(state,x))),cost=o=>W.missing(state,o).reduce((n,x)=>n+price(state,x),0);
   const fits=o=>{const m=W.missing(state,o);return m.length<=3&&(!m.length||cost(o)<=room);};
   let o=[W.suggest(state,occasion),now].sort((a,b)=>score(b)-score(a))[0];
   for(let i=0;i<8;i++){
     let best=null,at=score(o)+.05,paid=Infinity;
     for(const x of pool){if(o[x.kind]?.id===x.id||x.kind==='chain'&&W.covers(o))continue;const q=W.withItem(o,x.id),n=score(q);if(n<at||!fits(q))continue;const c=cost(q);if(n>at||c<paid){best=q;at=n;paid=c;}}
-    if(o.hat){const q=W.without(o,'hat');if(score(q)>at){best=q;at=score(q);}}
+    if(o.hat&&!W.hatStays(state)){const q=W.without(o,'hat');if(score(q)>at){best=q;at=score(q);}}
     if(!best)break;o=best;
   }
   if(W.covers(o)&&o.chain&&!now.chain)o=W.without(o,'chain');

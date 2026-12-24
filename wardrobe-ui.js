@@ -51,17 +51,18 @@ export function renderWardrobe({state,view,act,onRender,side=null,toBarber=null,
           el('span',{class:mine?'wd-own':'wd-cost'},ICON(worn&&mine?'worn':mine?'owned':W.stock(state,x)?'sale':'locked'),document.createTextNode(worn&&mine?'Wearing':status(x))),Fashion.inFashion(state,x.id)?el('span',{class:'fa-in',text:'In fashion'}):null,Spon.sponsored(state,x)?el('span',{class:'fa-in',text:'Your sponsor'}):null)),
       el('button',{type:'button',class:'wd-star','aria-pressed':String(W.isFav(state,x.id)),'aria-label':`${W.isFav(state,x.id)?'Remove from':'Add to'} favorites: ${x.name}`,text:W.isFav(state,x.id)?'★':'☆',onclick:()=>act(()=>W.favourite(state,x.id))}),
       worn&&(x.colours.length>1||x.id.startsWith('start-')&&x.colours.length)?el('div',{class:'wd-colours',role:'radiogroup','aria-label':`Color of the ${x.name.toLowerCase()}`},...x.colours.map(q=>el('button',{type:'button',class:'wd-dot',role:'radio','aria-checked':String(on[x.kind].c===q),title:W.colourName(q),'aria-label':W.colourName(q),style:{background:hex(q)??W.AS_MADE},onclick:()=>put(q)})),el('span',{class:'muted',text:W.colourName(on[x.kind].c)})):null,
-      worn&&['hat','chain'].includes(x.kind)?el('button',{type:'button',class:'ghost-button',text:'Take it off',onclick:()=>set({draft:W.without(on,x.kind),open:null})}):null);
+      worn&&['hat','chain'].includes(x.kind)&&!(x.kind==='hat'&&W.hatStays(state))?el('button',{type:'button',class:'ghost-button',text:'Take it off',onclick:()=>set({draft:W.without(on,x.kind),open:null})}):null);
   }
   function clothes(){
-    const list=W.ITEMS.filter(x=>x.kind===view.kind&&(W.owns(state,x.id)||W.stock(state,x))&&(view.show==='all'||view.show==='own'&&W.owns(state,x.id)||view.show==='shop'&&!W.owns(state,x.id)||view.show==='fav'&&W.isFav(state,x.id))
+    const no=view.kind==='hat'?W.ITEMS.filter(x=>x.kind==='hat').map(x=>W.hatBlocked(state,x.id)).find(Boolean):null,list=W.ITEMS.filter(x=>x.kind===view.kind&&!W.hatBlocked(state,x.id)&&(W.owns(state,x.id)||W.stock(state,x))&&(view.show==='all'||view.show==='own'&&W.owns(state,x.id)||view.show==='shop'&&!W.owns(state,x.id)||view.show==='fav'&&W.isFav(state,x.id))
       &&(!view.era||W.eraOf(x)?.label===view.era)&&(!view.brand||x.brand===view.brand)&&(!view.rarity||x.rarity===view.rarity)).sort((x,y)=>W.owns(state,y.id)-W.owns(state,x.id)||y.from-x.from||W.price(state,x)-W.price(state,y));
     const seen=W.ERAS.filter(e=>e.from<=state.startYear+Math.floor(state.month/12)),closed=W.covers(on);
     return [seg(Object.entries(W.KINDS),'kind','Kind of clothes'),
       el('div',{class:'wd-filters'},seg([['all','All'],['own','Yours'],['shop','For sale'],['fav','Favorites']],'show','Show'),
         pick('Era','era',[['','Any era'],...seen.map(e=>[e.label,e.label])]),pick('Brand','brand',[['','Any brand'],...W.BRANDS.map(x=>[x,x])]),pick('Rarity','rarity',[['','Any'],...Object.entries(W.RARITY).map(([k,x])=>[k,x.label])])),
       closed&&['tee','chain'].includes(view.kind)?el('p',{class:'muted',text:view.kind==='chain'?'A chain shows with a jacket or an open shirt.':W.item(on.top.id).shape==='tee'?'You\'re wearing a T-shirt on its own. This goes under a jacket or shirt.':'A closed hoodie shows only the collar of a T-shirt.'}):null,
-      list.length?el('ul',{class:'wd-list'},...list.map(card)):el('p',{class:'muted',text:'Nothing here with those filters.'}),
+      no?el('p',{class:'muted',text:W.readyMade(who.face??state.build.look)?no:`${no} The barber can change your hair.`}):null,
+      list.length?el('ul',{class:'wd-list'},...list.map(card)):no?null:el('p',{class:'muted',text:'Nothing here with those filters.'}),
       el('p',{class:'muted',text:'Looking, trying on and buying cost no action and no energy. Limited and rare pieces change with the seasons, and old ones come back as vintage.'})];
   }
 
@@ -85,8 +86,8 @@ export function renderWardrobe({state,view,act,onRender,side=null,toBarber=null,
   function you(){
     const own=W.body(state),change=c=>set({who:{...who,...c}}),changed=Object.keys(who).some(k=>who[k]!==own[k]);
     const dots=(label,key,items)=>el('fieldset',{class:'wd-body'},el('legend',{text:label}),el('button',{type:'button',class:'wd-asis',role:'radio','aria-checked':String(who[key]===null),text:'As drawn',onclick:()=>change({[key]:null})}),...items.map(([v,t])=>el('button',{type:'button',class:'wd-dot',role:'radio','aria-checked':String(who[key]===v),title:t,'aria-label':t,style:{background:v},onclick:()=>change({[key]:v})})));
-    const words=(label,key,items)=>el('fieldset',{class:'wd-body'},el('legend',{text:label}),...items.map(x=>{const cur=who[key]??(W.FACES.find(f=>f.id===state.build.look)?.id??'hoodie');return el('button',{type:'button',class:'wd-asis',role:'radio','aria-checked':String(cur===x.id),text:x.label,onclick:()=>change({[key]:x.id})});}));
-    return [words('Face','face',W.FACES),dots('Skin tone','skin',W.SKINS.map((s,i)=>[s,`Tone ${i+1} of ${W.SKINS.length}`])),
+    const words=(label,key,items)=>el('fieldset',{class:'wd-body'},el('legend',{text:label}),...items.map(x=>{const cur=who[key]??(W.FACES.find(f=>f.id===state.build.look)?.id??'hoodie');return el('button',{type:'button',class:'wd-asis',role:'radio','aria-checked':String(cur===x.id),text:x.label,onclick:()=>change({[key]:x.id,...(x.plain?{}:{hair:null})})});}));
+    return [words('Face','face',W.facesLike(who.face??state.build.look)),dots('Skin tone','skin',W.SKINS.map((s,i)=>[s,`Tone ${i+1} of ${W.SKINS.length}`])),
       el('div',{class:'wd-row'},btn('Keep this',()=>act(()=>W.setBody(state,who),()=>{view.who=null;return 'That\'s you.';}),{cls:'primary',why:changed?null:'Nothing changed yet.'}),el('button',{type:'button',class:'ghost-button',text:'Undo',disabled:!changed,onclick:()=>set({who:null})})),
       el('div',{class:'wd-row'},btn('Go to the barber',toBarber,{icon:'swap',sub:'For a new cut or color'})),
       el('p',{class:'muted',text:'Free, any time. It shows in every room, on every stage and in every conversation.'})];

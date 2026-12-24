@@ -1,16 +1,16 @@
-// Dresses the artist in every pairing of face, hair, hat, top and trousers, and checks all sixteen walking frames and three portraits
+// Dresses the artist in supported pairings of face, hair, hat, top and trousers, and checks all sixteen walking frames and three portraits
 // of each: one whole figure (nothing floating, no head off its neck), feet on the floor, nothing cut off. Run: node scripts/artist-check.mjs
 import {createRequire} from 'node:module';
 import {spawn} from 'node:child_process';
+import {CUTS,READY,resolveHead} from '../appearance.js';
 const {chromium}=createRequire(import.meta.url)('playwright'),PORT=Number(process.env.PORT??3470);
 const server=spawn('node',['server.mjs'],{env:{...process.env,PORT},stdio:'ignore'});await new Promise(r=>setTimeout(r,600));
-const sets=[];for(const face of ['hoodie','beanie','flannel'])for(const hair of ['hoodie','flannel'])for(const hat of [false,'#7d1c2c'])for(const top of ['hoodie','beanie','flannel','plain'])sets.push({face,hair,hat});
-let n=0;for(const s of sets){const top=['hoodie','beanie','flannel','plain'][n%4],legs=['hoodie','beanie','flannel'][(n+(n>>2))%3];n++;Object.assign(s,{skin:'#96592f',hairColor:null,top:[top,'#2b4fa8'],tee:null,chain:'#d9a83a',legs:[legs,'#4a4b52'],shoes:'#e9e7e1'});if(s.hat===false)delete s.hat;}
+// The ready-made artists, each with their own hair and hat, in every top and trousers.
+const sets=[];for(const face of Object.keys(READY))for(const top of ['hoodie','beanie','flannel','plain','m1'])for(const legs of ['hoodie','beanie','flannel','m1']){const h=resolveHead({face,shape:READY[face].hats[0]??null});sets.push({face,hair:h.hair,skin:'#96592f',hairColor:null,...(h.shape?{hat:'#7d1c2c'}:{}),top:[top,'#2b4fa8'],tee:null,chain:'#d9a83a',legs:[legs,'#4a4b52'],shoes:'#e9e7e1'});}
 // The plain heads: every cut, hat, top and trousers on both bodies.
-const HATS=[undefined,null,'cap','flat','bucket','field'];let m=0;for(let i=0;i<12;i++)for(const cap of HATS){const face='mf'[i>>1&1?1:0]+(1+(i>>2)*2+(i&1)),hair=['buzz','shaved','hoodie','flannel'][(i+HATS.indexOf(cap))%4],own=face[0]+'1',tops=[own,'hoodie','beanie','flannel','plain'],legs=[own,'hoodie','beanie','flannel'];sets.push({face,hair,skin:'#b0713f',hairColor:null,...(cap===undefined?{}:{hat:'#7d1c2c'}),...(cap?{cap}:{}),top:[tops[m%5],'#e9e7e1'],tee:null,chain:'#d9a83a',legs:[legs[(m+Math.floor(m/5))%4],null],shoes:null});m++;}
-for(const face of ['hoodie','beanie','flannel'])for(const cap of ['cap','flat','bucket','field'])sets.push({face,hair:'flannel',skin:'#96592f',hairColor:null,hat:null,cap,top:['m1',null],tee:null,legs:['m1',null],shoes:null});
+const HATS=[undefined,null,'cap','flat','bucket','field'];let m=0;for(let i=0;i<12;i++)for(const cap of HATS){const face='mf'[i>>1&1?1:0]+(1+(i>>2)*2+(i&1)),hair=['buzz','shaved','afro','longlocs'][(i+HATS.indexOf(cap))%4],own=face[0]+'1',tops=[own,'hoodie','beanie','flannel','plain'],legs=[own,'hoodie','beanie','flannel'];sets.push({face,hair,skin:'#b0713f',hairColor:null,...(cap===undefined?{}:{hat:'#7d1c2c'}),...(cap?{cap}:{}),top:[tops[m%5],'#e9e7e1'],tee:null,chain:'#d9a83a',legs:[legs[(m+Math.floor(m/5))%4],null],shoes:null});m++;}
 // The painted haircuts, on both bodies, without a hat and with each kind in turn.
-'waves taper flattop afro cornrows twists wavy slick coils bigafro crop curls lob bob bun braids longlocs longbraids longcurls straight'.split(' ').forEach((hair,i)=>['m','f'].forEach((s,j)=>[0,1].forEach(on=>sets.push({face:s+(1+(i+j*3)%6),hair,skin:'#b0713f',hairColor:on?'#c9a45c':null,...(on?{hat:null}:{}),...(on&&(i+j)%5?{cap:HATS[1+(i+j)%5]}:{}),top:[[s+'1','hoodie','beanie','flannel','plain'][(i+on+j)%5],null],tee:null,legs:[s+'1',null],shoes:null}))));
+CUTS.filter(c=>c.on).map(c=>[c.id,!!c.under]).forEach(([hair,hats],i)=>['m','f'].forEach((s,j)=>[0,1].forEach(on=>sets.push({face:s+(1+(i+j*3)%6),hair,skin:'#b0713f',hairColor:on?'#c9a45c':null,...(on&&hats?{hat:null}:{}),...(on&&hats&&(i+j)%5?{cap:HATS[1+(i+j)%5]}:{}),top:[[s+'1','hoodie','beanie','flannel','plain'][(i+on+j)%5],null],tee:null,legs:[s+'1',null],shoes:null}))));
 const b=await chromium.launch(),bad=[];
 try{await Promise.all([0,1,2,3].map(async k=>{
   const p=await b.newPage();p.on('pageerror',e=>bad.push(e.message));await p.goto(`http://localhost:${PORT}/`);

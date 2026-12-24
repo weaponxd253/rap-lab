@@ -7,6 +7,8 @@
 import * as Books from './finance.js';
 import {seeded} from './voice.js';
 import {LOOKS} from './looks.js';
+import * as Look from './appearance.js';
+const {faceOf,HAIRS}=Look;
 
 export const KINDS={top:'Tops',tee:'T-shirts',legs:'Trousers',shoes:'Shoes',hat:'Hats',chain:'Chains'};
 export const COLOURS={black:['Black','#2b2b30'],charcoal:['Charcoal','#4a4b52'],grey:['Grey','#8d9097'],white:['White','#e9e7e1'],cream:['Cream','#e3d5b8'],sand:['Sand','#c3a57a'],wheat:['Wheat','#c08a45'],brown:['Brown','#6e4527'],rust:['Rust','#9c4f26'],
@@ -125,19 +127,11 @@ export const AS_MADE='repeating-linear-gradient(45deg,#8d9097 0 5px,#4a4b52 5px 
 const hexOf=c=>COLOURS[c]?.[1]??null;
 
 // ---------- who you are ----------
-// The skin each face was painted with, so hands and face match whatever they wear.
-const OWN={hoodie:{skin:'#9f5530',hair:'hoodie'},beanie:{skin:'#8b5630',hair:'flannel'},flannel:{skin:'#c4794d',hair:'flannel'},m1:{skin:'#7d4a2a',hair:'buzz'},m2:{skin:'#96592f',hair:'buzz'},f1:{skin:'#b0713f',hair:'buzz'},
-  m3:{skin:'#ab6136',hair:'buzz'},m4:{skin:'#5a2e19',hair:'buzz'},m5:{skin:'#ce855d',hair:'buzz'},m6:{skin:'#9f5732',hair:'buzz'},f2:{skin:'#cc7a4a',hair:'buzz'},f3:{skin:'#7a4020',hair:'buzz'},f4:{skin:'#aa592b',hair:'buzz'},f5:{skin:'#d88f63',hair:'buzz'},f6:{skin:'#b36337',hair:'buzz'}};
-export const drawnSkin=face=>OWN[face].skin;
-// fit: the body the face goes with. beard: facial hair is part of the painting. plain: painted without hair, so every cut fits it.
+export {FACES,HAIRS,drawnSkin,readyMade,cutsFor,facesLike,hatFits,DEFAULT_CUT} from './appearance.js';
 export const FITS={M1:'Male',F1:'Female'};
-export const FACES=[['hoodie','Narrow jaw','M1','None'],['beanie','Full goatee','M1','Full goatee'],['flannel','Trimmed goatee','M1','Trimmed goatee'],['m1','Square jaw','M1','None',true],['m2','High cheekbones','M1','None',true],
-  ['m3','Long jaw','M1','None',true],['m4','Cheek scar','M1','None',true],['m5','Blue eyes','M1','None',true],['m6','Full lips','M1','None',true],['f1','Arched brows','F1','None',true],['f2','Slim nose','F1','None',true],['f3','Full cheeks','F1','None',true],['f4','Freckles','F1','None',true],['f5','Green eyes','F1','None',true],['f6','Soft brows','F1','None',true]].map(([id,label,fit,beard,plain=false])=>({id,label,fit,beard,plain}));
-const faceOf=id=>FACES.find(f=>f.id===id);
 export const SKINS=['#4a2c1c','#63391f','#7d4a2a','#96592f','#b0713f','#c98a58','#dda578','#ecc19a'];
-export const HAIRS=[['hoodie','Short locs'],['flannel','Swept back'],['buzz','Buzz cut',true],['shaved','Shaved',true],
-  ['waves','Waves',true],['taper','Curly taper',true],['flattop','Flat top',true],['afro','Short afro',true],['cornrows','Cornrows',true],['twists','Twists',true],['wavy','Wavy',true],['slick','Slick back',true],['coils','Coils',true],['bigafro','Big afro',true],['crop','Textured crop',true],['curls','Shoulder curls',true],['lob','Long bob',true],['bob','Side-part bob',true],['bun','Top bun',true],['braids','Box braids',true],['longlocs','Long locs',true],['longbraids','Long braids',true],['longcurls','Long curls',true],['straight','Long straight',true]].map(([id,label,plain=false])=>({id,label,plain}));
-export const hairBlocked=(face,hair)=>HAIRS.find(h=>h.id===hair)?.plain&&!faceOf(face)?.plain?'Not drawn for this face yet.':null;
+// What could be drawn at all. What's offered is cutsFor (appearance.js).
+export const hairBlocked=(face,hair)=>Look.cutOf(hair)&&Look.readyMade(face)?'That cut was made for another head.':null;
 export const HAIR_COLOURS=[['Dark brown','#33241d'],['Black','#201e21'],['Brown','#6b452c'],['Auburn','#7c3520'],['Blond','#c9a45c'],['Silver','#a9adb5'],['Burgundy','#6b1f35'],['Blue','#2b4f8f']].map(([label,hex])=>({label,hex}));
 
 // ---------- the closet ----------
@@ -150,9 +144,11 @@ const fits=o=>!!o&&['top','tee','legs','shoes'].every(k=>o[k])&&['top','tee','le
 export const starting=state=>fits(state.build?.start?.outfit)?copy(state.build.start.outfit):ofLook(state);
 const startBody=state=>Object.fromEntries(Object.entries(state.build?.start?.body??{}).filter(([k,v])=>v!=null&&OK[k]?.(v)));
 const OK={face:v=>!!faceOf(v),skin:v=>SKINS.includes(v),hair:v=>HAIRS.some(h=>h.id===v),hairColor:v=>HAIR_COLOURS.some(h=>h.hex===v)};
+// kit: which rules an artist was made under. 2: ready-made and modular kept apart (appearance.js). Without it, what they have stays as it was drawn.
+export const KIT=2;const strict=state=>(state.build?.start?.kit??0)>=KIT;
 // The build a new career starts from. Same clothes for everybody to choose from, so nobody starts ahead.
 export function startBuild(build,outfit,body){
-  const {wear,start,...b}=build,s={build:{...b,start:{outfit:copy(outfit),body:{...body}}}},w=painted(s,starting(s));return w?{...s.build,wear:w}:b;
+  const {wear,start,...b}=build,s={build:{...b,start:{outfit:copy(outfit),body:{...body},kit:KIT}}},w=painted(s,starting(s));return w?{...s.build,wear:w}:b;
 }
 // What to paint for these choices, even when the original art would do: the pictures to choose from need every part named.
 export const startWear=(build,outfit,body)=>paint({build},copy(outfit),{...body});
@@ -186,11 +182,12 @@ export function stock(state,x,ahead=0){
 }
 export const times=state=>curve(year(state));
 export function price(state,x){const p=x.price*curve(year(state))*(year(state)>x.to?1.7:1),step=p<100?1:p<1000?5:50;return Math.round(p/step)*step;}
-export const forSale=state=>ITEMS.filter(x=>!owns(state,x.id)&&stock(state,x));
+// Hats that don't go over this hair aren't shown or sold.
+export const forSale=state=>ITEMS.filter(x=>!owns(state,x.id)&&stock(state,x)&&!hatBlocked(state,x.id));
 // at: what this shop is asking (shops.js), when it isn't the usual price.
 export function buyBlocked(state,id,at=null){
   const x=item(id);if(!x)return 'No such thing.';if(owns(state,id))return 'You own it.';if(!stock(state,x))return 'Not in the shops this season.';
-  if(state.ended)return 'This career is over.';
+  if(state.ended)return 'This career is over.';const no=hatBlocked(state,id);if(no)return no;
   const p=at??price(state,x);return state.cash<p?`You need $${p.toLocaleString('en-US')}.`:null;
 }
 export function buy(state,id,at=null){
@@ -223,8 +220,8 @@ export function withItem(o,id,c=undefined){const x=item(id);return {...copy(o),[
 export const without=(o,kind)=>['hat','chain'].includes(kind)?{...copy(o),[kind]:null}:copy(o);
 export const missing=(state,o)=>SLOTS.filter(k=>o[k]&&!owns(state,o[k].id)).map(k=>item(o[k].id));
 export function wear(state,o,occasion='everyday'){
-  if(!OCCASIONS[occasion])throw new Error('No such occasion.');
-  for(const k of SLOTS){const p=o[k];if(!p){if(!['hat','chain'].includes(k))throw new Error('Put something on first.');continue;}const x=item(p.id);if(!x||x.kind!==k)throw new Error('That doesn\'t go there.');if(!owns(state,p.id))throw new Error(`You don't own the ${x.name.toLowerCase()} yet.`);if(p.c!=null&&!x.colours.includes(p.c))throw new Error('It doesn\'t come in that colour.');}
+  if(!OCCASIONS[occasion])throw new Error('No such occasion.');if(hatStays(state)&&!o.hat)o={...o,hat:copy(starting(state)).hat};
+  for(const k of SLOTS){const p=o[k];if(!p){if(!['hat','chain'].includes(k))throw new Error('Put something on first.');continue;}const x=item(p.id);if(!x||x.kind!==k)throw new Error('That doesn\'t go there.');if(k==='hat'){const no=hatBlocked(state,p.id);if(no)throw new Error(no);}if(!owns(state,p.id))throw new Error(`You don't own the ${x.name.toLowerCase()} yet.`);if(p.c!=null&&!x.colours.includes(p.c))throw new Error('It doesn\'t come in that colour.');}
   closet(state).looks[occasion]=copy(o);sync(state);return o;
 }
 // Back to the everyday outfit for an occasion; everyday itself goes back to the clothes you started in.
@@ -240,9 +237,9 @@ export function saveOutfit(state,name,o){
 export function dropOutfit(state,name){const w=closet(state);w.saved=w.saved.filter(x=>x.name!==name);}
 // The best of what you own for an occasion. Same closet, same answer.
 export function suggest(state,occasion){
-  const spec=OCCASIONS[occasion],score=x=>Object.entries(spec.want).reduce((n,[k,v])=>n+v*x.reads[k],0)+(isFav(state,x.id)?.75:0),mine=ITEMS.filter(x=>owns(state,x.id)),o=copy(starting(state));
+  const spec=OCCASIONS[occasion],score=x=>Object.entries(spec.want).reduce((n,[k,v])=>n+v*x.reads[k],0)+(isFav(state,x.id)?.75:0),mine=ITEMS.filter(x=>owns(state,x.id)&&!hatBlocked(state,x.id)),o=copy(starting(state));
   for(const k of SLOTS){const best=mine.filter(x=>x.kind===k).sort((a,b)=>score(b)-score(a)||(a.id<b.id?-1:1))[0];if(best)o[k]={id:best.id,c:best.colours[0]??null};}
-  if(spec.bare)o.hat=null;if(covers(o))o.chain=null;
+  if(hatStays(state))o.hat??=copy(starting(state)).hat;else if(spec.bare||hatBlocked(state,o.hat?.id))o.hat=null;if(covers(o))o.chain=null;
   // One piece can shout; two in different bright colours argue.
   const LOUD=['red','orange','yellow','royal','purple','pink','teal','green'],t=o.top.c;
   if(LOUD.includes(t)){const x=item(o.legs.id),calm=x.colours.includes(t)?t:x.colours.find(c=>!LOUD.includes(c));if(calm)o.legs.c=calm;const s=item(o.shoes.id),q=s.colours.find(c=>!LOUD.includes(c));if(q&&LOUD.includes(o.shoes.c))o.shoes.c=q;}
@@ -265,7 +262,22 @@ export function suits(o,occasion){
 }
 
 // ---------- you ----------
-export const ownHair=(state,who=body(state))=>{const f=who.face??lookId(state);return who.hair&&!hairBlocked(f,who.hair)?who.hair:OWN[f].hair;};
+const headOf=(state,o,who)=>Look.resolveHead({face:who.face??lookId(state),hair:who.hair,shape:o.hat?item(o.hat.id).shape:null,strict:strict(state)});
+export const ownHair=(state,who=body(state))=>Look.resolveHead({face:who.face??lookId(state),hair:who.hair,strict:strict(state)}).hair;
+// Painted in a hat, so it doesn't come off. An older artist who already took it off keeps the look they had.
+export const hatStays=(state,who=body(state))=>!!Look.READY[who.face??lookId(state)]?.always&&(strict(state)||!!outfit(state).hat);
+// What the barber offers: every cut for this head. A ready-made artist only has the one they were painted with.
+export const cutChoices=(state,who=body(state))=>{const f=who.face??lookId(state);return Look.readyMade(f)?Look.HAIRS.filter(h=>h.id===ownHair(state,who)||h.id===Look.READY[f].hair&&!Look.READY[f].always):Look.cutsFor(f);};
+// Can this hat go on? A piece they already wear somewhere stays theirs to wear.
+export function hatBlocked(state,id,who=body(state)){
+  const x=item(id);if(x?.kind!=='hat')return null;const why=Look.hatBlocked(who.face??lookId(state),ownHair(state,who),x.shape);
+  return why&&!strict(state)&&(starting(state).hat?.id===id||[...Object.values(view(state).looks),...view(state).saved.map(x=>x.outfit)].some(o=>o.hat?.id===id))?null:why;
+}
+// A new cut has to go under every hat they have an outfit for.
+export function cutBlocked(state,hair){
+  const face=body(state).face??lookId(state);if(hair===ownHair(state))return null;if(!Look.cutsFor(face).some(h=>h.id===hair))return 'That cut was made for another head.';
+  const worn=[outfit(state),...Object.values(view(state).looks)].find(o=>o.hat&&!Look.hatFits(face,hair,item(o.hat.id).shape));return worn?`${Look.hatBlocked(face,hair,item(worn.hat.id).shape)} Take the ${item(worn.hat.id).name.toLowerCase()} out of your outfits first.`:null;
+}
 export function setBody(state,change){
   const b=closet(state).body;
   for(const [k,v]of Object.entries(change)){if(!OK[k]||(v!==null&&!OK[k](v)))throw new Error('That isn\'t one of the choices.');if(v===null)delete b[k];else b[k]=v;}
@@ -276,8 +288,8 @@ export function painted(state,o,who=body(state)){
   const base=lookId(state);if(same(o,ofLook(state))&&!Object.values(who).some(v=>v!=null))return undefined;return paint(state,o,who);
 }
 function paint(state,o,who){
-  const base=lookId(state),face=who.face??base,own=OWN[face],fit=faceOf(face).fit.toLowerCase(),shape=id=>({tee:fit,short:fit})[item(id).shape]??item(id).shape,cap=o.hat&&item(o.hat.id).shape,hair=(who.hair&&!hairBlocked(face,who.hair)?who.hair:null)??(face==='beanie'&&o.hat?'beanie':own.hair),c=k=>o[k]?hexOf(o[k].c):null;
-  return {face,skin:who.skin??own.skin,hair,hairColor:who.hairColor??null,...(o.hat?{hat:c('hat')}:{}),...(cap&&cap!=='-'?{cap}:{}),top:[shape(o.top.id),c('top')],tee:c('tee'),...(o.chain?{chain:c('chain')}:{}),legs:[shape(o.legs.id),c('legs')],shoes:c('shoes')};
+  const head=headOf(state,o,who),face=head.face,fit=faceOf(face).fit.toLowerCase(),shape=id=>({tee:fit,short:fit})[item(id).shape]??item(id).shape,c=k=>o[k]?hexOf(o[k].c):null;
+  return {face,skin:who.skin??Look.drawnSkin(face),hair:head.hair,hairColor:who.hairColor??null,...(head.shape?{hat:o.hat?c('hat'):null}:{}),...(head.shape&&head.shape!=='-'?{cap:head.shape}:{}),top:[shape(o.top.id),c('top')],tee:c('tee'),...(o.chain?{chain:c('chain')}:{}),legs:[shape(o.legs.id),c('legs')],shoes:c('shoes')};
 }
 export function buildFor(state,occasion='everyday'){const w=painted(state,outfit(state,occasion)),{wear,...b}=state.build;return w?{...b,wear:w}:b;}
 // The menu and the saves list only have the build, so it carries the everyday outfit.

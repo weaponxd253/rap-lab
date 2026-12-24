@@ -46,12 +46,12 @@ test('you can only wear what you own, where it goes, in a colour it comes in',()
 test('outfits survive the save, with every occasion, favourite and saved outfit',()=>{
   const s=career({cash:9000});for(const id of ['duck-jacket','baggy-denim','wheat-shoe'])W.buy(s,id);
   let o=W.outfit(s);for(const id of ['duck-jacket','baggy-denim','wheat-shoe'])o=W.withItem(o,id);
-  W.wear(s,o);W.wear(s,W.withItem(o,'start-hat'),'performance');W.saveOutfit(s,'Work',o);W.favourite(s,'duck-jacket');W.setBody(s,{hair:'flannel',hairColor:'#c9a45c'});
+  W.setBody(s,{face:'m1',hair:'taper',hairColor:'#c9a45c'});W.wear(s,o);W.wear(s,W.withItem(o,'start-hat'),'performance');W.saveOutfit(s,'Work',o);W.favourite(s,'duck-jacket');
   const t=JSON.parse(JSON.stringify(s));for(const k of Object.keys(W.OCCASIONS))assert.deepEqual(W.buildFor(t,k),W.buildFor(s,k));
   assert.equal(wearKey(t.build.wear),wearKey(W.buildFor(t).wear),'the menu shows the everyday outfit');assert.notEqual(wearKey(W.buildFor(t,'performance').wear),wearKey(t.build.wear));
   assert.ok(W.isFav(t,'duck-jacket'));assert.ok(W.same(W.view(t).saved[0].outfit,o));
   W.wear(t,W.view(t).saved[0].outfit,'performance');assert.ok(W.same(W.outfit(t,'performance'),o));
-  W.restore(t);W.setBody(t,{hair:null,hairColor:null});assert.equal(t.build.wear,undefined);assert.ok(W.owns(t,'duck-jacket'),'going back keeps the clothes');
+  W.restore(t);W.setBody(t,{face:null,hair:null,hairColor:null});assert.equal(t.build.wear,undefined);assert.ok(W.owns(t,'duck-jacket'),'going back keeps the clothes');
 });
 test('saved outfits: a name each, room for eight, and none with things you don\'t own',()=>{
   const s=career(),o=W.outfit(s);assert.throws(()=>W.saveOutfit(s,'  ',o),/name/);assert.throws(()=>W.saveOutfit(s,'x',W.withItem(o,'varsity')),/Buy/);
@@ -91,7 +91,13 @@ test('there are as many clean faces for women as for men, and every one is diffe
   const of=f=>W.FACES.filter(x=>x.fit===f&&x.plain);assert.equal(of('M1').length,6);assert.equal(of('F1').length,6);assert.equal(new Set(W.FACES.map(x=>x.label)).size,W.FACES.length);
   const seen=new Set(W.FACES.filter(f=>f.plain).flatMap(f=>['face','face-p'].map(k=>fs.readFileSync(`assets/artist/${f.id}-${k}.webp`).toString('base64'))));assert.equal(seen.size,24);
 });
-test('a new skin tone leaves the whites of the eyes alone',()=>{
+test('a new skin tone leaves eyes and teeth alone, and paints hands and arms evenly',async()=>{
   // The pictures are marked by scripts/mark-eyes.py, and check-sprites.py looks for the marks. Here: the paint skips them.
-  assert.match(fs.readFileSync('artist-wear.js','utf8'),/d\[i\+3\]===254/);for(const p of['scripts/cut-bodies.py','scripts/cut-artist.py'])assert.match(fs.readFileSync(p,'utf8'),/mark-eyes\.py/);
+  const {paintSkin}=await import('./artist-wear.js'),px=(r,g,b,a=255)=>[r,g,b,a],skin=Array.from({length:400},(_,i)=>px(150+i%20,90+i%12,55+i%8)).flat();
+  for(const tone of W.SKINS){
+    const d=Uint8ClampedArray.from([...px(228,214,196,252),...px(222,208,190,254),...px(40,92,60,253),...px(150,90,55,254),...skin]),h=Uint8ClampedArray.from([...px(150,90,55,254),...px(150,90,55),...skin]);
+    paintSkin(d,tone,100,true);for(const i of [0,4])assert.ok(d[i]-d[i+2]<22&&d[i+1]>170,`${i?'whites':'teeth'} on ${tone}: ${d.slice(i,i+3)}`);assert.deepEqual([...d.slice(8,12)],[40,92,60,253],'the color of the eye stays');
+    paintSkin(h,tone,100);assert.deepEqual([...h.slice(0,3)],[...h.slice(4,7)],'only a face has marks: on a hand the same alpha is skin');
+  }
+  for(const p of['scripts/cut-bodies.py','scripts/cut-artist.py'])assert.match(fs.readFileSync(p,'utf8'),/mark-eyes\.py/);
 });

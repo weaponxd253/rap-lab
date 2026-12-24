@@ -35,6 +35,11 @@ const STEPS=[
 const LAST=STEPS.length-1;
 // The clothes and body of one of the three ready-made artists.
 const fromLook=look=>({outfit:W.starting({build:{look}}),body:{face:null,skin:null,hair:null,hairColor:null}});
+// A face, hair and hat that were made for each other. Artists from before the two kinds were kept apart can arrive mixed.
+const tidy=x=>{const f=x.body.face??x.look??'hoodie',ok=W.cutsFor(f);if(x.body.hair&&!ok.some(h=>h.id===x.body.hair))x.body={...x.body,hair:W.readyMade(f)?null:'taper'};
+  const hat=x.outfit.hat;if(W.readyMade(f)){const own=fromLook(f).outfit.hat;if((hat?.id??null)!==(own?.id??null))x.outfit={...x.outfit,hat:own};}
+  else if(hat&&!W.hatFits(f,x.body.hair??W.DEFAULT_CUT,W.item(hat.id).shape))x.outfit={...x.outfit,hat:null};return x;};
+const OWN_START=()=>({outfit:fromLook('hoodie').outfit,body:{face:'m1',skin:null,hair:'taper',hairColor:null}});
 const fromBuild=b=>b.start?{outfit:W.starting({build:b}),body:{...fromLook(b.look).body,...b.start.body}}:fromLook(baseLook(b).id);
 
 export function openCreate({fromDraft=false}={}){
@@ -46,6 +51,7 @@ export function openCreate({fromDraft=false}={}){
     d=resume;d.build.look=baseLook(d.build).id;
     if(d.v!==2)d={...blank,...d,v:2,step:0,visited:d.preset&&d.build.name.trim()?LAST:0,...fromLook(d.build.look)};
   }else{const build={...freshBuild(),name:''};d={...blank,build,...fromLook(build.look)};}
+  Object.assign(d,tidy({look:d.build.look,outfit:d.outfit,body:d.body}));delete d.look;
   save();renderAll(0);
 }
 
@@ -110,8 +116,11 @@ function hint(text,warn=false){const h=$('create-hint');h.textContent=text;h.cla
 const heading=(title,sub)=>[el('h2',{tabindex:'-1',text:title}),sub&&el('p',{class:'lede',text:sub})];
 
 // Something about the look changed: keep it, draw it, and draw the choices again so they show it too.
-function change(run){run();save();const f=document.activeElement?.dataset?.key,top=$('create-panel').scrollTop,all=$('create').scrollTop;renderCharacter();renderPanel(0);$('create-panel').scrollTop=top;$('create').scrollTop=all;if(f)document.querySelector(`[data-key="${CSS.escape(f)}"]`)?.focus({preventScroll:true});hint('');}
-const face=()=>wearing().face,faceInfo=()=>W.FACES.find(f=>f.id===face()),hairNow=()=>{const h=wearing().hair;return h==='beanie'?W.ownHair({build:d.build},d.body):h;};
+function change(run){
+  const hat=d.outfit.hat,cut=d.body.hair;run();Object.assign(d,tidy({look:d.build.look,outfit:d.outfit,body:d.body}));delete d.look;
+  if(hat&&!d.outfit.hat&&cut!==d.body.hair&&!isReady())toast(`${W.hatBlocked({build:built()},hat.id)??''} The hat is off.`.trim());
+  save();const f=document.activeElement?.dataset?.key,top=$('create-panel').scrollTop,all=$('create').scrollTop;renderCharacter();renderPanel(0);$('create-panel').scrollTop=top;$('create').scrollTop=all;if(f)document.querySelector(`[data-key="${CSS.escape(f)}"]`)?.focus({preventScroll:true});hint('');}
+const face=()=>wearing().face,faceInfo=()=>W.FACES.find(f=>f.id===face()),hairNow=()=>{return wearing().hair;};
 const field=(label,...kids)=>el('fieldset',{class:'cr-field'},el('legend',{text:label}),...kids);
 // The small pictures wait for the two big ones, then come one at a time. A choice made meanwhile drops the ones no longer on screen.
 // Until then a card keeps the picture it had.
@@ -126,22 +135,26 @@ const cards=(label,...list)=>el('div',{class:'cr-cards',role:'radiogroup','aria-
 const dots=(label,key,items,now,run)=>el('div',{class:'cr-dots',role:'radiogroup','aria-label':label},...items.map(([v,name,paint])=>el('button',{type:'button',class:'wd-dot',role:'radio','aria-checked':String(now===v),'data-key':`${key}-${name}`,title:name,'aria-label':name,style:{background:paint},onclick:()=>change(()=>run(v))})),el('span',{class:'cr-now',text:items.find(([v])=>v===now)?.[1]??'As drawn'}));
 
 // ---------- 1 appearance ----------
-// Which clean face to go back to when the beard comes off.
-const setFace=id=>{const h=hairNow(),own=W.FACES.find(f=>f.id===id);d.body={...d.body,face:id,hair:W.hairBlocked(id,h)?null:h};if(own.beard==='None')d.clean=id;};
+// Two ways in, and what you chose on one waits while you try the other.
+const isReady=()=>W.readyMade(face()),setFace=id=>{d.body={...d.body,face:id};};
+const swap=()=>{const back=d.other??(isReady()?OWN_START():fromLook(d.build.look));d.other={outfit:d.outfit,body:d.body};Object.assign(d,back);};
+const PATHS=[['ready','Ready-made artist','Three artists painted whole. Change the colors and the clothes.'],['own','Build your own','Pick the body, face, hair and hat, piece by piece.']];
+const toOwn=text=>el('div',{class:'cr-more'},el('p',{class:'cr-note',text}),el('button',{type:'button',class:'ghost-button','data-key':'to-own',text:'Build your own instead',onclick:()=>change(swap)}));
 function renderAppearance(){
-  const saved=loadArtists(),now=faceInfo(),fits=W.FACES.filter(f=>f.fit===now.fit&&f.beard==='None'),worn=JSON.stringify([d.outfit,d.body]),skin=wearing().skin;
-  return [...heading('Who\'s stepping up?','Start from one of these artists, or build your own from the face up.'),
-    field('Quick start',el('div',{class:'look-grid',role:'radiogroup','aria-label':'Ready-made artists'},...LOOKS.map(l=>{const q=fromLook(l.id);return el('button',{type:'button',class:'look-card',role:'radio','data-key':`look-${l.id}`,'data-look':l.id,'aria-checked':String(d.build.look===l.id&&JSON.stringify([q.outfit,q.body])===worn),
-      onclick:()=>change(()=>{d.build.look=l.id;Object.assign(d,q);delete d.clean;})},el('span',{class:'look-portrait',style:{backgroundImage:`url("${l.portraits}")`}}),el('strong',{text:l.name}));}))),
-    field('Body type',cards('Body type',...Object.entries(W.FITS).map(([fit,label])=>{const first=W.FACES.find(f=>f.fit===fit&&f.plain).id;return card({key:`fit-${fit}`,label,on:now.fit===fit,run:()=>{if(now.fit!==fit)setFace(first);},pic:()=>figure({body:{face:now.fit===fit?face():first,hair:now.fit===fit?d.body.hair:W.hairBlocked(first,hairNow())?null:hairNow()}})});}))),
-    field('Face',cards('Face',...fits.map(f=>card({key:`face-${f.id}`,label:f.label,on:face()===f.id||now.beard!=='None'&&d.clean===f.id,run:()=>setFace(f.id),pic:()=>bust(wearing({body:{face:f.id,hair:W.hairBlocked(f.id,hairNow())?null:hairNow()}}))})))),
+  const saved=loadArtists(),now=faceInfo(),made=isReady(),skin=wearing().skin;
+  return [...heading('Who\'s stepping up?'),
+    el('div',{class:'cr-paths',role:'radiogroup','aria-label':'How to start'},...PATHS.map(([id,label,line])=>{const on=(id==='ready')===made;return el('button',{type:'button',class:'cr-path',role:'radio','aria-checked':String(on),'data-key':`path-${id}`,onclick:()=>{if(!on)change(swap);}},el('strong',{text:label}),el('span',{text:line}));})),
+    ...(made?[field('Artist',el('div',{class:'look-grid',role:'radiogroup','aria-label':'Ready-made artists'},...LOOKS.map(l=>{const on=face()===l.id;return el('button',{type:'button',class:'look-card',role:'radio','data-key':`look-${l.id}`,'data-look':l.id,'aria-checked':String(on),
+      onclick:()=>{if(!on)change(()=>{d.build.look=l.id;Object.assign(d,fromLook(l.id));});}},el('span',{class:'look-portrait',style:{backgroundImage:`url("${l.portraits}")`}}),el('strong',{text:l.name}));})))]:[
+    field('Body type',cards('Body type',...Object.entries(W.FITS).map(([fit,label])=>{const f=now.fit===fit?face():W.FACES.find(f=>f.fit===fit&&f.plain).id;return card({key:`fit-${fit}`,label,on:now.fit===fit,run:()=>setFace(f),pic:()=>figure({body:{face:f}})});}))),
+    field('Face',cards('Face',...W.FACES.filter(f=>f.fit===now.fit&&f.plain).map(f=>card({key:`face-${f.id}`,label:f.label,on:face()===f.id,run:()=>setFace(f.id),pic:()=>bust(wearing({body:{face:f.id}}))}))))]),
     field('Skin tone',dots('Skin tone','skin',[...(W.SKINS.includes(W.drawnSkin(face()))?[]:[[W.drawnSkin(face()),'As drawn',W.drawnSkin(face())]]),...W.SKINS.map((s,i)=>[s,`Tone ${i+1} of ${W.SKINS.length}`,s])],skin,v=>{d.body={...d.body,skin:W.SKINS.includes(v)?v:null};})),
     saved.length?el('div',{class:'load-saved'},el('label',{},'Or bring back a saved artist',
       el('select',{id:'saved-select'},...saved.map(x=>el('option',{value:x.id,text:`${artistName(x.build)} · ${overall(x.build)} OVR`})))),
       el('button',{class:'ghost-button',type:'button',text:'Load',onclick:()=>{
         const x=saved.find(x=>x.id===$('saved-select').value);if(!x)return;
         // How they started, not what they wore at the end: those clothes were bought.
-        const build={...structuredClone({...x.build,wear:undefined}),look:baseLook(x.build).id};d={...d,build,...fromBuild(build),preset:'custom',sourceId:x.id,visited:LAST};delete d.clean;save();renderAll(0);
+        const build={...structuredClone({...x.build,wear:undefined}),look:baseLook(x.build).id};d={...d,build,...tidy({look:build.look,...fromBuild(build)}),preset:'custom',sourceId:x.id,visited:LAST};delete d.look;delete d.other;save();renderAll(0);
         toast(`Loaded ${artistName(x.build)}. Check each step, or jump to the end.`);}})):null];
 }
 // You, standing, for the body cards.
@@ -149,15 +162,12 @@ async function figure(c){const l=await ready(built(c)),i=new Image();i.src=l.spr
 
 // ---------- 2 grooming ----------
 function renderGrooming(){
-  const now=faceInfo(),h=hairNow(),hc=wearing().hairColor??null,beards=W.FACES.filter(f=>f.fit===now.fit&&f.beard!=='None'),clean=d.clean??(now.beard==='None'?now.id:'hoodie'),bare=W.without(d.outfit,'hat');
-  return [...heading('Fresh out of the chair','Pick a cut and a color. The barber in town can change both later.'),
-    field('Hairstyle',cards('Hairstyle',...W.HAIRS.filter(x=>!W.hairBlocked(now.id,x.id)).map(x=>{return card({key:`hair-${x.id}`,label:x.label,on:h===x.id,run:()=>{d.body={...d.body,hair:x.id};},pic:()=>bust(wearing({outfit:bare,body:{hair:x.id}}))});})),
-      now.plain?null:el('div',{class:'cr-more'},el('p',{class:'cr-note',text:`This face was painted with its hair on. The other faces can wear ${W.HAIRS.filter(x=>x.plain).length} more cuts.`}),el('button',{type:'button',class:'ghost-button','data-key':'hair-more',text:'Change face and see them all',onclick:()=>change(()=>setFace('m2'))}))),
+  const h=hairNow(),hc=wearing().hairColor??null,bare=W.without(d.outfit,'hat'),made=isReady();
+  return [...heading('Fresh out of the chair',made?'Pick a hair color. The barber in town can change it later.':'Pick a cut and a color. The barber in town can change both later.'),
+    made?toOwn(`${LOOKS.find(l=>l.id===face()).name} was painted with this hair, so the cut stays. Artists you build yourself choose from ${W.HAIRS.filter(x=>x.plain).length}.`)
+      :field('Hairstyle',cards('Hairstyle',...W.cutsFor(face()).map(x=>card({key:`hair-${x.id}`,label:x.label,on:h===x.id,run:()=>{d.body={...d.body,hair:x.id};},pic:()=>bust(wearing({outfit:bare,body:{hair:x.id}}))})))),
     h==='shaved'?null:field('Hair color',dots('Hair color','color',[[null,'As drawn',W.AS_MADE],...W.HAIR_COLOURS.map(c=>[c.hex,c.label,c.hex])],hc,v=>{d.body={...d.body,hairColor:v};})),
-    beards.length?field('Facial hair',cards('Facial hair',card({key:'beard-none',label:'None',on:now.beard==='None',run:()=>setFace(clean),pic:()=>bust(wearing({outfit:bare,body:{face:clean,hair:W.hairBlocked(clean,h)?null:h}}))}),
-      ...beards.map(f=>card({key:`beard-${f.id}`,label:f.beard,on:now.id===f.id,run:()=>{const back=now.beard==='None'?now.id:d.clean;setFace(f.id);d.clean=back;},pic:()=>bust(wearing({outfit:bare,body:{face:f.id,hair:W.hairBlocked(f.id,h)?null:h}}))}))),
-      el('p',{class:'cr-note',text:'A goatee is painted on its own face, so the face changes with it, and there are fewer cuts to choose from.'})):null,
-    d.outfit.hat?el('p',{class:'cr-note',text:'You\'re wearing a hat, so the pictures here leave it off.'}):null];
+    d.outfit.hat&&!made?el('p',{class:'cr-note',text:'You\'re wearing a hat, so the pictures here leave it off.'}):null];
 }
 
 // ---------- 3 starting outfit ----------
@@ -166,6 +176,8 @@ function renderOutfit(){
   const hex=c=>W.COLOURS[c]?.[1]??null,o=d.outfit;
   return [...heading('What\'s in the closet?','Free, and everybody chooses from the same clothes. The rest is in the shops once you have money.'),
     ...PARTS.map(([kind,label])=>{
+      if(kind==='hat'&&isReady())return toOwn(o.hat?'The knit cap is part of this artist, so it stays on.':'This artist was painted without a hat. Artists you build yourself can wear any of them.');
+      const bar=kind==='hat'?W.hatBlocked({build:built()},W.BASICS.find(x=>x.kind==='hat').id):null;if(bar)return field(label,el('p',{class:'cr-note',text:`${bar} Pick another cut in Grooming to wear one.`}));
       if(kind==='tee'&&W.covers(o))return null;
       const list=W.BASICS.filter(x=>x.kind===kind),on=o[kind],x=on&&W.item(on.id),no=kind==='chain'&&W.covers(o)?'Shows with a jacket or an open shirt.':null;
       const choose=(id,c)=>{d.outfit=W.withItem(d.outfit,id,c);if(W.covers(d.outfit))d.outfit=W.without(d.outfit,'chain');};
@@ -178,9 +190,9 @@ function renderOutfit(){
 function surprise(){
   const roll=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n,any=l=>l[roll(l.length)];
   change(()=>{
-    if(d.step===0){setFace(any(W.FACES.filter(f=>f.beard==='None')).id);d.body.skin=any(W.SKINS);}
-    if(d.step===1){d.body.hair=any(W.HAIRS.filter(h=>!W.hairBlocked(face(),h.id))).id;d.body.hairColor=roll(3)?null:any(W.HAIR_COLOURS).hex;}
-    if(d.step===2){let o=d.outfit;for(const [kind]of PARTS){if(['hat','chain'].includes(kind)&&roll(2)){o=W.without(o,kind);continue;}const x=any(W.BASICS.filter(x=>x.kind===kind));o=W.withItem(o,x.id,any(x.colours.length?x.colours:[null]));}d.outfit=W.covers(o)?W.without(o,'chain'):o;}
+    if(d.step===0){if(isReady()){const l=any(LOOKS).id;d.build.look=l;Object.assign(d,fromLook(l));}else setFace(any(W.FACES.filter(f=>f.plain)).id);d.body.skin=any(W.SKINS);}
+    if(d.step===1){if(!isReady())d.body.hair=any(W.cutsFor(face())).id;d.body.hairColor=roll(3)?null:any(W.HAIR_COLOURS).hex;}
+    if(d.step===2){let o=d.outfit;for(const [kind]of PARTS){if(kind==='hat'&&(isReady()||W.hatBlocked({build:built()},W.BASICS.find(x=>x.kind==='hat').id)))continue;if(['hat','chain'].includes(kind)&&roll(2)){o=W.without(o,kind);continue;}const x=any(W.BASICS.filter(x=>x.kind===kind));o=W.withItem(o,x.id,any(x.colours.length?x.colours:[null]));}d.outfit=W.covers(o)?W.without(o,'chain'):o;}
   });
 }
 

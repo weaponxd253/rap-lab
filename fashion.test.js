@@ -9,7 +9,7 @@ import * as Spon from './sponsors.js';
 import * as Biz from './business.js';
 import {freshBuild} from './model.js';
 const career=(year=2004,o={},id='fashion')=>{const s=C.startCareer(freshBuild(),{artistId:id,startYear:year,difficulty:'normal'});Object.assign(s,{cash:50000,fans:2e5,respect:60,month:6},o);if(o.scene)s.build.scene=o.scene;Img.ensure(s);Spon.audience(s);return s;};
-const dress=(s,ids,occ='everyday')=>{let o=W.starting(s);for(const id of ids){if(!W.owns(s,id))W.receive(s,id);o=W.withItem(o,id);}W.wear(s,o,occ);return o;};
+const dress=(s,ids,occ='everyday')=>{let o=W.starting(s);for(const id of ids){if(W.hatBlocked(s,id))continue;if(!W.owns(s,id))W.receive(s,id);o=W.withItem(o,id);}W.wear(s,o,occ);return o;};
 const live=(s,n,each)=>{for(let i=0;i<n;i++){each?.(i);F.appear(s,'performance');F.appear(s,'media');s.month++;F.monthly(s);}return s;};
 
 test('a career that never opens the wardrobe has no fashion at all, and looking makes none',()=>{

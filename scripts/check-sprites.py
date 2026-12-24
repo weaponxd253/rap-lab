@@ -73,6 +73,7 @@ def layer(R,im,slot,head,port,brim=False):
     R.need(slot in SLOTS,f'"{slot}" isn\'t a layer: {", ".join(SLOTS)}');m=a[...,3]>60;c=a[...,:3][m].astype(float)
     if len(c):mid=float(np.percentile(c@[.299,.587,.114],60));R.facts['lightness']=round(mid);R.look(18<=mid<=235 or slot=='hair','very dark or very pale: a new color will lose the folds')
     if port and slot=='face':R.need(all((a[:,k*PW:k*PW+PW,3]==254).sum()>=60 for k in range(3)),'the whites of the eyes are not marked: run scripts/mark-eyes.py')
+    if port and slot=='face' and Path(R.name).stem[0]=='f' and Path(R.name).stem[1:2].isdigit():R.need((a[:,PW:2*PW,3]==252).sum()>=350,'the teeth in the smile are not marked: run scripts/mark-eyes.py')
     if port:R.need(all(m[:,k*PW:k*PW+PW].any() for k in range(3)),'missing from one of the three expressions');return
     if slot=='face':R.need(all((a[r*FH:r*FH+FH,k*FW:k*FW+FW,3]==254).sum()>=3 for r in range(3) for k in range(4)),'the whites of the eyes are not marked: run scripts/mark-eyes.py')
     F=[[m[r*FH:r*FH+FH,k*FW:k*FW+FW] for k in range(4)] for r in range(4)]
