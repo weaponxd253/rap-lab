@@ -145,7 +145,7 @@ export function ask(state,id,what){
 }
 // Only theirs, wherever people see you. More money, and a brand that watches what you wear.
 // They have to have something for you to wear this year, or there's nothing to promise.
-const theirs=(state,id)=>{const [brand,kinds]=DRESS[id],y=E.year(state);return W.ITEMS.filter(x=>x.brand===brand&&kinds.includes(x.kind)&&(W.owns(state,x.id)||x.price&&!W.HELD[x.id]&&x.rarity!=='rare'&&x.from<=y&&x.to>=y));};
+const theirs=(state,id)=>{const [brand,kinds]=DRESS[id],y=E.year(state);return W.ITEMS.filter(x=>x.brand===brand&&kinds.includes(x.kind)&&!W.hatBlocked(state,x.id)&&(W.owns(state,x.id)||x.price&&!W.HELD[x.id]&&x.rarity!=='rare'&&x.from<=y&&x.to>=y));};
 export const canExclude=(state,o)=>!!DRESS[o.id]&&Fashion.on(state)&&theirs(state,o.id).length>0;
 export function exclude(state,id,on){const o=ensure(state).offers.find(x=>x.id===id);if(!o||!canExclude(state,o))throw new Error('They aren\'t asking for that.');o.exclusive=!!on;return o;}
 export const upfrontOf=(state,o)=>o.upfront?offerPay(state,o)*2:0;

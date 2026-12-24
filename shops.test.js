@@ -37,7 +37,7 @@ test('a limited piece reaches its own city first',()=>{
   assert.equal(W.arrives(near,x),x.from);assert.equal(W.arrives(far,x),x.from+2);assert.ok(S.coming(far,'street').some(c=>c.item.id===x.id));assert.ok(!S.coming(near,'street').some(c=>c.item.id===x.id));
 });
 test('a haircut costs money and nothing else, and only when something changes',()=>{
-  const s=career(),hair=W.ownHair(s),other=W.HAIRS.find(h=>h.id!==hair).id,c=cost(s),cash=s.cash;
+  const s=career();assert.match(S.cutBlocked(s,'taper',null),/another head/);W.setBody(s,{face:'m1'});const hair=W.ownHair(s),other=W.cutChoices(s).find(h=>h.id!==hair).id,c=cost(s),cash=s.cash;
   assert.match(S.cutBlocked(s,hair,null),/Pick/);const p=S.cut(s,other,W.HAIR_COLOURS[4].hex);assert.ok(p>0);assert.equal(s.cash,cash-p);assert.deepEqual(cost(s),c);assert.equal(W.body(s).hair,other);assert.match(S.cutBlocked(s,other,W.HAIR_COLOURS[4].hex),/Pick/);
 });
 test('a chain made for you: one action, five energy, a month, and your words on it',()=>{

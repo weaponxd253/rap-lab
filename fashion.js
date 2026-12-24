@@ -1,10 +1,11 @@
 // What's in fashion, and what your clothes say about you over time (docs/fashion.md). Plain rules on `state`; fashion-ui.js draws them.
-//   state.fashion: {metrics, months, worn: {item: months}, seen: [{month, occasion, score, outfit}], identity: {id, since}, lead: {id, months}, aim,
+//   state.fashion: {metrics, months, worn: {item: months}, seen: [{month, occasion, score, outfit}], identity: {id, since, chosen: you aimed for it}, lead: {id, months}, aim, icon: months at 80 standing or more,
 //                   reinventions, starts, trend: the one you started, ask: an event waiting for an answer, past: [events], week}
 // It begins with the first thing you do in the wardrobe. A career that never opens it has none of this and plays as before.
 // Every roll is seeded from the career and the month. Nothing here touches how well you write, rap or perform.
 import * as C from './career.js';
 import * as W from './wardrobe.js';
+import * as Makeup from './makeup.js';
 import * as Img from './image.js';
 import * as Spon from './sponsors.js';
 import * as Merch from './merch.js';
@@ -49,12 +50,15 @@ export const demand=(s,id)=>trends(s).back?.id===id?1.4:1;
 
 // ---------- how an outfit goes over ----------
 // Suiting the occasion comes first; being in step with the season and the crowd helps a little. Money isn't in it.
+// Bold makeup is seen where there are lights and cameras. It never counts against you.
+const LIGHTS=['performance','video','awards','media'],painted=s=>Makeup.bold(W.makeupOn(s));
 export function appeal(s,o,occasion){
   const base=W.suits(o,occasion).score,t=trends(s),r=W.reads(o),why=[],ids=parts(o).map(x=>x.id);let add=0;
   if(t.piece&&ids.includes(t.piece.id)){add+=.5;why.push(t.yours?'your own trend':`the ${t.piece.name.toLowerCase()}`);}
   if(t.back&&ids.includes(t.back.id)){add+=.5;why.push(`the ${t.back.name.toLowerCase()} is back`);}
   if(parts(o).some(x=>x.c===t.colour)){add+=.3;why.push(W.colourName(t.colour).toLowerCase());}
   if(r[t.read]>=5){add+=.4;why.push(`${W.READS[t.read].toLowerCase()} is in`);}
+  if(LIGHTS.includes(occasion)&&painted(s)){add+=t.read==='bold'?.6:.3;why.push('the makeup');}
   const crowd=tastes(s);const like=crowd.reduce((n,x)=>n+x.share*r[x.read]/10,0)/crowd.reduce((n,x)=>n+x.share,0);add+=like;
   const score=r1(Math.min(10,base+add));return {score,base,why,word:score>=6.5?'people talked about it':score>=4.5?'it went over well':score>=2.5?'nobody minded':'it looked out of place'};
 }
@@ -208,9 +212,10 @@ export function monthly(s){
   for(const id of new Set([W.outfit(s),...seen].flatMap(parts).map(x=>x.id)))f.worn[id]=(f.worn[id]??0)+1;f.months++;
   // The month that just ended is what counts.
   const {to}=targets({...s,month:s.month-1});for(const k of Object.keys(METRICS))f.metrics[k]=r1(f.metrics[k]+(to[k]-f.metrics[k])*.16);
+  if(prestige(s)>=80)f.icon=(f.icon??0)+1;
   const v=scores(s),top=Object.keys(v).sort((a,b)=>v[b]-v[a]||(a===f.identity?.id?-1:1))[0],cur=f.identity;
   if(v[top]>=KNOWN&&top!==cur?.id&&(!cur||v[top]>=v[cur.id]+4)){f.lead=f.lead?.id===top?{id:top,months:f.lead.months+1}:{id:top,months:1};
-    if(f.lead.months>=HOLD){f.identity={id:top,since:s.month};f.lead=null;const I=IDENTITIES[top];
+    if(f.lead.months>=HOLD){f.identity={id:top,since:s.month,chosen:!!cur&&f.aim?.id===top};f.lead=null;const I=IDENTITIES[top];
       if(cur&&f.aim?.id===top){f.reinventions++;Img.shift(s,{sentiment:3,mainstream:2},{why:`A new image: ${I.label.toLowerCase()}.`});s.hype=clamp(s.hype+3);C.addLog(s,`You changed how people see you: ${I.label.toLowerCase()}. ${I.line}`,'good');}
       else C.addLog(s,`People have a word for how you dress: ${I.label.toLowerCase()}. ${I.line}`,'good');
       if(f.aim?.id===top)f.aim=null;}

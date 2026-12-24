@@ -4,7 +4,9 @@
 | --- | --- |
 | `python3 scripts/check-sprites.py` | Checks all working art, or the files you name |
 | `python3 scripts/character-spec.py --check` | Says whether the anchors still match the art |
-| `node scripts/character-compat.mjs` | Draws 32 combinations with the game's renderer, for looking at |
+| `node scripts/contact-sheets.mjs` | Draws every supported cut and hat on every plain head, checks each picture and compares it with the [contact sheets](APPEARANCE.md#contact-sheets) |
+| `python3 scripts/head-anchors.py --check` | Says whether `head-anchors.js` and the rear hair still match the art |
+| `node scripts/character-compat.mjs` | Draws clothes, skin and color combinations with the game's renderer, for looking at |
 | `node scripts/artist-check.mjs` | Dresses 212 combinations and checks all 4,028 pictures: whole, on the floor, not cut off |
 | `node --test character-spec.test.js` | Says whether this standard matches the code |
 
@@ -31,7 +33,7 @@ python3 scripts/check-sprites.py new/sprite.webp --fit M1 --floor 372
 | Direction | A side row facing the wrong way |
 | Animation | Frames 0 and 2 less than 93% alike, or a step more than 93% like standing |
 | Heads, hair, hats | Less than 90% alike across a row: they only slide. For hair that hangs and swings, the top 36 rows |
-| Eyes | A face whose whites aren't marked. `scripts/mark-eyes.py` marks them, so a new skin tone leaves them white |
+| Eyes and teeth | A face whose whites aren't marked, or a woman's smile whose teeth aren't. `scripts/mark-eyes.py` marks whites, irises, teeth and their soft edges, so a new skin tone leaves them their own color. `scripts/contact-sheets.mjs` tries every face in every tone |
 | Hat fit | Sides or lower edge more than 8 px from the fitting line |
 | Close-ups | Floating off the bottom, body moving between expressions, or two expressions the same |
 | Names | Not `<shape>-<layer>.webp` |
@@ -44,7 +46,7 @@ Open these after any change to the art:
 
 | Sheet | Look for |
 | --- | --- |
-| [Heads, hair, hats](reference/compat-heads.webp) | Gaps at the forehead, hair through the hat, old hair on the skin |
+| [Heads, hair, hats](APPEARANCE.md#contact-sheets) | Gaps at the forehead, hair through the hat, hair that stops in a corner |
 | [Tops, trousers, shoes](reference/compat-clothes.webp) | Gaps at the waist and ankle |
 | [Skin and color](reference/compat-colours.webp) | Folds that vanish, pale edges |
 
@@ -52,8 +54,6 @@ Open these after any change to the art:
 
 | | Where |
 | --- | --- |
-| The knit cap hangs 9–13 px past the ears on both H1 heads (5 on its own) | Clean shaven, trimmed goatee |
-| Traces of the old locs on the forehead, and one ear showing from behind | Clean shaven with swept-back hair |
 | Pale crumbs beside a hand from behind | White hoodie |
 | The same arm leads in both side steps | All three |
 
@@ -63,5 +63,6 @@ None of these are on the plain heads (`m1` to `m6`, `f1` to `f6`).
 
 1. `check-sprites.py` passes on every file.
 2. It's in the compatibility table, and the compatibility sheets are drawn again and looked at.
-3. `artist-check.mjs` includes it and passes.
-4. The old characters haven't changed by a pixel.
+3. A cut or hat is in `appearance.js`, `head-anchors.py` has run, and `contact-sheets.mjs --write` is drawn and looked at.
+4. `artist-check.mjs` includes it and passes.
+5. The old characters haven't changed by a pixel.

@@ -16,8 +16,7 @@ What you wear, where you wear it, and what people make of it. Clothes never chan
 | Shops, barber, jeweler and the five characters | Medium | Done |
 | Trends, artist image and fashion events | Medium | Done, all ten events |
 | Endorsements and your own clothing company | Later | Done. The rules are in [merch.md](merch.md) |
-| Twelve achievements | Next | Not started |
-| Twelve achievements | Last | The badges are ready |
+| Twelve achievements | Last | Done |
 
 ## What you can do
 
@@ -126,6 +125,30 @@ A poor fit costs nothing by itself, though the press may mention it.
 At most one every three months, and the same one not again for a year and a half: Nia proposes a new image, people copy your signature, the press writes about an outfit, a rival criticizes it, an old piece of yours comes back, or people connect you with an era. Two of them ask you something. If you don't answer in two months, the first answer stands.
 
 Endorsements add four: Stride wants a shoe with your name on it, Maison Verrin asks you to design with them, a campaign does better than expected, and a sponsor with an exclusive deal sees you in somebody else's clothes. The shoe needs 250,000 fans and a fashion standing of 50. The collection needs 500,000, a standing of 60 and a taste for luxury or originality, and takes 2 actions and 15 energy. Each pays some money now, a falling share for eight months, and leaves you a piece to keep.
+
+## Achievements
+
+Twelve badges on the wall with the others, and along the bottom of the Image page with the next one named. `fashion-badges.js` has the rules. Each is earned once and kept.
+
+| Badge | How |
+| --- | --- |
+| Bought and worn | Wear a top, trousers and shoes you bought yourself |
+| Dressed for all of it | Three different outfits for the stage, the press and business, each scoring 4 for suiting it |
+| The good stuff | Buy a luxury piece and wear it somewhere it goes over well (4.5 of 10) |
+| Made for you | Have a chain made and be seen in it. Under a closed hoodie doesn't count |
+| They remember the outfit | 7 of 10 on stage |
+| A name on the tag | See a clothing, shoe or jewelry deal through to the end |
+| Somebody new | Aim for a new image, get there, hold it for six months |
+| You can tell from the back | One image for a year, with a piece worn for twelve months |
+| Designed with | Design a shoe or a collection with a fashion brand |
+| Off the rack | A collection of your own with good reviews and good sales |
+| Everybody's wearing it | Start two trends and reach 70 trend influence |
+| Icon | Three years at 80 fashion standing, two trends, and a signature worn for five years |
+
+- Owning things earns nothing. Every badge about clothes asks you to wear them, and most ask how it went over or for how long.
+- The last two can be earned in pieces under $400, and take a well-known artist about two to five years and five to seven years.
+- 7 on stage is possible from 1984 on. 8 isn't, for most of the 1980s.
+- An older save counts what it remembers. Months at 80 standing start counting now.
 
 ## Where the first clothes come from
 

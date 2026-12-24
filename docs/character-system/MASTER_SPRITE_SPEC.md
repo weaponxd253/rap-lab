@@ -128,23 +128,16 @@ Hats go on the head, not on the hair. A brim may pass the sides; a crown must st
 
 ## 6. Hair and hats
 
-| Haircut | With a hat | Status |
-| --- | --- | --- |
-| Short locs, swept back | Compress | Working |
-| Shaved, buzz cut | Standard. Only on plain heads: the first three faces have no bare scalp painted | Working |
-| Waves, curly taper, flat top, short afro, cornrows, twists, wavy, slick back, coils, textured crop, top bun | Compress. Plain heads only | Working |
-| Big afro, shoulder curls, long bob, side-part bob, box braids, long locs, long braids, long curls, long straight | Curve. Plain heads only | Working |
-| Ponytail | Split, and not with fitted caps or bucket hats | Planned |
+[Hair, hats and heads](APPEARANCE.md) has the rules: which hats go on which cuts, and what a ready-made artist keeps. In short:
 
+- **Ready-made artists** (hoodie, beanie, flannel) keep their own hair and hat. **Plain heads** wear the 22 cuts and 5 hats. Neither borrows from the other.
 - **Every cut fits all twelve plain heads**, male and female. From the front and behind it is stretched to the head's width at the temples (`HEAD_WIDTH` in `body-art.js`).
-- **Hair that hangs** (shoulder curls, both bobs, box braids and the four long styles) is drawn over the clothes. It swings with the step, so those eight keep their sixteen drawings.
+- **Tucked** cuts are drawn in to the hat's width. **Lengths** leave from under its edge and fall back out. Over a flat top, a big afro or a top bun no hat goes on.
+- **Hair that hangs** (shoulder curls, both bobs, box braids and the four long styles) is drawn over the clothes, with a rear layer behind the neck. It swings with the step, so those eight keep their sixteen drawings.
 - **Fades and partings** are thin hair, not painted scalp: the artist's own skin shows through.
-- **Curve**: beside the hat the hair curves down from its edge instead of ending in a square corner.
-- **Compress** (what the renderer does): no hair is drawn above the hat's lower edge or outside its sides.
-- **Split** needs a new layer, `hang`: behind the top from the front, over it from behind.
-- If two pieces can't be worn together, the page says so before you pick. Nothing is taken off without telling you.
+- A ponytail is planned and has no art. It isn't shown.
 
-Six haircut and hat pairings on each head are drawn in the [compatibility sheet](reference/compat-heads.webp).
+Every supported haircut and hat is drawn on every head in the [contact sheets](APPEARANCE.md#contact-sheets).
 
 ## 7. Layers
 
@@ -156,14 +149,17 @@ Drawn first to last:
 | 2 | bare (legs under shorts; the file ends in `-skin`) | trousers | No |
 | 3 | legs | waist | No |
 | 4 | back (inside of the collar) | top | Yes |
-| 5 | face | neck | Yes |
-| 6 | hair | neck | Yes |
-| 7 | hat | neck | Yes |
-| 8 | tee | top | Yes |
-| 9 | chain | top | Yes |
-| 10 | top | waist | Yes |
-| 11 | zip | top | Yes |
-| 12 | hands | top | No |
+| 5 | rear (hair behind the neck) | neck | Yes |
+| 6 | face | neck | Yes |
+| 7 | hair | neck | Yes |
+| 8 | hat | neck, lifted clear of the eyes | Yes |
+| 9 | tee | top | Yes |
+| 10 | chain | top | Yes |
+| 11 | top | waist | Yes |
+| 12 | zip | top | Yes |
+| 13 | hands | top | No |
+
+Hair that hangs, and the hat over it, go on after the zip.
 
 - Trousers go at least 14 px above the waist join; every hem covers it.
 - The neck goes at least 16 px below the neck join.
@@ -206,7 +202,7 @@ One three-quarter bust for everybody, facing right, made from the same layers.
 | --- | --- |
 | A finished character | `assets/looks/<id>/sprite.webp` and `portraits.webp` |
 | A layer | `assets/artist/<shape>-<layer>.webp`, and `-p` for the close-up |
-| Extra hair drawings | `<hair>-under`, `<hair>-hang` |
+| Hair behind the neck | `<hair>-rear.webp`, made by `scripts/head-anchors.py` |
 | A plain body | `m1-` or `f1-`: `f1-top.webp` is the female T-shirt, `f1-hands.webp` its bare arms. A face has its own number: `f4-face.webp` walking, `f4-face-p.webp` close up |
 | A hat for a head size | `<hat>-hat.webp`, made for H2: `cap-hat.webp`. The knit cap is `beanie-hat` |
 | Originals | `content/art/phase11/characters/` |
@@ -224,16 +220,15 @@ It needs:
 1. A walking sheet and a close-up strip that pass the validator.
 2. Head H2 and one of the six fits. A build that matches none of them needs a new fit here first.
 3. A bare or buzz-cut version of the head, in four directions and close-up.
-4. All eleven layers it uses, its joins, and its floor row.
-5. An entry in `looks.js`, `CLOTHING_COMPATIBILITY.json` and `OWN` in `wardrobe.js`.
+4. All the layers it uses, its joins, and its floor row.
+5. An entry in `looks.js`, `CLOTHING_COMPATIBILITY.json` and `appearance.js`. Then run `scripts/head-anchors.py`.
 6. The old characters untouched: old saves draw exactly as before.
 
 ### What the renderer still needs
 
 | Change in `artist-wear.js` | For |
 | --- | --- |
-| Read the hat rule for each haircut | Ponytail |
-| Add the `hang` layer | Ponytail |
+| A walking picture for the hanging part, drawn like the other lengths | Ponytail |
 
 ### Asset Studio
 

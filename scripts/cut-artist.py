@@ -8,6 +8,7 @@ from PIL import Image
 from scipy import ndimage as nd
 from skimage.color import rgb2lab,lab2rgb
 from skimage.segmentation import watershed
+from neck import carry,specks
 OUT=Path('assets/artist');OUT.mkdir(parents=True,exist_ok=True)
 N=dict(head=1,top=2,inner=3,hands=4,legs=5,shoes=6,hat=7,hair=8,trim=9)
 CFG={'hoodie':dict(neck=99,hem=(214,246),shoe=338),'beanie':dict(neck=122,hem=(222,252),shoe=345),'flannel':dict(neck=100,hem=(222,250),shoe=340)}
@@ -111,7 +112,7 @@ for l in CFG:
     for k in range(4):
       i=SRC[l][r*384:r*384+384,k*256:k*256+256].copy();m=frame(l,i[...,:3],i[...,3],r,k)
       if l=='hoodie':   # bits of white left behind the hands when the art was cut out
-        L=rgb2lab(i[...,:3]);Y=np.mgrid[:384,:256][0];w=(L[...,0]>58)&(np.hypot(L[...,1],L[...,2])<14)&(Y>170)&(m!=6);w=nd.binary_dilation(w,iterations=1)&(m!=6)&(L[...,0]>40)&(np.hypot(L[...,1],L[...,2])<16)&(Y>170)&(m!=5)|w;m[w]=0
+        L=rgb2lab(i[...,:3]);Y=np.mgrid[:384,:256][0];w=(L[...,0]>58)&(np.hypot(L[...,1],L[...,2])<14)&(Y>170)&(m!=6);w=nd.binary_dilation(w,iterations=1)&(m!=6)&(L[...,0]>40)&(np.hypot(L[...,1],L[...,2])<16)&(Y>170)&(m!=5)|w;m[w]=0;i[w,3]=0
       # Nothing on the face is cloth, and a hand is skin wherever it hangs.
       Y,X=np.mgrid[:384,:256];face=nd.binary_fill_holes(nd.binary_closing(m==1,iterations=5));m[face&np.isin(m,[2,3,9])&(Y<CHIN[l][r]-8)]=1
       L=rgb2lab(i[...,:3]);sk=(m==2)&(L[...,1]>9)&(L[...,2]>11)&(L[...,0]>22)&(Y>185)&((L[...,2]>L[...,1]*.55) if l=='hoodie' else False)
@@ -123,7 +124,8 @@ for l in CFG:
       if l=='hoodie':m[(m==8)&(Y>c0-52)&{0:np.abs(X-126)<25,1:X<108,2:X>146,3:X<0}[r]]=1
       if r==3:m[(m==8)&(Y>c0-34)&~nd.binary_opening(m==8,iterations=4)]=1
       hi=(m==2)&(Y<c0+8);m[hi&~nd.binary_opening(m==2,iterations=4)]=0
-      m[(m==1)&(Y>c0-24)&(L[...,0]>58)&(np.hypot(L[...,1],L[...,2])<15)]=0
+      q=(m==1)&(Y>c0-24)&(L[...,0]>58)&(np.hypot(L[...,1],L[...,2])<15);m[q]=0
+      if l=='hoodie' and r:q=(L[...,0]>45)&(np.hypot(L[...,1],L[...,2])<18)&(m!=8)&(Y>c0-(24 if r<3 else 9))&(Y<c0+6)&{1:X>132,2:X<124,3:np.abs(X-128)>18}[r];m[q]=0;i[q,3]=0   # background left behind the neck
       low=(m==1)&(Y>c0-10);m[low&~nd.binary_opening(m==1,iterations=3)]=0
       CELL[l,r,k]=(i,m)
 def anchors(l,r,k):
@@ -134,6 +136,10 @@ def anchors(l,r,k):
   wy=int(np.median(tops));x=np.where((legs|(m==4))[wy+3:wy+12].any(0)&legs[wy+3:wy+30].any(0))[0];return float(nx),int(cy),float((x.min()+x.max())/2),wy
 def inpaint(i,have,want):
   j=nd.distance_transform_edt(~have,return_distances=False,return_indices=True);o=i.copy();q=want&~have;o[q]=i[tuple(j)][q];o[q,3]=255;o[~want]=0;return o
+R_=lambda i:i[...,0].astype(int)-i[...,2]
+def collarline(m,L,want,big,dim=False):
+  """The dark outline where the painted neck meets this artist's own collar. It belongs to the collar, not to the neck."""
+  return (m==1)&(L<34 if big==1 else (L<21)|dim)&nd.binary_dilation(np.isin(m,[2,3,9]),iterations=3 if big==1 else 12)&nd.binary_erosion(want,iterations=1 if big==1 else 3)
 LIGHT=lambda i:rgb2lab(i[...,:3])[...,0]
 def skull(m,have,cy,l,big=1):
   """The head under the hair, so another cut can sit on it."""
@@ -152,6 +158,8 @@ def head(i,m,cy,l,nape,r,nx):
   sk=skull(m,have,cy,l);want|=(m==7)&nd.binary_dilation(have,iterations=4)&((np.abs(X-nx)<25)|(r in(1,2)))
   if l=='beanie' and r in(0,3):   # ears cut flat by the hat: round them off
     d=np.abs(X-nx);want&=(d<25)|(((d-26)/14)**2+((Y-cy+41)/17)**2<1)
+  if r in(1,2):   # what hangs behind the neck this low is the edge of the collar
+    q=(Y>cy-10)&((X>nx+17) if r==1 else (X<nx-17));have&=~q;want&=~q
   if r==3:h=np.where(np.isin(m,[7,8]))[1];nx=(h.min()+h.max())/2;have&=Y<cy-6;want&=(Y<cy-6)|sk
   # The neck itself, wide enough to meet any collar, and the back of the head between the ears.
   side={0:np.abs(X-nx)<14,3:np.abs(X-nx)<17,1:(X>nx-7)&(X<nx+17),2:(X<nx+7)&(X>nx-17)}[r];want|=side&(Y>cy-(3 if r==0 else 14))&(Y<cy+nape-1)
@@ -160,13 +168,35 @@ def head(i,m,cy,l,nape,r,nx):
       x=np.where(have[y])[0]
       if len(x) and x.max()-x.min()>34:want[y,x.min():x.max()]=True
   have=have&~nd.binary_dilation(m==7,iterations=3);good=nd.binary_erosion(have,iterations=2)&(L>30)
-  o=inpaint(i,have,want);q=inpaint(i,good,want|sk);o[sk&~want]=q[sk&~want];edge=(want&~have);o[edge]=q[edge];o[edge,:3]=(o[edge,:3]*.82).astype(np.uint8);scar=have&(L<34)&(Y>cy+(7 if r==0 else 0))&nd.binary_erosion(want,iterations=3);o[scar]=q[scar];o[scar,:3]=(o[scar,:3]*.9).astype(np.uint8);return o
+  o=inpaint(i,have,want);q=inpaint(i,good,want|sk);o[sk&~want]=q[sk&~want];edge=(want&~have);o[edge]=q[edge];o[edge,:3]=(o[edge,:3]*.82).astype(np.uint8);scar=have&(L<34)&(Y>cy+(7 if r==0 else 0))&nd.binary_erosion(want,iterations=3);o[scar]=q[scar];o[scar,:3]=(o[scar,:3]*.9).astype(np.uint8)
+  low_=want&(Y>cy-(6 if r in(0,3) else 12));skin_=have&(L>34)&(R_(i)>30)
+  if r==3:   # from behind the neck was painted under the hair or the hood, so it takes the tone of the ears
+    n=low_&side;xs=np.where(n)[1]
+    if len(xs):
+      t=np.median(i[have&(L>38)&(R_(i)>45)][:,:3].astype(float),axis=0)*(1-.26*np.clip((Y-cy+8)/16,0,1))[...,None]*(1-.2*np.clip(np.abs(X-(xs.min()+xs.max())/2)/((xs.max()-xs.min())/2),0,1)**3)[...,None];o[n,:3]=np.clip(t,0,255)[n];o[n,3]=255
+  else:
+    ext=low_&(~have|nd.binary_dilation(collarline(m,L,want,1),iterations=1));o=carry(o,ext,skin_&(Y>cy-20)&~ext&~nd.binary_dilation(L<30,iterations=1),2)
+  return o
 def legs(i,m,a,r,k):
   H,W=m.shape;Y,X=np.mgrid[:H,:W];wy=a[3];have=m==5;xs=np.where((have|(m==4))[wy+50] if r in(1,2) and k%2==0 else have[wy+(50 if r in(0,3) else 6)])[0];xa,xb=xs.min(),xs.max()
   if r in(0,3) or k%2==0:have&=(Y>wy+52)|((X>=xa-2)&(X<=xb+2))
   want=have|((Y>wy-14)&(Y<=wy+(50 if k%2==0 else 6))&(X>=xa+1)&(X<=xb-1)&~np.isin(m,[6]))
   if k%2:want|=nd.binary_closing(have,iterations=9)&(m!=0)&(m!=6)&(Y>wy)
-  return inpaint(i,(nd.binary_erosion(have,iterations=2)|(have&(Y>wy+16)))&~nd.binary_dilation(m==4,iterations=6),want)
+  if k%2==0:   # no wider than they were painted, row by row; above the waist, as wide as the waist
+    p=np.isin(m,[4,5] if r in(1,2) else [5]);ext_=[]
+    for y in range(wy+4,wy+52):
+      g=3 if r in(0,3) else 14;x=np.where(p[y]&(X[y]>=xa-g)&(X[y]<=xb+g))[0];ext_.append((x.min(),x.max()) if len(x) else (xa,xb))
+    for j in range(len(ext_)-2,-1,-1):   # where the old shirt still covered a side, the trousers are as wide as just below it
+      if np.isin(m[wy+4+j],[2,3,9]).any():ext_[j]=(min(ext_[j][0],ext_[j+1][0]),max(ext_[j][1],ext_[j+1][1]))
+    for y in range(max(0,wy-14),wy+52):a_,b_=ext_[max(0,y-wy-4)];want[y]=(X[y]>=a_)&(X[y]<=b_)&(want[y]|(y>wy-14)&(m[y]!=6))&((i[y,:,3]>100)|(y<wy+6))   # daylight between the legs stays
+  top=(Y>wy-14)&(Y<=wy+52);want|=top&nd.binary_closing(np.pad(want,12),np.ones((1,11)))[12:-12,12:-12]&~np.isin(m,[6])&((k%2==1)|want)
+  o=inpaint(i,(nd.binary_erosion(have,iterations=2)|(have&(Y>wy+16)))&~nd.binary_dilation(m==4,iterations=6),want)
+  # Under the shirt and behind the hand there was nothing to see: plain cloth goes there, with an outline down the sides.
+  L=LIGHT(i);ext=want&~have&top;src=have&(L>20)&(L<60)&(np.hypot(*(rgb2lab(i[...,:3])[...,1:].transpose(2,0,1)))<12)&~nd.binary_dilation(m==4,iterations=3)&(Y>wy+2);o=carry(o,ext,src,2,.5)
+  side=ext&~nd.binary_erosion(np.pad(want,3,mode='edge'),np.ones((1,5)))[3:-3,3:-3];o[side,:3]=(o[side,:3]*.35).astype(np.uint8)
+  if r in(0,3) and k%2==0:   # torn bits down the sides, where the hand's outline was
+    a_=np.pad(o[...,3]>0,8,mode='edge');c_=nd.binary_opening(a_,np.ones((9,5)))[8:-8,8:-8];o[~c_&(Y>wy+2)&(Y<wy+90)]=0
+  return o
 def back(i,m,cy):
   """The far side of the collar, behind the neck."""
   t=np.isin(m,[2,3,9]);Y=np.mgrid[:m.shape[0],:m.shape[1]][0];big=m.shape[0]>400;want=nd.binary_closing(np.pad(t,60),iterations=55 if big else 16)[60:-60,60:-60]&((m==1)|t)&(Y<cy+(95 if big else 34));o=inpaint(i,(m==2)&(LIGHT(i)<24)&(LIGHT(i)>6),want);return o
@@ -185,6 +215,25 @@ def shoe(i,m):
   o=only(i,m,[6]);inner=nd.binary_erosion(m==6,iterations=4);f=np.dstack([nd.median_filter(i[...,c],11) for c in range(3)]);o[inner,:3]=f[inner];return o   # no marks on the side
 def whole(a):
   q,n=nd.label(a[...,3]>40);z=np.bincount(q.ravel());z[0]=0;a[(z<60)[q]]=0;return a
+def tuck(m,big=1):
+  """Locks and sideburns that hang out below the knit cap are hair, not hat."""
+  h=m==7;o=nd.binary_opening(np.pad(h,20),np.ones((3,3)),iterations=(5 if big==1 else 14))[20:-20,20:-20];q,n=nd.label(h&~nd.binary_dilation(o,iterations=1),np.ones((3,3)));z=np.bincount(q.ravel());z[0]=0;m=m.copy();m[(z>(36 if big==1 else 400))[q]]=8;return m
+def rest(i,parts,look,collar=None,keep=True):
+  """Pixels of the painting that no layer took: outlines, a temple, an ear lobe. Each goes to the piece beside it. Those of the head are a layer of
+  their own, drawn only over this artist's own hair, so an artist who changed nothing looks exactly as painted."""
+  names=[n for n in('top','hands','legs','shoes','face','hair','hat','back','tee','chain','zip') if n in parts];who=np.zeros(i.shape[:2],int)
+  for k,n in enumerate(names):who[(who==0)&(parts[n][...,3]>60)]=k+1
+  left=(i[...,3]>100)&(who==0);near=who[tuple(nd.distance_transform_edt(who==0,return_distances=False,return_indices=True))];own=np.zeros_like(i)
+  if 'hands' in names:near[left&(near==names.index('legs')+1)&nd.binary_dilation(parts['hands'][...,3]>60,iterations=5)]=names.index('hands')+1   # the outline of a hand isn't the trousers'
+  for k,n in enumerate(names):
+    q=left&(near==k+1);to=own if n in('face','hair','hat') else parts[n if n in('hands','legs','shoes') else 'top'];to[q]=i[q];to[q,3]=255
+  if collar is not None:   # low on the neck it is the edge of the collar, and goes with that
+    q=collar&(own[...,3]>0)
+    if keep:parts['top'][q]=own[q]
+    else:   # from behind they would stand up beside another neck
+      y=np.where(collar.any(1))[0].min();q2=left&(near==names.index('top')+1);q2[y+18:]=False;parts['top'][q2]=0
+    own[q]=0
+  return own
 META={'anchors':{},'mid':{}}
 def light(a):
   q=a[...,3]>0;c=a[...,:3][q].astype(float);return int(round(float(np.percentile(c@[.299,.587,.114],60)))) if len(c) else 0
@@ -195,9 +244,14 @@ def one(l):
   for r in range(4):
     for k in range(4):
       i,m=CELL[l,r,k];a=anchors(l,r,k);c=chain(m)
-      put('face',r,k,head(i,m,a[1],l,16,r,a[0]));put('legs',r,k,legs(i,m,a,r,k));put('shoes',r,k,shoe(i,m) if l=='beanie' else only(i,m,[6]));put('back',r,k,back(i,m,a[1]));put('top',r,k,whole(only(i,m,[2])));put('hands',r,k,only(i,m,[4]))
-      put('tee',r,k,inpaint(i,m==3,(m==3)|c) if (m==3).any() else np.zeros_like(i));put('hair',r,k,only(i,m,[8]));put('chain',r,k,only(i,c,None));put('zip',r,k,only(i,(m==9)&~c,None))
-      if l=='beanie':put('hat',r,k,only(i,m,[7]))
+      if l=='beanie' and r in(1,2):m=tuck(m)
+      ln=collarline(m,LIGHT(i),nd.binary_dilation(m==1,iterations=4),1)&(np.mgrid[:384,:256][0]>a[1]-6)
+      P=dict(face=head(i,m,a[1],l,16,r,a[0]),legs=legs(i,m,a,r,k),shoes=shoe(i,m) if l=='beanie' else only(i,m,[6]),back=back(i,m,a[1]),top=whole(only(i,(m==2)|ln,None)),hands=only(i,m,[4]),
+        tee=inpaint(i,m==3,(m==3)|c) if (m==3).any() else np.zeros_like(i),hair=only(i,m,[8]),chain=only(i,c,None),zip=only(i,(m==9)&~c,None))
+      if l=='beanie':P['hat']=only(i,m,[7])
+      P['own']=rest(i,P,l,(np.mgrid[:384,:256][0]>a[1]-6) if r else None,r!=3)
+      if l=='beanie':q=((m==8)|((m==1)&((r==3)|nd.binary_dilation(m>6,iterations=3))))&(i[...,3]>100);q&=(np.mgrid[:384,:256][0]<a[1]-6);P['own'][q]=i[q]   # his own hair under the cap, and the back of his head
+      for n,q in P.items():put(n,r,k,q)
       if l=='flannel':put('plain',r,k,whole(plain(i,m)))
   if l=='beanie':
     for k in range(4):
@@ -209,16 +263,24 @@ def one(l):
   for e in range(3):
     i,m=port(l,e);c=chain(m,3);x=e*666
     if l=='flannel':t=nd.binary_closing(m==3,iterations=26)&np.isin(m,[2,9]);m[t]=9;c=c|t   # the links that run in under the collar
-    def pp(n,a):sheets.setdefault(n,np.zeros((667,2000,4),np.uint8))[:,x:x+666]=a
-    m[(m==8)&~nd.binary_opening(m==8,iterations=4)&(np.mgrid[:667,:666][0]>240)]=0;m[(m==2)&~nd.binary_opening(m==2,iterations=7)&(np.mgrid[:667,:666][0]<430)]=0;cy=372;have=m==1;hair=np.isin(m,[7,8]);Y,X=np.mgrid[:667,:666];sk=hair&nd.binary_erosion(hair|have,iterations=22 if l=='beanie' else 14)&(Y>30);L=LIGHT(i)
+    if l=='beanie':m=tuck(m,3)
+    P={}
+    def pp(n,a):sheets.setdefault(n,np.zeros((667,2000,4),np.uint8))[:,x:x+666]=a;P[n]=a
+    m[(m==8)&~nd.binary_opening(m==8,iterations=4)&(np.mgrid[:667,:666][0]>240)]=0;m[(m==2)&~nd.binary_opening(m==2,iterations=7)&(np.mgrid[:667,:666][0]<430)]=0;cy=372;q=(m==1)&~nd.binary_opening(m==1,iterations=3)&(np.mgrid[:667,:666][0]>385)&(np.mgrid[:667,:666][1]>400);m[q]=2;have=m==1;hair=np.isin(m,[7,8]);Y,X=np.mgrid[:667,:666];sk=hair&nd.binary_erosion(hair|have,iterations=22 if l=='beanie' else 14)&(Y>30);L=LIGHT(i)
     want=have.copy();want|=(m==7)&nd.binary_dilation(have,iterations=9)&(X<440)
     if l=='beanie':want&=~((X>458)&(Y<250));sk&=X<440
     keep=have&~nd.binary_dilation(m==7,iterations=9)
-    for q in range(666):
+    edge_=int(np.median([np.where(have[y])[0].min() for y in range(355,380)]));want[388:,:edge_]=False   # the neck goes straight down from here, not out along the shoulder
+    for q in range(edge_,666):
       z=np.where(have[:,q])[0]
-      if len(z) and z.max()>400:want[z.max():min(667,z.max()+60),q]=True
-    good=nd.binary_erosion(have,iterations=5)&(L>32);o=inpaint(i,good,want|sk);o[keep&want]=i[keep&want];pp('face',o);pp('back',back(i,m,cy+30));pp('top',only(i,m,[2]));pp('tee',inpaint(i,nd.binary_erosion(m==3,iterations=1),(m==3)|c));pp('hair',only(i,m,[8]));pp('chain',only(i,c,None));pp('zip',only(i,(m==9)&~c,None))
+      if len(z) and z.max()>(400 if q>edge_+30 else 384):want[z.max():min(667,z.max()+60),q]=True
+    want|=nd.binary_fill_holes(want)&(Y>388)   # pinholes in the neck
+    good=nd.binary_erosion(have,iterations=5)&(L>32);o=inpaint(i,good,want|sk);o[keep&want]=i[keep&want];line=collarline(m,L,want,3,(L<38)&(R_(i)<30))&(Y>cy)&(X>edge_+14)&(X<388);ext=want&(~have|nd.binary_dilation(line,iterations=2)|((X<edge_+24)&(Y>388)))&(Y>cy);o=carry(o,ext,have&(L>36)&(R_(i)>30)&(Y>cy-20)&~nd.binary_dilation(line,iterations=3)&(X>edge_+6),6);q=want&(Y>386)&(X<edge_+3);o[q,:3]=(o[q,:3]*.25).astype(np.uint8);o=specks(o,want&(Y>388)&(X>edge_+6)&(X<340),6);pp('face',o);pp('back',back(i,m,cy+30));pp('top',only(i,(m==2)|line,None));pp('tee',inpaint(i,nd.binary_erosion(m==3,iterations=1),(m==3)|c));pp('hair',only(i,(m==8)&((Y<388)|(l!='beanie')),None));pp('chain',only(i,c,None));pp('zip',only(i,(m==9)&~c,None))
     if l=='beanie':pp('hat',only(i,m,[7]))
+    own=rest(i,P,l);own[388:]=0   # on the neck there's skin under them now
+    if l=='beanie':q=((m==8)|(m==1)&nd.binary_dilation((m==7)|(m==8),iterations=6))&(i[...,3]>100);own[q]=i[q]
+    for n in('top',):sheets[n][:,x:x+666]=P[n]
+    pp('own',own)
     if l=='flannel':pp('plain',plain(i,m))
   for n,a in sheets.items():
     if a[...,3].any():save(f'{l}-{n}-p',a)
@@ -238,6 +300,7 @@ def cells(name,cols,rows,names,size,folder):
 cells('occasions',4,2,'everyday studio performance video media business awards formal',(220,220),'occasions')
 cells('icons-kinds',4,4,'tee hoodie jacket legs shorts shoes boots hat hair beard chain watch glasses bag suit outfit',(96,96),'icons')
 cells('icons-states',4,3,'worn owned sale locked favourite save swap colour era rare stage sponsored',(96,96),'icons')
+cells('achievements',4,3,'outfit wardrobe luxury custom stage sponsor reinvention identity designer collection trendsetter icon',(192,192),'badges')
 # The six places and the five people in them.
 for n in 'street sneakers designer jeweler barber studio'.split():
   (F/'shops').mkdir(exist_ok=True);Image.open(SRC/f'shop-{n}.webp').convert('RGB').resize((1254,706),Image.LANCZOS).save(F/'shops'/f'{n}.webp','WEBP',quality=82,method=6)

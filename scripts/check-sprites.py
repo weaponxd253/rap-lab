@@ -73,6 +73,7 @@ def layer(R,im,slot,head,port,brim=False):
     R.need(slot in SLOTS,f'"{slot}" isn\'t a layer: {", ".join(SLOTS)}');m=a[...,3]>60;c=a[...,:3][m].astype(float)
     if len(c):mid=float(np.percentile(c@[.299,.587,.114],60));R.facts['lightness']=round(mid);R.look(18<=mid<=235 or slot=='hair','very dark or very pale: a new color will lose the folds')
     if port and slot=='face':R.need(all((a[:,k*PW:k*PW+PW,3]==254).sum()>=60 for k in range(3)),'the whites of the eyes are not marked: run scripts/mark-eyes.py')
+    if port and slot=='face' and Path(R.name).stem[0]=='f' and Path(R.name).stem[1:2].isdigit():R.need((a[:,PW:2*PW,3]==252).sum()>=350,'the teeth in the smile are not marked: run scripts/mark-eyes.py')
     if port:R.need(all(m[:,k*PW:k*PW+PW].any() for k in range(3)),'missing from one of the three expressions');return
     if slot=='face':R.need(all((a[r*FH:r*FH+FH,k*FW:k*FW+FW,3]==254).sum()>=3 for r in range(3) for k in range(4)),'the whites of the eyes are not marked: run scripts/mark-eyes.py')
     F=[[m[r*FH:r*FH+FH,k*FW:k*FW+FW] for k in range(4)] for r in range(4)]
@@ -101,12 +102,23 @@ def check(path,kind=None,slot=None,head='H1',fit='M1',floor=None):
     else:
         name=re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*?-([a-z]+?)(-p)?',n);R.need(name,'name should be <shape>-<layer>.webp, small letters, -p at the end for a close-up');layer(R,im,slot or (name and name.group(1)) or '',head,port,p.stem.split('-')[0] in ('cap','flat','bucket','field',*CUTS))
     return R
+def masks(p):
+    """Where makeup goes on one face (makeup-masks.py): on the face, off the eyes and teeth, and nothing from behind."""
+    R=Report(p.name);near=p.stem.endswith('-p');f=np.array(Image.open(p.with_name(p.name.split('-')[0]+('-face-p' if near else '-face')+'.webp')).convert('RGBA'))[...,3];im=Image.open(p).convert('RGB')
+    if not R.need(im.size==f.shape[::-1],f'size is {im.size}, the face is {f.shape[::-1]}'):return R
+    k=np.array(im);any_=k.max(-1)>12;R.need(not (any_&(f==0)).any(),'paints outside the face');R.need(not (any_&(np.isin(f,(252,253,254) if near else (253,254)))).any(),'paints the eyes or the teeth')
+    if near:
+        for e in range(3):
+            for c in range(3):R.need((k[:,e*666:e*666+666,c]>150).sum()>12,f'expression {e+1}: part {c+1} is missing')
+    else:R.need(not any_[1152:].any(),'shows from behind')
+    return R
 SCRAPS={'flannel-zip','flannel-zip-p'}   # left over from cutting; the game never draws them
 def everything():
     out=[]
     for l,c in A['characters'].items():out+=[check(c['sprite'],floor=c['feetY']),check(c['portraits'])]
     for p in sorted(Path('assets/artist').glob('*.webp')):
-        if p.stem not in SCRAPS:out.append(check(p,head='H2' if p.stem.split('-')[0] in ('beanie',*(f'{f}{i}' for f in 'mf' for i in range(1,7)),'cap','flat','bucket','field') else 'H1'))
+        if re.search(r'-mk\d(-p)?$',p.stem):out.append(masks(p))
+        elif p.stem not in SCRAPS:out.append(check(p,head='H2' if p.stem.split('-')[0] in ('beanie',*(f'{f}{i}' for f in 'mf' for i in range(1,7)),'cap','flat','bucket','field') else 'H1'))
     return out
 if __name__=='__main__':
     q=argparse.ArgumentParser();q.add_argument('files',nargs='*');q.add_argument('--kind',choices=['look','portrait','layer']);q.add_argument('--slot');q.add_argument('--head',default='H1');q.add_argument('--fit',default='M1');q.add_argument('--floor',type=int);q.add_argument('--json',action='store_true');o=q.parse_args()

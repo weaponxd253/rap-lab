@@ -2,6 +2,7 @@
 import {el} from './ui.js';
 import * as W from './wardrobe.js';
 import * as F from './fashion.js';
+import {shelf} from './fashion-badges.js';
 
 const list=a=>a.length<2?a.join(''):`${a.slice(0,-1).join(', ')} and ${a.at(-1)}`,plural=(n,w)=>`${n} ${n===1?w:`${w}s`}`;
 export function askCard(state,act,face){
@@ -16,8 +17,13 @@ export function trendLine(state){
     el('li',{},el('span',{class:'muted',text:t.yours?'The piece, and you started it':'The piece'}),el('strong',{text:t.piece.name})),el('li',{},el('span',{class:'muted',text:'The color'}),el('strong',{text:W.colourName(t.colour)})),
     t.back?el('li',{},el('span',{class:'muted',text:`Back from the ${W.eraOf(t.back)?.label??'past'}`}),el('strong',{text:t.back.name})):null);
 }
+function badges(state){
+  const b=shelf(state);
+  return [el('h3',{class:'fa-badge-head',text:`Badges · ${b.count} of ${b.list.length}`}),el('ul',{class:'fa-badges'},...b.list.map(a=>el('li',{class:a.earned!=null?'earned':'locked'},el('img',{src:a.art,alt:`${a.label}: ${a.earned!=null?'earned':'not yet'}`,title:`${a.label}. ${a.detail}`})))),
+    el('p',{class:'muted'},...(b.next?[document.createTextNode('Next: '),el('strong',{text:b.next.label}),document.createTextNode(`. ${b.next.detail}`)]:[document.createTextNode('All of them. There\'s nothing left to prove.')]))];
+}
 export function imagePage({state,act,face,view,onRender}){
-  const v=F.view(state);if(!v.on)return [el('p',{text:'So far you wear what you came with. Change something, and people start to notice how you dress.'}),el('h3',{text:'In fashion now'}),trendLine(state)];
+  const v=F.view(state);if(!v.on)return [el('p',{text:'So far you wear what you came with. Change something, and people start to notice how you dress.'}),el('h3',{text:'In fashion now'}),trendLine(state),...badges(state)];
   const id=v.identity,open=view.aims;
   return [askCard(state,act,face),
     el('section',{class:'fa-head'},el('div',{},el('span',{class:'eyebrow',text:'YOUR IMAGE'}),el('h3',{text:id?id.label:'No name for it yet'}),el('p',{text:id?id.line:v.near[0].score>=F.KNOWN?`People are starting to say ${v.near[0].label.toLowerCase()}. Keep it up for a few months.`:`Closest so far: ${v.near[0].label.toLowerCase()}. ${v.near[0].how}`})),
@@ -31,6 +37,7 @@ export function imagePage({state,act,face,view,onRender}){
     el('button',{type:'button',class:'ghost-button','aria-expanded':String(!!open),text:open?'Hide the nine images':'See the nine images',onclick:()=>{view.aims=!open;onRender();}}),
     open?el('ul',{class:'fa-aims'},...Object.entries(F.IDENTITIES).map(([k,x])=>{const n=F.scores(state)[k];return el('li',{},el('div',{class:'fa-row'},el('strong',{text:x.label}),el('b',{text:String(n)})),el('span',{class:'muted',text:x.how}),
       id?.id===k?el('span',{class:'wd-own',text:'That\'s you'}):v.aim?.id===k?el('span',{class:'wd-own',text:'Aiming for it'}):el('button',{type:'button',class:'ghost-button',text:'Aim for it',onclick:()=>act(()=>F.setAim(state,k),()=>`Aiming for ${x.label.toLowerCase()}.`)}));})):null,
+    ...badges(state),
     v.seen.length?el('h3',{text:'Last seen'}):null,v.seen.length?el('ul',{class:'fa-seen'},...v.seen.map(x=>el('li',{},document.createTextNode(`${W.OCCASIONS[x.occasion].label}: ${W.summary(x.outfit).toLowerCase()}, ${x.score.toFixed(1)} of 10`)))):null,
     v.past.length?el('h3',{text:'What happened'}):null,v.past.length?el('ul',{class:'fa-seen'},...v.past.map(x=>el('li',{},el('strong',{text:x.title}),document.createTextNode(` ${x.said}`)))):null];
 }

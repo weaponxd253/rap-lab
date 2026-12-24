@@ -2913,7 +2913,7 @@ function plaquesPanel(){
       el('figcaption',{},el('strong',{text:`"${p.title}"`}),el('span',{text:`${p.label} ${p.kind}`}),el('small',{text:`${fmt(p.units)} ${p.word} · ${monthName(p.month)}`}))))):null,
     el('h3',{class:'phone-h',text:`ACHIEVEMENTS · ${w.achievements.filter(a=>a.earned!=null).length} OF ${w.achievements.length}`}),
     el('ul',{class:'badge-grid'},...w.achievements.map(a=>el('li',{class:`${a.earned!=null?'earned':'locked'}${a.fresh?' fresh':''} ${a.tier}`,title:a.detail},
-      a.artistryArt!=null?artistryArt('achievement',a.artistryArt):a.musicArt!=null?musicArt('achievements',a.musicArt):a.writingArt!=null?writingArt('achievement',a.writingArt):el('img',{src:a.art??`assets/ui/badges/${a.id}.webp`,alt:''}),el('strong',{text:a.label}),el('small',{text:a.earned!=null?monthName(a.earned):a.detail})))),
+      a.artistryArt!=null?artistryArt('achievement',a.artistryArt):a.musicArt!=null?musicArt('achievements',a.musicArt):a.writingArt!=null?writingArt('achievement',a.writingArt):el('img',{src:a.art??`assets/ui/badges/${a.id}.webp`,alt:'',class:a.large?'large':''}),el('strong',{text:a.label}),el('small',{text:a.earned!=null?monthName(a.earned):a.detail})))),
     liveShelf());
 }
 // The live badges (18K): sixteen, from a first show to the Underground hall of fame, a tier a row.
