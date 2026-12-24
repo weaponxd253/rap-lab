@@ -51,6 +51,7 @@ Each row is a cut and each block a hat: front, left, right, back, close-up. A ga
 - is in more than one piece,
 - has a hat over the eyes, in any of the 12 walking frames that show them or close up,
 - has a flat shelf or a long straight edge at the side of the head,
-- puts any of the skin color on teeth, eye whites or irises, or gives hands a different tone from the face. This runs on every face in every skin tone.
+- puts any of the skin color on teeth, eye whites or irises, gives hands a different tone from the face, or
+- puts any makeup on eyes or teeth. These last two run on every face in every skin tone.
 
 After a change you meant, run it with `--write`, look at the sheets, and keep them.

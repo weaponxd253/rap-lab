@@ -7,7 +7,7 @@ Four steps and a last look, with the walking character and the close-up on scree
 | Step | You choose |
 | --- | --- |
 | 1. Appearance | A ready-made artist, or build your own: body type (male, female), face. Skin for both |
-| 2. Grooming | Hairstyle (your own artist only), hair color |
+| 2. Grooming | Hairstyle, makeup and face paint (your own artist only), hair color |
 | 3. Outfit | Top, T-shirt underneath, trousers or shorts, sneakers, hat (your own artist only), chain, each in a few colors |
 | 4. Identity | Stage name, hometown, era, musical direction, and "Adjust your strengths" for the 12 skills |
 | Last look | The finished card, ambition and difficulty |

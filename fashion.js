@@ -5,6 +5,7 @@
 // Every roll is seeded from the career and the month. Nothing here touches how well you write, rap or perform.
 import * as C from './career.js';
 import * as W from './wardrobe.js';
+import * as Makeup from './makeup.js';
 import * as Img from './image.js';
 import * as Spon from './sponsors.js';
 import * as Merch from './merch.js';
@@ -49,12 +50,15 @@ export const demand=(s,id)=>trends(s).back?.id===id?1.4:1;
 
 // ---------- how an outfit goes over ----------
 // Suiting the occasion comes first; being in step with the season and the crowd helps a little. Money isn't in it.
+// Bold makeup is seen where there are lights and cameras. It never counts against you.
+const LIGHTS=['performance','video','awards','media'],painted=s=>Makeup.bold(W.makeupOn(s));
 export function appeal(s,o,occasion){
   const base=W.suits(o,occasion).score,t=trends(s),r=W.reads(o),why=[],ids=parts(o).map(x=>x.id);let add=0;
   if(t.piece&&ids.includes(t.piece.id)){add+=.5;why.push(t.yours?'your own trend':`the ${t.piece.name.toLowerCase()}`);}
   if(t.back&&ids.includes(t.back.id)){add+=.5;why.push(`the ${t.back.name.toLowerCase()} is back`);}
   if(parts(o).some(x=>x.c===t.colour)){add+=.3;why.push(W.colourName(t.colour).toLowerCase());}
   if(r[t.read]>=5){add+=.4;why.push(`${W.READS[t.read].toLowerCase()} is in`);}
+  if(LIGHTS.includes(occasion)&&painted(s)){add+=t.read==='bold'?.6:.3;why.push('the makeup');}
   const crowd=tastes(s);const like=crowd.reduce((n,x)=>n+x.share*r[x.read]/10,0)/crowd.reduce((n,x)=>n+x.share,0);add+=like;
   const score=r1(Math.min(10,base+add));return {score,base,why,word:score>=6.5?'people talked about it':score>=4.5?'it went over well':score>=2.5?'nobody minded':'it looked out of place'};
 }

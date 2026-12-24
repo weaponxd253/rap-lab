@@ -1,5 +1,7 @@
 // The wardrobe page (wardrobe.js has the rules). What you see on the left is the artist exactly as the game draws them.
 // Trying on is free, for things you don't own too: view.draft is what's on in the mirror, and nothing is kept until you say so.
+import * as Makeup from './makeup.js';
+import {makeupFields} from './makeup-ui.js';
 import {el,money} from './ui.js';
 import * as W from './wardrobe.js';
 import * as Shops from './shops.js';
@@ -31,7 +33,7 @@ export function renderWardrobe({state,view,act,onRender,side=null,toBarber=null,
   const fit=W.suits(on,view.occasion),fitWas=W.suits(now,view.occasion);
   const cost=need.reduce((n,x)=>n+(W.stock(state,x)?Shops.price(state,x):0),0),gone=need.find(x=>!W.stock(state,x));
   const keep=()=>act(()=>{for(const x of need)Shops.buy(state,x.id);W.wear(state,on,view.occasion);},()=>{view.draft=null;return need.length?`Bought for ${usd(cost)}. It's on.`:view.occasion==='everyday'?'You\'re wearing it.':`You'll wear it ${occ.on}.`;});
-  const mirror=el('section',{class:'wd-mirror','aria-label':'The mirror'},
+  const mirror=el('section',{class:`wd-mirror${view.tab==='you'&&!side?' near':''}`,'aria-label':'The mirror'},
     el('div',{class:'wd-glass'},walk,face),
     el('div',{class:'wd-say'},el('strong',{text:W.summary(on)}),el('span',{class:'muted',text:`${occ.on[0].toUpperCase()+occ.on.slice(1)}: ${fit.word}${dirty&&fit.word!==fitWas.word?`, was ${fitWas.word}`:''}`})),bars,
     dirty?el('div',{class:'wd-keep'},btn(need.length?`Buy and wear · ${usd(cost)}`:view.occasion==='everyday'?'Wear it':`Wear it ${occ.on}`,keep,{cls:'primary',icon:need.length?'sale':'worn',why:gone?`${gone.name}: not in the shops this season.`:state.cash<cost?`That's ${usd(cost)}. You have ${money(state.cash)}.`:null,sub:need.length>1?need.map(x=>x.name).join(', '):'No action, no energy'}),
@@ -84,10 +86,12 @@ export function renderWardrobe({state,view,act,onRender,side=null,toBarber=null,
 
   // ---------- you ----------
   function you(){
-    const own=W.body(state),change=c=>set({who:{...who,...c}}),changed=Object.keys(who).some(k=>who[k]!==own[k]);
+    const own=W.body(state),change=c=>set({who:{...who,...c}}),changed=Object.keys(who).some(k=>k==='makeup'?!Makeup.same(who[k],own[k]):who[k]!==own[k]),face=who.face??state.build.look;
     const dots=(label,key,items)=>el('fieldset',{class:'wd-body'},el('legend',{text:label}),el('button',{type:'button',class:'wd-asis',role:'radio','aria-checked':String(who[key]===null),text:'As drawn',onclick:()=>change({[key]:null})}),...items.map(([v,t])=>el('button',{type:'button',class:'wd-dot',role:'radio','aria-checked':String(who[key]===v),title:t,'aria-label':t,style:{background:v},onclick:()=>change({[key]:v})})));
     const words=(label,key,items)=>el('fieldset',{class:'wd-body'},el('legend',{text:label}),...items.map(x=>{const cur=who[key]??(W.FACES.find(f=>f.id===state.build.look)?.id??'hoodie');return el('button',{type:'button',class:'wd-asis',role:'radio','aria-checked':String(cur===x.id),text:x.label,onclick:()=>change({[key]:x.id,...(x.plain?{}:{hair:null})})});}));
     return [words('Face','face',W.facesLike(who.face??state.build.look)),dots('Skin tone','skin',W.SKINS.map((s,i)=>[s,`Tone ${i+1} of ${W.SKINS.length}`])),
+      ...(Makeup.canWear(face)?[el('h3',{text:'Makeup'}),el('div',{class:'wd-row'},el('button',{type:'button',class:'wd-asis','aria-pressed':String(!who.makeup),text:'None',onclick:()=>change({makeup:null})}),...Makeup.LOOKS.map(l=>el('button',{type:'button',class:'wd-asis','aria-pressed':String(Makeup.same(who.makeup,l.makeup)),text:l.label,onclick:()=>change({makeup:Makeup.tidy(l.makeup)})}))),
+        ...makeupFields({now:who.makeup,put:m=>change({makeup:m})})]:[]),
       el('div',{class:'wd-row'},btn('Keep this',()=>act(()=>W.setBody(state,who),()=>{view.who=null;return 'That\'s you.';}),{cls:'primary',why:changed?null:'Nothing changed yet.'}),el('button',{type:'button',class:'ghost-button',text:'Undo',disabled:!changed,onclick:()=>set({who:null})})),
       el('div',{class:'wd-row'},btn('Go to the barber',toBarber,{icon:'swap',sub:'For a new cut or color'})),
       el('p',{class:'muted',text:'Free, any time. It shows in every room, on every stage and in every conversation.'})];

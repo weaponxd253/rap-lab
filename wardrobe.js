@@ -7,6 +7,7 @@
 import * as Books from './finance.js';
 import {seeded} from './voice.js';
 import {LOOKS} from './looks.js';
+import * as Makeup from './makeup.js';
 import * as Look from './appearance.js';
 const {faceOf,HAIRS}=Look;
 
@@ -143,7 +144,7 @@ function ofLook(state){const [top,legs,hat,chain]=STARTS[lookId(state)],p=(id,c=
 const fits=o=>!!o&&['top','tee','legs','shoes'].every(k=>o[k])&&['top','tee','legs','shoes','hat','chain'].every(k=>!o[k]||BASICS.some(x=>x.id===o[k].id&&x.kind===k&&(o[k].c==null||x.colours.includes(o[k].c))));
 export const starting=state=>fits(state.build?.start?.outfit)?copy(state.build.start.outfit):ofLook(state);
 const startBody=state=>Object.fromEntries(Object.entries(state.build?.start?.body??{}).filter(([k,v])=>v!=null&&OK[k]?.(v)));
-const OK={face:v=>!!faceOf(v),skin:v=>SKINS.includes(v),hair:v=>HAIRS.some(h=>h.id===v),hairColor:v=>HAIR_COLOURS.some(h=>h.hex===v)};
+const OK={face:v=>!!faceOf(v),skin:v=>SKINS.includes(v),hair:v=>HAIRS.some(h=>h.id===v),hairColor:v=>HAIR_COLOURS.some(h=>h.hex===v),makeup:v=>Makeup.valid(v)};
 // kit: which rules an artist was made under. 2: ready-made and modular kept apart (appearance.js). Without it, what they have stays as it was drawn.
 export const KIT=2;const strict=state=>(state.build?.start?.kit??0)>=KIT;
 // The build a new career starts from. Same clothes for everybody to choose from, so nobody starts ahead.
@@ -159,7 +160,7 @@ const fresh=state=>({items:Object.fromEntries([...Object.values(starting(state))
 export const view=state=>state.wardrobe??fresh(state);
 function closet(state){return state.wardrobe??=fresh(state);}
 export const owns=(state,id)=>!!view(state).items[id];
-export const body=state=>({face:null,skin:null,hair:null,hairColor:null,...view(state).body});
+export const body=state=>({face:null,skin:null,hair:null,hairColor:null,makeup:null,...view(state).body});
 
 // ---------- what's in the shops ----------
 const year=state=>state.startYear+Math.floor(state.month/12);
@@ -263,6 +264,8 @@ export function suits(o,occasion){
 
 // ---------- you ----------
 const headOf=(state,o,who)=>Look.resolveHead({face:who.face??lookId(state),hair:who.hair,shape:o.hat?item(o.hat.id).shape:null,strict:strict(state)});
+// The makeup that shows: none on an artist who isn't fitted for it.
+export const makeupOn=(state,who=body(state))=>Makeup.canWear(who.face??lookId(state))&&Makeup.valid(who.makeup)?who.makeup:null;
 export const ownHair=(state,who=body(state))=>Look.resolveHead({face:who.face??lookId(state),hair:who.hair,strict:strict(state)}).hair;
 // Painted in a hat, so it doesn't come off. An older artist who already took it off keeps the look they had.
 export const hatStays=(state,who=body(state))=>!!Look.READY[who.face??lookId(state)]?.always&&(strict(state)||!!outfit(state).hat);
@@ -289,7 +292,7 @@ export function painted(state,o,who=body(state)){
 }
 function paint(state,o,who){
   const head=headOf(state,o,who),face=head.face,fit=faceOf(face).fit.toLowerCase(),shape=id=>({tee:fit,short:fit})[item(id).shape]??item(id).shape,c=k=>o[k]?hexOf(o[k].c):null;
-  return {face,skin:who.skin??Look.drawnSkin(face),hair:head.hair,hairColor:who.hairColor??null,...(head.shape?{hat:o.hat?c('hat'):null}:{}),...(head.shape&&head.shape!=='-'?{cap:head.shape}:{}),top:[shape(o.top.id),c('top')],tee:c('tee'),...(o.chain?{chain:c('chain')}:{}),legs:[shape(o.legs.id),c('legs')],shoes:c('shoes')};
+  return {face,skin:who.skin??Look.drawnSkin(face),hair:head.hair,hairColor:who.hairColor??null,...(head.shape?{hat:o.hat?c('hat'):null}:{}),...(head.shape&&head.shape!=='-'?{cap:head.shape}:{}),top:[shape(o.top.id),c('top')],tee:c('tee'),...(o.chain?{chain:c('chain')}:{}),legs:[shape(o.legs.id),c('legs')],shoes:c('shoes'),...(Makeup.valid(who.makeup)&&Makeup.canWear(face)?{makeup:Makeup.tidy(who.makeup)}:{})};
 }
 export function buildFor(state,occasion='everyday'){const w=painted(state,outfit(state,occasion)),{wear,...b}=state.build;return w?{...b,wear:w}:b;}
 // The menu and the saves list only have the build, so it carries the everyday outfit.

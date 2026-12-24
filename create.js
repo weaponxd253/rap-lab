@@ -5,6 +5,8 @@ import {ATTRIBUTES,ERAS,SCENES,GROUPS,PRESETS,BUDGET,freshBuild,spent,overall,ca
 import {LOOKS,baseLook} from './looks.js';
 import * as W from './wardrobe.js';
 import {ready,bust,thumb} from './artist-wear.js';
+import * as Makeup from './makeup.js';
+import {makeupFields} from './makeup-ui.js';
 import * as C from './career.js';
 import {effects} from './effects.js';
 import {$,el,artistName,toast,fadeThrough,EXPRESSION_X} from './ui.js';
@@ -89,7 +91,7 @@ function drawControls(){
     el('button',{type:'button',class:'ghost-button','aria-pressed':String(show.walk),text:'Walk',onclick:()=>{show.walk=!show.walk;show.step=0;drawFigure();drawControls();$('cc-tools').children[1].focus();}}),
     el('button',{type:'button',class:'ghost-button',text:MOODS[i][1],'aria-label':`Expression: ${MOODS[i][1]}. Change it`,onclick:()=>{show.mood=MOODS[(i+1)%3][0];drawControls();$('cc-tools').children[2].focus();}}));
 }
-function describe(){const w=wearing(),f=W.FACES.find(x=>x.id===w.face),h=W.HAIRS.find(x=>x.id===w.hair)?.label??'Hair under the cap',o=d.outfit;return `${W.FITS[f.fit]} artist, ${f.label.toLowerCase()}, ${h.toLowerCase()}, in ${[o.top,o.legs,o.hat].filter(Boolean).map(x=>W.item(x.id).name.toLowerCase()).join(', ')}`;}
+function describe(){const w=wearing(),f=W.FACES.find(x=>x.id===w.face),h=W.HAIRS.find(x=>x.id===w.hair)?.label??'Hair under the cap',o=d.outfit;return `${W.FITS[f.fit]} artist, ${f.label.toLowerCase()}, ${h.toLowerCase()}, in ${[o.top,o.legs,o.hat].filter(Boolean).map(x=>W.item(x.id).name.toLowerCase()).join(', ')}${w.makeup?`, wearing ${Makeup.describe(w.makeup)}`:''}`;}
 function renderCharacter(){
   const b=d.build,era=ERAS.find(e=>e.id===b.era),type=archetype(b);
   drawArtist();drawFigure();drawControls();$('cc-portrait').setAttribute('aria-label',describe());$('create').dataset.step=STEPS[d.step].id;
@@ -124,8 +126,14 @@ const face=()=>wearing().face,faceInfo=()=>W.FACES.find(f=>f.id===face()),hairNo
 const field=(label,...kids)=>el('fieldset',{class:'cr-field'},el('legend',{text:label}),...kids);
 // The small pictures wait for the two big ones, then come one at a time. A choice made meanwhile drops the ones no longer on screen.
 // Until then a card keeps the picture it had.
-let line=Promise.resolve();const had=new Map();
-function paintCard(i,pic,key){if(had.has(key))i.style.backgroundImage=had.get(key);line=line.then(async()=>{await show.drawn;if(!i.isConnected)return;try{const u=await pic();had.set(key,i.style.backgroundImage=`url("${u}")`);}catch{}await new Promise(r=>setTimeout(r));});}
+const had=new Map(),waiting=[];let drawing=false;
+function paintCard(i,pic,key){if(had.has(key))i.style.backgroundImage=had.get(key);waiting.push({i,pic,key});if(!drawing){drawing=true;setTimeout(drawCards);}}
+// One at a time so the page stays quick, and what's on the screen first.
+async function drawCards(){
+  const seen=({i})=>{const r=i.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;};
+  while(waiting.length){await show.drawn;const [{i,pic,key}]=waiting.splice(Math.max(0,waiting.findIndex(w=>w.i.isConnected&&seen(w))),1);if(!i.isConnected)continue;try{const u=await pic();had.set(key,i.style.backgroundImage=`url("${u}")`);}catch{}await new Promise(r=>setTimeout(r));}
+  drawing=false;
+}
 // A card with a picture of you as you'd look.
 function card({key,label,on,why=null,run,pic,sub=null}){
   const i=el('span',{class:'cr-pic'});if(pic)paintCard(i,pic,key);
@@ -163,11 +171,23 @@ async function figure(c){const l=await ready(built(c)),i=new Image();i.src=l.spr
 // ---------- 2 grooming ----------
 function renderGrooming(){
   const h=hairNow(),hc=wearing().hairColor??null,bare=W.without(d.outfit,'hat'),made=isReady();
-  return [...heading('Fresh out of the chair',made?'Pick a hair color. The barber in town can change it later.':'Pick a cut and a color. The barber in town can change both later.'),
+  return [...heading('Fresh out of the chair',made?'Pick a hair color. The barber in town can change it later.':'Pick a cut, a color and any makeup. All of it can change later.'),
     made?toOwn(`${LOOKS.find(l=>l.id===face()).name} was painted with this hair, so the cut stays. Artists you build yourself choose from ${W.HAIRS.filter(x=>x.plain).length}.`)
-      :field('Hairstyle',cards('Hairstyle',...W.cutsFor(face()).map(x=>card({key:`hair-${x.id}`,label:x.label,on:h===x.id,run:()=>{d.body={...d.body,hair:x.id};},pic:()=>bust(wearing({outfit:bare,body:{hair:x.id}}))})))),
+      :field('Hairstyle',cards('Hairstyle',...W.cutsFor(face()).map(x=>card({key:`hair-${x.id}`,label:x.label,on:h===x.id,run:()=>{d.body={...d.body,hair:x.id};},pic:()=>bust(wearing({outfit:bare,body:{hair:x.id,makeup:null}}))})))),
     h==='shaved'?null:field('Hair color',dots('Hair color','color',[[null,'As drawn',W.AS_MADE],...W.HAIR_COLOURS.map(c=>[c.hex,c.label,c.hex])],hc,v=>{d.body={...d.body,hairColor:v};})),
-    d.outfit.hat&&!made?el('p',{class:'cr-note',text:'You\'re wearing a hat, so the pictures here leave it off.'}):null];
+    d.outfit.hat&&!made?el('p',{class:'cr-note',text:'You\'re wearing a hat, so the pictures here leave it off.'}):null,
+    ...(made?[]:renderMakeup(bare))];
+}
+
+// Makeup is for any artist you build. The pictures show each look and each kind of face paint on you.
+function renderMakeup(bare){
+  const now=d.body.makeup??null,put=m=>{d.body={...d.body,makeup:m};},on=m=>bust(wearing({outfit:bare,body:{makeup:m}}),true),paint=Makeup.shadeOf(now,'paint')??'white';
+  return [field('Makeup',el('p',{class:'cr-note cr-lead',text:'Start from a look, then change any part of it. Or leave it off.'}),
+      cards('Makeup looks',card({key:'mk-none',label:'None',on:!now,run:()=>put(null),pic:()=>on(null)}),...Makeup.LOOKS.map(l=>card({key:`mk-${l.label}`,label:l.label,on:Makeup.same(now,l.makeup),run:()=>put(Makeup.tidy(l.makeup)),pic:()=>on(l.makeup)})))),
+    ...makeupFields({now,put:m=>change(()=>put(m)),only:['lips','shadow','liner','cheeks','light']}),
+    field('Face paint',cards('Face paint',card({key:'fp-none',label:'None',on:!now?.paint,run:()=>put(Makeup.put(now,'paint',null)),pic:()=>on(Makeup.put(now,'paint',null))}),
+      ...Makeup.PARTS.paint.styles.map(([id,label])=>card({key:`fp-${id}`,label,on:!!now?.paint&&Makeup.styleOf(now,'paint')===id,run:()=>put(Makeup.put(now,'paint',paint,id)),pic:()=>on(Makeup.put(now,'paint',paint,id))})))),
+    ...(now?.paint?makeupFields({now,put:m=>change(()=>put(m)),only:['paint'],bare:true}):[])];
 }
 
 // ---------- 3 starting outfit ----------
@@ -191,7 +211,7 @@ function surprise(){
   const roll=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n,any=l=>l[roll(l.length)];
   change(()=>{
     if(d.step===0){if(isReady()){const l=any(LOOKS).id;d.build.look=l;Object.assign(d,fromLook(l));}else setFace(any(W.FACES.filter(f=>f.plain)).id);d.body.skin=any(W.SKINS);}
-    if(d.step===1){if(!isReady())d.body.hair=any(W.cutsFor(face())).id;d.body.hairColor=roll(3)?null:any(W.HAIR_COLOURS).hex;}
+    if(d.step===1){if(!isReady())d.body.hair=any(W.cutsFor(face())).id;d.body.hairColor=roll(3)?null:any(W.HAIR_COLOURS).hex;if(!isReady())d.body.makeup=roll(2)?null:Makeup.tidy(any(Makeup.LOOKS).makeup);}
     if(d.step===2){let o=d.outfit;for(const [kind]of PARTS){if(kind==='hat'&&(isReady()||W.hatBlocked({build:built()},W.BASICS.find(x=>x.kind==='hat').id)))continue;if(['hat','chain'].includes(kind)&&roll(2)){o=W.without(o,kind);continue;}const x=any(W.BASICS.filter(x=>x.kind===kind));o=W.withItem(o,x.id,any(x.colours.length?x.colours:[null]));}d.outfit=W.covers(o)?W.without(o,'chain'):o;}
   });
 }

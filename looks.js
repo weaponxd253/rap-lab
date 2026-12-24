@@ -21,7 +21,7 @@ export const DEFAULT_LOOK=LOOKS[0].id;
 // Unknown or retired looks (such as the early 'look-01') fall back to the default, so old saves keep working.
 // An artist who has chosen their clothes (build.wear) looks the way artist-wear.js drew them; until that's ready, the look they started from.
 export const DRESSED=new Map();
-export const wearKey=w=>{const t=JSON.stringify([w.face,w.skin,w.hair,w.hairColor,w.hat===undefined?0:w.hat,w.top,w.tee,w.chain===undefined?0:w.chain,w.legs,w.shoes,...(w.cap?[w.cap]:[])]);let h=5381,g=52711;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h=(h*33^c)>>>0;g=(g*31+c)>>>0;}return h.toString(36)+g.toString(36);};
+export const wearKey=w=>{const t=JSON.stringify([w.face,w.skin,w.hair,w.hairColor,w.hat===undefined?0:w.hat,w.top,w.tee,w.chain===undefined?0:w.chain,w.legs,w.shoes,...(w.cap?[w.cap]:[]),...(w.makeup?[w.makeup]:[])]);let h=5381,g=52711;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h=(h*33^c)>>>0;g=(g*31+c)>>>0;}return h.toString(36)+g.toString(36);};
 export const baseLook=build=>LOOKS.find(l=>l.id===build?.look)??LOOKS[0];
 export function lookFor(build){return (build?.wear&&DRESSED.get(wearKey(build.wear)))||baseLook(build);}
 // Which portrait expression fits a freestyle grade.

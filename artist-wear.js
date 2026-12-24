@@ -1,6 +1,6 @@
 // Dresses the artist (docs/fashion.md): draws the layers from scripts/cut-artist.py, in the colours they wear, into one walking
 // sheet and one portrait strip in the format every character uses. Once made, lookFor(build) in looks.js hands it to every scene.
-//   build.wear: {face, skin, hair, hairColor, hat, top:[shape, colour], tee, chain, legs:[shape, colour], shoes: colour}
+//   build.wear: {face, skin, hair, hairColor, hat, top:[shape, colour], tee, chain, legs:[shape, colour], shoes: colour, makeup}
 //   face: hoodie, beanie, flannel, or a plain head m1 to m6 (male), f1 to f6 (female). hair can be 'buzz', 'shaved' or any of CUTS on a plain head.
 //   top and legs m1 or f1: that body's T-shirt with bare arms, and shorts with bare legs. cap: the hat's shape, when it isn't the knit cap.
 //   Shoes keep the shape that was painted with the trousers: a walking foot only meets the leg it was drawn for.
@@ -8,6 +8,7 @@
 import {ANCHORS as CAST,MID as CAST_MID} from './artist-art.js';
 import {BODY_ANCHORS,BODY_MID,HEAD_WIDTH} from './body-art.js';
 import {cutOf} from './appearance.js';
+import * as Makeup from './makeup.js';
 import {HEADS,HATS} from './head-anchors.js';
 import {DRESSED,wearKey,SPRITE_SIZE,PORTRAIT_SIZE,lookFor} from './looks.js';
 
@@ -65,6 +66,33 @@ function paint(d,r){
     const l=Math.round(d[i]*.299+d[i+1]*.587+d[i+2]*.114)*3;d[i]=r[l];d[i+1]=r[l+1];d[i+2]=r[l+2];}
 }
 const mix=(a,b,k)=>'#'+hex(a).map((v,i)=>Math.round(v*(1-k)+hex(b)[i]*k).toString(16).padStart(2,'0')).join('');
+// ---------- makeup ----------
+// Each part has a mask per face, three to a picture, in red, green and blue (scripts/makeup-masks.py). The masks leave out the eyes and the teeth.
+// A shade lighter than the lips or lids it goes on is deepened toward them, so nude lipstick is a nude on every skin tone.
+// The color goes on like the real thing: lipstick and paint cover but keep the light on them, shadow and blush let the skin through.
+const MASKS=[['lips','shadow','cheeks'],['liner','light','bars'],['dots','band','half']],COVER={lips:.9,shadow:.72,cheeks:.42,light:.34,liner:.92,paint:.9};
+export const maskOf=part=>{const i=MASKS.findIndex(m=>m.includes(part));return [i+1,MASKS[i].indexOf(part)];};
+// masks: {1,2,3: pixels}, only the ones needed. Alpha 252 to 254 is teeth, iris and whites, and nothing goes on them.
+export function paintMakeup(d,masks,m){
+  const luma=i=>d[i]*.299+d[i+1]*.587+d[i+2]*.114,clean=i=>d[i+3]&&(d[i+3]<252||d[i+3]===255);
+  for(const part of ['cheeks','light','shadow','paint','liner','lips']){
+    const colour=Makeup.hexOf(m,part);if(!colour)continue;const style=Makeup.styleOf(m,part),[file,c]=maskOf(part==='paint'?style:part),k=masks[file];let n=0,sum=0;
+    for(let i=0;i<d.length;i+=4)if(k[i+c]>150&&clean(i)){sum+=luma(i);n++;}if(!n)continue;
+    const mid=sum/n*(part==='lips'?1.18:1),gloss=part==='lips'&&style==='gloss',[r,g,b]=hex(colour),[own,ta,tb]=lab([r,g,b]),under=lab([mid,mid,mid])[0],sheer=part==='lips'?(Makeup.shadeOf(m,part)==='nude'?.7:.3):part==='shadow'?.3:0,tl=own>under?own+(under-own)*sheer:own,deep=part==='lips'?Math.min(1,.12+.88*tl/own)*(under<30?.84:.94):1,out=new Float32Array(768);
+    for(let y=0;y<256;y++){const q=y/mid,l=lab([y,y,y])[0];let v;
+      if(part==='cheeks')v=rgb(Math.min(100,l*1.02+1),ta*Math.min(1.15,.3+l/60),tb*Math.min(1.15,.3+l/60));
+      else if(part==='light')v=[r,g,b].map(x=>y+(x-y)*Math.min(1,.45+y/200));
+      else if(part==='liner')v=[r,g,b];
+      else{const soft=part==='paint'?.45:part==='shadow'?.6:gloss?1.15:.8,t=q<=1?tl*Math.max(.12,q)**soft:tl+(100-tl)*Math.min(1,(q-1)*(gloss?.38:part==='lips'?.25:part==='paint'?.18:.3)),s=Math.min(1,t/Math.max(12,tl)+.1)*deep*(q>1?1-Math.min(.6,(q-1)*(gloss?.3:.2)):1);v=rgb(t,ta*s,tb*s);}
+      out[y*3]=v[0];out[y*3+1]=v[1];out[y*3+2]=v[2];}
+    for(let i=0;i<d.length;i+=4){if(!k[i+c]||!clean(i))continue;const a=k[i+c]/255*COVER[part],y=Math.round(luma(i))*3;for(let q=0;q<3;q++)d[i+q]+=(out[y+q]-d[i+q])*a;}
+  }
+}
+async function makeUp(c,w,p){
+  const x=c.getContext('2d'),need=new Set(Object.keys(w.makeup).map(k=>maskOf(k==='paint'?Makeup.styleOf(w.makeup,k):k)[0])),masks={};
+  await Promise.all([...need].map(async i=>{const m=canvas(c.width,c.height),q=m.getContext('2d',{willReadFrequently:true});q.drawImage(await load(`${w.face}-mk${i}${p}`),0,0);masks[i]=q.getImageData(0,0,m.width,m.height).data;}));
+  const g=x.getImageData(0,0,c.width,c.height);paintMakeup(g.data,masks,w.makeup);x.putImageData(g,0,0);
+}
 // Layers that nothing is cut out of can be used again. Off in the game, where each outfit is drawn once; the contact sheets turn it on.
 export const REUSE={max:0,kept:new Map()};
 async function layer(name,colour,mode,wide=0){
@@ -99,6 +127,7 @@ export async function compose(w,portrait,calm=false){
   if(!portrait&&BODIES.includes(ls))want.push(['bare',`${ls}-skin`,w.skin,'skin']);
   if(!portrait)want.push(['legs',`${ls}-legs`,lc],['shoes',`${ls}-shoes`,w.shoes,'shoes'],['hands',`${t}-hands`,w.skin,'skin']);
   await Promise.all(want.map(async([k,n,c,m])=>{L[k]=await layer(n+(k==='legs'||k==='bare'||k==='shoes'||k==='hands'?'':p),c,m,calm?666:0);}));
+  if(w.makeup)await makeUp(L.face,w,p);
   // The faded sides of a ready-made haircut are painted with skin in them.
   if(w.skin&&!w.hairColor&&w.hair===w.face&&w.face==='flannel'){const h=L.hair.getContext('2d'),g=h.getImageData(0,0,L.hair.width,L.hair.height);paintSkin(g.data,w.skin,MID[`${w.face}-face${p}`],false,12);h.putImageData(g,0,0);}
   const size=calm?{width:666,height:667}:portrait?PORTRAIT_SIZE:SPRITE_SIZE,out=canvas(size.width,size.height),x=out.getContext('2d'),fw=portrait?666:FW,fh=portrait?667:FH;
@@ -200,11 +229,11 @@ function tidyEdges(x,size,fw,fh,cols,rows,crumb,pin,waist){
     }}
   x.putImageData(data,0,0);
 }
-// The close-up alone, small, for a card to choose from.
+// The close-up alone, small, for a card to choose from. near: just the face, for makeup.
 const busts=new Map();
-export async function bust(w){
-  const key=wearKey(w);if(!busts.has(key))busts.set(key,compose(w,true,true).then(c=>{const o=canvas(200,200),x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,666,667,0,0,200,200);return o.toDataURL();}));
-  if(busts.size>60)busts.delete(busts.keys().next().value);return busts.get(key);
+export async function bust(w,near=false){
+  const key=wearKey(w)+(near?'n':'');if(!busts.has(key))busts.set(key,compose(w,true,true).then(c=>{const o=canvas(200,200),x=o.getContext('2d'),[a,b,n]=near?[168,88,290]:[0,0,667];x.imageSmoothingQuality='high';x.drawImage(c,a,b,n,n,0,0,200,200);return o.toDataURL();}));
+  if(busts.size>90)busts.delete(busts.keys().next().value);return busts.get(key);
 }
 const FEET={hoodie:372,beanie:377,flannel:371,m1:376,f1:377};
 // Make what this build wears ready to draw. Safe to call as often as you like. If the art can't load, the old look stands in.

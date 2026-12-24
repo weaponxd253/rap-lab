@@ -356,4 +356,5 @@ if __name__=='__main__':
   Path('body-art.js').write_text('// Made by scripts/cut-bodies.py: the plain bodies and the hats, in the same terms as artist-art.js.\nexport const BODY_ANCHORS='+json.dumps(ANCHORS,separators=(',',':'))+';\nexport const HEAD_WIDTH='+json.dumps(widths(),separators=(',',':'))+';\nexport const BODY_MID='+json.dumps(MID,separators=(',',':'))+';\n')
   __import__('subprocess').run([__import__('sys').executable,'scripts/mark-eyes.py'],check=True,stdout=-3)   # the whites of the eyes keep their color
   __import__('subprocess').run([__import__('sys').executable,'scripts/head-anchors.py'],check=True,stdout=-3)   # rear hair, and where everything is
+  __import__('subprocess').run([__import__('sys').executable,'scripts/makeup-masks.py'],check=True,stdout=-3)   # where makeup goes
   print(len(MID),'pictures')
