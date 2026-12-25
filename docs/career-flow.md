@@ -52,6 +52,20 @@ Looking never costs an action or energy: messages, charts, money, wardrobe, cata
 - **Outline what you can use** is a switch in the display settings, off to start with.
 - **Needs you** in the top bar is one list, most pressing first. Messages are counted on the phone only.
 
+## Back, and coming back
+
+- The browser's Back, which is the swipe on a phone, does what Esc does (`goBack` in `play.js`): it closes the panel, or presses the visible leave button with its usual question. With nothing open it goes to the menu. `game.js` keeps one extra step in the history to catch it.
+- A reload returns you to what you were in the middle of: a show, an interview, a battle, a showcase or a recording session.
+- Leaving a show before you play it asks first, because the slot and the action are gone.
+- For a moment after a dialogue or a result card closes, clicks on the room are ignored, so a double click doesn't send your artist to the wardrobe.
+
+## Small screens
+
+- Under 500 px tall, an open panel hides the week and menu bars and takes their room.
+- Upright, the city is a list of places over the map, not pins.
+- The notebook reads top to bottom: the song, its sections, the lines to choose from, then what's written. The booth hides the other sections during a take, and a tap anywhere counts.
+
 ## Checks
 
 `flow.test.js` covers the rules. `npm run journeys` plays the menus, the cards and the recap in a browser, on a desktop and a phone.
+- `node scripts/play-check.mjs`: Back, a reload in the booth, leaving a show and the phone layouts, in a real browser.

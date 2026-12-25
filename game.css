@@ -21,7 +21,7 @@ h1,h2,h3{margin:0}
 .ghost-button:hover:not(:disabled){border-color:#5d7043}
 .ghost-button:disabled{opacity:.35}
 .cta{background:var(--lime);color:#1c2416;border:1px solid var(--lime);border-radius:6px;padding:13px 22px;font-weight:700;font-size:14px}
-.cta:hover{background:#e6ffae}
+.cta:hover{background:#e6ffae}.cta:disabled{opacity:.45;cursor:default}
 .track{height:6px;background:#0b0c0b;border-radius:3px;overflow:hidden;flex:1;min-width:40px}
 .track i{display:block;height:100%;background:var(--lime);border-radius:3px;transition:width .35s}
 .track.big{height:9px}
@@ -469,6 +469,8 @@ body.show-mode .hud,body.show-mode .hotbar,body.show-mode .action-hint,body.inte
 .rotate-hint{display:none}
 @media(max-width:700px) and (orientation:portrait){
   .rotate-hint{display:block;position:absolute;top:14px;left:0;right:0;margin:0;text-align:center;font-size:12px;letter-spacing:1px;color:var(--dim);pointer-events:none}
+  /* The leave button has the right corner. */
+  body.show-mode .rotate-hint{right:158px;left:14px;text-align:left}
 }
 @media(max-width:640px){
   .iv-portrait{width:96px}.iv-face figcaption{font-size:13px}
@@ -1169,7 +1171,9 @@ p.small{font-size:12px}
 .badge-grid li.fresh{border-color:var(--lime)}
 .badge-grid strong{font-size:12px}.badge-grid small{font-size:12px;color:var(--muted)}
 @media(max-width:700px){
-  .pin{padding:2px 5px 3px}.pin span{display:none}.pin strong{font-size:12px}.pin img{width:26px;height:26px;margin-top:-17px}
+  /* The map is too small for ten labels: a list of places over it instead. */
+  .city{aspect-ratio:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}
+  .pin{position:static;transform:none;display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:7px;align-items:center;min-height:52px;padding:6px 8px;text-align:left}.pin img{grid-row:1/3;width:30px;height:30px;margin:0}.pin strong,.pin span{white-space:normal;line-height:1.25}.pin strong{align-self:end}.pin span{align-self:start}
   .cal-weeks{grid-template-columns:repeat(2,1fr)}
   .cal-grid{grid-template-columns:repeat(2,1fr)}
   .cal-list li.cal-appt{flex-wrap:wrap}.cal-do{width:100%;justify-content:flex-start}
@@ -2102,6 +2106,7 @@ body:has(#play:not([hidden])) .toast{bottom:150px;width:max-content;max-width:mi
 .recap-go{display:flex;gap:10px;margin-top:20px}
 .recap-go .cta{flex:1 1 auto;width:auto;margin:0}
 
+@media(max-width:1360px){.hud{gap:14px}.hud-needs span{display:none}.hud-who{min-width:76px}.hud-stats{gap:14px}.hud-meter .track{width:40px}}
 @media(max-width:1240px){.hud{gap:12px}.hud-meter .track{width:36px}}
 @media(max-width:700px){
   .hud{gap:7px 6px;padding-inline:8px}.hud-phone i{display:none}.hud-phone span{font-size:16px}.hud-phone{padding-inline:0;width:44px}
@@ -2177,3 +2182,27 @@ body:has(#play:not([hidden])) .toast{bottom:150px;width:max-content;max-width:mi
   .create-character,.create[data-step=preview] .create-character{display:flex;position:sticky;top:54px;align-self:start;flex-direction:column;border:0;background:none;padding:10px 12px}
   .create[data-step] .cc-stage{width:100%}.create[data-step] .cc-tools{display:flex;flex-direction:row}.create[data-step] .cc-plate{display:none}.cc-tools .ghost-button{padding:8px 10px}
 }
+
+/* Playtest fixes: short screens give an open panel the whole height, a talk box keeps its words clear, and the booth takes a tap anywhere. */
+@media(max-height:500px){#play:has(#panel:not([hidden])) :is(.planner,.hotbar,.action-hint,.hub-menu){display:none}}
+body:has(#play:not([hidden]) #talk:not([hidden])) .toast{bottom:auto;top:76px}
+.booth.rec{cursor:pointer;touch-action:none;user-select:none}
+@media(max-width:860px),(max-height:500px){.booth.rec .bo-sections{display:none}.booth.rec .bo-body{align-content:start;grid-template-columns:minmax(0,1fr)}.booth.rec .bo-lane{height:clamp(130px,36vh,190px)}}
+@media(max-height:500px){.booth.rec .bo-panel{padding:6px 12px}.booth .bo-stage{gap:8px}.booth .bo-top{padding:6px 12px;grid-template-columns:64px minmax(0,1fr) 14px}.booth .bo-mic{width:64px;height:64px}.booth .bo-level{height:64px;width:10px}.booth .bo-lyrics{font-size:17px}.booth:not(.rec) .bo-lane{display:none}.booth .iv-top strong{font-size:18px}}
+.points-left{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:14px 0 0;padding:10px 14px;border:1px solid var(--orange);border-radius:8px;font-size:13px}
+.link-button.spaced{margin-right:18px}
+.notebook-next{align-self:flex-start}
+.lyric-notebook .lyric-choice{padding-left:44px}.notebook-last{display:none}
+/* On a small screen the page reads: the song, its sections, the lines to choose from, then what's written. */
+@media(max-width:860px),(max-height:600px){
+  .lyric-notebook .wr-page{display:contents}
+  #wr-left>*{order:3}#wr-left>:is(.notebook-heading,.notebook-brief,.notebook-sections){order:1}#wr-right>*{order:2}
+  .lyric-notebook.wr-book>.wr-page>*{flex-shrink:0;width:100%}.lyric-notebook.wr-book>.wr-page>.notebook-next{width:auto}
+  .notebook-last{display:block;margin:0;padding-left:12px;border-left:3px solid #a98c62;font-style:italic}.notebook-last small{display:block;font-size:12px;font-style:normal;color:#6b5537}
+}
+.choice+.label-cards{margin-top:12px}.label-cards+.imprint{margin-top:12px}
+@media(max-width:700px){.cr-dna{scroll-margin-top:246px}}
+/* Hometowns without a painting of their own yet: a piece of the city map each, so the card isn't empty. */
+.hometown-choice:not(:has(.music-city-art))::before{content:"";width:100%;aspect-ratio:1.8;border-radius:4px;background:url(assets/backgrounds/city-map.webp) 8% 12%/420% no-repeat}
+.hometown-choice[data-scene="Toronto"]:not(:has(.music-city-art))::before{background-position:62% 14%}
+.hometown-choice[data-scene="Global / Other"]:not(:has(.music-city-art))::before{background-position:50% 50%;background-size:cover}

@@ -27,7 +27,7 @@ export class FreestyleScene extends Phaser.Scene{
     this.onAudioError=data.onAudioError??(()=>{});this.onLoading=data.onLoading??(()=>{});
     this.onReady=data.onReady??(()=>{});
     this.build=data.build;this.look=lookFor(this.build);this.onResult=data.onResult||(()=>{});this.onStart=data.onStart||(()=>{});
-    this.once=!!data.once;this.practice=data.practice??0;this.onDone=data.onDone||(()=>{});this.venueLine=data.venueLine||'LIVE AT THE UNDERGROUND';this.doneLine=data.doneLine||null;this.hideRewards=!!data.hideRewards;
+    this.once=!!data.once;this.introTitle=data.introTitle||'STEP IN THE CYPHER';this.practice=data.practice??0;this.onDone=data.onDone||(()=>{});this.venueLine=data.venueLine||'LIVE AT THE UNDERGROUND';this.doneLine=data.doneLine||null;this.hideRewards=!!data.hideRewards;
     // room: freestyle somewhere other than the venue, e.g. on air at a radio station. {key, url, feetY, micX}
     this.stage=data.room?null:data.stage??performanceStage();
     this.room=data.room??(this.stage?stageRoom(this.stage):null);this.bgKey=this.room?.key??'bg-venue';
@@ -134,10 +134,11 @@ export class FreestyleScene extends Phaser.Scene{
     const name=this.add.text(W/2,48,(this.build.name.trim()||'THE UNKNOWN').toUpperCase(),style('46px',C.lime)).setOrigin(.5).setLetterSpacing(2).setDepth(11);
     const sub=this.add.text(W/2,88,this.venueLine,style('18px',C.muted)).setOrigin(.5).setLetterSpacing(4).setDepth(11);
     plate(W/2-Math.max(name.width,sub.width)/2-40,16,Math.max(name.width,sub.width)+80,98).setDepth(10);
-    this.hudPlates=[plate(24,24,250,56),plate(W-324,24,300,96)];
+    // The combo sits below the corner the leave button uses.
+    this.hudPlates=[plate(24,24,250,56),plate(W-324,150,300,96)];
     this.barText=this.add.text(44,52,'',style('30px',C.muted)).setOrigin(0,.5).setLetterSpacing(2);
-    this.comboText=this.add.text(W-44,50,'',style('38px',C.lime)).setOrigin(1,.5).setLetterSpacing(2);
-    this.accText=this.add.text(W-44,92,'',style('24px',C.muted)).setOrigin(1,.5).setLetterSpacing(2);
+    this.comboText=this.add.text(W-44,176,'',style('38px',C.lime)).setOrigin(1,.5).setLetterSpacing(2);
+    this.accText=this.add.text(W-44,218,'',style('24px',C.muted)).setOrigin(1,.5).setLetterSpacing(2);
     this.setHudVisible(false);
     this.caption=this.add.text(W/2,800,'',{...style('36px'),stroke:css(C.dark),strokeThickness:8}).setOrigin(.5).setDepth(15);
     this.feedback=this.add.text(HIT_X,800,'',{...style('42px'),stroke:css(C.dark),strokeThickness:8}).setOrigin(.5).setDepth(16).setAlpha(0);
@@ -157,11 +158,11 @@ export class FreestyleScene extends Phaser.Scene{
     this.overlay.setAlpha(0).setVisible(true);this.tweens.add({targets:this.overlay,alpha:1,duration:250});
   }
   showIntro(){
-    const s=createRound(this.build,Math.random,this.practice).settings,r=rating(this.build,'freestyle');
+    const r=rating(this.build,'freestyle');
     this.setOverlay('neutral',[
-      [270,'STEP IN THE CYPHER','84px',C.lime],
+      [270,this.introTitle,'84px',C.lime],
       [390,'Hit each word as it crosses the ring, right on the beat.\nOrange words are rhymes and count extra.','32px',C.text,{lineSpacing:8}],
-      [490,`LIVE INSTRUMENTAL  ·  ±${s.goodMs} MS TIMING WINDOW  ·  FROM FREESTYLE ${r}`,'26px',C.muted,{letterSpacing:2}],
+      [490,`YOUR FREESTYLE RATING IS ${r}: THE HIGHER IT IS, THE MORE TIME YOU GET`,'26px',C.muted,{letterSpacing:2}],
       [640,'TAP, CLICK OR PRESS SPACE TO START','34px',C.text,{letterSpacing:3}]
     ]);
   }

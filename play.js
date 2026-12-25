@@ -150,6 +150,7 @@ export async function openPlay(id){
   else if(state.pendingInterview)enterInterview();
   else if(state.pendingBattle)goToBattle();
   else if(state.pendingShowcase)goToShowcase();
+  else if(state.pendingTake){switchTo('home',homeData('idle'));whenHome().then(h=>{if(h&&active&&state.pendingTake)openBooth();});}
   else if(intro){
     // The room loads behind the intro; the artist walks in once it lifts.
     switchTo('home',homeData('outside'));
@@ -273,7 +274,7 @@ function launchShow(set,show,ev){
   const stage=performanceStage({venueId:v.id,touring:!!td,festivalStage:fe?Fest.stageFor(fe):null,
     attendance:td?.sold??b?.attendance??b?.crowd??b?.expected??(fe?Fest.crowd(fe):C.expectedCrowd(state)),capacity:v.max,
     seed:`${state.artistId}:${state.month}:${td?.city??state.build.scene}:${td?.n??state.showsThisMonth}`});
-  switchTo(set?'show':'freestyle',{build:as('performance'),once:true,practice:Nights.practice(state),
+  switchTo(set?'show':'freestyle',{build:as('performance'),once:true,introTitle:'TAKE THE STAGE',practice:Nights.practice(state),
     freestyleAudio:{context:'underground'},
     venueLine:fe?`${Fest.title(state,fe).toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`:td?`${state.tour.label.toUpperCase()} · ${Tour.title(state,td).toUpperCase()} · DATE ${td.n} OF ${state.tour.dates.length}`:b?`${Book.KINDS[b.kind].label.toUpperCase()} · ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`:`LIVE AT ${v.name.toUpperCase()} · ${C.dateLabel(state).toUpperCase()}`,
     show,stage,
@@ -529,7 +530,7 @@ function showIncident(out,eyebrow,then){
   d.returnValue='';d.showModal();
 }
 function backHome(then){document.body.classList.remove('show-mode');if(!active)return;switchTo('home',homeData('door'));render();whenHome().then(async h=>{if(!h)return;if(typeof then==='function')return then();await wait(2200);await checkGuide();settled();});}
-$('leave-show').onclick=()=>{if(state.pendingShowcase){if(!confirm('Walk out of the showcase? The label will remember it.'))return;L.skipShowcase(state);save();showcaseResult=null;backHome();return;}if(state.pendingBattle){if(!confirm('Walk off before your verse? That counts as a loss, and the crowd will remember.'))return;R.forfeitBattle(state);save();battleResult=null;backHome();return;}if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if(state.pendingNight){Nights.cancel(state);save();}if(state.pendingBooking){Book.cancel(state);save();}if(state.pendingTour){Tour.cancel(state);save();}if(state.pendingFestival){Fest.cancel(state);save();}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
+$('leave-show').onclick=()=>{if(state.pendingShowcase){if(!confirm('Walk out of the showcase? The label will remember it.'))return;L.skipShowcase(state);save();showcaseResult=null;backHome();return;}if(state.pendingBattle){if(!confirm('Walk off before your verse? That counts as a loss, and the crowd will remember.'))return;R.forfeitBattle(state);save();battleResult=null;backHome();return;}if(ivFreestyle){ivFreestyle=false;I.declineFreestyle(state);save();document.body.classList.remove('show-mode');showInterview();wrapUp(null);return;}if((state.pendingShow||state.pendingNight||state.pendingBooking||state.pendingTour||state.pendingFestival)&&!confirm('Leave before you play? You lose the slot, and the action you spent on it.'))return;if(state.pendingNight){Nights.cancel(state);save();}if(state.pendingBooking){Book.cancel(state);save();}if(state.pendingTour){Tour.cancel(state);save();}if(state.pendingFestival){Fest.cancel(state);save();}if(state.pendingShow){C.cancelShow(state);save();}backHome();};
 // ---------- battles ----------
 // Head out, hear the rival's opening line, then take the beat. The verdict comes after your verse.
 let battleResult=null;
@@ -548,7 +549,7 @@ async function startBattle(id,venue,kind='battle'){
 function goToBattle(){
   const b=state.pendingBattle,r=R.rival(b.rival),venue=R.BATTLE_VENUES[b.venue],o=venue.outlet&&I.outlet(venue.outlet);
   battleResult=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
-  switchTo('freestyle',{build:as('performance'),once:true,practice:Nights.practice(state),venueLine:`${venue.line} · ${b.kind==='live'?'GOING AT':'VS'} ${r.name.toUpperCase()}`,
+  switchTo('freestyle',{build:as('performance'),once:true,practice:Nights.practice(state),introTitle:'YOUR VERSE',venueLine:`${venue.line} · ${b.kind==='live'?'GOING AT':'VS'} ${r.name.toUpperCase()}`,
     freestyleAudio:{context:o?'radio':'battle',id:b.instrumentalId,battleKey:`${state.artistId}:${b.month}:${state.stats.battles??0}:${b.rival}:${b.venue}`},
     onInstrumental:beat=>{if(state.pendingBattle===b){b.instrumentalId=beat.id;save();}},
     doneLine:'TAP OR PRESS SPACE FOR THE VERDICT',
@@ -594,7 +595,7 @@ async function startShowcase(id){
 function goToShowcase(){
   const l=L.label(state.pendingShowcase.label),room=L.ROOMS[l.room];
   showcaseResult=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
-  switchTo('freestyle',{build:as('performance'),once:true,practice:Nights.practice(state),venueLine:`SHOWCASE · ${l.name.toUpperCase()} · ${L.execOf(state,l).name.toUpperCase()} IS WATCHING`,
+  switchTo('freestyle',{build:as('performance'),once:true,practice:Nights.practice(state),introTitle:'SHOW THEM WHAT YOU DO',venueLine:`SHOWCASE · ${l.name.toUpperCase()} · ${L.execOf(state,l).name.toUpperCase()} IS WATCHING`,
     freestyleAudio:{context:'studio'},
     doneLine:'TAP OR PRESS SPACE FOR THEIR VERDICT',room:{key:`room-label-${l.room}`,...room},
     onResult:res=>{if(!state?.pendingShowcase)return;showcaseResult=L.finishShowcase(state,res);save();render();},
@@ -628,7 +629,7 @@ async function playNight(){
   const h=home();if(h){h.setControls(false);await h.act('perform');}
   busy=false;if(!active)return;
   nightOut=null;document.body.classList.add('show-mode');document.activeElement?.blur();render();
-  switchTo('freestyle',{build:as('performance'),once:true,practice:Nights.practice(state),venueLine:`${n.label.toUpperCase()} · THE UNDERGROUND · ${C.dateLabel(state).toUpperCase()}`,
+  switchTo('freestyle',{build:as('performance'),once:true,practice:Nights.practice(state),introTitle:n.kind==='cypher'?'STEP IN THE CYPHER':n.label.toUpperCase(),venueLine:`${n.label.toUpperCase()} · THE UNDERGROUND · ${C.dateLabel(state).toUpperCase()}`,
     freestyleAudio:{context:n.kind==='cypher'?'cypher':n.kind==='battle'?'battle':'underground'},
     doneLine:'TAP OR PRESS SPACE FOR THE NIGHT',hideRewards:true,
     onResult:r=>{if(!state?.pendingNight)return;nightOut=Nights.finish(state,r);save();render();},
@@ -941,7 +942,12 @@ function songBeat(song){const id=beatPick[song.id]??song.instrumental?.id;return
 // bo: the live take, if one is running. {i, take, startAt, end, raf, stop, result}
 let bo=null,boResult=null,boLoading=false,takeRequest=0;
 const roomPick={};
-const SPEED=260; // px per second on the lane
+const SPEED=260; // px per second on the lane, at least
+// Fast bars run their words together. Where the lane is long enough to still see them coming, it moves faster and spreads them out.
+function laneSpeed(notes,width){
+  const need=notes.slice(1).map((n,i)=>(notes[i].word.length*8.5+34)/Math.max(.05,n.time-notes[i].time)).sort((a,b)=>a-b);
+  return Math.round(Math.max(SPEED,Math.min(440,(width-96)/1.7,need[Math.floor(need.length*.9)]??SPEED)));
+}
 function boothArt(room){return room==='home'?((state.gear??[]).length>=3?'home-studio':'bedroom'):room==='elite'?'booth-elite':'booth';}
 function openBooth(){
   if(!state.pendingTake)return;
@@ -972,7 +978,7 @@ $('bo-leave').onclick=()=>{
   const t=state?.pendingTake;if(!t)return;
   const left=t.sections.filter(s=>s.best==null).map(s=>s.label);
   if(bo||boLoading)return;
-  if(left.length&&!confirm(`${left.join(' and ')} ${left.length>1?'have':'has'} no take yet. Finish anyway? ${left.length>1?'They':'It'} get a quick take.`))return;
+  if(left.length&&!confirm(`${left.join(' and ')} ${left.length>1?'have':'has'} no take yet. Finish anyway? ${left.length>1?'They get':'It gets'} a quick take.`))return;
   exitBooth();
 };
 function stopTake(){takeRequest++;boLoading=false;audioEngine.stopScene('recording');if(!bo)return;cancelAnimationFrame(bo.raf);clearTimeout(bo.flash);bo.stop?.();bo=null;}
@@ -992,10 +998,10 @@ async function recordTake(i){
   if(!p){toast('This instrumental could not be loaded. No take was charged.');renderBooth();return;}
   let take;try{take=T.beginTake(state,i);}catch(e){p.stop();toast(e.message);renderBooth();return;}
   save();boResult=null;
-  bo={i,take,playback:p,startAt:p.startAt,end:T.takeLength(take),stop:p.stop,lastBeat:-1,flash:0,padHit:0,padState:0};
+  bo={i,take,playback:p,startAt:p.startAt,end:T.takeLength(take),stop:p.stop,speed:laneSpeed(take.notes,$('bo-lane').clientWidth||0),lastBeat:-1,flash:0,padHit:0,padState:0};
   const notes=$('bo-notes');notes.replaceChildren(
     ...take.breaths.map(b=>Object.assign(el('span',{class:'bo-breath'}),{_t:b.time})),
-    ...take.notes.map(n=>Object.assign(el('span',{class:`bo-note ${n.kind}`,text:n.word,style:n.end?{minWidth:`${Math.max(44,(n.end-n.time)*SPEED)}px`,justifyContent:'flex-start'}:{}}),{_note:n})));
+    ...take.notes.map(n=>Object.assign(el('span',{class:`bo-note ${n.kind}`,text:n.word,style:n.end?{minWidth:`${Math.max(44,(n.end-n.time)*bo.speed)}px`,justifyContent:'flex-start'}:{}}),{_note:n})));
   bo.els=[...notes.children];
   renderBooth();
   const tick=()=>{if(!bo)return;takeFrame();if(bo)bo.raf=requestAnimationFrame(tick);};bo.raf=requestAnimationFrame(tick);
@@ -1006,7 +1012,7 @@ function takeFrame(){
   if(r.missed.length){boFlash('MISS','var(--dim)');bo.padHit=performance.now();bo.padState=4;}
   if(r.breathless.length)boFlash('OUT OF BREATH','#7fd8ff');
   for(const e of bo.els){
-    const n=e._note,time=e._t??n.time,x=96+(time-t)*SPEED;
+    const n=e._note,time=e._t??n.time,x=96+(time-t)*bo.speed;
     e.style.transform=`translateX(${x}px)`;e.style.visibility=x>-400&&x<2400?'visible':'hidden';
     if(n){e.classList.toggle('hit',n.result==='perfect'||n.result==='good');e.classList.toggle('miss',n.result==='miss');}
   }
@@ -1049,7 +1055,7 @@ function renderBooth(){
   $('bo-title').textContent=`${C.ROOMS[t.room].label.toUpperCase()} · "${song.title.toUpperCase()}"`;
   $('bo-meta').textContent=`${C.songType(song).label} · on "${beat.name}" (${B.STYLES[beat.style].label}, ${beat.bpm} BPM) · room ceiling ${C.roomCeiling(state,t.room)}`;
   $('bo-progress').textContent=`Energy ${Math.round(state.energy)} · ${money(state.cash)}`;
-  $('bo-leave').disabled=!!bo||boLoading;
+  $('bo-leave').disabled=!!bo||boLoading;$('booth').classList.toggle('rec',!!bo||boLoading);
   $('bo-audio').disabled=!!bo||boLoading;
   $('bo-mic').className=`bo-mic${bo?' rec':boResult?.kept?' kept':''}`;
   $('bo-sections').replaceChildren(...t.sections.map((s,i)=>{
@@ -1058,7 +1064,7 @@ function renderBooth(){
     return el('div',{class:`bo-section${bo?.i===i||(!bo&&boResult?.i===i)?' current':''}`},
       el('h3',{},document.createTextNode(s.label),el('small',{text:s.takes?`${s.takes} take${s.takes>1?'s':''}`:'no take yet'})),
       el('p',{class:s.best!=null?'best':'muted',text:s.best!=null?`Best take ${Math.round(100*s.best)}`:secs[i].lines.map(l=>l.text).join(' / ').slice(0,90)+'…'}),
-      el('button',{type:'button',class:s.takes?'ghost-button':'cta',disabled:!!why,title:why??'',text:label,onclick:()=>recordTake(i)}));
+      el('button',{type:'button',class:s.takes||bo||boLoading?'ghost-button':'cta',disabled:!!why,title:why??'',text:label,onclick:()=>recordTake(i)}));
   }));
   if(!bo){
     $('bo-pad').dataset.state='5';
@@ -1074,7 +1080,7 @@ function renderBooth(){
       el('div',{class:'bo-actions'},first>=0?el('button',{type:'button',class:'cta',text:boLoading?'Loading instrumental…':`Record ${t.sections[first].label}`,disabled:boLoading||!!T.takeBlocked(state,first),onclick:()=>recordTake(first)}):null,
         el('button',{type:'button',class:first>=0?'ghost-button':'cta',text:'Keep these takes',disabled:boLoading,onclick:()=>$('bo-leave').click()}))].filter(Boolean));
   }else{
-    $('bo-panel').replaceChildren(el('p',{class:'muted',text:`Recording ${t.sections[bo.i].label}… ${bo.take.settings.bpm>0?`±${bo.take.settings.goodMs} ms window.`:''}`}));
+    $('bo-panel').replaceChildren(el('p',{class:'muted',text:`Recording ${t.sections[bo.i].label}. Tap anywhere, or press Space, as each word reaches the pad.`}));
   }
 }
 addEventListener('keydown',e=>{
@@ -1085,7 +1091,7 @@ addEventListener('keydown',e=>{
   }
 });
 addEventListener('keyup',e=>{if(bo&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();boRelease();}});
-$('bo-lane').addEventListener('pointerdown',e=>{if(bo){e.preventDefault();boPress();}});
+$('booth').addEventListener('pointerdown',e=>{if(bo){e.preventDefault();boPress();}});
 addEventListener('pointerup',()=>{if(bo)boRelease();});
 
 // ---------- the mixing console (mixing.js) ----------
@@ -1380,7 +1386,7 @@ function offerFreestyle(){
 function startRadioFreestyle(){
   const o=I.outlet(state.pendingInterview.outlet);let result=null;ivFreestyle=true;ivStep={kind:'freestyle',outlet:o.id};
   $('interview').hidden=true;document.body.classList.add('show-mode');
-  switchTo('freestyle',{build:as('media'),once:true,practice:Nights.practice(state),venueLine:`ON AIR · ${[o.station,o.name].filter(Boolean).join(' · ').toUpperCase()}`,
+  switchTo('freestyle',{build:as('media'),once:true,practice:Nights.practice(state),introTitle:'FREESTYLE ON AIR',venueLine:`ON AIR · ${[o.station,o.name].filter(Boolean).join(' · ').toUpperCase()}`,
     freestyleAudio:{context:'radio'},
     room:{key:`room-${o.id}`,url:o.background,...ROOM_SPOTS[o.id]},
     onResult:r=>{result=r;},
@@ -1441,6 +1447,9 @@ async function showUnread(){
   h=home();if(m.visit&&h)await h.leaveVisit();
   busy=false;h?.setControls(true);render();
 }
+// The second half of a double click on a button that just went away isn't a click on the room behind it.
+let roomQuiet=0;
+for(const k of ['pointerdown','mousedown','touchstart'])$('game').addEventListener(k,e=>{if(performance.now()<roomQuiet)e.stopPropagation();},true);
 // The dialogue box: Tez's portrait, his words typed out, and a reply. Resolves 'ok', 'skip' or 'closed'.
 function talk(m,{via,skippable,who=null,reply:replyText=null}){
   const speaker=who??{name:G.PRODUCER.name,portraits:PRODUCER_LOOK.portraits};
@@ -1453,7 +1462,7 @@ function talk(m,{via,skippable,who=null,reply:replyText=null}){
   const draw=()=>{text.textContent=full.slice(0,shown);text.classList.toggle('typing',shown<full.length);};
   const finishTyping=()=>{clearInterval(timer);shown=full.length;draw();};
   return new Promise(resolve=>{
-    talkDone=answer=>{clearInterval(timer);box.hidden=true;talkDone=null;removeEventListener('keydown',onKey,true);resolve(answer);};
+    talkDone=answer=>{clearInterval(timer);roomQuiet=performance.now()+450;box.hidden=true;talkDone=null;removeEventListener('keydown',onKey,true);resolve(answer);};
     const reply=el('button',{class:'cta',type:'button',text:replyText??REPLY[m.key]??'Okay',onclick:()=>shown<full.length?finishTyping():talkDone('ok')});
     $('talk-actions').replaceChildren(...[reply,skippable&&el('button',{class:'ghost-button',type:'button',text:'I know what I\'m doing',onclick:()=>talkDone('skip')})].filter(Boolean));
     // Keys finish the typing first, then answer. They never reach the room behind.
@@ -1627,7 +1636,7 @@ function showFlow(kind,ref,{leave=null}={}){
   let pick=null;const stop=()=>{clearInterval(flowTimer);flowTimer=null;d.querySelector('.flow-auto')?.remove();};
   d.replaceChildren(flowCard(x,{onPick:p=>{pick=p;d.close();},close:leave?'Return to your place':'Stay here'}));
   d.onclose=async()=>{
-    d.onclose=null;stop();if(!active)return;
+    d.onclose=null;stop();roomQuiet=performance.now()+450;if(!active)return;
     if(pick?.plan){try{Plan.add(state,pick.plan);save();toast(`On your plan: ${pick.plan.goal}.`);}catch(e){toast(e.message);}}
     const on=async()=>{
       await checkGuide();if(!active)return;
@@ -1696,6 +1705,14 @@ addEventListener('keydown',e=>{
   const b=LEAVES.map(id=>$(id)).find(b=>b&&!b.hidden&&!b.disabled&&b.offsetParent!==null);
   if(b){e.preventDefault();b.click();}
 });
+// The browser's Back while playing: true if there was something here for it to do.
+export function goBack(){
+  const top=[...document.querySelectorAll('dialog[open]')].at(-1);if(top){top.requestClose?.();return true;}
+  if(panel){panelBack.length?back():closePanel();return true;}
+  const b=LEAVES.map(id=>$(id)).find(b=>b&&!b.hidden&&b.offsetParent!==null);if(b){if(!b.disabled)b.click();return true;}
+  if(menuOpen){shutMenu();return true;}
+  return busy||!!talkDone;
+}
 // One panel opening another: Back (and Esc) returns to the first.
 let panelBack=[];
 function sub(id){if(!panel){openPanel(id);return;}if(panel!==id)panelBack.push(panel);panel=id;renderPanel();$('panel').querySelector('.panel-back,.panel-close')?.focus({preventScroll:true});}
@@ -1773,7 +1790,7 @@ const PANELS={
     return frame('Mic',`${label?`${L.label(state.deal.label).short} books the ${C.ROOMS[label].label.toLowerCase()} and covers it: it goes on what you owe.`:`Record at home for $${C.HOME_RECORDING_COST}, or book a room.`} Each room has a ceiling: above it, quality counts for a third. Your recording strength: ${C.strength(state.build,C.RECORD_RECIPE)}.`,
       written.length?el('div',{class:'choices'},...written.map(s=>{
           const beatId=songBeat(s),beat=B.find(state,beatId,s.type),prod=B.production(state.build,beat,s.type);
-          const roomId=C.rooms(state).includes(roomPick[s.id])?roomPick[s.id]:label??'home',why=C.roomBlocked(state,s.id,roomId),price=label?`label pays (+${money(state.deal.recording)} owed)`:money(C.roomCost(state,roomId));
+          const roomId=C.rooms(state).includes(roomPick[s.id])?roomPick[s.id]:label??'home',why=C.roomBlocked(state,s.id,roomId),price=label?`${Nx.cost(state,'record',{cash:0})} · label pays (+${money(state.deal.recording)} owed)`:Nx.cost(state,'record',{cash:C.roomCost(state,roomId)});
           const what=`${C.songType(s).label}${s.target?` at ${R.rival(s.target).name}`:''} · draft ${Math.round(s.pen*100)} · production ${prod} · ceiling ${C.roomCeiling(state,roomId)}`;
           const beatSel=el('select',{class:'beat-select','aria-label':`Beat for "${s.title}"`,onchange:e=>{beatPick[s.id]=e.target.value;renderPanel();}},
             ...B.available(state,s.type).map(x=>el('option',{value:x.id,selected:x.id===beatId,text:`${x.name} · ${B.STYLES[x.style].label} · ${termsLabel[x.terms]?.toLowerCase()??x.terms} · production ${B.production(state.build,x,s.type)}`})));
@@ -1781,8 +1798,8 @@ const PANELS={
             ...C.rooms(state).map(r=>{const no=C.roomBlocked(state,s.id,r);return el('option',{value:r,selected:r===roomId,text:`${C.ROOMS[r].label} · ceiling ${C.roomCeiling(state,r)} · ${label?'label pays':money(C.roomCost(state,r))}${no&&!/actions|energy/.test(no)?` · ${no}`:''}`});}));
           return el('div',{class:'mic-song'},el('strong',{text:s.title}),
             el('div',{class:'mic-picks'},el('label',{},document.createTextNode('Beat'),beatSel),el('label',{},document.createTextNode('Room'),roomSel)),
-            choice('Step in the booth',`Record it take by take, from your lyrics. ${what} · ${cost('record',price)}`,why,()=>startBooth(s.id,beatId,roomId),'hot'),
-            choice('Quick record',`One click, about a decent take. ${cost('record',price)}`,why,()=>recordSong(s.id,beatId,roomId),'small'));}))
+            choice('Step in the booth',`Record it take by take, from your lyrics. ${what} · ${price}`,why,()=>startBooth(s.id,beatId,roomId),'hot'),
+            choice('Quick record',`One click, about a decent take. ${price}`,why,()=>recordSong(s.id,beatId,roomId),'small'));}))
         :el('p',{class:'muted',text:'Nothing to record yet. Write a song at the notebook first.'}),
       el('div',{class:'quick-row'},el('span',{text:`${B.unused(state).length?`${B.unused(state).length} beat${B.unused(state).length===1?'':'s'} in your stash.`:'Only the house loop so far.'} A better beat that fits you means better production.${label?'':` Home gear lifts the bedroom ceiling (now ${C.homeCeiling(state)}): see the laptop.`}`}),
         el('button',{class:'ghost-button',type:'button',disabled:busy,onclick:()=>openBeats({type:written[0]?.type,back:'mic'}),text:'Open the Beat Library'})));
@@ -1858,12 +1875,12 @@ const PANELS={
   dna:()=>dnaPanel(),
   studio:()=>studioPanel(),
   labels:()=>{
-    const list=L.cards(state);
+    const list=[...L.cards(state)].sort((a,b)=>!!b.offer-!!a.offer||!!b.invite-!!a.invite),own=P.view(state),first=own.founded||!own.blocked;
     const out=frame('Record labels','Every label has its own idea of what an artist should be. The biggest deal isn\'t always the best one.',
       dealCard(),
       choice('Compare deals',state.labels?.offers.length?'Your offers side by side, and what each would pay you.':'Every kind of deal, and what each would pay you.',null,()=>sub('compare'),'small'),
-      imprintBlock(),
-      el('div',{class:'label-cards'},...list.map(labelCard)));
+      first?imprintBlock():null,
+      el('div',{class:'label-cards'},...list.map(labelCard)),first?null:imprintBlock());
     L.readMessages(state);save();queueMicrotask(badge);
     return out;
   },
@@ -3056,8 +3073,8 @@ const LAPTOP={
         ...(state.feed?.followers!=null?[['Followers',fmt(state.feed.followers)]]:[]),['Masters you own',money(C.catalogue(state))],['Business IQ',String(N.businessRating(state))],...(state.manager?[[`Paid to ${C.managerShort(state)}`,money(state.manager.earned)]]:[]),...(state.imprint?[[state.imprint.name,money(state.imprint.value)]]:[])].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
       arcBlock(),audienceBlock(),greatnessBlock(),standingBlock(),eraBlock(),liveCareerBlock(),leverageBlock(),reputationBlock(),mastersBlock(),
       el('p',{class:'muted',text:`Ambition: ${C.AMBITIONS[state.ambition].label}. ${C.canRetire(state)?'You can retire whenever you want.':`You can retire after ${C.RETIRE_AFTER_MONTHS/12} years (${C.dateLabel({startYear:state.startYear,month:C.RETIRE_AFTER_MONTHS})}).`}`}),
-      el('button',{type:'button',class:'link-button',text:`Industry network (${Ind.known(state).length} known)`,onclick:()=>sub('network')}),
-      el('button',{type:'button',class:'link-button',text:`Achievements and plaques (${Object.keys(state.achievements??{}).length} of ${A.ACHIEVEMENTS.length})${LC.unseen(state)?` · ${LC.unseen(state)} new live badge${LC.unseen(state)===1?'':'s'}`:''}`,onclick:()=>sub('plaques')}),
+      el('button',{type:'button',class:'link-button spaced',text:`Industry network (${Ind.known(state).length} known)`,onclick:()=>sub('network')}),
+      el('button',{type:'button',class:'link-button spaced',text:`Achievements and plaques (${Object.keys(state.achievements??{}).length} of ${A.ACHIEVEMENTS.length})${LC.unseen(state)?` · ${LC.unseen(state)} new live badge${LC.unseen(state)===1?'':'s'}`:''}`,onclick:()=>sub('plaques')}),
       C.canRetire(state)?choice('Retire','Score your legacy and end this career.',null,retire):null);
   },
   press:()=>{

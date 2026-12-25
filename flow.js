@@ -50,12 +50,12 @@ const AFTER={
       others:[{label:s.instrumental?'Change the beat':'Choose a beat first',detail:'Free to listen',go:`beat:${s.id}`},later('Save it for later','It goes on your plan',rec)]});
   },
   recorded(state,id){
-    const s=songOf(state,id);if(!s)return null;const n=state.songs.filter(x=>x.status==='recorded').length,mix=!M.mixBlocked(state,s),drafts=state.artistry?Album.drafts(state).length:0;
-    return spec({kind:'recorded',eyebrow:'Recording complete',title:s.title,sub:C.songType(s).label,
-      stats:[['Quality',pct(s.quality)],...(s.parts?.delivery!=null?[['Delivery',pct(s.parts.delivery)]]:[]),...(s.parts?.production!=null?[['Production',pct(s.parts.production)]]:[])],steps:pipeline(state,s),
+    const s=songOf(state,id);if(!s)return null;const n=state.songs.filter(x=>x.status==='recorded').length,mix=!M.mixBlocked(state,s),mixed=!!s.mix&&s.mix.by!=='room',drafts=state.artistry?Album.drafts(state).length:0;
+    return spec({kind:'recorded',eyebrow:mixed?'Recorded and mixed':'Recording complete',title:s.title,sub:C.songType(s).label,
+      stats:[['Quality',pct(s.quality)],...(mixed&&s.parts?.mix!=null?[['Mix',pct(s.parts.mix)]]:[]),...(s.parts?.delivery!=null?[['Delivery',pct(s.parts.delivery)]]:[]),...(s.parts?.production!=null?[['Production',pct(s.parts.production)]]:[])],steps:pipeline(state,s),
       line:Nx.spotlight(state)?`Your last single is still out there. Wait ${Nx.spotlight(state)===1?'a week':`${Nx.spotlight(state)} weeks`} and this one gets the whole spotlight.`:null,
       primary:{label:'Prepare the release',detail:'Cover, date and guest. Free until you put it out.',go:`release:${s.id}`},
-      others:[mix?{label:'Mix it first',detail:'At the console, or hand it to an engineer',go:`mix:${s.id}`}:null,
+      others:[mix?{label:mixed?'Mix it again':'Mix it first',detail:'At the console, or hand it to an engineer',go:`mix:${s.id}`}:null,
         s.type!=='diss'&&(drafts||n>=3)?{label:drafts?'Put it on the album':'Start an album with it',detail:`${n} recorded songs to choose from`,go:'album'}:null,
         later('Hold on to it','A reminder goes on your plan',{id:`release:${s.id}`,goal:`Release ${quote(s.title)}`,detail:'Recorded and ready.',action:'release',go:`release:${s.id}`,song:s.id})]});
   },
@@ -73,7 +73,7 @@ const AFTER={
   },
   show(state,r){
     const good='SA'.includes(r.grade),mid=r.grade==='B',s=[...state.songs].reverse().find(x=>x.status==='recorded'),n=Plan.next(state);
-    return spec({kind:'show',eyebrow:'After the show',title:r.where??'Show complete',sub:`Grade ${r.grade}`,stats:[['Crowd',num(r.crowd)],['New fans',`+${num(r.fans)}`],[r.fee<0?'Cost':'Earned',usd(r.fee)]],
+    return spec({kind:'show',eyebrow:'After the show',title:r.where?r.where[0].toUpperCase()+r.where.slice(1):'Show complete',sub:`Grade ${r.grade}`,stats:[['Crowd',num(r.crowd)],['New fans',`+${num(r.fans)}`],[r.fee<0?'Cost':'Earned',usd(r.fee)]],
       line:good?'They were still singing on the way out.':mid?'A solid night. Most of them will come back.':'A quiet room. Rehearse the set and pick songs they know.',
       primary:n&&n.go!=='end'?{label:n.goal,detail:n.cost,go:n.go,item:n}:null,
       others:[s&&n?.song!==s.id?{label:`Release ${quote(s.title)}`,detail:'While they still remember your name',go:`release:${s.id}`}:null,later('Book another night','It goes on your plan',Plan.SHOW)]});

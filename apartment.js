@@ -64,15 +64,15 @@ const weekNow=state=>state.month*4+(state.week??0);
 // Places on assets/backgrounds/city-map.webp, in percent of the picture, each with a pin from ui/map-pins.webp.
 // What each one does is the page's business; this says where it is, and when it opens.
 export const PLACES=[
-  {id:'underground',label:'The Underground',pin:'club',x:48,y:72},
-  {id:'media',label:'Radio and podcasts',pin:'radio',x:25,y:28},
-  {id:'labels',label:'Record labels',pin:'label-hq',x:40,y:19},
-  {id:'electronics',label:'Electronics store',pin:'downtown',x:71,y:62},
-  {id:'studio',label:'Pro studio',pin:'studio',x:17,y:68},
+  {id:'underground',label:'The Underground',pin:'club',x:46,y:75},
+  {id:'media',label:'Radio and podcasts',pin:'radio',x:20,y:32},
+  {id:'labels',label:'Record labels',pin:'label-hq',x:41,y:19},
+  {id:'electronics',label:'Electronics store',pin:'downtown',x:72,y:63},
+  {id:'studio',label:'Pro studio',pin:'studio',x:15,y:77},
   {id:'beats',label:'Beat Lab',pin:'beat-lab',x:62,y:23},
-  {id:'fashion',label:'Fashion district',pin:'merch',x:31,y:49},
-  {id:'store',label:'Record store',pin:'record-store',x:57,y:59,later:'Coming later'},
-  {id:'merch',label:'Merch shop',pin:'merch',x:87,y:70},
+  {id:'fashion',label:'Fashion district',pin:'merch',x:29,y:54},
+  {id:'store',label:'Record store',pin:'record-store',x:56,y:49,later:'Coming later'},
+  {id:'merch',label:'Merch shop',pin:'merch',x:89,y:79},
   {id:'arena',label:'The Arena',pin:'arena',x:81,y:33,locked:state=>state.fans<250000?'Opens at 250K fans':null,later:'Coming later'}
 ];
 
