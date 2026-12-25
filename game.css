@@ -2187,7 +2187,7 @@ body:has(#play:not([hidden])) .toast{bottom:150px;width:max-content;max-width:mi
 @media(max-height:500px){#play:has(#panel:not([hidden])) :is(.planner,.hotbar,.action-hint,.hub-menu){display:none}}
 body:has(#play:not([hidden]) #talk:not([hidden])) .toast{bottom:auto;top:76px}
 .booth.rec{cursor:pointer;touch-action:none;user-select:none}
-@media(max-width:860px),(max-height:500px){.booth.rec .bo-sections{display:none}.booth.rec .bo-body{align-content:start;grid-template-columns:minmax(0,1fr)}.booth.rec .bo-lane{height:clamp(130px,36vh,190px)}}
+@media(max-width:860px),(max-height:500px){.booth.rec .bo-sections{display:none}.booth.rec .bo-body{align-content:start;grid-template-columns:minmax(0,1fr)}.booth.rec .bo-lane{height:clamp(130px,36vh,190px);flex:none}}
 @media(max-height:500px){.booth.rec .bo-panel{padding:6px 12px}.booth .bo-stage{gap:8px}.booth .bo-top{padding:6px 12px;grid-template-columns:64px minmax(0,1fr) 14px}.booth .bo-mic{width:64px;height:64px}.booth .bo-level{height:64px;width:10px}.booth .bo-lyrics{font-size:17px}.booth:not(.rec) .bo-lane{display:none}.booth .iv-top strong{font-size:18px}}
 .points-left{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:14px 0 0;padding:10px 14px;border:1px solid var(--orange);border-radius:8px;font-size:13px}
 .link-button.spaced{margin-right:18px}
