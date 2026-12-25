@@ -4,7 +4,7 @@ import * as B from './beats.js';
 import * as Production from './production.js';
 import * as Library from './lyric-library.js';
 import {passageCraft,HOOK_KINDS} from './lyric-craft.js';
-import {WRITING,writeLevel,assistLevel,verseRange,HOOK_RANGE} from './write-rules.js';
+import {writeLevel,assistLevel,verseRange,HOOK_RANGE} from './write-rules.js';
 import {LYRIC_CONFIG} from './lyric-config.js';
 import {rating,skill} from './freestyle.js';
 import * as R from './rivals.js';
@@ -160,11 +160,8 @@ export function evaluateDraft(state,draft){
   const attrs=id=>skill(rating(state.build,id));
   const recipe=draft.approach==='spontaneous'?{freestyle:.3,wordplay:.25,delivery:.2,flow:.15,creativity:.1}:draft.style==='storytelling'?{storytelling:.5,lyricism:.2,creativity:.15,versatility:.15}:draft.style==='experimental-rap'?{creativity:.5,versatility:.3,wordplay:.2}:draft.style==='technical-lyricism'?{lyricism:.4,wordplay:.3,technical:.15,creativity:.15}:C.SONG_TYPES[draft.type]?.recipe??R.STRATEGIES[draft.ctx?.strategy]?.recipe??C.SONG_TYPES.lyrical.recipe;
   const pen=Object.entries(recipe).reduce((n,[id,weight])=>n+attrs(id)*weight,0);
-  const experimental=draft.style==='experimental-rap',risk=mean(verses.map(s=>s.risk?1:0));
-  const lyrics=clamp(100*(pen+(artistry-.6)*.35+(experimental?risk*(attrs('creativity')+attrs('versatility'))*.025:0)));
-  const hook=hooks.length?clamp(100*(attrs('hitmaking')*.5+attrs('creativity')*.15+attrs('versatility')*.2+attrs('flow')*.15+(hookPotential-.6)*.3)):Math.round(pen*100);
-  const chosen=WRITING.choosing?songCraft(draft,clamp(pen,0,1),clamp(attrs('hitmaking')*.5+attrs('creativity')*.15+attrs('versatility')*.2+attrs('flow')*.15,0,1)):null;
-  return {lyrics:chosen?.lyrics??Math.round(lyrics),hook:chosen?.hook??Math.round(hook),...(chosen?{own:chosen.own,all:chosen.all,hooked:chosen.hooked,versed:chosen.versed,assist:chosen.assist,best:chosen.best}:{}),coherence:Math.round(coherence*100),originality,technical:Math.round(mean(verses.map(s=>s.rhyme.value))*100),hookPotential:Math.round(hookPotential*100),artistry:Math.round(artistry*100),risk:Math.round(risk*100),heuristic:true};
+  const risk=mean(verses.map(s=>s.risk?1:0)),hookPen=attrs('hitmaking')*.5+attrs('creativity')*.15+attrs('versatility')*.2+attrs('flow')*.15;
+  return {...songCraft(draft,clamp(pen,0,1),clamp(hookPen,0,1)),coherence:Math.round(coherence*100),originality,technical:Math.round(mean(verses.map(s=>s.rhyme.value))*100),hookPotential:Math.round(hookPotential*100),artistry:Math.round(artistry*100),risk:Math.round(risk*100),heuristic:true};
 }
 export function fillDraft(state,id,{sectionId=null,...options}={}){
   return edit(state,id,(copy,d)=>{let picks=0,reason=null;

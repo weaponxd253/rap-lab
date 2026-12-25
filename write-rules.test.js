@@ -7,10 +7,9 @@ import * as Library from './lyric-library.js';
 import {applyPreset,freshBuild} from './model.js';
 import {seeded} from './beats.js';
 import {passageCraft} from './lyric-craft.js';
-import {WRITING,writeLevel,assistLevel,verseRange,HOOK_RANGE} from './write-rules.js';
+import {writeLevel,assistLevel,verseRange,HOOK_RANGE} from './write-rules.js';
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url)));
 Library.installLyricPacks(read('./assets/lyrics/manifest.json').approvedPacks.map(p=>read(`./assets/lyrics/${p}`)));
-const choosing=f=>{const was=WRITING.choosing;WRITING.choosing=true;try{return f();}finally{WRITING.choosing=was;}};
 const career=(id='pen',n=0)=>{const s=C.startCareer(applyPreset(freshBuild(),id));s.artistId=`w${n}`;return s;};
 const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,line=(text,extra={})=>({id:text,lines:[text],rhymeGroups:[],motifs:[],devices:[],difficulty:1,...extra});
 // Writes the whole song by picking from what's offered. rank: which of the options, best first.
@@ -31,16 +30,16 @@ test('a line earns its place by rhyme, thread and craft, and says why',()=>{
   const hook=line('Run it up',{});assert.ok(passageCraft(hook,{hook:true,before:[hook]}).why.includes('Brings the hook back'));
   assert.ok(passageCraft(hook,{hook:true,before:[hook,hook,hook]}).score<passageCraft(hook,{hook:true,before:[hook]}).score,'but not for ever');
 });
-test('choosing your own lines beats Assist the full song for every kind of artist, and Assist levels off',()=>choosing(()=>{
+test('choosing your own lines beats Assist the full song for every kind of artist, and Assist levels off',()=>{
   for(const id of ['custom','pen','mic','artistry'])for(const type of ['lyrical','commercial','storytelling','experimental']){
     const run=rank=>avg([0,1,2,3].map(n=>{const s=career(id,n),d=D.createDraft(s,{type,concept:['ambition','community','loyalty','ambition'][n]});if(rank)return write(s,d,rank).lyrics;D.fillDraft(s,d.id);return D.evaluateDraft(s,D.find(s,d.id)).lyrics;}));
     const assist=run(null),best=run(l=>l[0]),worst=run(l=>l.at(-1));
     assert.ok(best>=assist+6,`${id} ${type}: ${best} against ${assist}`);assert.ok(worst<=assist,`${id} ${type}: careless ${worst}`);assert.ok(assist<=88,`${id} ${type}: one click ${assist}`);}
-}));
-test('assisted lines are marked, count as ordinary, and are yours once revised; a quick write levels off the same way',()=>choosing(()=>{
+});
+test('assisted lines are marked, count as ordinary, and are yours once revised; a quick write levels off the same way',()=>{
   const s=career(),d=D.createDraft(s);D.fillDraft(s,d.id);let cur=D.find(s,d.id),e=D.evaluateDraft(s,cur);
   assert.equal(e.own,0);assert.equal(e.lyrics,e.assist.lyrics);assert.equal(e.hook,e.assist.hook);
   D.choosePassage(s,d.id,cur.sections[0].id,D.optionsFor(s,cur,cur.sections[0].id,{replaceIndex:1}).options[0].entry.id,{replaceIndex:1});
   assert.equal(D.evaluateDraft(s,D.find(s,d.id)).own,1);
   const pens=Array.from({length:60},(_,i)=>C.write(career('pen',i),'lyrical',seeded(`pen${i}`)).pen);assert.ok(Math.abs(100*avg(pens)-e.assist.lyrics)<=4,String(avg(pens)));
-}));
+});

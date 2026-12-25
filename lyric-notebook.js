@@ -1,7 +1,6 @@
 import {el} from './ui.js';
 import * as W from './songwriting.js';
 import * as Library from './lyric-library.js';
-import {WRITING} from './write-rules.js';
 import * as B from './beats.js';
 import * as C from './career.js';
 import * as R from './rivals.js';
@@ -87,22 +86,22 @@ export function renderLyricNotebook({state,draft,view,preview,onAction,onRender,
       draft.approach==='spontaneous'?el('p',{class:'notebook-note',text:'Follow the first idea that connects. Three quick decisions at a time; the same Freestyle, Flow and writing attributes guide this session.'}):el('p',{class:'notebook-note',text:'Choose a passage, or try a different rhyme. Rhyme, narrative and commercial appeal are different creative strengths.'}),
     draft.type==='experimental'?select('Rhyme experiment',draft.pattern??'free',[{id:'free',label:'Free / unexpected connections'},{id:'AABB',label:'Paired rhymes'},{id:'ABAB',label:'Alternating rhymes'},{id:'internal',label:'Internal rhyme and wordplay'}],value=>update({pattern:value})):null,
     draft.type==='storytelling'?select('Narrative focus',section.narrativeStage??'',[{id:'',label:'Open / nontraditional narrative'},...Library.schema.narrativeStages.map(id=>({id,label:sectionName(id)}))],value=>mutate(options=>D.changeStructure(state,draft.id,{kind:'narrative',sectionId:section.id,stage:value},options))):null,
-    WRITING.choosing&&!locked?writeForecast(feedback,draft):null,
+    !locked?writeForecast(feedback,draft):null,
     section.entries.length&&result.options.length&&view.replaceIndex==null?el('p',{class:'notebook-last'},el('small',{text:'Your last line'}),document.createTextNode(section.entries.at(-1).lines.at(-1))):null,
     result.reason?el('p',{class:'notebook-note',role:'status',text:next||locked?result.reason:`${result.reason} Every section has its lines. Keep the song, or go back and revise any passage.`}):null,
     next?button(`Next: ${sectionName(next.kind)} · ${D.sectionLines(next)}/${next.target} lines`,()=>goTo(next),{class:'cta notebook-next'}):null,
     ...result.options.map(({entry,feedback},i)=>el('div',{class:'lyric-offer'},
       button(`${i+1}. ${entry.lines.join('\n')}`,()=>mutate(options=>D.choosePassage(state,draft.id,section.id,entry.id,{...options,replaceIndex:view.replaceIndex})).then(value=>{if(value){view.replaceIndex=null;view.refresh=0;onRender();}}),{'data-lyric-option':String(i+1),class:'lyric-choice',disabled:locked,
         ...(draft.type==='storytelling'?{style:{backgroundPosition:(()=>{const tile={setup:0,development:1,conflict:2,tension:3,climax:4,turn:4,resolution:5,reflection:5}[entry.narrativeStage??section.narrativeStage]??0;return `${tile%3*50}% ${Math.floor(tile/3)*100}%`;})()}}:{})}),
-      el('p',{class:'lyric-feedback'},writingArt('rhyme',feedback.rhyme.kind==='end rhyme'?0:feedback.rhyme.approximate?2:1),document.createTextNode(WRITING.choosing?lineNote(section,entry):feedback.notes.join(' · '))),
+      el('p',{class:'lyric-feedback'},writingArt('rhyme',feedback.rhyme.kind==='end rhyme'?0:feedback.rhyme.approximate?2:1),document.createTextNode(lineNote(section,entry))),
       entry.status==='draft'?el('small',{class:'draft-content-badge',text:'Development-only Draft content'}):null)),
     el('div',{class:'notebook-tools'},button('More ideas',()=>{view.refresh=(view.refresh??0)+1;onRender();},{disabled:locked||D.sectionLines(section)>=section.target&&view.replaceIndex==null}),
       view.replaceIndex!=null?button('Keep current passage',()=>{view.replaceIndex=null;onRender();}):null,
       button(draft.approach==='spontaneous'?'Follow spontaneous ideas':'Let the artist draft this section',()=>mutate(options=>D.fillDraft(state,draft.id,{...options,sectionId:section.id})),{disabled:locked||D.sectionLines(section)>=section.target}),
-      button(WRITING.choosing&&written?'Assist the rest':'Assist the full song',()=>mutate(options=>D.fillDraft(state,draft.id,options)),{disabled:locked})),
+      button(written?'Assist the rest':'Assist the full song',()=>mutate(options=>D.fillDraft(state,draft.id,options)),{disabled:locked})),
     draft.shortage?el('p',{class:'notebook-warning',role:'status',text:draft.shortage}):null,
-    el('div',{class:'notebook-feedback'},writingArt('attribute',0),el('span',{text:WRITING.choosing&&!locked?`Coherence ${feedback.coherence} · Originality ${feedback.originality}`:`Lyrics ${(saved??feedback).lyrics} · Hook ${(saved??feedback).hook} · Coherence ${feedback.coherence} · Originality ${feedback.originality}`}),
-      el('p',{text:WRITING.choosing&&!locked?'How well the lines hold together, and how little they repeat. Notes beside the score; originality can also help a new sound catch on.':`Hook potential ${feedback.hookPotential}. These are approximate writing notes, not a definitive judgment of the song. A chorus is optional in your structure.`})),
+    el('div',{class:'notebook-feedback'},writingArt('attribute',0),el('span',{text:!locked?`Coherence ${feedback.coherence} · Originality ${feedback.originality}`:`Lyrics ${(saved??feedback).lyrics} · Hook ${(saved??feedback).hook} · Coherence ${feedback.coherence} · Originality ${feedback.originality}`}),
+      el('p',{text:!locked?'How well the lines hold together, and how little they repeat. Notes beside the score; originality can also help a new sound catch on.':`Hook potential ${feedback.hookPotential}. These are approximate writing notes, not a definitive judgment of the song. A chorus is optional in your structure.`})),
     el('div',{class:'notebook-tools'},button(draft.songId!=null?'Save revised lyrics':'Keep song · ready to record',()=>mutate(options=>D.finishDraft(state,draft.id,options)).then(song=>{if(song)onFinish(song);}),{class:'cta',disabled:locked||!!readiness||!!spendWhy,title:readiness??spendWhy??''}),
       button('Save and return later',onExit),draft.status==='archived'?button('Restore draft',()=>onAction(options=>D.restoreDraft(state,draft.id,options))):button('Archive draft',()=>onAction(options=>D.archiveDraft(state,draft.id,options)).then(value=>{if(value)onExit();}))),
     readiness||spendWhy?el('p',{class:'notebook-note',role:'status',text:readiness??spendWhy}):null,

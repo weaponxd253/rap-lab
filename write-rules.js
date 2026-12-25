@@ -2,8 +2,6 @@
 // The same shape as recording (take-rules.js): your ratings set the level, the lines you pick move the result, and one
 // click levels off near the top. s: recipe strength 0-1, craft: how good the lines are together 0-1 (lyric-craft.js).
 import {quickLevel,takeLevel} from './take-rules.js';
-// Off until the balance is agreed: the old rules stay exactly as they were while this is false.
-export const WRITING={choosing:false};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n)),HALF=.5;
 // What a line picked without thinking is worth, and the best a careful writer finds. A rookie's library has fewer good
 // lines in it, so less is asked of them.

@@ -2,7 +2,6 @@
 // Pure functions on a plain JSON state, so careers can be saved, tested and simulated without a browser.
 import {ERAS} from './model.js';
 import {quickLevel} from './take-rules.js';
-import {WRITING} from './write-rules.js';
 import {skill,rating,recipeScore,GRADES,PLAY_WEIGHT,RATING_WEIGHT} from './freestyle.js';
 import * as B from './beats.js';
 import * as M from './mixing.js';
@@ -250,7 +249,7 @@ export function write(state,type,random=Math.random,{direction=null}={}){
 }
 // A new written song: the pen roll against the recipe. extra fields (a diss track's target...) are kept on the song.
 export function draft(state,type,recipe,random=Math.random,{variance,...extra}={}){
-  const pen=roll(state.build,recipe,random,variance,WRITING.choosing?quickLevel:undefined);
+  const pen=roll(state.build,recipe,random,variance,quickLevel);
   const song={id:state.nextSongId++,title:extra.title??title(random),type,pen,quality:null,critic:null,status:'written',writtenMonth:state.month,monthlyStreams:0,totalStreams:0,decay:0,breakout:false,musicIntent:state.musicWorld?.identity?{...state.musicWorld.identity}:null,...extra};
   state.songs.push(song);
   return song;
