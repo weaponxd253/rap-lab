@@ -1,6 +1,7 @@
 import {el} from './ui.js';
 import * as W from './songwriting.js';
 import * as Library from './lyric-library.js';
+import {WRITING} from './write-rules.js';
 import * as B from './beats.js';
 import * as C from './career.js';
 import * as R from './rivals.js';
@@ -11,12 +12,19 @@ export const ART={concept:['concept-icons',5,5],style:['style-icons',4,4],tone:[
 export function writingArt(kind,index,{className='',label=''}={}){const [file,cols,rows]=ART[kind];return el('span',{class:`writing-art ${className}`,role:label?'img':null,'aria-label':label||null,'aria-hidden':label?null:'true',style:{backgroundImage:`url("assets/songwriting/${file}.png")`,backgroundSize:`${cols*100}% ${rows*100}%`,backgroundPosition:`${cols===1?0:index%cols/(cols-1)*100}% ${rows===1?0:Math.floor(index/cols)/(rows-1)*100}%`}});}
 const sectionIcons={'intro':0,'verse':1,'hook':4,'pre-chorus':2,'bridge':6,'outro':7,'guest-verse':9,'instrumental-break':11,'ad-libs':10};
 const sectionName=s=>s.replaceAll('-',' ').replace(/^./,c=>c.toUpperCase());
+// Where the song stands against one click, as in the booth.
+function writeForecast(f,draft){
+  const row=(k,v,than)=>el('span',{class:than==null?'':v>than?'up':v<than?'down':''},document.createTextNode(`${k} `),el('b',{text:String(v)})),hook=draft.sections.some(s=>D.isHook(s)),helped=f.all-f.own;
+  return el('div',{class:'write-forecast'},
+    el('div',{class:'bo-stats'},f.versed?row('Lyrics so far',f.lyrics,f.assist.lyrics):null,f.hooked?row('Hook so far',f.hook,f.assist.hook):null,row('Assist gets about',hook?`${f.assist.lyrics} (hook ${f.assist.hook})`:f.assist.lyrics),row('Your best',hook?`${f.best.lyrics} (hook ${f.best.hook})`:f.best.lyrics)),
+    el('p',{class:'notebook-note',text:!f.all?'Pick lines that rhyme, carry the thought on and don\'t repeat themselves. Hooks want short lines you come back to.':helped?`${helped} of ${f.all} passages ${helped===1?'is':'are'} assisted. Revise ${helped===1?'it':'them'} to make the song yours.`:'Every passage is your own pick.'}));
+}
 export function renderLyricNotebook({state,draft,view,preview,onAction,onRender,onPreview,onStop,onFinish,onExit}){
   const left=document.getElementById('wr-left'),right=document.getElementById('wr-right'),book=document.getElementById('wr-book');book.classList.add('lyric-notebook');book.dataset.activity=draft.type;
   const locked=draft.status==='recorded'||draft.status==='archived',pending=!!view.pending,button=(text,onclick,options={})=>el('button',{type:'button',class:'notebook-button',...options,disabled:pending||!!options.disabled,text,onclick});
   const mutate=f=>onAction(options=>f({...options,expectedRevision:draft.revision}));
   if(!draft.sections.some(s=>s.id===view.sectionId)){view.sectionId=draft.sections[0]?.id;view.replaceIndex=null;}
-  const section=draft.sections.find(s=>s.id===view.sectionId),concept=Library.CONCEPTS.find(c=>c.id===draft.concept),style=Library.WRITING_STYLES.find(c=>c.id===draft.style),tone=Library.TONES.find(c=>c.id===draft.tone),feedback=D.evaluateDraft(state,draft);
+  const section=draft.sections.find(s=>s.id===view.sectionId),concept=Library.CONCEPTS.find(c=>c.id===draft.concept),style=Library.WRITING_STYLES.find(c=>c.id===draft.style),tone=Library.TONES.find(c=>c.id===draft.tone),feedback=D.evaluateDraft(state,draft),saved=draft.status==='recorded'?state.songs.find(s=>s.id===draft.songId)?.songwritingFeedback:null;
   document.getElementById('wr-title').textContent=`${D.ACTIVITIES[draft.type]} · ${draft.title}`;
   document.getElementById('wr-meta').textContent=`${concept.label} · ${style.label} · ${tone.label} · ${draft.status}`;
   document.getElementById('wr-progress').textContent=pending?'Saving…':`Saved · revision ${draft.revision}`;
@@ -70,6 +78,8 @@ export function renderLyricNotebook({state,draft,view,preview,onAction,onRender,
   const at=draft.sections.indexOf(section),short=s=>s.kind!=='instrumental-break'&&D.sectionLines(s)<s.target,next=!locked&&!short(section)&&view.replaceIndex==null?[...draft.sections.slice(at+1),...draft.sections.slice(0,at)].find(short):null;
   const goTo=s=>{view.sectionId=s.id;view.replaceIndex=null;view.refresh=0;view.briefOpen=false;onRender();};
   const readiness=draft.status==='recorded'?'Recorded lyrics are preserved. Start another draft for a new version.':draft.status==='archived'?'Restore this archived draft before editing.':D.readiness(state,draft),spendWhy=!locked&&draft.songId==null?C.blocked(state,'write'):null;
+  // Why this line would work next, in the words the score uses.
+  const lineNote=(s,entry)=>{const why=D.lineCraft(draft,s.id,entry,view.replaceIndex??undefined).why;return why.length?why.join(' · '):s.entries.length?'Doesn\'t connect to your last line':'A plain way in';};
   const rightContent=[el('div',{class:'notebook-player'},writingArt('accessory',12),button(preview?'Stop instrumental':'Preview instrumental',()=>preview?onStop():onPreview(draft.instrumental)),
     button(preview?.state==='paused'?'Resume':'Pause',()=>{if(preview?.state==='paused')preview.resume();else preview?.pause();onRender();},{disabled:!preview?.pause}),button('Restart',()=>{preview?.restart();onRender();},{disabled:!preview?.restart})),
     el('h3',{},writingArt('activity',draft.type==='storytelling'?3:draft.type==='experimental'?2:draft.approach==='spontaneous'?5:draft.approach==='assisted'?0:1),document.createTextNode(view.replaceIndex!=null?'Revise this passage':D.ACTIVITIES[draft.type])),
@@ -77,21 +87,22 @@ export function renderLyricNotebook({state,draft,view,preview,onAction,onRender,
       draft.approach==='spontaneous'?el('p',{class:'notebook-note',text:'Follow the first idea that connects. Three quick decisions at a time; the same Freestyle, Flow and writing attributes guide this session.'}):el('p',{class:'notebook-note',text:'Choose a passage, or try a different rhyme. Rhyme, narrative and commercial appeal are different creative strengths.'}),
     draft.type==='experimental'?select('Rhyme experiment',draft.pattern??'free',[{id:'free',label:'Free / unexpected connections'},{id:'AABB',label:'Paired rhymes'},{id:'ABAB',label:'Alternating rhymes'},{id:'internal',label:'Internal rhyme and wordplay'}],value=>update({pattern:value})):null,
     draft.type==='storytelling'?select('Narrative focus',section.narrativeStage??'',[{id:'',label:'Open / nontraditional narrative'},...Library.schema.narrativeStages.map(id=>({id,label:sectionName(id)}))],value=>mutate(options=>D.changeStructure(state,draft.id,{kind:'narrative',sectionId:section.id,stage:value},options))):null,
+    WRITING.choosing&&!locked?writeForecast(feedback,draft):null,
     section.entries.length&&result.options.length&&view.replaceIndex==null?el('p',{class:'notebook-last'},el('small',{text:'Your last line'}),document.createTextNode(section.entries.at(-1).lines.at(-1))):null,
     result.reason?el('p',{class:'notebook-note',role:'status',text:next||locked?result.reason:`${result.reason} Every section has its lines. Keep the song, or go back and revise any passage.`}):null,
     next?button(`Next: ${sectionName(next.kind)} · ${D.sectionLines(next)}/${next.target} lines`,()=>goTo(next),{class:'cta notebook-next'}):null,
     ...result.options.map(({entry,feedback},i)=>el('div',{class:'lyric-offer'},
       button(`${i+1}. ${entry.lines.join('\n')}`,()=>mutate(options=>D.choosePassage(state,draft.id,section.id,entry.id,{...options,replaceIndex:view.replaceIndex})).then(value=>{if(value){view.replaceIndex=null;view.refresh=0;onRender();}}),{'data-lyric-option':String(i+1),class:'lyric-choice',disabled:locked,
         ...(draft.type==='storytelling'?{style:{backgroundPosition:(()=>{const tile={setup:0,development:1,conflict:2,tension:3,climax:4,turn:4,resolution:5,reflection:5}[entry.narrativeStage??section.narrativeStage]??0;return `${tile%3*50}% ${Math.floor(tile/3)*100}%`;})()}}:{})}),
-      el('p',{class:'lyric-feedback'},writingArt('rhyme',feedback.rhyme.kind==='end rhyme'?0:feedback.rhyme.approximate?2:1),document.createTextNode(feedback.notes.join(' · '))),
+      el('p',{class:'lyric-feedback'},writingArt('rhyme',feedback.rhyme.kind==='end rhyme'?0:feedback.rhyme.approximate?2:1),document.createTextNode(WRITING.choosing?lineNote(section,entry):feedback.notes.join(' · '))),
       entry.status==='draft'?el('small',{class:'draft-content-badge',text:'Development-only Draft content'}):null)),
     el('div',{class:'notebook-tools'},button('More ideas',()=>{view.refresh=(view.refresh??0)+1;onRender();},{disabled:locked||D.sectionLines(section)>=section.target&&view.replaceIndex==null}),
       view.replaceIndex!=null?button('Keep current passage',()=>{view.replaceIndex=null;onRender();}):null,
       button(draft.approach==='spontaneous'?'Follow spontaneous ideas':'Let the artist draft this section',()=>mutate(options=>D.fillDraft(state,draft.id,{...options,sectionId:section.id})),{disabled:locked||D.sectionLines(section)>=section.target}),
-      button('Assist the full song',()=>mutate(options=>D.fillDraft(state,draft.id,options)),{disabled:locked})),
+      button(WRITING.choosing&&written?'Assist the rest':'Assist the full song',()=>mutate(options=>D.fillDraft(state,draft.id,options)),{disabled:locked})),
     draft.shortage?el('p',{class:'notebook-warning',role:'status',text:draft.shortage}):null,
-    el('div',{class:'notebook-feedback'},writingArt('attribute',0),el('span',{text:`Lyrics ${feedback.lyrics} · Hook ${feedback.hook} · Coherence ${feedback.coherence} · Originality ${feedback.originality}`}),
-      el('p',{text:`Hook potential ${feedback.hookPotential}. These are approximate writing notes, not a definitive judgment of the song. A chorus is optional in your structure.`})),
+    el('div',{class:'notebook-feedback'},writingArt('attribute',0),el('span',{text:WRITING.choosing&&!locked?`Coherence ${feedback.coherence} · Originality ${feedback.originality}`:`Lyrics ${(saved??feedback).lyrics} · Hook ${(saved??feedback).hook} · Coherence ${feedback.coherence} · Originality ${feedback.originality}`}),
+      el('p',{text:WRITING.choosing&&!locked?'How well the lines hold together, and how little they repeat. Notes beside the score; originality can also help a new sound catch on.':`Hook potential ${feedback.hookPotential}. These are approximate writing notes, not a definitive judgment of the song. A chorus is optional in your structure.`})),
     el('div',{class:'notebook-tools'},button(draft.songId!=null?'Save revised lyrics':'Keep song · ready to record',()=>mutate(options=>D.finishDraft(state,draft.id,options)).then(song=>{if(song)onFinish(song);}),{class:'cta',disabled:locked||!!readiness||!!spendWhy,title:readiness??spendWhy??''}),
       button('Save and return later',onExit),draft.status==='archived'?button('Restore draft',()=>onAction(options=>D.restoreDraft(state,draft.id,options))):button('Archive draft',()=>onAction(options=>D.archiveDraft(state,draft.id,options)).then(value=>{if(value)onExit();}))),
     readiness||spendWhy?el('p',{class:'notebook-note',role:'status',text:readiness??spendWhy}):null,

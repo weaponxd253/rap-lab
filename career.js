@@ -2,6 +2,7 @@
 // Pure functions on a plain JSON state, so careers can be saved, tested and simulated without a browser.
 import {ERAS} from './model.js';
 import {quickLevel} from './take-rules.js';
+import {WRITING} from './write-rules.js';
 import {skill,rating,recipeScore,GRADES,PLAY_WEIGHT,RATING_WEIGHT} from './freestyle.js';
 import * as B from './beats.js';
 import * as M from './mixing.js';
@@ -107,9 +108,9 @@ export {GREATNESS as TIERS} from './legacy-profile.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 function normal(random){let u=0,v=0;while(!u)u=random();while(!v)v=random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
-function roll(build,recipe,random,variance=.12){
+function roll(build,recipe,random,variance=.12,level=n=>n){
   const score=Object.entries(recipe).reduce((n,[id,w])=>n+w*skill(rating(build,id)),0);
-  return clamp(score+normal(random)*variance,0,1);
+  return clamp(level(score)+normal(random)*variance,0,1);
 }
 const TITLE_A=['Midnight','Concrete','Velvet','Paper','Golden','Northside','Broken','Quiet','Electric','Rooftop','Last','Cold','Borrowed','Neon','Heavy'];
 const TITLE_B=['Ledger','Signals','Prayers','Weather','Gospel','Static','Letters','Crowns','Summer','Promises','Mirrors','Avenue','Chapter','Engines','Season'];
@@ -249,7 +250,7 @@ export function write(state,type,random=Math.random,{direction=null}={}){
 }
 // A new written song: the pen roll against the recipe. extra fields (a diss track's target...) are kept on the song.
 export function draft(state,type,recipe,random=Math.random,{variance,...extra}={}){
-  const pen=roll(state.build,recipe,random,variance);
+  const pen=roll(state.build,recipe,random,variance,WRITING.choosing?quickLevel:undefined);
   const song={id:state.nextSongId++,title:extra.title??title(random),type,pen,quality:null,critic:null,status:'written',writtenMonth:state.month,monthlyStreams:0,totalStreams:0,decay:0,breakout:false,musicIntent:state.musicWorld?.identity?{...state.musicWorld.identity}:null,...extra};
   state.songs.push(song);
   return song;
