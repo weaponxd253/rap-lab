@@ -126,3 +126,12 @@ test('the notebook keeps the words for the booth, punchlines marked',()=>{
   assert.equal(written.lines.filter(l=>/^Verse/.test(l.section)).length,8);assert.equal(written.lines.filter(l=>l.section==='Hook').length,1);
   const secs=T.sections(written);assert.equal(secs[0].lines[0].text,written.lines[0].text);
 });
+test('practice costs nothing and keeps nothing, and the booth says what is still there to win',()=>{
+  const s=career('mic');const w=C.write(s,'lyrical',seeded(2));s.actionsLeft=7;s.energy=100;T.startSession(s,w.id);
+  const before=JSON.stringify(s);
+  for(let k=0;k<3;k++){const take=T.practiceTake(s,1);T.simulateTake(take,1,seeded(k+1));assert.ok(T.scoreTake(take).play>.9);}
+  assert.equal(JSON.stringify(s),before,'nothing about the career moved');
+  assert.deepEqual(T.practiceTake(s,1).notes.map(n=>[n.time,n.word]),T.createTake(s.build,T.sessionBeat(s),T.sections(w)[1]).notes.map(n=>[n.time,n.word]),'the same words you will record');
+  const d=T.sessionDelivery(s);assert.ok(d.best>=Math.min(d.take,d.cap)&&d.best<=d.cap);assert.ok(d.cap>=.75&&d.cap<=1);
+  assert.throws(()=>T.practiceTake(s,9));
+});

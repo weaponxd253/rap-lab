@@ -35,8 +35,12 @@ const show=async()=>{
 };
 const booth=async()=>{
   const p=await career({width:844,height:390},SONG,true);await p.waitForSelector('#booth:not([hidden])');check('a reload in the middle of a session goes back to the booth',true);
+  const kept=()=>p.evaluate(async()=>{const S=await import('./storage.js');const c=Object.values(S.careers)[0];return JSON.stringify([c.pendingTake?.sections,c.energy,c.cash]);}),was=await kept();
+  await p.locator('#bo-panel button:has-text("Practice")').tap();await p.waitForSelector('.bo-stop');await p.locator('.bo-stop').tap();await p.waitForSelector('.bo-stop',{state:'detached'});
+  check('practice stops when you say so and costs nothing',await kept()===was);
   await p.locator('#bo-panel .cta').first().tap();await p.waitForSelector('#booth.rec');const lane=await box(p,'#bo-lane');
   check('sideways, the lane is wide and all on the screen',lane.width>700&&lane.height>=120&&lane.y+lane.height<=390,JSON.stringify(lane));check('the other sections step aside during a take',!await visible(p,'#bo-sections'));
+  await p.goBack();await p.waitForSelector('.bo-stop',{state:'detached'});check('Back stops a take and stays in the booth',await visible(p,'#booth'));
   await p.context().close();
 };
 const phone=async()=>{

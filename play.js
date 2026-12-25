@@ -985,9 +985,10 @@ function stopTake(){takeRequest++;boLoading=false;audioEngine.stopScene('recordi
 function boTime(){
   return bo.playback.elapsed(true)-audioEngine.settings().latencyMs/1000;
 }
-async function recordTake(i){
+// practice: a run-through of the same words, free and never kept.
+async function recordTake(i,practice=false){
   if(bo||boLoading||!state.pendingTake)return;
-  const why=T.takeBlocked(state,i);if(why){toast(why);return;}
+  const why=practice?null:T.takeBlocked(state,i);if(why){toast(why);return;}
   boLoading=true;const request=++takeRequest,session=state.pendingTake;renderBooth();
   try{await B.loadCatalogue();}catch{}
   if(request!==takeRequest||!active||state.pendingTake!==session)return;
@@ -996,9 +997,9 @@ async function recordTake(i){
   if(request!==takeRequest||!active||state.pendingTake!==session){p?.stop();return;}
   boLoading=false;
   if(!p){toast('This instrumental could not be loaded. No take was charged.');renderBooth();return;}
-  let take;try{take=T.beginTake(state,i);}catch(e){p.stop();toast(e.message);renderBooth();return;}
+  let take;try{take=practice?T.practiceTake(state,i):T.beginTake(state,i);}catch(e){p.stop();toast(e.message);renderBooth();return;}
   save();boResult=null;
-  bo={i,take,playback:p,startAt:p.startAt,end:T.takeLength(take),stop:p.stop,speed:laneSpeed(take.notes,$('bo-lane').clientWidth||0),lastBeat:-1,flash:0,padHit:0,padState:0};
+  bo={i,take,practice,playback:p,startAt:p.startAt,end:T.takeLength(take),stop:p.stop,speed:laneSpeed(take.notes,$('bo-lane').clientWidth||0),lastBeat:-1,flash:0,padHit:0,padState:0};
   const notes=$('bo-notes');notes.replaceChildren(
     ...take.breaths.map(b=>Object.assign(el('span',{class:'bo-breath'}),{_t:b.time})),
     ...take.notes.map(n=>Object.assign(el('span',{class:`bo-note ${n.kind}`,text:n.word,style:n.end?{minWidth:`${Math.max(44,(n.end-n.time)*bo.speed)}px`,justifyContent:'flex-start'}:{}}),{_note:n})));
@@ -1036,10 +1037,16 @@ function boPress(){
 }
 function boRelease(){if(!bo)return;const r=T.release(bo.take,boTime());if(r)boFlash(r.held===1?'HELD':'LET GO EARLY',r.held===1?'#7fd8ff':'var(--muted)');}
 function endTake(){
-  const {i,take}=bo;stopTake();
-  boResult={i,...T.submitTake(state,i,take)};save();
-  $('bo-notes').replaceChildren();$('bo-count').textContent='';$('bo-pad').dataset.state='5';
-  renderBooth();
+  const {i,take,practice}=bo;stopTake();
+  boResult={i,practice,...(practice?T.scoreTake(take):T.submitTake(state,i,take))};if(!practice)save();
+  clearLane();renderBooth();
+}
+// Cut it short. Practice just ends; a real take is spent, with nothing kept from it.
+function cutTake(){
+  if(!bo)return;const {practice}=bo;stopTake();boResult=null;clearLane();renderBooth();toast(practice?'Practice stopped.':'Take stopped. Nothing from it was kept.');
+}
+function clearLane(){
+  $('bo-notes').replaceChildren();$('bo-count').textContent='';$('bo-feedback').textContent='';$('bo-pad').dataset.state='5';
 }
 function renderLyrics(t){
   const take=bo?.take;if(!take){return;}
@@ -1047,7 +1054,7 @@ function renderLyrics(t){
   const line=b=>take.notes.filter(n=>n.bar===b);
   const words=b=>el('div',{class:`line${b===bar?'':' next'}`},...line(b).map(n=>el('span',{class:`w ${n.kind} ${n.result??''}`,text:n.word})));
   const sec=T.sections(T.sessionSong(state))[bo.i];
-  $('bo-lyrics').replaceChildren(el('span',{class:'label',text:`${sec.label} · bar ${bar+1} of ${take.breaths.length}`}),words(bar),bar+1<take.breaths.length?words(bar+1):el('div',{class:'line next',text:' '}));
+  $('bo-lyrics').replaceChildren(el('span',{class:'label',text:`${bo.practice?'Practice · ':''}${sec.label} · bar ${bar+1} of ${take.breaths.length}`}),words(bar),bar+1<take.breaths.length?words(bar+1):el('div',{class:'line next',text:' '}));
 }
 function renderBooth(){
   const t=state.pendingTake;if(!t)return;
@@ -1069,29 +1076,39 @@ function renderBooth(){
   if(!bo){
     $('bo-pad').dataset.state='5';
     const first=t.sections.findIndex(s=>s.best==null);
-    $('bo-lyrics').replaceChildren(el('span',{class:'label',text:'The Perfect Take'}),el('div',{class:'line',text:boResult?`${t.sections[boResult.i].label}: take ${Math.round(100*boResult.play)}${boResult.kept?', kept':`, best is still ${Math.round(100*boResult.best)}`}.`:'Hit each word on the pad as it arrives.'}));
-    const d=T.sessionDelivery(state);
+    $('bo-lyrics').replaceChildren(el('span',{class:'label',text:'The Perfect Take'}),el('div',{class:'line',text:boResult?.practice?`${t.sections[boResult.i].label}: ${Math.round(100*boResult.play)} in practice. Not kept.`:boResult?`${t.sections[boResult.i].label}: take ${Math.round(100*boResult.play)}${boResult.kept?', kept':`, best is still ${Math.round(100*boResult.best)}`}.`:'Hit each word on the pad as it arrives.'}));
+    const d=T.sessionDelivery(state),tryIt=first>=0?first:boResult?.i??0;
     $('bo-panel').replaceChildren(...[
       boResult?el('div',{class:'bo-wave','data-w':String(boResult.waveform),role:'img','aria-label':'How the take came out'}):null,
       boResult?el('div',{class:'bo-stats'},...[['Perfect',boResult.perfect],['Good',boResult.good],['Missed',boResult.miss],['Off beat',boResult.strays],['Clipped',boResult.clips],['Out of breath',boResult.outOfBreath],['Best streak',boResult.maxCombo]].map(([k,v])=>el('span',{},document.createTextNode(`${k} `),el('b',{text:String(v)})))):null,
       el('p',{text:boResult?(boResult.clips>1?'The levels went into the red. Cleaner hits keep the meter down.':boResult.play>=.85?'That\'s the one. Clean, on the beat, every punchline landed.':boResult.play>=.6?'Solid take. A retake could tighten it.':'Rough. The engineer is looking at you through the glass.')
         :'Space, Enter, a click or a tap hits a word. Hold the blue words until they end, and let go before the breath mark or you run out of air. Orange words are rhymes and punchlines: they pay in full only dead on. Sloppy hits push the level meter into the red.'}),
-      el('p',{class:'muted',text:`Expected delivery ${Math.round(100*d.take)} with ${t.sections.every(s=>s.best!=null)?'these takes':'these takes, and quick takes for the rest'} (Quick record would be about ${C.strength(state.build,C.RECORD_RECIPE)}). Each section includes ${T.FREE_TAKES} takes; the best one is kept.`}),
+      boothForecast(t,d,beat),
       el('div',{class:'bo-actions'},first>=0?el('button',{type:'button',class:'cta',text:boLoading?'Loading instrumental…':`Record ${t.sections[first].label}`,disabled:boLoading||!!T.takeBlocked(state,first),onclick:()=>recordTake(first)}):null,
+        el('button',{type:'button',class:'ghost-button',text:`Practice ${t.sections[tryIt].label} (free)`,disabled:boLoading,onclick:()=>recordTake(tryIt,true)}),
         el('button',{type:'button',class:first>=0?'ghost-button':'cta',text:'Keep these takes',disabled:boLoading,onclick:()=>$('bo-leave').click()}))].filter(Boolean));
   }else{
-    $('bo-panel').replaceChildren(el('p',{class:'muted',text:`Recording ${t.sections[bo.i].label}. Tap anywhere, or press Space, as each word reaches the pad.`}));
+    $('bo-panel').replaceChildren(el('p',{class:'muted',text:`${bo.practice?'Practicing':'Recording'} ${t.sections[bo.i].label}. Tap anywhere, or press Space, as each word reaches the pad.`}),
+      el('button',{type:'button',class:'ghost-button bo-stop',text:bo.practice?'Stop practicing':'Stop this take',title:bo.practice?'':'It counts as one of your takes',onclick:cutTake}));
   }
+}
+// Where the session stands: what the song gets now, what one click would have got, and what's still there to win.
+function boothForecast(t,d,beat){
+  const n=x=>Math.round(100*x),quick=C.quickStrength(state.build),now=n(Math.min(d.take,d.cap)),done=t.sections.every(s=>s.best!=null),any=t.sections.some(s=>s.best!=null);
+  const row=(k,v,cls)=>el('span',{class:cls??''},document.createTextNode(`${k} `),el('b',{text:String(v)}));
+  return el('div',{class:'bo-forecast'},
+    el('div',{class:'bo-stats'},any?row(done?'Delivery':'Delivery so far',now,now>quick?'up':now<quick?'down':''):null,row('Quick record gets about',Math.min(quick,n(d.cap))),done?null:row('Perfect takes from here',n(d.best))),
+    el('p',{class:'muted',text:`${any&&!done?'Sections you leave get a quick take. ':''}Each section includes ${T.FREE_TAKES} takes and the best one is kept.${n(d.cap)<=95&&n(d.best)>=n(d.cap)?` "${beat.name}" only lets a take reach ${n(d.cap)}: a beat that fits you better goes further.`:''}`}));
 }
 addEventListener('keydown',e=>{
   if(!state?.pendingTake||$('booth').hidden||e.target.closest?.('input,textarea,select'))return;
   if((e.code==='Space'||e.code==='Enter')&&!e.repeat){
-    if(e.target.closest?.('button')&&!bo)return;
+    if(e.target.closest?.('button')&&(!bo||e.target.closest('.bo-stop')))return;
     e.preventDefault();if(bo)boPress();
   }
 });
 addEventListener('keyup',e=>{if(bo&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();boRelease();}});
-$('booth').addEventListener('pointerdown',e=>{if(bo){e.preventDefault();boPress();}});
+$('booth').addEventListener('pointerdown',e=>{if(bo&&!e.target.closest('.bo-stop')){e.preventDefault();boPress();}});
 addEventListener('pointerup',()=>{if(bo)boRelease();});
 
 // ---------- the mixing console (mixing.js) ----------
@@ -1702,6 +1719,7 @@ const LEAVES=['wr-leave','as-leave','mx-leave','bo-leave','ng-leave','iv-walk','
 addEventListener('keydown',e=>{
   if(e.key!=='Escape'||e.defaultPrevented||panel||document.querySelector('dialog[open]')||!active)return;
   if(e.target.closest?.('input,textarea,select'))return;
+  if(bo){e.preventDefault();cutTake();return;}
   const b=LEAVES.map(id=>$(id)).find(b=>b&&!b.hidden&&!b.disabled&&b.offsetParent!==null);
   if(b){e.preventDefault();b.click();}
 });
@@ -1709,6 +1727,7 @@ addEventListener('keydown',e=>{
 export function goBack(){
   const top=[...document.querySelectorAll('dialog[open]')].at(-1);if(top){top.requestClose?.();return true;}
   if(panel){panelBack.length?back():closePanel();return true;}
+  if(bo){cutTake();return true;}
   const b=LEAVES.map(id=>$(id)).find(b=>b&&!b.hidden&&b.offsetParent!==null);if(b){if(!b.disabled)b.click();return true;}
   if(menuOpen){shutMenu();return true;}
   return busy||!!talkDone;
@@ -1798,8 +1817,8 @@ const PANELS={
             ...C.rooms(state).map(r=>{const no=C.roomBlocked(state,s.id,r);return el('option',{value:r,selected:r===roomId,text:`${C.ROOMS[r].label} · ceiling ${C.roomCeiling(state,r)} · ${label?'label pays':money(C.roomCost(state,r))}${no&&!/actions|energy/.test(no)?` · ${no}`:''}`});}));
           return el('div',{class:'mic-song'},el('strong',{text:s.title}),
             el('div',{class:'mic-picks'},el('label',{},document.createTextNode('Beat'),beatSel),el('label',{},document.createTextNode('Room'),roomSel)),
-            choice('Step in the booth',`Record it take by take, from your lyrics. ${what} · ${price}`,why,()=>startBooth(s.id,beatId,roomId),'hot'),
-            choice('Quick record',`One click, about a decent take. ${price}`,why,()=>recordSong(s.id,beatId,roomId),'small'));}))
+            choice('Step in the booth',`Record it take by take, from your lyrics. Play it well and it beats a quick record. ${what} · ${price}`,why,()=>startBooth(s.id,beatId,roomId),'hot'),
+            choice('Quick record',`One click, about a decent take: delivery around ${C.quickStrength(state.build)}. ${price}`,why,()=>recordSong(s.id,beatId,roomId),'small'));}))
         :el('p',{class:'muted',text:'Nothing to record yet. Write a song at the notebook first.'}),
       el('div',{class:'quick-row'},el('span',{text:`${B.unused(state).length?`${B.unused(state).length} beat${B.unused(state).length===1?'':'s'} in your stash.`:'Only the house loop so far.'} A better beat that fits you means better production.${label?'':` Home gear lifts the bedroom ceiling (now ${C.homeCeiling(state)}): see the laptop.`}`}),
         el('button',{class:'ghost-button',type:'button',disabled:busy,onclick:()=>openBeats({type:written[0]?.type,back:'mic'}),text:'Open the Beat Library'})));

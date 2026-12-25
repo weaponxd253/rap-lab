@@ -8,8 +8,8 @@ import {syllables} from './songwriting.js';
 import {LINES,HOOKS} from './lyrics-data.js';
 import {rhythmTiming} from './rhythm.js';
 import * as Books from './finance.js';
+import {takeLevel} from './take-rules.js';
 
-export const SWING=.3;               // delivery = recording strength + (play − par) × swing: a perfect take adds about 15, a careless one costs about 10
 export const FREE_TAKES=2;           // takes of each section included; more cost energy, and a fee at a paid studio
 export const RETAKE_ENERGY=4;
 export const RETAKE_FEE=.15;         // of the session's cost, per extra take at a paid studio
@@ -142,7 +142,7 @@ export function parFor(build,beat){
 export function delivery(build,beat,plays,authoredSections=null){
   const weights=authoredSections?.map(s=>({id:s.id,weight:SECTION_WEIGHT[s.kind]??.2})),total=weights?.reduce((n,s)=>n+s.weight,0);
   const par=parFor(build,beat),play=weights?weights.reduce((n,s)=>n+(plays[s.id]??0)*s.weight,0)/total:(plays.v1*SECTION_WEIGHT.verse+plays.hook*SECTION_WEIGHT.hook+plays.v2*SECTION_WEIGHT.verse);
-  return {take:clamp(recipeSkill(build)+(play-par)*SWING,0,1),play,par};
+  return {take:takeLevel(recipeSkill(build),play,par),play,par};
 }
 export function simulatedDelivery(build,beat,song,accuracy,random=Math.random){
   const plays={};for(const s of sections(song))plays[s.id]=simulateTake(createTake(build,beat,s),accuracy,random).play;
@@ -163,7 +163,15 @@ export const sessionBeat=state=>{const t=state.pendingTake,song=sessionSong(stat
 export function sessionDelivery(state){
   const t=state.pendingTake,song=sessionSong(state),beat=sessionBeat(state);
   if(!t||!song)return null;
-  return delivery(state.build,beat,Object.fromEntries(t.sections.map(s=>[s.id,s.best??parFor(state.build,beat)])),song.lyricDraft&&!song.lyricDraft.legacyAssisted?sections(song):null);
+  const of=fill=>delivery(state.build,beat,Object.fromEntries(t.sections.map(s=>[s.id,s.best??fill])),song.lyricDraft&&!song.lyricDraft.legacyAssisted?sections(song):null);
+  // cap: how far this beat lets a take go. best: with a perfect take of everything still to record.
+  const now=of(parFor(state.build,beat)),cap=C.takeCeiling(state,t.beat,song.type);
+  return {...now,cap,best:Math.min(cap,of(1).take)};
+}
+// A run-through: the same words on the same beat, scored but never kept. It costs nothing.
+export function practiceTake(state,i){
+  const t=state.pendingTake;if(!t?.sections[i])throw new Error('Pick a section.');
+  return createTake(state.build,sessionBeat(state),sections(sessionSong(state))[i]);
 }
 export function retakeCost(state,i){
   const t=state.pendingTake,s=t?.sections[i];if(!s||s.takes<FREE_TAKES)return {energy:0,cash:0};

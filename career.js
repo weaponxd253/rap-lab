@@ -1,6 +1,7 @@
 // Career mode rules, step 1: monthly turns, songs, shows and a legacy score at retirement.
 // Pure functions on a plain JSON state, so careers can be saved, tested and simulated without a browser.
 import {ERAS} from './model.js';
+import {quickLevel} from './take-rules.js';
 import {skill,rating,recipeScore,GRADES,PLAY_WEIGHT,RATING_WEIGHT} from './freestyle.js';
 import * as B from './beats.js';
 import * as M from './mixing.js';
@@ -85,6 +86,9 @@ export const SONG_TYPES={
 // Diss tracks are written against a rival with a strategy (rivals.js), so their recipe comes from the strategy.
 export const DISS_TYPE={label:'Diss track',critic:0,breakout:.8,loyalty:1,blurb:'Aimed at someone.'};
 export const songType=song=>SONG_TYPES[song.type]??DISS_TYPE;
+// A quick record: the level your ratings give, give or take, with nobody at the pad.
+export const quickStrength=build=>Math.round(100*quickLevel(strength(build,RECORD_RECIPE)/100));
+const quickTake=(build,random)=>clamp(quickLevel(Object.entries(RECORD_RECIPE).reduce((n,[id,w])=>n+w*skill(rating(build,id)),0))+normal(random)*.12,0,1);
 export const RECORD_RECIPE={flow:.35,delivery:.35,technical:.3};
 export const SHOW_RECIPE={stage:.5,delivery:.3,freestyle:.2};
 // How far an independent release travels, and how easily it goes viral, by era.
@@ -308,7 +312,7 @@ export function finishRecord(state,song,{take,room,beat,takes=0}){
 // Quick record: one click, the take rolls around your recording strength (about a 60% session in the booth).
 export function record(state,songId,random=Math.random,options={}){
   const {song,room,beat}=startRecord(state,songId,options);
-  return finishRecord(state,song,{take:roll(state.build,RECORD_RECIPE,random),room,beat});
+  return finishRecord(state,song,{take:quickTake(state.build,random),room,beat});
 }
 // Critics read mostly the lyrics, plus originality: an experimental song, or an experimental beat.
 // What the critics expect from you by now. The higher you stand, the better a record has to be to lift you further.
@@ -602,7 +606,7 @@ export function reinvent(state,request){
 // A session left open when the week ends is finished with quick takes.
 function closeWeek(state){
   cancelShow(state);state.pendingNight=null;
-  if(state.pendingTake){const t=state.pendingTake,song=state.songs.find(x=>x.id===t.songId);state.pendingTake=null;if(song&&song.status==='written')finishRecord(state,song,{take:t.take??roll(state.build,RECORD_RECIPE,Math.random),room:t.room,beat:t.beat});}
+  if(state.pendingTake){const t=state.pendingTake,song=state.songs.find(x=>x.id===t.songId);state.pendingTake=null;if(song&&song.status==='written')finishRecord(state,song,{take:t.take??quickTake(state.build,Math.random),room:t.room,beat:t.beat});}
 }
 // What share of a song's monthly rate it earns in a week, so that four weeks of weekly decay add up
 // to exactly one month at the old monthly rate (and the song's lifetime total is unchanged).
