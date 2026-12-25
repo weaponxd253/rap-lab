@@ -292,7 +292,7 @@ export function songParts(song){
 }
 export function songQuality(song){
   const p=songParts(song),w=PART_WEIGHTS[song.type]??PART_WEIGHTS.diss;
-  return Math.round(softCeiling(Object.entries(w).reduce((n,[k,v])=>n+v*p[k],0),song.ceiling??100))-(song.worn??0);
+  return Math.round(softCeiling(Object.entries(w).reduce((n,[k,v])=>n+v*p[k],0),song.ceiling??100)+M.polish(song))-(song.worn??0);
 }
 // Recording, step two: the take (0–1) becomes the song's Delivery part, the room mixes it, and its soft ceiling caps the quality.
 export function finishRecord(state,song,{take,room,beat,takes=0}){

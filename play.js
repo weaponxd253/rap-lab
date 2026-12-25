@@ -1117,7 +1117,7 @@ let mx=null,mxAudio=null;
 function openMix(songId,back='laptop'){
   if(busy)return;
   const song=state.songs.find(s=>s.id===songId),why=M.mixBlocked(state,song);if(why){toast(why);return;}
-  mx={songId,back,settings:M.flat(),tried:null};
+  mx={songId,back,settings:structuredClone(song.mix?.settings??M.flat()),tried:null};
   closePanel();
   fadeThrough(()=>{if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
     document.body.classList.add('interview-mode');
@@ -1176,10 +1176,19 @@ function setMix(id,key,value){if(id==='master')mx.settings.master=value;else mx.
   const lab=document.querySelector(`.mx-strip[data-id="${id}"] .${key==='tone'?'tone':'level'}-value`);if(lab)lab.textContent=key==='tone'?toneWord(value):`${Math.round(100*value)}`;}
 const toneWord=v=>v<.35?'Dark':v>.65?'Bright':'Even';
 function renderBands(){
-  const song=mxSong(),ref=M.bands(Object.fromEntries([['master',M.target(song.beat).master],...M.CHANNELS.map(c=>[c.id,{...M.target(song.beat)[c.id],mute:false}])])),mine=M.bands(mx.settings);
+  // With a channel soloed, the chart shows that channel alone, on both sides.
+  const song=mxSong(),t=M.target(song.beat),off=id=>soloed()&&!mx.settings[id].solo,only=(s,mute)=>Object.fromEntries([['master',s.master],...M.CHANNELS.map(c=>[c.id,{...s[c.id],mute:off(c.id)||mute(c.id)}])]);
+  const ref=M.bands(only(t,()=>false)),mine=M.bands(only(mx.settings,id=>mx.settings[id].mute)),zoom=soloed()?.8/Math.max(.05,...ref):1;renderMixScore(song);
   const box=document.querySelector('.mx-bands');if(!box)return;
-  box.replaceChildren(...ref.map((v,i)=>el('span',{title:`Band ${i+1}`},el('b',{style:{height:`${Math.round(Math.min(1,v)*100)}%`}}),el('i',{style:{height:`${Math.round(Math.min(1,mine[i])*100)}%`}}))));
+  box.replaceChildren(...ref.map((v,i)=>el('span',{title:`Band ${i+1}`},el('b',{style:{height:`${Math.round(Math.min(1,v*zoom)*100)}%`}}),el('i',{style:{height:`${Math.round(Math.min(1,mine[i]*zoom)*100)}%`}}))));
   const m=document.querySelector('.mx-meter i');if(m&&!mxAudio)m.style.height=`${Math.round(100*(1-Math.min(1,mx.settings.master/.92*.8+(mx.settings.master>.92?.2:0))))}%`;
+}
+// What this mix would do for the song. The match moves in fives: the chart and your ears find the rest.
+function renderMixScore(song){
+  const box=$('mx-score');if(!box)return;
+  const {mix,play}=M.ownMix(state,song,mx.settings),p=M.preview(state,song,mix),now=song.quality,room=M.roomMix(state,song.room??'home'),n=x=>Math.round(100*x);
+  const row=(k,v,cls)=>el('span',{class:cls??''},document.createTextNode(`${k} `),el('b',{text:String(v)}));
+  box.replaceChildren(row('Match',`${Math.round(play*20)*5}%`),row('Your mix',p.mix,p.mix>song.parts.mix?'up':p.mix<song.parts.mix?'down':''),row('Best here',n(M.bestMix(room))),row('Song',p.quality===now?now:`${now} → ${p.quality}`,p.quality>now?'up':p.quality<now?'down':''));
 }
 function renderMix(){
   const song=mxSong();if(!song||!mx)return;
@@ -1202,17 +1211,21 @@ function renderMix(){
       el('small',{class:'level-value',text:String(Math.round(100*mx.settings.master))}),el('small',{text:'Past 92 it clips'})));
   const who=by==='you'?'your own mix':by==='room'||!by?`the ${song.room==='home'?'quick home':'studio engineer\'s'} mix`:`${M.ENGINEERS[by]?.name}'s mix`;
   const engineers=M.engineers(state,song);
-  $('mx-side').replaceChildren(...[
-    el('div',{class:'mx-card'},el('h3',{text:'Match the reference'}),
-      el('p',{text:`Each style wants its own balance. Move the faders and tone knobs until your shape sits on the reference. Mute and solo are for listening; a muted channel stays silent in the mix.`}),
+  const solo=M.CHANNELS.filter(c=>mx.settings[c.id].solo).map(c=>c.label.toLowerCase());
+  $('mx-live').replaceChildren(
+    el('div',{class:'mx-card'},el('h3',{text:solo.length?`Match the ${solo.join(' and ')}`:'Match the reference'}),
       el('div',{class:'mx-bands',role:'img','aria-label':'Reference shape against your mix, low to high'}),
       el('div',{class:'mx-legend'},el('span',{},el('b'),document.createTextNode('Reference')),el('span',{},el('i'),document.createTextNode('Your mix')),el('span',{text:'Low → high'})),
+      el('div',{class:'mx-score',id:'mx-score',role:'status'})));
+  $('mx-side').replaceChildren(...[
+    el('div',{class:'mx-card'},
+      el('p',{text:'Move the faders and turn the tone knobs until your bars sit on the reference. Solo a channel to hear it and see it alone. A muted channel is missing from the mix.'}),
       el('div',{class:'mx-actions'},el('button',{type:'button',class:'ghost-button',text:mxAudio?'■ Stop':'▶ Play the mix',onclick:playMix}),
         el('button',{type:'button',class:'ghost-button',text:'Reset',onclick:()=>{mx.settings=M.flat();updateMixAudio();renderMix();}}),
         el('button',{type:'button',class:'cta',text:'Print this mix · 1 action',disabled:!!C.blocked(state,'mix'),title:C.blocked(state,'mix')??'',onclick:()=>{const before=song.parts.mix,{mix}=M.ownMix(state,song,mx.settings);
           if(Math.round(100*mix)<before&&!confirm(`This mix scores ${Math.round(100*mix)}, below the ${before} you have now. Use it anyway?`))return;
-          try{M.mixYourself(state,song.id,mx.settings);save();}catch(e){toast(e.message);}mx.tried=Math.round(100*mix);renderMix();render();}})),
-      mx.tried!=null?el('p',{class:'muted',text:`Printed: mix ${mx.tried}.`}):null),
+          try{M.mixYourself(state,song.id,mx.settings);save();}catch(e){toast(e.message);return;}mx.tried=Math.round(100*mix);mx.notes=M.notes(mx.settings,M.target(song.beat));renderMix();render();}})),
+      mx.tried!=null?el('div',{class:'mx-notes',role:'status'},el('strong',{text:`Printed: mix ${mx.tried}, song ${song.quality}.`}),el('p',{text:mx.notes.length?`To get closer: ${mx.notes.slice(0,3).join(' · ')}.`:'Nothing left to fix. That\'s the reference.'})):null),
     el('div',{class:'mx-card'},el('h3',{text:`Now: mix ${p.mix} · quality ${song.quality}`}),
       el('p',{text:`It has ${who}. Lyrics ${p.lyrics}, hook ${p.hook}, delivery ${p.delivery}, production ${p.production}, mix ${p.mix}. Each print or hire takes ${Nx.cost(state,'mix')}, and you can redo it until the song is out.`})),
     ...engineers.map(id=>{const e=M.ENGINEERS[id],why=M.hireBlocked(state,song,id);
@@ -3072,7 +3085,7 @@ const LAPTOP={
     const moment=Art.Studio.pending(state);
     return el('div',{},moment?el('div',{class:'album-cta'},el('div',{},el('strong',{text:moment.label}),el('span',{text:`From the session for "${moment.song.title}". It's still your call.`})),choice('Go back in','Decide before the song comes out.',null,()=>showStudioEvent(),'hot small')):null,album,beats,campaignBlock(),el('ul',{class:'songs'},...songs.map(s=>{
       const type=C.songType(s);
-      const action=s.status==='recorded'?el('div',{class:'song-actions'},M.mixBlocked(state,s)?null:choice('Mix','Free · console or engineer',null,()=>openMix(s.id),'small'),choice('Release','Cover, date, feature',C.blocked(state,'release',s.id),()=>openRelease(s.id),'hot small'))
+      const action=s.status==='recorded'?el('div',{class:'song-actions'},M.mixBlocked(state,s)?null:choice('Mix',`${cost('mix')} · console or engineer`,null,()=>openMix(s.id),'small'),choice('Release','Cover, date, feature',C.blocked(state,'release',s.id),()=>openRelease(s.id),'hot small'))
         :s.status==='written'?el('span',{class:'song-tag',text:'Record it at the mic'})
         :s.status==='scheduled'?el('span',{class:'song-tag',text:`Out ${monthName(s.prep?.month??state.month)}`})
         :(s.album?state.albums[s.album-1]?.reactions:s.reactions)?choice('Reactions',`Review and ${V.term(state,'feedback').toLowerCase()}`,null,()=>showReactions(s.album?{album:s.album}:{songId:s.id}),'small'):null;

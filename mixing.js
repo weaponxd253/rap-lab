@@ -12,6 +12,10 @@ export const CHANNELS=[
   {id:'keys',label:'Hook & melody'}
 ];
 export const SWING=.5;          // your mix = the room's quick mix + (play − par) × swing
+// Off until the balance is agreed. On: a perfect mix is worth LIFT over the room's quick one, and a mix that gets all
+// the room has in it adds POLISH points outside the room's ceiling (a careless one loses them), so great mixes get past a
+// bedroom and better rooms stay better.
+export const MIXING={counts:false},LIFT=.25,FLOOR=.6,POLISH=4;
 export const BANDS=8;           // the reference shape, low to high
 // What each style wants: [level, tone] per channel (tone 0 dark, 1 bright) and the master level.
 export const TARGETS={
@@ -86,10 +90,33 @@ export function roomMix(state,room){
   if(room!=='home')return ROOM_MIX[room]??ROOM_MIX.home;
   return ROOM_MIX.home+Object.entries(GEAR_MIX).reduce((n,[id,v])=>n+((state.gear??[]).includes(id)?v:0),0);
 }
+export const bestMix=room=>MIXING.counts?Math.min(1,room+LIFT):clamp(room+(1-parMix())*SWING,0,1);
+// What a mix that close to the reference is worth in this room, 0–1.
+export function mixLevel(room,play,par=parMix()){
+  if(!MIXING.counts)return clamp(room+(play-par)*SWING,0,1);
+  return clamp(play>=par?room+(bestMix(room)-room)*(play-par)/(1-par):room*(FLOOR+(1-FLOOR)*play/par),0,1);
+}
+// Points of quality a finished mix adds on top of the blend. Songs mixed before this keep what they had.
+export const polish=song=>POLISH*(song.mix?.reach??0);
+// How far a mix gets between the room's quick one and the best it could be: 1 all the way, −1 as bad as it gets.
+export const reach=(room,mix)=>Math.round(100*clamp(mix>=room?(mix-room)/(bestMix(room)-room||1):(mix-room)/(room*(1-FLOOR)),-1,1))/100;
 // Your own mix on the console, 0–1.
 export function ownMix(state,song,settings){
   const t=target(song.beat),{play}=score(settings,t);
-  return {mix:clamp(roomMix(state,song.room??'home')+(play-parMix())*SWING,0,1),play};
+  return {mix:mixLevel(roomMix(state,song.room??'home'),play),play};
+}
+// What the song would be with that mix (0–1): the same sum printing it does.
+export function preview(state,song,mix){const copy={...song,parts:{...song.parts}};setMix(state,copy,mix,{});return {mix:copy.parts.mix,quality:copy.quality};}
+// What an engineer would say about each channel, biggest problem first. [] when there's nothing left to fix.
+export function notes(s,t){
+  const out=[];
+  for(const c of CHANNELS){const ch=s[c.id];
+    if(ch.mute){out.push([1,`${c.label}: muted, so it's missing`]);continue;}
+    const l=ch.level-t[c.id].level,n=ch.tone-t[c.id].tone;
+    if(Math.abs(l)>.06)out.push([Math.abs(l),`${c.label}: ${Math.abs(l)<.15?'a little ':''}too ${l>0?'loud':'quiet'}`]);
+    if(Math.abs(n)>.1)out.push([Math.abs(n)*.6,`${c.label}: ${Math.abs(n)<.22?'a little ':''}too ${n>0?'bright':'dark'}`]);}
+  const m=s.master-t.master;if(s.master>.92)out.push([.5,'Master: clipping']);else if(Math.abs(m)>.06)out.push([Math.abs(m)*.8,`Master: too ${m>0?'loud':'quiet'}`]);
+  return out.sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
 }
 
 // ---------- engineers ----------
@@ -115,9 +142,12 @@ export function hireBlocked(state,song,id){
   if(B.producer(id)&&B.access(state,id))return B.access(state,id);
   const f=fee(state,id);return state.cash<f?`It costs $${f.toLocaleString('en-US')}.`:C.blocked(state,'mix');
 }
-function apply(state,song,mix,by,play=null){
-  song.parts={...song.parts,mix:Math.round(100*mix)};song.mix={by,...(play!=null?{play:Math.round(100*play)}:{})};
-  song.quality=C.songQuality(song);Art.onMixed(state,song);
+function setMix(state,song,mix,about){
+  song.parts={...song.parts,mix:Math.round(100*mix)};song.mix={...about,...(MIXING.counts?{reach:reach(roomMix(state,song.room??'home'),mix)}:{})};
+  song.quality=C.songQuality(song);
+}
+function apply(state,song,mix,by,play=null,settings=null){
+  setMix(state,song,mix,{by,...(play!=null?{play:Math.round(100*play)}:{}),...(settings?{settings:structuredClone(settings)}:{})});Art.onMixed(state,song);
   return song;
 }
 export function hire(state,songId,id){
@@ -132,7 +162,7 @@ export function mixYourself(state,songId,settings){
   const song=state.songs.find(s=>s.id===songId),why=mixBlocked(state,song)??C.blocked(state,'mix');if(why)throw new Error(why);
   C.spend(state,'mix');
   const {mix,play}=ownMix(state,song,settings);
-  apply(state,song,mix,'you',play);
+  apply(state,song,mix,'you',play,settings);
   C.addLog(state,`Mixed "${song.title}" yourself. Mix ${song.parts.mix}, quality ${song.quality}.`,mix>=.75?'good':'info');
   return song;
 }
