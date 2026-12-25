@@ -1817,7 +1817,7 @@ const PANELS={
             ...C.rooms(state).map(r=>{const no=C.roomBlocked(state,s.id,r);return el('option',{value:r,selected:r===roomId,text:`${C.ROOMS[r].label} · ceiling ${C.roomCeiling(state,r)} · ${label?'label pays':money(C.roomCost(state,r))}${no&&!/actions|energy/.test(no)?` · ${no}`:''}`});}));
           return el('div',{class:'mic-song'},el('strong',{text:s.title}),
             el('div',{class:'mic-picks'},el('label',{},document.createTextNode('Beat'),beatSel),el('label',{},document.createTextNode('Room'),roomSel)),
-            choice('Step in the booth',`Record it take by take, from your lyrics. Play it well and it beats a quick record. ${what} · ${price}`,why,()=>startBooth(s.id,beatId,roomId),'hot'),
+            choice('Step in the booth',`Record it take by take, from your lyrics. Play it well and it beats the one-click take. ${what} · ${price}`,why,()=>startBooth(s.id,beatId,roomId),'hot'),
             choice('Quick record',`One click, about a decent take: delivery around ${C.quickStrength(state.build)}. ${price}`,why,()=>recordSong(s.id,beatId,roomId),'small'));}))
         :el('p',{class:'muted',text:'Nothing to record yet. Write a song at the notebook first.'}),
       el('div',{class:'quick-row'},el('span',{text:`${B.unused(state).length?`${B.unused(state).length} beat${B.unused(state).length===1?'':'s'} in your stash.`:'Only the house loop so far.'} A better beat that fits you means better production.${label?'':` Home gear lifts the bedroom ceiling (now ${C.homeCeiling(state)}): see the laptop.`}`}),
