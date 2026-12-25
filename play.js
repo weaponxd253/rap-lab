@@ -1086,7 +1086,7 @@ function renderBooth(){
       boothForecast(t,d,beat),
       el('div',{class:'bo-actions'},first>=0?el('button',{type:'button',class:'cta',text:boLoading?'Loading instrumental…':`Record ${t.sections[first].label}`,disabled:boLoading||!!T.takeBlocked(state,first),onclick:()=>recordTake(first)}):null,
         el('button',{type:'button',class:'ghost-button',text:`Practice ${t.sections[tryIt].label} (free)`,disabled:boLoading,onclick:()=>recordTake(tryIt,true)}),
-        el('button',{type:'button',class:first>=0?'ghost-button':'cta',text:'Keep these takes',disabled:boLoading,onclick:()=>$('bo-leave').click()}))].filter(Boolean));
+        el('button',{type:'button',class:first>=0?'ghost-button':'cta',text:t.sections.some(s=>s.best!=null)?'Keep these takes':'Finish with quick takes',disabled:boLoading,onclick:()=>$('bo-leave').click()}))].filter(Boolean));
   }else{
     $('bo-panel').replaceChildren(el('p',{class:'muted',text:`${bo.practice?'Practicing':'Recording'} ${t.sections[bo.i].label}. Tap anywhere, or press Space, as each word reaches the pad.`}),
       el('button',{type:'button',class:'ghost-button bo-stop',text:bo.practice?'Stop practicing':'Stop this take',title:bo.practice?'':'It counts as one of your takes',onclick:cutTake}));

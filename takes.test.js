@@ -60,15 +60,16 @@ test('a take scores on the words: perfect is near 1, nothing is 0',()=>{
   assert.ok(T.scoreTake(perfect).play>.98);
   assert.equal(T.scoreTake(T.createTake(build(),beat(),sec)).play,0);
 });
-test('delivery: a decent take lands on Quick record, a great one adds up to about 15, and ratings still lead',()=>{
+test('delivery: a decent take lands on Quick record, a great one clearly beats it, a careless one costs you, and ratings still lead',()=>{
   const avg=(id,acc)=>{const r=seeded(3);let t=0;for(let i=0;i<60;i++)t+=T.simulatedDelivery(build(id),beat(),{id:i,title:''},acc,r).take;return t/60;};
   for(const id of [null,'mic','pen']){
-    const quick=C.strength(build(id),C.RECORD_RECIPE)/100,decent=avg(id,.6),great=avg(id,1),careless=avg(id,.2);
+    const quick=C.quickStrength(build(id))/100,decent=avg(id,.6),great=avg(id,1),careless=avg(id,.2);
     assert.ok(Math.abs(decent-quick)<.03,`${id}: ${decent} vs ${quick}`);
-    assert.ok(great-quick>Math.min(.1,.99-quick)&&great-quick<.19,`${id} great +${(great-quick).toFixed(2)}`);
-    assert.ok(quick-careless>.07,`${id} careless −${(quick-careless).toFixed(2)}`);
+    assert.ok(great-quick>.11&&great-quick<.21,`${id} great +${(great-quick).toFixed(2)}`);
+    assert.ok(quick-careless>quick*.25,`${id} careless −${(quick-careless).toFixed(2)}`);
   }
-  assert.ok(avg('mic',.2)>avg(null,1)+.2,'a perfect rookie take is still below a careless one from a great mic');
+  assert.ok(avg('mic',.6)>avg(null,1)+.3,'a perfect rookie take is still far below a decent one from a great mic');
+  assert.ok(C.quickStrength(build('mic'))<90,'one click never makes a great take');
 });
 test('a session: book the room, take each section, keep the best, finish with the Delivery part',()=>{
   const s=career('mic');const written=C.write(s,'commercial',seeded(2));s.actionsLeft=7;s.energy=100;
