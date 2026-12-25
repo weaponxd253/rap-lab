@@ -44,10 +44,19 @@ const phone=async()=>{
   const q=await career({width:390,height:844},'',true);await quiet(q);await q.tap('.cat-item[data-cat=city]');await q.waitForTimeout(400);if(await visible(q,'.hub-item'))await q.locator('.hub-item').first().tap();await q.waitForSelector('#panel .pin');
   const over=await q.$$eval('#panel .pin',a=>{const r=a.map(x=>x.getBoundingClientRect());return r.filter((x,i)=>r.some((y,j)=>j>i&&x.left<y.right-1&&y.left<x.right-1&&x.top<y.bottom-1&&y.top<x.bottom-1)).length;});check('upright, no place in the city covers another',over===0,over);await q.context().close();
 };
+const stage=async()=>{
+  const p=await career({width:390,height:760},"const C=await imp('./career.js');C.startShow(s);",true),sc=f=>p.evaluate(f),until=s=>p.waitForFunction(s=>raplabGame.scene.getScenes(true)[0]?.state===s,s,{timeout:20000});
+  await until('ready');const c=await box(p,'#game canvas');check('upright, the stage fills the screen',c.width>385&&c.height>750,JSON.stringify(c));
+  await p.waitForTimeout(400);await p.touchscreen.tap(195,600);await until('playing');
+  const size=()=>sc(()=>{const s=raplabGame.scene.getScenes(true)[0];return {up:s.L.up,w:s.scale.gameSize.width,n:s.round.notes.length,state:s.state,at:s.songTime()};}),a=await size();
+  await p.setViewportSize({width:760,height:390});await p.waitForTimeout(700);const b=await size();check('turning the phone mid-song keeps the song going, sideways',a.up&&!b.up&&b.w===1672&&b.state==='playing'&&b.at>a.at&&b.n===a.n,JSON.stringify([a,b]));
+  await p.setViewportSize({width:390,height:760});await p.waitForTimeout(700);const d=await size();check('and turning it back',d.up&&d.state==='playing'&&d.at>b.at,JSON.stringify(d));
+  await p.tap('#leave-show');await p.waitForFunction(()=>raplabGame.scene.isActive('home'));await p.waitForTimeout(800);check('home gets its own shape back',await sc(()=>raplabGame.scale.gameSize.width)===1672);await p.context().close();
+};
 const creator=async()=>{
   const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true}),p=await ctx.newPage();p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(e.stack));await p.goto(base+'#new');await p.waitForSelector('#create-next');
   check('the steps are counted as the bar shows them',/STEP 1 OF 5/.test(await p.innerText('#create-panel')));
   await p.evaluate(()=>{document.querySelector('#create').scrollTop=9999;});await p.tap('#create-next');await p.waitForTimeout(300);check('a new step starts at its top',await p.evaluate(()=>document.querySelector('#create').scrollTop)===0);await ctx.close();
 };
-try{await Promise.all([desktop(),booth()]);await Promise.all([phone(),creator()]);await show();}catch(e){bad++;console.log('FAIL',e.message.split('\n').slice(0,4).join(' '));}
+try{await Promise.all([desktop(),booth()]);await Promise.all([phone(),creator()]);await Promise.all([show(),stage()]);}catch(e){bad++;console.log('FAIL',e.message.split('\n').slice(0,4).join(' '));}
 check('no page errors',!errors.length,errors.slice(0,2).join('\n'));await browser.close();server.kill();process.exit(bad?1:0);

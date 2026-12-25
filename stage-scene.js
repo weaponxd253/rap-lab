@@ -7,12 +7,12 @@ import {audioEngine} from './audio-engine.js';
 import {FreestyleAudio} from './freestyle-audio.js';
 import {lookFor,expressionForGrade} from './looks.js';
 import {preloadLook,prepareLook,spriteKey,portraitKey,frameIndex,walkKey,feetOrigin} from './look-art.js';
+import {stageLayout,upSize,upText} from './stage-layout.js';
 import {performanceStage,stageRoom,audienceLayout,STAGE_ART,STAGE_FX as FX} from './performance-visuals.js';
 
 // Logical size matches the background art, so rooms and characters draw at 1:1.
 export const W=1672,H=941;
-const FEET_Y=538,MIC_X=840,WALK_FROM=430,SPEED=560;
-export const HIT_X=210,LANE_Y=892;
+const FEET_Y=538,MIC_X=840,WALK_FROM=430;
 export const C={line:0x2c302b,muted:0x8d948b,text:0xf1f1e8,lime:0xd8f780,orange:0xec8853,dark:0x0b0c0b};
 export const FONT='"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
 export const css=n=>'#'+n.toString(16).padStart(6,'0');
@@ -32,11 +32,19 @@ export class FreestyleScene extends Phaser.Scene{
     this.stage=data.room?null:data.stage??performanceStage();
     this.room=data.room??(this.stage?stageRoom(this.stage):null);this.bgKey=this.room?.key??'bg-venue';
     this.artistScale=this.room?.scale??1;this.feetY=this.room?.feetY??FEET_Y;this.micX=this.room?.micX??MIC_X;this.walkFrom=this.room?.walkFrom??WALK_FROM;
-    this.state='entering';this.noteObjects=[];this.energy=.3;
+    this.state='entering';this.noteObjects=[];this.energy=.3;this.redraw=null;this.fit();
   }
+  // Take the shape of the box on the page: sideways, or upright on a phone. True if it changed.
+  fit(){
+    this.scale?.getParentBounds?.();const box=this.scale?.parentSize,old=this.L;
+    if(!old||box?.width>0&&box.height>0)this.L=stageLayout(box?.width,box?.height,{micX:this.micX,feetY:this.feetY,meters:this.hasMeters()});
+    if(this.scale&&(this.scale.gameSize?.width!==this.L.W||this.scale.gameSize?.height!==this.L.H))this.scale.setGameSize?.(this.L.W,this.L.H);
+    return !old||old.W!==this.L.W||old.H!==this.L.H;
+  }
+  hasMeters(){return false;}
   preload(){
     const where=this.room?.loading??(this.room?'THE STUDIO':'THE VENUE');
-    const loading=this.add.text(W/2,H/2,`LOADING ${where}…`,{fontFamily:FONT,fontSize:'32px',fontStyle:'700',color:css(C.muted)}).setOrigin(.5).setLetterSpacing(3);
+    const loading=this.add.text(this.L.W/2,this.L.H/2,`LOADING ${where}…`,{fontFamily:FONT,fontSize:'32px',fontStyle:'700',color:css(C.muted)}).setOrigin(.5).setLetterSpacing(3);
     const progress=p=>loading.setText(`LOADING ${where}… ${Math.round(p*100)}%`);
     const loaded=()=>{this.load.off('progress',progress);this.load.off('complete',loaded);if(loading.scene)loading.destroy();};
     this.load.on('progress',progress);this.load.once('complete',loaded);this.events.once('shutdown',loaded);
@@ -51,14 +59,18 @@ export class FreestyleScene extends Phaser.Scene{
   frame(direction,step=0){return frameIndex(direction,step);}
 
   create(){
-    this.makeTextures();this.makeLookFrames();this.drawVenue();this.drawHud();this.walkIn();
+    this.fit();   // the box may have changed while the room was loading
+    this.makeTextures();this.makeLookFrames();this.drawVenue();this.drawHud();this.place();this.walkIn();
+    // A turned phone: same moment, new layout.
+    const turned=()=>{if(this.state!=='shutdown'&&this.fit())this.place(true);};this.scale.on('resize',turned);
     this.keyHandler=e=>{
       if(e.repeat||!['Space','Enter'].includes(e.code)||e.target.closest?.('select,input,button,a,textarea'))return;
       e.preventDefault();this.hit(e.timeStamp);
     };
     window.addEventListener('keydown',this.keyHandler);
     this.input.on('pointerdown',pointer=>this.hit(pointer.event?.timeStamp??performance.now()));
-    this.events.once('shutdown',()=>{this.startSerial++;this.state='shutdown';this.stopBeat?.();this.audioSession.dispose();window.removeEventListener('keydown',this.keyHandler);});
+    this.events.once('shutdown',()=>{this.startSerial++;this.state='shutdown';this.stopBeat?.();this.audioSession.dispose();window.removeEventListener('keydown',this.keyHandler);
+      this.scale.off('resize',turned);this.scale.setGameSize(W,H);});   // the other rooms are always sideways
     this.onReady();
   }
 
@@ -75,47 +87,49 @@ export class FreestyleScene extends Phaser.Scene{
     grad.addColorStop(0,'rgba(255,220,160,1)');grad.addColorStop(1,'rgba(255,220,160,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,256,256);glow.refresh();
   }
   makeLookFrames(){prepareLook(this,this.look);}
+  // The room and everyone in it live in one container, so upright can crop in on them.
+  inRoom(o){this.world.add(o);return o;}
   drawVenue(){
+    this.world=this.add.container(0,0);
     if(this.stage)this.drawPerformanceStage();else this.drawInterior();
     this.drawLane();
   }
   drawInterior(){
-    this.add.image(0,0,this.bgKey).setOrigin(0);
-    this.pool=this.add.image(this.micX,this.feetY+8,'glow').setDisplaySize(560,110).setBlendMode(Phaser.BlendModes.ADD).setAlpha(.25);
-    this.artist=this.add.sprite(this.walkFrom,this.feetY,this.spriteKey(),this.frame('right')).setOrigin(.5,feetOrigin(this.look)).setScale(this.artistScale);
+    this.inRoom(this.add.image(0,0,this.bgKey).setOrigin(0));
+    this.pool=this.inRoom(this.add.image(this.micX,this.feetY+8,'glow').setDisplaySize(560,110).setBlendMode(Phaser.BlendModes.ADD).setAlpha(.25));
+    this.artist=this.inRoom(this.add.sprite(this.walkFrom,this.feetY,this.spriteKey(),this.frame('right')).setOrigin(.5,feetOrigin(this.look)).setScale(this.artistScale));
     this.crowd=[];this.dj=null;
   }
   drawPerformanceStage(){
     const st=this.stage,ADD=Phaser.BlendModes.ADD,still=reducedMotion();
-    this.add.image(0,0,this.bgKey).setOrigin(0);
+    this.inRoom(this.add.image(0,0,this.bgKey).setOrigin(0));
     const n=st.lights.length;
     this.lights=st.lights.map((c,i)=>{
       const x=W*(.16+.68*(n>1?i/(n-1):.5)),aim=(x-this.micX)/W*55;
-      const l=this.add.image(x,-30,'fx',FX[c]).setOrigin(.5,.06).setScale(1.25,1.9).setBlendMode(ADD).setAlpha(.32).setAngle(aim);
+      const l=this.inRoom(this.add.image(x,-30,'fx',FX[c]).setOrigin(.5,.06).setScale(1.25,1.9).setBlendMode(ADD).setAlpha(.32).setAngle(aim));
       if(!still)this.tweens.add({targets:l,angle:{from:aim-7,to:aim+7},duration:2400+i*370,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
       return l;
     });
     if(st.smoke)for(const [x,frame] of [[this.micX-360*st.scale-120,FX.cloud],[this.micX+380*st.scale+120,FX.wisp]]){
-      const smoke=this.add.image(x,this.feetY-120*st.scale,'fx',frame).setScale(1.4).setBlendMode(ADD).setAlpha(.16);
+      const smoke=this.inRoom(this.add.image(x,this.feetY-120*st.scale,'fx',frame).setScale(1.4).setBlendMode(ADD).setAlpha(.16));
       if(!still)this.tweens.add({targets:smoke,x:x+60,alpha:.24,duration:5200,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
     }
-    this.pool=this.add.image(this.micX,this.feetY+4,'fx',FX.floor).setDisplaySize(620*this.artistScale,120*this.artistScale).setBlendMode(ADD).setAlpha(.25);
+    this.pool=this.inRoom(this.add.image(this.micX,this.feetY+4,'fx',FX.floor).setDisplaySize(620*this.artistScale,120*this.artistScale).setBlendMode(ADD).setAlpha(.25));
     if(!this.anims.exists('dj-loop')){
       this.anims.create({key:'dj-loop',frames:this.anims.generateFrameNumbers('dj-echo',{start:0,end:11}),frameRate:7,repeat:-1});
       this.anims.create({key:'dj-pump',frames:this.anims.generateFrameNumbers('dj-echo',{start:12,end:15}),frameRate:7});
     }
     // Cut Echo's own decks off where she meets the venue's painted turntables.
     const cut=205;
-    this.dj=this.add.sprite(st.dj.x,st.dj.y,'dj-echo',0).setOrigin(.5,cut/256).setCrop(0,0,384,cut).setScale(st.dj.scale);
+    this.dj=this.inRoom(this.add.sprite(st.dj.x,st.dj.y,'dj-echo',0).setOrigin(.5,cut/256).setCrop(0,0,384,cut).setScale(st.dj.scale));
     if(!still)this.dj.play('dj-loop');
     this.dj.on('animationcomplete-dj-pump',()=>{if(!reducedMotion())this.dj.play('dj-loop');});
-    this.artist=this.add.sprite(this.walkFrom,this.feetY,this.spriteKey(),this.frame('right')).setOrigin(.5,feetOrigin(this.look)).setScale(this.artistScale);
-    if(!this.room)this.add.image(800,300,'venue-mic').setOrigin(0);
-    this.crowd=audienceLayout(st).map(p=>this.add.image(p.x,p.y,'audience',p.col).setOrigin(.5,1).setScale(p.scale).setTint(p.tint).setData('baseY',p.y).setData('col',p.col));
+    this.artist=this.inRoom(this.add.sprite(this.walkFrom,this.feetY,this.spriteKey(),this.frame('right')).setOrigin(.5,feetOrigin(this.look)).setScale(this.artistScale));
+    if(!this.room)this.inRoom(this.add.image(800,300,'venue-mic').setOrigin(0));
+    this.crowd=audienceLayout(st).map(p=>this.inRoom(this.add.image(p.x,p.y,'audience',p.col).setOrigin(.5,1).setScale(p.scale).setTint(p.tint).setData('baseY',p.y).setData('col',p.col)));
   }
   drawLane(){
-    const lane=this.add.graphics();lane.fillStyle(C.dark,.94);lane.fillRoundedRect(30,852,W-60,80,14);lane.lineStyle(2,C.line);lane.strokeRoundedRect(30,852,W-60,80,14);
-    this.ring=this.add.image(HIT_X,LANE_Y,'ring');
+    this.lane=this.add.graphics();this.ring=this.add.image(this.L.hit.x,this.L.hit.y,'ring');
     this.sparks=this.add.particles(0,0,'spark',{speed:{min:140,max:420},lifespan:480,scale:{start:1,end:0},emitting:false,blendMode:'ADD'}).setDepth(20);
   }
   walkIn(){
@@ -133,7 +147,7 @@ export class FreestyleScene extends Phaser.Scene{
     const plate=(x,y,w,h)=>this.add.rectangle(x,y,w,h,C.dark,.62).setOrigin(0).setStrokeStyle(1,C.line);
     const name=this.add.text(W/2,48,(this.build.name.trim()||'THE UNKNOWN').toUpperCase(),style('46px',C.lime)).setOrigin(.5).setLetterSpacing(2).setDepth(11);
     const sub=this.add.text(W/2,88,this.venueLine,style('18px',C.muted)).setOrigin(.5).setLetterSpacing(4).setDepth(11);
-    plate(W/2-Math.max(name.width,sub.width)/2-40,16,Math.max(name.width,sub.width)+80,98).setDepth(10);
+    this.nameText=name;this.subText=sub;this.namePlate=plate(W/2-Math.max(name.width,sub.width)/2-40,16,Math.max(name.width,sub.width)+80,98).setDepth(10);
     // The combo sits below the corner the leave button uses.
     this.hudPlates=[plate(24,24,250,56),plate(W-324,150,300,96)];
     this.barText=this.add.text(44,52,'',style('30px',C.muted)).setOrigin(0,.5).setLetterSpacing(2);
@@ -141,21 +155,78 @@ export class FreestyleScene extends Phaser.Scene{
     this.accText=this.add.text(W-44,218,'',style('24px',C.muted)).setOrigin(1,.5).setLetterSpacing(2);
     this.setHudVisible(false);
     this.caption=this.add.text(W/2,800,'',{...style('36px'),stroke:css(C.dark),strokeThickness:8}).setOrigin(.5).setDepth(15);
-    this.feedback=this.add.text(HIT_X,800,'',{...style('42px'),stroke:css(C.dark),strokeThickness:8}).setOrigin(.5).setDepth(16).setAlpha(0);
+    this.feedback=this.add.text(this.L.hit.x,800,'',{...style('42px'),stroke:css(C.dark),strokeThickness:8}).setOrigin(.5).setDepth(16).setAlpha(0);
     this.countText=this.add.text(W/2,690,'',{...style('170px',C.lime),stroke:css(C.dark),strokeThickness:14}).setOrigin(.5).setDepth(30).setAlpha(0);
     this.overlay=this.add.container(0,0).setDepth(100).setVisible(false);
   }
-  setHudVisible(visible){for(const o of [...this.hudPlates,this.barText,this.comboText,this.accText])o.setVisible(visible);}
+  // Put everything where this layout wants it. again: the phone was turned, so whatever is up is drawn anew.
+  place(again=false){
+    const L=this.L,up=L.up,g=this.lane,fitTo=(t,max)=>t.setScale(1).setScale(Math.min(1,max/Math.max(1,t.width)));
+    this.world.setPosition(L.world.x,L.world.y).setScale(L.world.scale);
+    g.clear();
+    if(up){
+      g.fillStyle(C.dark,1);g.fillRect(0,L.art,L.W,L.H-L.art);g.lineStyle(3,C.line);g.lineBetween(0,L.art,L.W,L.art);
+      g.fillStyle(0x161816,1);g.fillRect(L.hit.x-62,L.laneTop+66,124,L.H-L.laneTop-66);
+      g.lineStyle(3,C.lime,.35);g.lineBetween(30,L.hit.y,L.W-30,L.hit.y);
+    }else{g.fillStyle(C.dark,.94);g.fillRoundedRect(30,852,W-60,80,14);g.lineStyle(2,C.line);g.strokeRoundedRect(30,852,W-60,80,14);}
+    this.ring.setPosition(L.hit.x,L.hit.y).setScale(L.mark);
+    // Upright, the top right corner is the leave button's.
+    this.nameText.setOrigin(up?0:.5,.5).setPosition(up?36:W/2,48);fitTo(this.nameText,up?500:900);
+    this.subText.setFontSize(up?30:18).setLetterSpacing(up?2:4).setOrigin(up?0:.5,.5).setPosition(up?36:W/2,up?100:88);fitTo(this.subText,up?500:900);
+    this.subText.setVisible(!L.short);if(L.short)fitTo(this.nameText,330);
+    const wide=Math.max(this.nameText.displayWidth,L.short?0:this.subText.displayWidth);
+    this.namePlate.setPosition(up?16:W/2-wide/2-40,16).setSize(wide+(up?40:80),up?L.short?64:112:98);
+    const row=L.laneTop+36;
+    this.barText.setFontSize(up?34:30).setPosition(up?36:44,up?row:52);
+    this.comboText.setFontSize(up?40:38).setOrigin(up?.5:1,.5).setPosition(up?L.W/2:W-44,up?row:176);
+    this.accText.setFontSize(up?34:24).setOrigin(1,.5).setPosition(up?L.W-36:W-44,up?row:218);
+    if(up)for(const p of this.hudPlates)p.setVisible(false);
+    this.caption.setFontSize(up?46:36).setOrigin(.5,up?1:.5).setPosition(L.W/2,up?L.art-24:800).setWordWrapWidth(up?L.W-60:null);
+    this.feedback.setFontSize(up?60:42).setPosition(up?L.W/2:L.hit.x,up?L.H-62:800);
+    this.countText.setPosition(up?(L.W+L.hit.x)/2:W/2,up?(L.laneTop+L.hit.y)/2:690);
+    if(!again)return;
+    this.noteObjects.forEach((o,i)=>this.placeNote(o,this.round.notes[i]));
+    if(this.state==='playing'||!this.overlay.visible)this.setHudVisible(this.state==='playing');
+    else{this.setHudVisible(false);this.turning=true;this.redraw?.();this.turning=false;}
+  }
+  // Sideways the word rides over its note; upright it sits beside it, so close words never cover each other.
+  placeNote(obj,n){
+    const up=this.L.up,crowd=n.kind==='crowd',[mark,word]=obj.list;
+    mark.setData('size',mark.getData('size')??mark.scale).setScale(mark.getData('size')*(up?1.4:1));
+    word.setFontSize(up?(crowd||n.rhyme?56:50):(crowd||n.rhyme?32:26)).setOrigin(up?0:.5,.5).setPosition(up?88:0,up?0:crowd?-62:-52);
+    if(up)word.setScale(Math.min(1,(this.L.W-this.L.hit.x-120)/Math.max(1,word.width)));else word.setScale(1);
+  }
+  setHudVisible(visible){for(const o of [...this.hudPlates,this.barText,this.comboText,this.accText])o.setVisible(visible);if(this.L.up)for(const p of this.hudPlates)p.setVisible(false);}
 
   // An overlay with the artist's portrait on the left and lines of text on the right.
   // face: another picture in place of the artist's portrait, {key, frame, w, h} (a crowd reaction, say).
-  setOverlay(expression,lines,face=null){
+  setOverlay(expression,lines,face=null,below=0){
+    this.redraw=()=>this.setOverlay(expression,lines,face,below);
     this.overlay.list.forEach(o=>this.tweens.killTweensOf(o));this.overlay.removeAll(true);
-    this.overlay.add(this.add.rectangle(0,0,W,H,0x000000,.74).setOrigin(0));
+    this.overlay.add(this.add.rectangle(0,0,this.L.W,this.L.H,0x000000,this.L.up?.84:.74).setOrigin(0));
+    if(this.L.up)this.overlay.add(this.add.rectangle(0,this.L.art,this.L.W,this.L.H-this.L.art,C.dark,1).setOrigin(0));   // nothing of the lane behind a card
+    if(this.L.up)this.upOverlay(expression,lines,face,below);
+    else{
     this.overlay.add(face?this.add.image(470,470,face.key,face.frame).setDisplaySize(face.w??440,face.h??440):this.add.image(470,470,this.portraitKey(),expression).setDisplaySize(440,440));
     for(const [y,text,size,color,extra] of lines)this.overlay.add(this.add.text(1120,y,text,{fontFamily:FONT,fontSize:size,fontStyle:'700',color:css(color),align:'center',wordWrap:{width:860},...extra}).setOrigin(.5));
+    }
     const prompt=this.overlay.list.at(-1);this.tweens.add({targets:prompt,alpha:.35,duration:700,yoyo:true,repeat:-1});
+    if(this.turning){this.overlay.setAlpha(1).setVisible(true);return;}
     this.overlay.setAlpha(0).setVisible(true);this.tweens.add({targets:this.overlay,alpha:1,duration:250});
+  }
+  // Upright: one column, the picture on top, what to tap at the foot. below: room kept under it for buttons.
+  upOverlay(expression,lines,face,below){
+    const L=this.L,top=150,gap=34,wrap=L.W-90;
+    const made=lines.map(([,text,size,color,extra])=>this.add.text(L.W/2,0,upText(text),{fontFamily:FONT,fontSize:upSize(size),fontStyle:'700',color:css(color),align:'center',wordWrap:{width:wrap},...extra}).setOrigin(.5,0));
+    for(const t of made)if(t.width>wrap)t.setScale(wrap/t.width);
+    const prompt=made.at(-1),body=made.slice(0,-1),tall=body.reduce((n,t)=>n+t.displayHeight+gap,0);
+    const foot=L.H-below-130;prompt.setY(foot);
+    const room=foot-40-top-tall,size=Math.min(520,room),pic=size>=170;
+    let y=top+Math.max(0,(room-(pic?size:0))/2);
+    if(pic){const img=face?this.add.image(0,0,face.key,face.frame):this.add.image(0,0,this.portraitKey(),expression),w=face?.w??440,h=face?.h??440,k=size/Math.max(w,h);
+      this.overlay.add(img.setDisplaySize(w*k,h*k).setPosition(L.W/2,y+size/2));y+=size+gap/2;}
+    for(const t of body){t.setY(y);y+=t.displayHeight+gap;}
+    this.overlay.add(made);
   }
   showIntro(){
     const r=rating(this.build,'freestyle');
@@ -202,7 +273,7 @@ export class FreestyleScene extends Phaser.Scene{
     if(this.playback)this.startAt=this.playback.startAt;
     this.noteObjects=this.round.notes.map(n=>{
       const big=n.rhyme||n.kind==='crowd',word=this.add.text(0,n.kind==='crowd'?-62:-52,n.word.toUpperCase(),{fontFamily:FONT,fontSize:big?'32px':'26px',fontStyle:'700',color:css(n.kind==='crowd'?C.lime:n.rhyme?C.orange:C.text),stroke:css(C.dark),strokeThickness:6}).setOrigin(.5);
-      return this.add.container(W+100,LANE_Y,[this.noteImage(n),word]).setDepth(10).setVisible(false);
+      const obj=this.add.container(-200,-200,[this.noteImage(n),word]).setDepth(10).setVisible(false);this.placeNote(obj,n);return obj;
     });
     this.lastBeat=-1;this.energy=.3;this.words=[];this.wordsBar=null;this.caption.setText('');this.overlay.setVisible(false);this.setHudVisible(true);
     this.state='playing';this.onStart({instrumental:this.currentInstrumental,bpm:this.round.settings.bpm,flow:this.round.settings.flow??'normal'});
@@ -218,17 +289,19 @@ export class FreestyleScene extends Phaser.Scene{
     if(result.grade==='stray'){this.flash('OFF BEAT',C.orange);this.bumpEnergy(-.1);return;}
     const obj=this.noteObjects[this.round.notes.indexOf(result.note)];
     this.tweens.add({targets:obj,scale:1.6,alpha:0,duration:180,onComplete:()=>obj.setVisible(false)});
-    this.tweens.add({targets:this.ring,scale:{from:1.35,to:1},duration:160});
-    if(result.grade==='perfect'){this.flash('PERFECT',C.lime);this.bumpEnergy(.12);if(!reducedMotion())this.sparks.explode(16,HIT_X,LANE_Y);}
+    this.tweens.add({targets:this.ring,scale:{from:1.35*this.L.mark,to:this.L.mark},duration:160});
+    if(result.grade==='perfect'){this.flash('PERFECT',C.lime);this.bumpEnergy(.12);if(!reducedMotion())this.sparks.explode(16,this.L.hit.x,this.L.hit.y);}
     else{this.flash(result.offsetMs<0?'GOOD · EARLY':'GOOD · LATE',C.text);this.bumpEnergy(.06);}
     this.addWord(result.note);
   }
   update(){
     if(this.state!=='playing')return;
-    const t=this.songTime(),s=this.round.settings;
+    const t=this.songTime(),s=this.round.settings,L=this.L;
     this.round.notes.forEach((n,i)=>{
       const obj=this.noteObjects[i];if(n.result&&n.result!=='miss')return;
-      const x=HIT_X+(n.time-t)*SPEED;obj.setPosition(x,LANE_Y).setVisible(x<W+60&&x>-60);
+      const away=(n.time-t)*L.speed;
+      if(L.up){const y=L.hit.y-away;obj.setPosition(L.hit.x,y).setVisible(y>L.laneTop+96&&y<L.H+60);}
+      else{const x=L.hit.x+away;obj.setPosition(x,L.hit.y).setVisible(x<W+60&&x>-60);}
     });
     for(const n of expire(this.round,t)){this.noteObjects[this.round.notes.indexOf(n)].setAlpha(.25);this.flash('MISS',C.muted);this.bumpEnergy(-.15);this.addWord(n);}
     const beat=Math.floor((t-(s.beatOffsetSeconds??0))/this.spb);

@@ -4,7 +4,7 @@
 // the rhythm pieces on the lane, and the crowd's faces on the cards between songs.
 // Slice 6: a night's event (incidents.js) can stop the show between songs with a card and a choice.
 import * as Phaser from 'phaser';
-import {FreestyleScene,W,H,C,FONT,css,reducedMotion,HIT_X,LANE_Y} from './stage-scene.js';
+import {FreestyleScene,W,H,C,FONT,css,reducedMotion} from './stage-scene.js';
 import {STAGE_FX as FX} from './performance-visuals.js';
 import {expressionForGrade} from './looks.js';
 import * as S from './show.js';
@@ -30,11 +30,12 @@ export class SetScene extends FreestyleScene{
     for(const [key,url,w,h] of SHEETS)if(!this.textures.exists(key))this.load.spritesheet(key,url,{frameWidth:w,frameHeight:h});
   }
 
+  hasMeters(){return true;}
   // The room, DJ, audience and lighting are inherited from FreestyleScene.
   // Keep this show's existing illustrated rhythm ring and performance prompts.
   drawLane(){
     super.drawLane();this.ring.destroy();
-    this.ring=this.add.container(HIT_X,LANE_Y,[this.add.image(0,0,'rhythm',RHYTHM.ring).setScale(.42)]);
+    this.ring=this.add.container(this.L.hit.x,this.L.hit.y,[this.add.image(0,0,'rhythm',RHYTHM.ring).setScale(.42)]);
   }
   noteImage(n){
     if(n.kind==='crowd')return this.add.image(0,0,'rhythm',RHYTHM.hand).setScale(.34);
@@ -47,7 +48,7 @@ export class SetScene extends FreestyleScene{
     super.flash(text,color);
     const frame=text==='MISS'?RHYTHM.miss:text==='PERFECT'?RHYTHM.perfect:text.startsWith('GOOD')?RHYTHM.burst:null;
     if(frame==null||reducedMotion())return;
-    const icon=this.add.image(HIT_X,LANE_Y-4,'rhythm',frame).setScale(.2).setDepth(18);
+    const icon=this.add.image(this.L.hit.x,this.L.hit.y-4,'rhythm',frame).setScale(.2).setDepth(18);
     this.tweens.add({targets:icon,scale:frame===RHYTHM.miss?.24:.34,alpha:0,duration:380,ease:'Quad.easeOut',onComplete:()=>icon.destroy()});
   }
   judge(timeStamp){
@@ -65,14 +66,14 @@ export class SetScene extends FreestyleScene{
   }
   burst(frame,x,y,scale){
     if(reducedMotion())return;
-    const b=this.add.image(x,y,'fx',frame).setBlendMode(Phaser.BlendModes.ADD).setScale(scale*.5).setDepth(9);
+    const b=this.inRoom(this.add.image(x,y,'fx',frame).setBlendMode(Phaser.BlendModes.ADD).setScale(scale*.5));
     this.tweens.add({targets:b,scale,alpha:0,duration:700,ease:'Quad.easeOut',onComplete:()=>b.destroy()});
   }
   confetti(){
     if(reducedMotion())return;
     for(let i=0;i<7;i++){
-      const c=this.add.image(W*(.1+.8*i/6),-120,'fx',FX.confetti).setBlendMode(Phaser.BlendModes.ADD).setScale(Phaser.Math.FloatBetween(.9,1.3)).setDepth(9);
-      this.tweens.add({targets:c,y:H*.7,angle:Phaser.Math.Between(-60,60),alpha:{from:1,to:0},duration:Phaser.Math.Between(2200,3200),delay:i*90,ease:'Sine.easeIn',onComplete:()=>c.destroy()});
+      const c=this.add.image(this.L.W*(.1+.8*i/6),-120,'fx',FX.confetti).setBlendMode(Phaser.BlendModes.ADD).setScale(Phaser.Math.FloatBetween(.9,1.3)).setDepth(9);
+      this.tweens.add({targets:c,y:this.L.up?this.L.art-60:H*.7,angle:Phaser.Math.Between(-60,60),alpha:{from:1,to:0},duration:Phaser.Math.Between(2200,3200),delay:i*90,ease:'Sine.easeIn',onComplete:()=>c.destroy()});
     }
   }
   create(){
@@ -99,23 +100,38 @@ export class SetScene extends FreestyleScene{
         value:this.add.text(306,y,'',style('18px',C.text)).setOrigin(1,.5).setDepth(13)};
     });
     this.songText=this.add.text(W/2,146,'',{...style('26px',C.text),stroke:css(C.dark),strokeThickness:6}).setOrigin(.5).setLetterSpacing(3).setDepth(11);
+    this.placeMeters();
+  }
+  place(again){super.place(again);if(this.meterRows)this.placeMeters();}
+  // Sideways: a plate in the corner. Upright: three across, between the room and the lane.
+  placeMeters(){
+    const {up,W:w,art}=this.L,cell=w/3;this.meterWide=up?cell-64:110;
+    this.meterPlate.setPosition(up?0:24,up?art:24).setSize(up?w:300,up?96:118).setFillStyle(C.dark,up?1:.62);
+    this.meterRows.forEach((r,i)=>{
+      const x=up?i*cell+32:42,y=up?art+34:48+i*34;
+      r.label.setFontSize(up?29:18).setLetterSpacing(up?1:2).setPosition(x,y);r.value.setFontSize(up?34:18).setPosition(up?x+cell-64:306,y);
+      r.back.setPosition(up?x:158,up?y+36:y).setSize(this.meterWide,up?16:12);r.fill.setPosition(up?x:158,up?y+36:y).setSize(0,up?16:12);
+    });
+    this.songText.setFontSize(up?34:26).setLetterSpacing(up?1:3).setOrigin(up?0:.5,.5).setPosition(up?24:W/2,up?this.L.short?108:160:146);this.fitSong();
     this.updateMeters(true);
   }
+  // The song's name beside the leave button upright, however long it is.
+  fitSong(){this.songText.setScale(1).setScale(this.L.up?Math.min(1,(this.L.short?370:this.L.W-48)/Math.max(1,this.songText.width)):1);}
   updateMeters(instant=false){
     for(const r of this.meterRows){
-      const v=this.show.meters[r.key],w=110*v/100;r.value.setText(String(v));
+      const v=this.show.meters[r.key],w=this.meterWide*v/100;r.value.setText(String(v));
       if(instant||reducedMotion())r.fill.width=w;else this.tweens.add({targets:r.fill,width:w,duration:500,ease:'Quad.easeOut'});
     }
   }
   // The freestyle HUD (bar, combo, hit %) sits where the meters are during a song; move it below them.
   setHudVisible(visible){
     super.setHudVisible(visible);
-    if(this.hudPlates){this.hudPlates[0].setY(150);this.barText?.setY(178);}
+    if(this.hudPlates&&!this.L.up){this.hudPlates[0].setY(150);this.barText?.setY(178);}
   }
 
   // ---------- flow ----------
   showIntro(){
-    const sh=this.show,titles=sh.songs.map((s,i)=>`${i+1}. ${s.title}`).join('    ');
+    const sh=this.show,titles=sh.songs.map((s,i)=>`${i+1}. ${s.title}`).join(this.L.up&&sh.songs.length<6?'\n':'    ');
     this.setOverlay('neutral',[
       [210,'TONIGHT\'S SET','80px',C.lime],
       [330,titles,'30px',C.text,{lineSpacing:8}],
@@ -152,7 +168,7 @@ export class SetScene extends FreestyleScene{
     if(kind==='encore'){this.confetti();this.cheer(true);}
     this.kind=kind;this.current=song;
     const n=this.show.songs.length,i=this.show.index;
-    this.songText.setText(kind==='encore'?`ENCORE · ${song.title.toUpperCase()}`:`SONG ${i+1} / ${n} · ${song.title.toUpperCase()}`);
+    this.songText.setText(kind==='encore'?`ENCORE · ${song.title.toUpperCase()}`:`SONG ${i+1} / ${n} · ${song.title.toUpperCase()}`);this.fitSong();
     this.start(S.songRound(this.build,song,this.show.meters));
   }
   // Tonight's event, between songs: its picture, what's happening, and the choice.
@@ -236,12 +252,13 @@ export class SetScene extends FreestyleScene{
     this.state='choice';this.options=options;this.songText.setText('');
     const n=options.length,keys=n===1?'TAP, SPACE OR 1':n===2?'SPACE OR 1 FOR THE FIRST  ·  2 FOR THE SECOND':'SPACE OR 1  ·  2  ·  3';
     const long=title.length>14;
-    this.setOverlay('neutral',[[long?240:250,title,long?'64px':'80px',C.lime],[long?350:380,text,long?'28px':'32px',C.text,{lineSpacing:8}],[620,keys,'22px',C.muted,{letterSpacing:2}]],face);
+    this.setOverlay('neutral',[[long?240:250,title,long?'64px':'80px',C.lime],[long?350:380,text,long?'28px':'32px',C.text,{lineSpacing:8}],[620,keys,'22px',C.muted,{letterSpacing:2}]],face,this.L.up?n*128+10:0);
+    this.redraw=()=>this.choose(title,text,options,face);
     const w=n===3?260:340,gap=n===3?280:380,cx=n===3?1140:1120;
     options.forEach(([label],i)=>{
-      const x=cx+(i-(n-1)/2)*gap,y=n===3?520:500;
-      const box=this.add.rectangle(x,y,w,84,i?C.dark:C.lime,i?.9:1).setStrokeStyle(3,C.lime).setInteractive({useHandCursor:true});
-      const text=this.add.text(x,y,label,{fontFamily:FONT,fontSize:label.length>14||n===3?'22px':'32px',fontStyle:'700',color:css(i?C.lime:C.dark),align:'center',wordWrap:{width:w-24}}).setOrigin(.5).setLetterSpacing(label.length>14||n===3?1:3);
+      const up=this.L.up,x=up?this.L.W/2:cx+(i-(n-1)/2)*gap,y=up?this.L.H-100-(n-1-i)*128:n===3?520:500,wide=up?this.L.W-120:w;
+      const box=this.add.rectangle(x,y,wide,up?108:84,i?C.dark:C.lime,i?.9:1).setStrokeStyle(3,C.lime).setInteractive({useHandCursor:true});
+      const text=this.add.text(x,y,label,{fontFamily:FONT,fontSize:up?'38px':label.length>14||n===3?'22px':'32px',fontStyle:'700',color:css(i?C.lime:C.dark),align:'center',wordWrap:{width:wide-24}}).setOrigin(.5).setLetterSpacing(label.length>14||n===3?1:3);
       box.on('pointerdown',()=>this.pick(i));this.overlay.add([box,text]);
     });
   }

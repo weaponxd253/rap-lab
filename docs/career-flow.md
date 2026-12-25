@@ -62,10 +62,11 @@ Looking never costs an action or energy: messages, charts, money, wardrobe, cata
 ## Small screens
 
 - Under 500 px tall, an open panel hides the week and menu bars and takes their room.
+- Upright, the stage has its own layout (`stage-layout.js`): the room cropped in on the artist, the meters in a row, and a tall lane where the words fall to the ring. It's the same round with the same timing, and you can turn the phone mid-song. Positions belong in `place()`, and anything drawn in the room goes through `inRoom()`.
 - Upright, the city is a list of places over the map, not pins.
 - The notebook reads top to bottom: the song, its sections, the lines to choose from, then what's written. The booth hides the other sections during a take, and a tap anywhere counts.
 
 ## Checks
 
 `flow.test.js` covers the rules. `npm run journeys` plays the menus, the cards and the recap in a browser, on a desktop and a phone.
-- `node scripts/play-check.mjs`: Back, a reload in the booth, leaving a show and the phone layouts, in a real browser.
+- `node scripts/play-check.mjs`: Back, a reload in the booth, leaving a show, the upright stage and the phone layouts, in a real browser.
