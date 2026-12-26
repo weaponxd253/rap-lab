@@ -11,11 +11,10 @@ export const CHANNELS=[
   {id:'bass',label:'Bass'},
   {id:'keys',label:'Hook & melody'}
 ];
-export const SWING=.5;          // your mix = the room's quick mix + (play − par) × swing
-// Off until the balance is agreed. On: a perfect mix is worth LIFT over the room's quick one, and a mix that gets all
+// A decent mix equals the room's quick one. A perfect mix is worth LIFT over the room's quick one, and a mix that gets all
 // the room has in it adds POLISH points outside the room's ceiling (a careless one loses them), so great mixes get past a
 // bedroom and better rooms stay better.
-export const MIXING={counts:false},LIFT=.25,FLOOR=.6,POLISH=4;
+export const LIFT=.25,FLOOR=.6,POLISH=4;
 export const BANDS=8;           // the reference shape, low to high
 // What each style wants: [level, tone] per channel (tone 0 dark, 1 bright) and the master level.
 export const TARGETS={
@@ -90,10 +89,9 @@ export function roomMix(state,room){
   if(room!=='home')return ROOM_MIX[room]??ROOM_MIX.home;
   return ROOM_MIX.home+Object.entries(GEAR_MIX).reduce((n,[id,v])=>n+((state.gear??[]).includes(id)?v:0),0);
 }
-export const bestMix=room=>MIXING.counts?Math.min(1,room+LIFT):clamp(room+(1-parMix())*SWING,0,1);
+export const bestMix=room=>Math.min(1,room+LIFT);
 // What a mix that close to the reference is worth in this room, 0–1.
 export function mixLevel(room,play,par=parMix()){
-  if(!MIXING.counts)return clamp(room+(play-par)*SWING,0,1);
   return clamp(play>=par?room+(bestMix(room)-room)*(play-par)/(1-par):room*(FLOOR+(1-FLOOR)*play/par),0,1);
 }
 // Points of quality a finished mix adds on top of the blend. Songs mixed before this keep what they had.
@@ -143,7 +141,7 @@ export function hireBlocked(state,song,id){
   const f=fee(state,id);return state.cash<f?`It costs $${f.toLocaleString('en-US')}.`:C.blocked(state,'mix');
 }
 function setMix(state,song,mix,about){
-  song.parts={...song.parts,mix:Math.round(100*mix)};song.mix={...about,...(MIXING.counts?{reach:reach(roomMix(state,song.room??'home'),mix)}:{})};
+  song.parts={...song.parts,mix:Math.round(100*mix)};song.mix={...about,reach:reach(roomMix(state,song.room??'home'),mix)};
   song.quality=C.songQuality(song);
 }
 function apply(state,song,mix,by,play=null,settings=null){

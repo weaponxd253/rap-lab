@@ -55,8 +55,7 @@ test('the five parts drive different things: lyrics move critics, the hook moves
   assert.ok(C.songQuality({...base,parts:{...base.parts,mix:95}})>C.songQuality(base));
   assert.ok(C.PART_WEIGHTS.commercial.hook>C.PART_WEIGHTS.lyrical.hook);
 });
-const mixing=f=>{const was=M.MIXING.counts;M.MIXING.counts=true;try{return f();}finally{M.MIXING.counts=was;}};
-test('mixing that counts: a good mix is heard, a careless one costs, a better room stays better, and the quick mix is as it was',()=>mixing(()=>{
+test('mixing that counts: a good mix is heard, a careless one costs, a better room stays better, and the quick mix is as it was',()=>{
   const top={};
   for(const room of ['home','local','pro','elite']){
     const run=(id,a)=>{let n=0;for(let i=0;i<8;i++){const s=career(id,{respect:60,fans:2e5}),g=recorded(s,room,'lyrical',i+3);s.actionsLeft=3;if(a!=null)M.mixYourself(s,g.id,a==='flat'?M.flat():M.simulateMix(M.target(g.beat),a,seeded(500+i)));n+=g.quality/8;}return n;};
@@ -66,12 +65,10 @@ test('mixing that counts: a good mix is heard, a careless one costs, a better ro
   assert.ok(top.home<top.local&&top.local<=top.pro+.5&&top.pro<=top.elite+.5,JSON.stringify(top));
   const s=career(),g=recorded(s);assert.equal(M.polish(g),0,'nothing added until it\'s mixed');
   assert.equal(M.polish({mix:{by:'you',play:90}}),0,'songs mixed before this keep what they had');
-}));
+});
 test('the preview is what printing gives, your settings are kept, and the notes name what\'s off',()=>{
-  for(const on of [false,true]){const was=M.MIXING.counts;M.MIXING.counts=on;try{
-    const s=career(),g=recorded(s),t=M.target(g.beat),x=M.simulateMix(t,.7,seeded(9)),p=M.preview(s,g,M.ownMix(s,g,x).mix),before=g.quality;assert.equal(g.quality,before);
-    s.actionsLeft=3;M.mixYourself(s,g.id,x);assert.deepEqual({mix:g.parts.mix,quality:g.quality},p);assert.deepEqual(g.mix.settings,x);assert.notEqual(g.mix.settings,x);
-  }finally{M.MIXING.counts=was;}}
+  const s=career(),g=recorded(s),ref0=M.target(g.beat),x=M.simulateMix(ref0,.7,seeded(9)),p=M.preview(s,g,M.ownMix(s,g,x).mix),before=g.quality;assert.equal(g.quality,before);
+  s.actionsLeft=3;M.mixYourself(s,g.id,x);assert.deepEqual({mix:g.parts.mix,quality:g.quality},p);assert.deepEqual(g.mix.settings,x);assert.notEqual(g.mix.settings,x);
   const t=M.target(boom),ref={master:t.master};for(const c of M.CHANNELS)ref[c.id]={...t[c.id],mute:false,solo:false};
   assert.deepEqual(M.notes(ref,t),[]);
   const off=M.notes({...ref,bass:{...ref.bass,level:ref.bass.level+.3},vocal:{...ref.vocal,mute:true}},t);
