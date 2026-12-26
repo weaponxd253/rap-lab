@@ -31,7 +31,7 @@ export function cohesionBlock(report,{open=true}={}){
     el('details',{open},el('summary',{text:'What it is made of'}),el('ul',{class:'cohesion-parts'},...report.parts.map(p=>el('li',{},el('span',{text:p.label}),el('small',{text:`${p.weight}%`}),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${p.score}%`}})),el('b',{text:String(p.score)}))))));
 }
 
-export function renderAlbumStudio({state,view,root,onAction,onRender,onRelease,onRollout,onSong}){
+export function renderAlbumStudio({state,view,root,onAction,onRender,onRelease,onRollout,onSong,onGo}){
   const p=view.id!=null?Album.project(state,view.id):null;
   // The page is rebuilt after each change: keep the place and the focus.
   const scroll=[...root.querySelectorAll('[data-scroll]')].map(n=>[n.dataset.scroll,n.scrollTop]),focus=document.activeElement?.dataset?.focus;
@@ -41,17 +41,29 @@ export function renderAlbumStudio({state,view,root,onAction,onRender,onRelease,o
 
   function button(text,onclick,props={}){return el('button',{type:'button',class:'ghost-button',...props,disabled:!!view.pending||!!props.disabled,onclick,text});}
   function shelf(){
-    const drafts=Album.drafts(state);view.type??='studio';
+    const drafts=Album.drafts(state),start=Album.suggest(state);view.type??=start.type;
     return [el('div',{class:'as-shelf','data-scroll':'shelf'},
-      el('h2',{text:drafts.length?'Unfinished projects':'Start a project'}),
+      drafts.length?el('h2',{text:'Unfinished projects'}):null,
       drafts.length?el('ul',{class:'as-drafts'},...drafts.map(d=>{const r=Album.evaluate(state,d);return el('li',{},el('button',{type:'button',class:'as-draft',onclick:()=>{view.id=d.id;onRender();}},artistryArt('cohesion',r?.tier.art??0),el('span',{},el('strong',{text:d.title||'Untitled project'}),el('small',{text:`${projectType(d.type).label} · ${d.items.filter(i=>i.kind==='song').length} songs${r?` · cohesion ${r.score}%`:''}`}))),
         button('Delete',()=>{if(confirm(`Delete the draft "${d.title||'Untitled project'}"? The songs stay.`))onAction(copy=>Album.remove(copy,d.id));}));})):null,
-      drafts.length?el('h2',{text:'Start another'}):null,
-      el('div',{class:'as-types',role:'radiogroup','aria-label':'Project type'},...PROJECT_TYPES.map(t=>el('button',{type:'button',role:'radio','aria-checked':String(view.type===t.id),class:'as-type',onclick:()=>{view.type=t.id;onRender();},'data-focus':`type-${t.id}`},el('strong',{text:t.label}),el('span',{text:t.blurb}),el('small',{text:`${t.min} to ${t.max} songs${t.commit?'':t.catalogue?' already out':' · doesn\'t count toward a label deal'}`})))),
-      button('Open the desk',()=>onAction(copy=>Album.create(copy,{type:view.type}),made=>{view.id=made.id;}),{class:'cta as-start'}))];
+      start.songIds.length||!drafts.length?suggestion(start):null,
+      el('h2',{text:'Or start from scratch'}),
+      el('div',{class:'as-types',role:'radiogroup','aria-label':'Project type'},...PROJECT_TYPES.map(t=>el('button',{type:'button',role:'radio','aria-checked':String(view.type===t.id),class:'as-type',onclick:()=>{view.type=t.id;onRender();},'data-focus':`type-${t.id}`},el('strong',{text:t.label}),el('span',{text:t.blurb}),el('small',{text:`${t.min} to ${t.max} songs${t.catalogue?' already out':''}${!t.partner&&Album.suggestFor(state,t.id).length<t.min?` · you have ${Album.suggestFor(state,t.id).length}`:''}${t.commit||t.catalogue?'':' · doesn\'t count toward a label deal'}`})))),
+      button('Open the desk',()=>onAction(copy=>Album.create(copy,{type:view.type}),made=>{view.id=made.id;}),{class:'ghost-button as-start'}))];
+  }
+  // One clear way in: the songs you have, in an order to argue with, or what it takes to get there.
+  function suggestion(s){
+    const label=projectType(s.type).label,name=/^EP$/.test(label)?'EP':label.toLowerCase(),plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+    if(!s.songIds.length){const next=s.written?['Record at the mic','mic']:['Write at the notebook','notebook'];
+      return el('section',{class:'as-suggest'},el('span',{class:'eyebrow',text:'START HERE'}),el('h2',{text:`${plural(s.need,'more recorded song')} for an EP`}),el('div',{class:'as-have',role:'img','aria-label':`${s.have} of ${s.have+s.need} songs ready`},...Array.from({length:s.have+s.need},(_,i)=>el('i',{class:i<s.have?'on':''}))),
+        el('p',{text:`You have ${s.have} of ${s.have+s.need} ready.${s.written?` ${plural(s.written,'written song')} ${s.written===1?'is':'are'} waiting to be recorded.`:''}`}),button(next[0],()=>onGo(next[1]),{class:'cta'}));}
+    return el('section',{class:'as-suggest'},el('span',{class:'eyebrow',text:'START HERE'}),el('h2',{text:`Your songs make ${/^[AEIOU]/.test(label)?'an':'a'} ${name}`}),
+      el('ol',{class:'as-preview'},...s.songIds.map(id=>state.songs.find(x=>x.id===id)).map((x,i)=>el('li',{},el('b',{text:pad(i+1)}),el('span',{text:x.title}),el('small',{text:`${C.songType(x).label} · ${x.quality}`})))),
+      el('p',{text:`A first order to work from. Move the tracks around to raise its cohesion.${s.more>0?` ${plural(s.more,'more song')} would make a full album.`:''}`}),
+      button('Put these on the desk',()=>onAction(copy=>Album.startSuggested(copy),made=>{view.id=made.id;}),{class:'cta'}));
   }
   function desk(){
-    const t=projectType(p.type),report=Album.evaluate(state,p),tracks=report?.tracks??Album.tracksOf(state,p),pool=Album.catalogue(state,p),why=Album.releaseBlocked(state,p),songs=p.items.filter(i=>i.kind==='song').length,act=(fn,after)=>onAction(copy=>fn(copy),after);
+    const t=projectType(p.type),report=Album.evaluate(state,p),tracks=report?.tracks??Album.tracksOf(state,p),pool=Album.catalogue(state,p),why=Album.releaseBlocked(state,p),missing=Album.contentBlocked(state,p),songs=p.items.filter(i=>i.kind==='song').length,act=(fn,after)=>onAction(copy=>fn(copy),after);
     const field=(label,control)=>el('label',{class:'as-field'},el('span',{text:label}),control);
     const select=(label,value,items,change)=>field(label,el('select',{'aria-label':label,'data-focus':label,disabled:!!view.pending,onchange:e=>change(e.target.value)},...items.map(([id,text])=>el('option',{value:id,text,selected:id===(value??'')}))));
     const setup=el('div',{class:'as-setup'},
@@ -76,8 +88,8 @@ export function renderAlbumStudio({state,view,root,onAction,onRender,onRelease,o
       pool.length?el('ul',{},...pool.map(songCard)):el('p',{class:'as-help',text:t.catalogue?'A compilation needs songs that have been out for a year.':songs?'Every song you have is on the desk.':'Nothing recorded yet. Write at the notebook, record at the mic, then come back.'}),
       el('h2',{text:'Interludes'}),el('div',{class:'as-interludes'},...INTERLUDES.map(x=>button(`+ ${x.label}`,()=>act(c=>Album.addInterlude(c,p.id,x.id)),{disabled:p.items.filter(i=>i.kind==='interlude').length>=MAX_INTERLUDES}))));
     const middle=el('main',{class:'as-desk','data-scroll':'desk'},setup,
-      p.items.length?list:el('p',{class:'as-empty',text:'The desk is clear. Put the first song down.'}),
-      el('div',{class:'as-under'},el('span',{text:`${songs} of ${t.sweet[0]} to ${t.sweet[1]} songs is the sweet spot`}),button('Reset sequence',()=>act(c=>Album.reset(c,p.id)),{disabled:!p.items.length})));
+      p.items.length?list:el('div',{class:'as-empty'},el('p',{text:'The desk is clear. Put the first song down, or start from an order to work on.'}),Album.suggestFor(state,p.type).length?button('Suggest a first order',()=>act(c=>Album.fill(c,p.id)),{class:'cta'}):null),
+      el('div',{class:'as-under'},el('span',{class:'as-needs',role:'status',text:missing?`Still needed · ${missing}`:'✓ Ready to come out'}),el('span',{text:`${songs} of ${t.sweet[0]} to ${t.sweet[1]} songs is the sweet spot`}),button('Reset sequence',()=>act(c=>Album.reset(c,p.id)),{disabled:!p.items.length})));
     const right=el('aside',{class:'as-report','data-scroll':'report','aria-label':'Project review'},
       report?cohesionBlock(report,{open:view.partsOpen??true}):el('p',{class:'as-help',text:'Cohesion appears once there is a song on the desk.'}),
       report?arcChart(report.line):null,

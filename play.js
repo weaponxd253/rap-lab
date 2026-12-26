@@ -874,7 +874,7 @@ function openBeats({type=null,back=null,producer=null,forSong=null}={}){
   if(busy)return;
   const written=state.songs.find(s=>s.status==='written');
   marketFocus??=audioEngine.focusMusic();
-  bl={tab:producer??'all',type:type??written?.type??'commercial',selected:null,back,forSong,producer,had:B.ensure(state).owned.map(b=>b.id),licenseType:'nonexclusive',filters:{search:'',era:'',genre:'',mood:'',sort:'quality'},loading:!catalogueReady()};
+  bl={tab:producer??'picks',type:type??written?.type??'commercial',selected:null,back,forSong,producer,had:B.ensure(state).owned.map(b=>b.id),licenseType:'nonexclusive',filters:{search:'',era:'',genre:'',mood:'',sort:'quality'},loading:!catalogueReady()};
   const view=bl;
   void B.loadCatalogue().then(()=>{if(bl===view){bl.loading=false;renderBeats();}}).catch(e=>{if(bl===view){bl.loading=false;bl.error=e.message;renderBeats();}});
   closePanel();
@@ -3048,7 +3048,7 @@ function openAlbumStudio(id=null){
 function renderStudioRoom(){
   const view=asView;if(!view)return;const p=view.id!=null?Art.Album.project(state,view.id):null;
   $('as-title').textContent=p?p.title||'Untitled project':'The album studio';$('as-meta').textContent=p?projectType(p.type).label:'Every record is a set of decisions';$('as-progress').textContent=view.pending?'Saving…':p?'Draft saved':'';
-  renderAlbumStudio({state,view,root:$('as-body'),onAction:studioChange,onRender:renderStudioRoom,onRollout:id=>exitAlbumStudio(()=>openRollout('project',id)),onRelease:id=>exitAlbumStudio(()=>releaseProject(id)),onSong:id=>exitAlbumStudio(()=>showDna(id))});
+  renderAlbumStudio({state,view,root:$('as-body'),onAction:studioChange,onRender:renderStudioRoom,onRollout:id=>exitAlbumStudio(()=>openRollout('project',id)),onRelease:id=>exitAlbumStudio(()=>releaseProject(id)),onSong:id=>exitAlbumStudio(()=>showDna(id)),onGo:spot=>exitAlbumStudio(()=>openPanel(spot))});
 }
 async function studioChange(run,done){
   const view=asView,career=state;if(!view||view.pending)return;view.pending=true;$('as-progress').textContent='Saving…';

@@ -5,6 +5,8 @@ import {artistryArt} from './artistry-art.js';
 import {PRODUCER_AIMS,directionOf} from './artistry-data.js';
 import {el,money} from './ui.js';
 import * as B from './beats.js';
+import {beatPicks} from './beat-picks.js';
+import {SONG_TYPES} from './career.js';
 import * as P from './production.js';
 import * as R from './producer-relations.js';
 import {PRODUCERS,LICENSE_TYPES} from './producer-data.js';
@@ -22,7 +24,8 @@ export function renderMarketplace({state,view,preview,onPreview,onStop,onAction,
   const all=PRODUCERS.flatMap(p=>B.library(state,p.id)),filters=view.filters;
   const openProfile=id=>change(()=>{view.tab=id;view.profileId=id;view.selected=null;view.requesting=false;});
   const profileId=view.profileId??producer?.id,profile=profileId&&B.producer(profileId);
-  const rows=(view.tab==='stash'?[B.house(view.type,state),...owned]:view.tab==='all'?all:producer?all.filter(b=>b.producer===producer.id):[])
+  const picks=view.tab==='picks',song=view.forSong!=null?state.songs.find(s=>s.id===view.forSong):null,typeName=(SONG_TYPES[view.type]?.label??'diss').toLowerCase();
+  const rows=picks?[]:(view.tab==='stash'?[B.house(view.type,state),...owned]:view.tab==='all'?all:producer?all.filter(b=>b.producer===producer.id):[])
     .filter(b=>(!filters.genre||b.genre===filters.genre)&&(!filters.mood||b.mood?.includes(filters.mood))
       &&(!filters.era||Math.floor((b.eraFrom??1984)/10)*10===Number(filters.era))
       &&(!filters.search||`${b.name} ${B.producerName(b)} ${b.genre??b.style} ${(b.mood??[]).join(' ')}`.toLowerCase().includes(filters.search.toLowerCase())))
@@ -32,7 +35,7 @@ export function renderMarketplace({state,view,preview,onPreview,onStop,onAction,
   document.getElementById('bt-meta').textContent=`${money(state.cash)} · ${B.unused(state).length}/${B.STASH} unused beats · ${owned.length} acquired`;
   document.getElementById('bt-progress').textContent=`${Cdate(state)} · producer marketplace`;
   document.getElementById('bt-room').style.backgroundImage=`url("${profile?.environment??'assets/backgrounds/beat-lab.webp'}")`;
-  const nav=[{id:'all',label:'All beats'},...PRODUCERS.map(p=>({id:p.id,label:p.short,sub:P.availability(state,p.id)?'Unavailable':p.tier})),
+  const nav=[{id:'picks',label:'For you'},{id:'all',label:'All beats'},...PRODUCERS.map(p=>({id:p.id,label:p.short,sub:P.availability(state,p.id)?'Unavailable':p.tier})),
     {id:'stash',label:'Beat stash'},{id:'commissions',label:`Commissions (${production.commissions.filter(c=>['pending','completed'].includes(c.status)).length})`},{id:'ledger',label:'Transactions'}];
   const tabs=el('div',{class:'market-tabs',role:'tablist','aria-label':'Marketplace sections'},...nav.map(t=>button(t.label,()=>change(()=>{view.tab=t.id;view.selected=null;view.profileId=PRODUCERS.some(p=>p.id===t.id)?t.id:null;view.requesting=false;}),
     {role:'tab','aria-selected':String(view.tab===t.id),title:t.sub??''})));
@@ -68,7 +71,8 @@ export function renderMarketplace({state,view,preview,onPreview,onStop,onAction,
       relation.history.length?el('details',{},el('summary',{text:'Collaboration history'}),...relation.history.slice(0,12).map(h=>el('p',{text:`Month ${h.month+1}: ${h.note}`}))):null)));
     if(view.requesting)content.append(commissionForm(profile));
   }
-  if(view.tab==='commissions'){
+  if(picks)content.append(...forYou());
+  else if(view.tab==='commissions'){
     content.append(el('h2',{text:'Custom production requests'}),el('p',{text:'These requests match existing catalog audio. Funds are held in refundable escrow until you accept delivery. No new audio is generated.'}));
     if(!production.commissions.length)content.append(el('p',{text:'Open a producer profile to request a production.'}));
     for(const c of [...production.commissions].reverse())content.append(el('article',{class:'commission-card'},cover(c.beat),el('div',{},el('h3',{text:`${B.producer(c.producerId).name} · ${c.status}`}),
@@ -92,7 +96,7 @@ export function renderMarketplace({state,view,preview,onPreview,onStop,onAction,
       content.append(el('article',{class:`market-row${beat.id===view.selected?' selected':''}${isOwned?' owned':''}`},
         button('',()=>{view.selected=beat.id;onRender();},{class:'market-select','aria-label':`Select ${beat.name}`,...(beat.id===view.selected?{'aria-pressed':'true'}:{})}),
         cover(beat),el('div',{class:'market-description'},el('h3',{text:beat.name}),el('p',{text:`${B.producerName(beat)} · ${beat.genre??B.STYLES[beat.style].label} · ${beat.bpm} BPM`}),
-          el('p',{text:`${(beat.mood??[]).join(', ')||'House production'} · Production quality ${beat.quality}`}),el('p',{text:isOwned?(ownership?.songId!=null?'Owned · used on a song':beat.id==='house'?'Free house loop':'Owned · in your stash'):unavailable??`Nonexclusive ${money(beat.lease)} · Exclusive ${money(beat.exclusive)}`})),
+          el('p',{text:`${(beat.mood??[]).join(', ')||'House production'} · Production quality ${beat.quality}, ${B.production(state.build,beat,view.type)} on your ${typeName} song`}),el('p',{text:isOwned?(ownership?.songId!=null?'Owned · used on a song':beat.id==='house'?'Free house loop':'Owned · in your stash'):unavailable??`Nonexclusive ${money(beat.lease)} · Exclusive ${money(beat.exclusive)}`})),
         el('div',{class:'market-row-buttons'},button(preview?.id===beat.id?'Stop preview':'Preview',()=>onPreview(beat)),button('Producer profile',()=>openProfile(beat.producer),{disabled:!B.producer(beat.producer)}))));
     }
   }
@@ -107,7 +111,23 @@ export function renderMarketplace({state,view,preview,onPreview,onStop,onAction,
     el('label',{},document.createTextNode('License'),typeSelect),button(pending?'Saving transaction…':q?`Acquire · ${money(q.cost)} · 1 action`:'Acquire',()=>onAction(options=>B.buy(state,selected.id,kind,{...options,expectedPrice:q.cost}),{audio:selected}),{disabled:!q||!!why}),
     el('p',{class:'market-license-note',role:'status',text:why??`${q.label} · ${q.maxSongs} song right · ${q.royaltyRate?Math.round(q.royaltyRate*100)+'% of artist streaming receipts':'no producer royalty'}${q.payer==='label'?' · recoupable label funding':''}. Instrumental usage rights do not transfer song masters.`}));
   const filterGroup=el('details',{class:'market-filter-group',open:view.filtersOpen??!matchMedia('(max-width:720px), (max-height:650px)').matches,ontoggle:e=>{view.filtersOpen=e.target.open;}},el('summary',{text:'Search and filters'}),filterBar);
-  panel.replaceChildren(tabs,...(!['ledger','commissions'].includes(view.tab)?[filterGroup]:[]),content,actions);
+  panel.replaceChildren(tabs,...(!['ledger','commissions','picks'].includes(view.tab)?[filterGroup]:[]),content,...(picks?[]:[actions]));
+
+  // A few beats you can have today, for the kind of song you're making, and why each one.
+  function forYou(){
+    if(view.loading)return [el('p',{role:'status',text:'Loading instrumental catalogs…'})];
+    if(view.error)return [el('p',{text:view.error}),button('Retry catalogue',onRetry)];
+    const r=beatPicks(state,view.type),bought=owned.filter(b=>!(view.had??[]).includes(b.id)).at(-1),types=Object.entries(SONG_TYPES);
+    return [bought?el('p',{class:'market-session',role:'status',text:`"${bought.name}" is in your stash. Pick it when you record.`}):null,
+      el('div',{class:'market-for'},el('h2',{text:song?`Beats for "${song.title}"`:'Beats for your next song'}),
+        el('div',{class:'market-types',role:'group','aria-label':'Kind of song'},...types.map(([id,t])=>button(t.label,()=>change(()=>{view.type=id;}),{'aria-pressed':String(view.type===id)}))),
+        el('p',{text:r.picks.length?`The number is the production you'd get. The free house loop gives ${r.house}.`:r.short?`Nothing you can afford beats the free house loop (${r.house}) yet. The closest is "${r.short.beat.name}" by ${B.producerName(r.short.beat)}, ${money(r.short.cost)}.`:`The free house loop (${r.house}) already suits this as well as anything you can get.`})),
+      ...r.picks.map(({beat,cost,value,why:reason})=>{const blocked=P.purchaseBlocked(state,beat,'nonexclusive');
+        return el('article',{class:'market-row market-pick'},cover(beat),el('div',{class:'market-description'},el('small',{class:'market-why',text:reason}),el('h3',{text:beat.name}),el('p',{text:`${B.producerName(beat)} · ${beat.genre??B.STYLES[beat.style].label} · ${beat.bpm} BPM`}),el('p',{text:(beat.mood??[]).join(', ')})),
+          el('div',{class:'market-value'},el('b',{text:String(value)}),el('small',{text:`+${value-r.house} over the loop`})),
+          el('div',{class:'market-row-buttons'},button(preview?.id===beat.id?'Stop preview':'Preview',()=>onPreview(beat)),button(blocked??`Lease · ${money(cost)} · 1 action`,()=>onAction(options=>B.buy(state,beat.id,'nonexclusive',{...options,expectedPrice:cost}),{audio:beat}),{disabled:!!blocked,class:'ghost-button market-lease'})));}),
+      el('div',{class:'market-more'},button(`Browse all ${all.length} beats`,()=>change(()=>{view.tab='all';}),{class:'ghost-button market-all'}),el('p',{text:'Other licenses, producers and filters are there too. A lease covers one song.'}))].filter(Boolean);
+  }
 
   function commissionForm(p){
     const files=B.library(state,p.id),genres=[...new Set(files.map(b=>b.genre))],moods=[...new Set(files.flatMap(b=>b.mood??[]))];

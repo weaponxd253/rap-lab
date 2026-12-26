@@ -74,6 +74,34 @@ export function toggleSingle(state,id,songId){
 // Back to the order the songs were made in: interludes go, roles go back to automatic.
 export function reset(state,id){const p=editable(state,id);p.items=p.items.filter(i=>i.kind==='song').sort((a,b)=>a.songId-b.songId).map(i=>({kind:'song',songId:i.songId}));return touch(state,p);}
 
+// ---------- a place to start ----------
+// The songs a project of this kind could hold today, best first. Songs waiting on another desk stay there.
+function usable(state,type){
+  const busy=new Set(drafts(state).flatMap(p=>p.items.map(i=>i.songId))),t=projectType(type),songs=state.songs.filter(s=>!busy.has(s.id)&&!songBlocked(state,{type,items:[]},s)).sort((a,b)=>(b.quality??0)-(a.quality??0)||a.id-b.id);
+  if(t.catalogue)return songs.slice(0,t.sweet[1]);
+  const fresh=songs.filter(s=>s.status==='recorded').slice(0,t.sweet[1]),out=songs.filter(s=>s.status==='released').slice(0,Math.min(fresh.length,t.sweet[1]-fresh.length));
+  return [...fresh,...out];
+}
+// A decent running order, not the best one: strong first and last, the rest as they were made. Finding better is the job.
+function firstOrder(state,songs){
+  if(songs.length<3)return songs;
+  const t=songs.map(s=>({s,dna:dnaOf(state,s)})),pick=f=>t.splice(t.indexOf([...t].sort((a,b)=>f(b)-f(a)||a.s.id-b.s.id)[0]),1)[0].s,first=pick(opens),last=pick(closes);
+  return [first,...t.map(x=>x.s).sort((a,b)=>a.id-b.id),last];
+}
+export const suggestFor=(state,type)=>firstOrder(state,usable(state,type)).map(s=>s.id);
+// What to do on an empty shelf: {type, songIds} to start with, or what's missing: {type, have, need, written}.
+export function suggest(state){
+  const n=usable(state,'studio').length,full=projectType('studio'),small=projectType('ep'),written=state.songs.filter(s=>s.status==='written').length;
+  const type=n>=full.min?'studio':'ep',songIds=suggestFor(state,type);
+  return songIds.length>=small.min?{type,songIds,more:type==='ep'?full.min-n:0}:{type:'ep',songIds:[],have:songIds.length,need:small.min-songIds.length,written};
+}
+export function fill(state,id){
+  const p=editable(state,id);if(p.items.length)throw new Error('There are songs on the desk already.');
+  const ids=suggestFor(state,p.type);if(!ids.length)throw new Error('There are no songs ready for this yet.');
+  p.items=ids.map(songId=>({kind:'song',songId}));return touch(state,p);
+}
+export function startSuggested(state){const s=suggest(state);if(!s.songIds.length)throw new Error('There are no songs ready for this yet.');const p=create(state,{type:s.type});return fill(state,p.id);}
+
 // ---------- the tracks as the engine hears them ----------
 export function tracksOf(state,p){
   return p.items.map((item,index)=>{
