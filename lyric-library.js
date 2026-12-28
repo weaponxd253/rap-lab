@@ -44,6 +44,14 @@ export function installLyricPacks(packs,{allowDraft=false}={}){
   development=allowDraft;loaded=false;return next.length;
 }
 installLyricPacks([foundation]);
+// A title from a line: its first clause if that's short, otherwise its first five words, never ending on a word that leaves it hanging.
+const HANGING=new Set("a an the and but or nor so yet cause cuz because if when while as than then that which who whose i i'm i'll i've i'd you you're he she it it's we they my your his her its our their this these those is are was were be am been to of in on at for with from by into like just not no don't can can't could would will won't got gotta still every some any how what where why let".split(' '));
+export function titleFrom(text){
+  const words=t=>t.replace(/[^\p{L}\p{N}'’ -]/gu,'').split(/\s+/).filter(Boolean),clause=words(String(text).split(/[,.;:!?—–]/)[0]);
+  const all=clause.length>=2?clause:words(String(text)),cut=all.length<=5?all:all.slice(0,5);
+  if(all.length>5)while(cut.length>1&&HANGING.has(cut.at(-1).toLowerCase().replace('’',"'")))cut.pop();
+  return cut.length>1||all.length<=2?cut.join(' '):all.slice(0,5).join(' ');
+}
 export const lyricEntries=()=>[...entries];
 export const lyricById=id=>byId.get(id)??null;
 export const lyricLibraryStatus=()=>({loaded,development,count:entries.length,drafts:entries.filter(e=>e.status==='draft').length,error:loadError});

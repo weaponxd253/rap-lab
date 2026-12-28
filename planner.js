@@ -150,7 +150,7 @@ export function suggestions(state,{all=false}={}){
     x.rank=n;x.fits=matches(x,am.wants);
   }
   list.sort((a,b)=>b.rank-a.rank);
-  if(step){list.unshift({id:`guide:${step.id}`,goal:step.goal,detail:step.detail(state),action:step.id==='show'?'perform':step.id,go:{write:'write',record:'record',release:'release',show:'venue'}[step.id],guide:true,rank:999,fits:true,
+  if(step){list.unshift({id:`guide:${step.id}`,goal:step.goal,detail:step.detail(state),action:step.id==='show'?'perform':step.id,go:{write:'write',record:'record',release:(id=>id==null?'release':`release:${id}`)(state.songs.find(s=>s.status==='recorded')?.id),show:'venue'}[step.id],guide:true,rank:999,fits:true,
     song:step.id==='record'?state.songs.find(s=>s.status==='written')?.id:step.id==='release'?state.songs.find(s=>s.status==='recorded')?.id:undefined});
     const act=list[0].action;for(let i=list.length-1;i>0;i--)if(list[i].action===act&&(list[i].rank<70||act!=='interview'))list.splice(i,1);}
   if(all)return list;
@@ -220,7 +220,7 @@ export function view(state){
   // Why it can't be started this minute, if it can't. Something later in the plan (a rest) may fix it.
   for(const r of rows)if(r.when!=='gone')r.why=!r.action?null:C.blocked(state,r.action,r.song??undefined)??(r.action==='record'&&r.song==null&&!state.songs.some(s=>s.status==='written')?'Write it first.':null);
   const planned=rows.filter(r=>r.when==='now').reduce((n,r)=>n+r.actions,0),used=C.ACTIONS_PER_WEEK-state.actionsLeft;
-  return {items:rows,used,planned:used+planned,left:now.left,energy:Math.round(now.energy),next:{planned:C.ACTIONS_PER_WEEK-next.left,energy:Math.round(next.energy)},done:p.done,auto:p.auto,out:state.actionsLeft<=0};
+  return {items:rows,used,ahead:planned,planned:used+planned,left:now.left,energy:Math.round(now.energy),next:{planned:C.ACTIONS_PER_WEEK-next.left,energy:Math.round(next.energy)},done:p.done,auto:p.auto,out:state.actionsLeft<=0};
 }
 // The next thing to start: the first of the plan you can do now, else the best suggestion you can do now, else rest or the end of the week.
 export function next(state){

@@ -207,7 +207,7 @@ export class HomeScene extends Phaser.Scene{
   enter(){if(this.room.door)this.fade(this.artist,true);return this.walkTo(IDLE.x,IDLE.y,IDLE.face);}
   goToHotspot(id){this.byKeys=false;const h=HOTSPOTS.find(h=>h.id===id)??HOTSPOTS.at(-1);return this.walkTo(h.stand.x,h.stand.y,h.stand.face);}
   // The player chose a hotspot: walk there, then tell the page (through the game's event bus).
-  async use(id){if(await this.goToHotspot(id))this.game.events.emit('home-hotspot',id);}
+  async use(id){if(await this.goToHotspot(id)&&this.controls)this.game.events.emit('home-hotspot',id);}
   // Turn player control on or off, e.g. while a panel is open.
   setControls(on){this.controls=on;if(!on){this.hovered=null;if(this.keyWalking){this.keyWalking=false;this.artist.stop();this.artist.setFrame(frameIndex(this.facing));}}this.refreshHighlight();}
   // Animate the artist doing an action: walk to the right object (out the door for a show).

@@ -5,6 +5,7 @@ import {syllables} from './lyric-language.js';
 // Options have no fixed score: what you pick is scored on how it fits together. Ratings decide what's offered;
 // the score then moves the song around what your ratings predict, measured against your own par.
 import {rating,skill} from './freestyle.js';
+import {titleFrom} from './lyric-library.js';
 import * as C from './career.js';
 import * as R from './rivals.js';
 import {label as labelInfo} from './labels.js';
@@ -49,7 +50,7 @@ function pickWeighted(pool,weight,random){
 }
 function draw(pool,n,weight,random){const out=[];pool=[...pool];while(out.length<n&&pool.length){const x=pickWeighted(pool,weight,random);out.push(x);pool=pool.filter(p=>p!==x);}return out;}
 const shuffle=(a,random)=>a.map(x=>[random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
-const titleCase=t=>t.replace(/[,.!?]/g,'').split(' ').slice(0,5).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+const titleCase=t=>titleFrom(t).split(' ').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
 
 // ---------- what your ratings open ----------
 // Which rating unlocks a verse line: unconventional lines need Creativity, devices Wordplay, images Storytelling, the rest Lyricism.

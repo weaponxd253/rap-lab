@@ -32,13 +32,13 @@ export function renderPlanner({state,root,open,busy,on}){
     el('button',{type:'button',class:'pl-go',disabled:busy,'data-key':`idea${x.id}`,title:`Start now: ${x.goal}`,onclick:()=>on.start(x)},pic(iconFor(x),'pl-icon'),
       el('span',{},el('strong',{text:x.goal}),el('small',{text:x.detail}),el('small',{class:'pl-cost',text:`${x.action?Nx.cost(state,x.action):'Free'}${x.expires?' · runs out soon':''}`}))),
     el('button',{type:'button',class:'pl-add',disabled:busy,'data-key':`add${x.id}`,'aria-label':`Add ${x.goal} to the plan`,text:'+ Plan',onclick:()=>on.add(x)}));
-  // The word "actions" goes on a closed phone bar, where there's no room for it.
-  const summary=v.out?['No actions left']:[`${v.planned}/${C.ACTIONS_PER_WEEK} `,el('span',{class:'pl-words',text:'actions '}),'planned'];
+  // The actions already used go on a closed phone bar, where there's no room for them.
+  const summary=v.out?['No actions left']:[`${v.ahead} planned`,el('span',{class:'pl-words',text:` · ${v.used} used`})];
   root.classList.toggle('open',open);
   root.replaceChildren(
     el('header',{class:'pl-head'},
       el('button',{type:'button',class:'pl-toggle','aria-expanded':String(open),'aria-controls':'planner-body','data-key':'toggle',title:open?'Fold the planner away':'Open the planner',onclick:on.toggle},
-        el('span',{class:'pl-title'},el('strong',{text:'Your week'}),el('small',{text:`${C.dateLabel(state)} · ${C.weekLabel(state)}`})),
+        el('span',{class:'pl-title'},el('strong',{text:'Your week'}),el('small',{text:C.weekLabel(state)})),
         el('span',{class:'pl-count'},el('b',{},...summary),pips(v)),el('span',{class:'pl-chev','aria-hidden':'true',text:open?'▾':'▴'})),
       !open&&n?el('button',{type:'button',class:'pl-next',disabled:busy,'data-key':'peek',onclick:()=>n.go==='end'?on.end():on.start(n)},el('b',{text:'Next: '}),n.goal):null),
     el('div',{class:'pl-body',id:'planner-body',hidden:!open},

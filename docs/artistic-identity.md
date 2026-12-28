@@ -32,6 +32,8 @@ Chemistry uses the existing producer relationship. It rises with sessions, sugge
 
 ## The album studio
 
+**Where it starts.** The shelf opens with one way in (`suggest` in `album-studio.js`). With three or more songs it shows them as an EP, or as a studio album from six, and puts them on the desk in one press. With fewer it says how many are missing and leads to the mic or the notebook. The suggested order is only decent: a strong opener and closer, the rest in the order they were made, so moving tracks still raises cohesion. The desk always says what's still needed before the project can come out.
+
 Drag with a mouse, pen or finger (hold briefly, or start sideways), or use the arrow buttons, or focus a track and press ↑, ↓ or Delete. Drafts save after every change, up to twelve. Up to two singles and three interludes. An album deal counts a project of at least six songs, half of them new. Opener and closer follow position; other roles are automatic unless you set them.
 
 | Cohesion part | Weight |

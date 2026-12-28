@@ -36,3 +36,5 @@
 @media(max-width:1200px){.stage-layout{grid-template-columns:minmax(0,1fr) 290px;gap:22px}}
 @media(max-width:960px){.stage-layout{grid-template-columns:1fr}}
 @media(max-width:740px){.stage-main{padding:24px 18px 32px}}
+/* On an upright phone the stage takes its upright layout, if the box is tall enough for one. */
+@media(max-width:700px) and (orientation:portrait){.stage-game{aspect-ratio:auto;height:min(76svh,680px)}}

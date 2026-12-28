@@ -168,3 +168,18 @@ test('a career saved before the planner opens with an empty one',()=>{
   const s=career('legend',3);delete s.planner;const back=JSON.parse(JSON.stringify(s));
   assert.equal(Plan.view(back).items.length,0);assert.ok(Recap.view(back).title);World.endWeek(back);assert.ok(back.planner.mark);
 });
+test('the first steps go to the song itself, not to a page to find it on',()=>{
+  const b=freshBuild();b.name='New';const s=C.startCareer(b);C.ensureWeeks(s);Week.begin(s);if(!s.guide)G.startGuide(s);
+  s.stats.releases=0;s.songs.push({id:7,title:'Seven',type:'lyrical',status:'recorded',quality:60,parts:{},pen:.6,month:0});
+  s.guide.step=2;const x=Plan.suggestions(s,{all:true}).find(x=>x.guide);
+  assert.equal(x.action,'release');assert.equal(x.go,'release:7');
+});
+test('a mixed song says so, with the mix it got',()=>{
+  const s=fresh();s.songs.push({id:3,title:'Three',type:'lyrical',status:'recorded',quality:70,pen:.6,month:0,mix:{by:'room'},parts:{delivery:70,production:60,mix:50}});
+  let x=Flow.after(s,'recorded',3);assert.equal(x.eyebrow,'Recording complete');assert.ok(!x.stats.some(([k])=>k==='Mix'));
+  s.songs.at(-1).mix={by:'you'};s.songs.at(-1).parts.mix=81;x=Flow.after(s,'recorded',3);
+  assert.equal(x.eyebrow,'Recorded and mixed');assert.match(String(x.stats.find(([k])=>k==='Mix')[1]),/81/);
+});
+test('the week counts what is planned apart from what is used',()=>{
+  const s=fresh();s.actionsLeft=5;const v=Plan.view(s);assert.equal(v.used,2);assert.equal(v.ahead,0);assert.equal(v.planned,2);
+});

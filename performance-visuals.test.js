@@ -22,7 +22,7 @@ globalThis.matchMedia=()=>({matches:false});
 function sceneFor(Scene,options={}){
   const scene=new Scene();scene.init({build:freshBuild(),...options});scene.drawn=[];scene.loaded=[];
   function item(kind,args){const data={},obj={kind,args,anims:{},destroyed:false};
-    for(const name of ['setOrigin','setScale','setBlendMode','setAlpha','setAngle','setDisplaySize','setCrop','setTint','setDepth','setText','setLetterSpacing','on','play'])obj[name]=()=>obj;
+    for(const name of ['setOrigin','setScale','setBlendMode','setAlpha','setAngle','setDisplaySize','setCrop','setTint','setDepth','setText','setLetterSpacing','on','play','add'])obj[name]=()=>obj;
     obj.setData=(k,v)=>(data[k]=v,obj);obj.getData=k=>data[k];obj.setFrame=n=>(obj.frame=n,obj);obj.destroy=()=>obj.destroyed=true;
     scene.drawn.push(obj);return obj;
   }

@@ -104,8 +104,9 @@ function renderCharacter(){
 function renderPanel(direction){
   const panel=$('create-panel'),step=STEPS[d.step];
   const body=el('div',{class:`panel-inner ${direction>0?'enter-forward':direction<0?'enter-back':''}`},
-    el('div',{class:'eyebrow',text:d.step===LAST?'ONE LAST LOOK':`CREATE YOUR ARTIST · STEP ${d.step+1} OF 4`}),...step.render());
-  panel.replaceChildren(body);panel.scrollTop=0;
+    el('div',{class:'eyebrow',text:d.step===LAST?'ONE LAST LOOK':`CREATE YOUR ARTIST · STEP ${d.step+1} OF ${STEPS.length}`}),...step.render());
+  // On a phone the whole screen scrolls instead of the panel: a new step starts at the top of both.
+  panel.replaceChildren(body);panel.scrollTop=0;if(direction)$('create').scrollTop=0;
 }
 function renderNav(){
   $('create-back').disabled=d.step===0;$('create-back').onclick=()=>goStep(d.step-1);
@@ -172,7 +173,7 @@ async function figure(c){const l=await ready(built(c)),i=new Image();i.src=l.spr
 function renderGrooming(){
   const h=hairNow(),hc=wearing().hairColor??null,bare=W.without(d.outfit,'hat'),made=isReady();
   return [...heading('Fresh out of the chair',made?'Pick a hair color. The barber in town can change it later.':'Pick a cut, a color and any makeup. All of it can change later.'),
-    made?toOwn(`${LOOKS.find(l=>l.id===face()).name} was painted with this hair, so the cut stays. Artists you build yourself choose from ${W.HAIRS.filter(x=>x.plain).length}.`)
+    made?toOwn(`This artist is painted with this hair, so the cut stays. Build your own artist to choose from ${W.HAIRS.filter(x=>x.plain).length} cuts.`)
       :field('Hairstyle',cards('Hairstyle',...W.cutsFor(face()).map(x=>card({key:`hair-${x.id}`,label:x.label,on:h===x.id,run:()=>{d.body={...d.body,hair:x.id};},pic:()=>bust(wearing({outfit:bare,body:{hair:x.id,makeup:null}}))})))),
     h==='shaved'?null:field('Hair color',dots('Hair color','color',[[null,'As drawn',W.AS_MADE],...W.HAIR_COLOURS.map(c=>[c.hex,c.label,c.hex])],hc,v=>{d.body={...d.body,hairColor:v};})),
     d.outfit.hat&&!made?el('p',{class:'cr-note',text:'You\'re wearing a hat, so the pictures here leave it off.'}):null,
@@ -242,7 +243,9 @@ function directions(){
       const b=applyPreset(d.build,p.id),group=GROUPS.find(g=>g.id===p.id);
       return el('button',{type:'button',class:'preset-card',role:'radio','data-preset':p.id,'aria-checked':String(d.preset===p.id),onclick:()=>{
           if(d.preset&&d.preset!==p.id&&!samePicks(d.build.picks,PRESETS.find(x=>x.id===d.preset)?.picks??{})&&!confirm('This replaces the influences you picked. Continue?'))return;
-          d.preset=p.id;d.build=applyPreset(d.build,p.id);keepPlace();hint('');}},
+          d.preset=p.id;d.build=applyPreset(d.build,p.id);if(p.id==='custom')d.dna=true;keepPlace();hint('');
+          // A blank slate has points to spend, further down: go to them.
+          if(p.id==='custom')document.querySelector('.cr-dna')?.scrollIntoView({block:'start'});}},
         el('div',{class:'preset-head'},el('strong',{text:p.label}),el('span',{class:'preset-ovr',text:`${overall(b)} OVR`})),
         el('span',{class:'preset-focus',text:group?`${group.label} focus`:p.id==='custom'?'Blank slate':'Balanced'}),
         el('p',{text:p.career}),
@@ -287,6 +290,7 @@ function pickOption(id,i){
 function renderDnaGroup(){$('dna-group').replaceChildren(...dnaCards());}
 
 // ---------- a last look ----------
+const pointsLeft=()=>BUDGET-spent(d.build);
 function renderPreview(){
   const b=d.build,era=ERAS.find(e=>e.id===b.era),type=archetype(b),look=show.look??baseLook(b);
   return [...heading('Ready to go?','Check your artist, then choose what you want to be remembered for.'),
@@ -297,6 +301,7 @@ function renderPreview(){
           el('div',{class:'fc-ovr'},el('strong',{text:String(overall(b))}),el('span',{text:'OVR'}))),
         el('div',{class:'fc-groups'},...GROUPS.map(g=>el('div',{},el('span',{class:'fc-group',text:g.label}),
           ...g.attributes.map(id=>{const a=ATTRIBUTES.find(a=>a.id===id);return el('div',{class:'fc-stat'},el('b',{text:String(rating(b,id))}),el('span',{text:a.short}));})))))),
+    pointsLeft()?el('p',{class:'points-left',role:'status'},el('span',{text:`You still have ${pointsLeft()} strength point${pointsLeft()===1?'':'s'} to spend. They don't carry over into the career.`}),el('button',{type:'button',class:'ghost-button',text:'Spend them',onclick:()=>{d.dna=true;goStep(STEPS.findIndex(s=>s.id==='identity'));document.querySelector('.cr-dna')?.scrollIntoView({block:'start'});}})):null,
     el('p',{class:'start-line',text:`You start at 18 in ${b.startYear??era.year}, in a bedroom studio in ${b.scene}, with $${(DIFFICULTIES[d.difficulty]??DIFFICULTIES.normal).cash.toLocaleString('en-US')} and no fans.`}),
     el('div',{class:'field'},el('span',{id:'ambition-label',text:'YOUR AMBITION · HOW YOUR LEGACY IS SCORED'}),
       el('div',{class:'ambition-grid',role:'radiogroup','aria-labelledby':'ambition-label'},...Object.entries(C.AMBITIONS).map(([id,a])=>el('button',{type:'button',class:'chip ambition',role:'radio','data-ambition':id,'aria-checked':String(d.ambition===id),
@@ -318,5 +323,5 @@ async function begin(){
   if(old)await deleteCareer(id);
   careers[id]=G.startGuide(C.startCareer(b,{ambition:d.ambition,difficulty:d.difficulty,artistId:id}));R.ensure(careers[id]);L.ensure(careers[id]);touch(careers[id]);
   remove(KEYS.create);requestIntro();
-  await fadeThrough(()=>go(`#career/${id}`),250);
+  await fadeThrough(()=>go(`#career/${id}`,{replace:true}),250);
 }

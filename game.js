@@ -11,7 +11,7 @@ import {$,el,toast,fmt,money,artistName,cap,fadeThrough,EXPRESSION_X} from './ui
 import {careers,byRecent,latestActive,onSaveProblem} from './storage.js';
 import {openSaves,saveNotice} from './save-ui.js';
 import {openCreate} from './create.js';
-import {openPlay,closePlay} from './play.js';
+import {openPlay,closePlay,goBack} from './play.js';
 import * as Display from './display.js';
 import {setAudioScene} from './audio-scenes.js';
 Display.apply();
@@ -24,7 +24,8 @@ export function show(screen){
   if(screen!=='play')closePlay();
   document.body.dataset.screen=screen;
 }
-export const go=hash=>{if(location.hash===hash)route();else location.hash=hash;};
+// replace: the page you're on drops out of the browser's history, so Back doesn't return to it.
+export const go=(hash,{replace=false}={})=>{if(location.hash===hash)route();else if(replace)location.replace(hash);else location.hash=hash;};
 
 // ---------- menu ----------
 function openMenu(){
@@ -78,10 +79,17 @@ function route(){
     const id=hash.slice(7),state=careers[id];
     if(!state){history.replaceState(null,'',location.pathname);openMenu();return;}
     if(state.ended){openLegacy(state);return;}
-    show('play');openPlay(id);return;
+    show('play');openPlay(id);guardBack();return;
   }
   openMenu();
 }
 addEventListener('hashchange',route);
+// The browser's Back (the swipe on a phone) does what Esc does while you play: it closes what's open, or offers to leave.
+// With nothing open it goes to the menu. An extra step in the history catches it.
+const guardBack=()=>{if(!history.state?.play)history.pushState({play:true},'');};
+addEventListener('popstate',()=>{
+  if(document.body.dataset.screen!=='play'||!location.hash.startsWith('#career/')||history.state?.play)return;
+  if(goBack())guardBack();else go('#',{replace:true});
+});
 $('create-exit').onclick=()=>go('#');
 route();

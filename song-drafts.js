@@ -3,6 +3,8 @@ import * as C from './career.js';
 import * as B from './beats.js';
 import * as Production from './production.js';
 import * as Library from './lyric-library.js';
+import {passageCraft,HOOK_KINDS} from './lyric-craft.js';
+import {writeLevel,assistLevel,verseRange,HOOK_RANGE} from './write-rules.js';
 import {LYRIC_CONFIG} from './lyric-config.js';
 import {rating,skill} from './freestyle.js';
 import * as R from './rivals.js';
@@ -131,6 +133,23 @@ export function readiness(state,draft){
   if(!B.find(state,draft.instrumental?.id,draft.type))return 'The selected instrumental no longer has an unused song right. Choose another beat.';
   return null;
 }
+// How well each line follows the ones before it, by section id: {score, why}. A line the artist drafted for you counts as
+// an ordinary one, however it landed; revise it and it's yours.
+export const isHook=section=>HOOK_KINDS.includes(section.kind);
+const freeForm=draft=>draft.style==='experimental-rap'&&(draft.pattern??'free')==='free';
+export function lineCraft(draft,sectionId,entry,index){
+  const section=draft.sections.find(s=>s.id===sectionId),hook=HOOK_KINDS.includes(section.kind);
+  return passageCraft(entry,{hook,free:freeForm(draft),before:section.entries.slice(0,index??section.entries.length),
+    others:section.entries.slice(index==null?section.entries.length:index+1).concat(draft.sections.filter(s=>s!==section&&s.repeatOf!==section.id&&section.repeatOf!==s.id&&!HOOK_KINDS.includes(s.kind)).flatMap(s=>s.entries))});
+}
+function songCraft(draft,strength,hookStrength){
+  const range=verseRange(strength),verses=[],hooks=[],hasHook=draft.sections.some(isHook);let own=0,all=0;
+  for(const section of draft.sections){if(section.repeatOf)continue;const hook=HOOK_KINDS.includes(section.kind),{par}=hook?HOOK_RANGE:range;
+    section.entries.forEach((e,i)=>{all++;if(!e.assisted)own++;(hook?hooks:verses).push(e.assisted?par:lineCraft(draft,section.id,e,i).score);});}
+  const level=(s,list,r)=>list.length?writeLevel(s,mean(list),r):assistLevel(s),best=s=>writeLevel(s,1,HOOK_RANGE),n=x=>Math.round(100*x);
+  const lyrics=level(strength,verses,range);   // a song with no hook is carried by its verses
+  return {lyrics:n(lyrics),hook:n(hasHook?level(hookStrength,hooks,HOOK_RANGE):lyrics),hooked:hooks.length>0,versed:verses.length>0,own,all,assist:{lyrics:n(assistLevel(strength)),hook:n(assistLevel(hasHook?hookStrength:strength))},best:{lyrics:n(best(strength)),hook:n(best(hookStrength))}};
+}
 export function evaluateDraft(state,draft){
   const verses=[],hooks=[],hookIds=[],previous=[],ids=[],opening=[];
   for(const section of draft.sections){if(section.repeatOf)continue;for(const entry of section.entries){const context=contextFor(state,draft,section.id);context.previous=[...previous];const score=Library.passageFeedback(entry,context);
@@ -141,10 +160,8 @@ export function evaluateDraft(state,draft){
   const attrs=id=>skill(rating(state.build,id));
   const recipe=draft.approach==='spontaneous'?{freestyle:.3,wordplay:.25,delivery:.2,flow:.15,creativity:.1}:draft.style==='storytelling'?{storytelling:.5,lyricism:.2,creativity:.15,versatility:.15}:draft.style==='experimental-rap'?{creativity:.5,versatility:.3,wordplay:.2}:draft.style==='technical-lyricism'?{lyricism:.4,wordplay:.3,technical:.15,creativity:.15}:C.SONG_TYPES[draft.type]?.recipe??R.STRATEGIES[draft.ctx?.strategy]?.recipe??C.SONG_TYPES.lyrical.recipe;
   const pen=Object.entries(recipe).reduce((n,[id,weight])=>n+attrs(id)*weight,0);
-  const experimental=draft.style==='experimental-rap',risk=mean(verses.map(s=>s.risk?1:0));
-  const lyrics=clamp(100*(pen+(artistry-.6)*.35+(experimental?risk*(attrs('creativity')+attrs('versatility'))*.025:0)));
-  const hook=hooks.length?clamp(100*(attrs('hitmaking')*.5+attrs('creativity')*.15+attrs('versatility')*.2+attrs('flow')*.15+(hookPotential-.6)*.3)):Math.round(pen*100);
-  return {lyrics:Math.round(lyrics),hook:Math.round(hook),coherence:Math.round(coherence*100),originality,technical:Math.round(mean(verses.map(s=>s.rhyme.value))*100),hookPotential:Math.round(hookPotential*100),artistry:Math.round(artistry*100),risk:Math.round(risk*100),heuristic:true};
+  const risk=mean(verses.map(s=>s.risk?1:0)),hookPen=attrs('hitmaking')*.5+attrs('creativity')*.15+attrs('versatility')*.2+attrs('flow')*.15;
+  return {...songCraft(draft,clamp(pen,0,1),clamp(hookPen,0,1)),coherence:Math.round(coherence*100),originality,technical:Math.round(mean(verses.map(s=>s.rhyme.value))*100),hookPotential:Math.round(hookPotential*100),artistry:Math.round(artistry*100),risk:Math.round(risk*100),heuristic:true};
 }
 export function fillDraft(state,id,{sectionId=null,...options}={}){
   return edit(state,id,(copy,d)=>{let picks=0,reason=null;
@@ -152,7 +169,7 @@ export function fillDraft(state,id,{sectionId=null,...options}={}){
       while(sectionLines(section)<section.target&&picks<LYRIC_CONFIG.maxNpcPassages){const repeated=['hook','pre-chorus','ad-libs'].includes(section.kind),exclude=repeated?[]:section.entries.map(e=>e.id);
         const result=Library.selectLyrics(contextFor(copy,d,section.id),{seed:`${d.id}:assist:${d.revision}:${section.id}:${picks}`,count:3,exclude});
         if(!result.options.length){reason=exclude.length?'Distinct passages are exhausted. Shorten this section, add a suitable secondary concept, or explicitly select a callback.':result.reason;break;}
-        const random=B.seeded(`${d.id}:pick:${picks}:${d.revision}`),chosen=result.options[Math.floor(random()*result.options.length)].entry;section.entries.push(snapshot(chosen));remember(copy,chosen);picks++;
+        const random=B.seeded(`${d.id}:pick:${picks}:${d.revision}`),chosen=result.options[Math.floor(random()*result.options.length)].entry;section.entries.push({...snapshot(chosen),assisted:true});remember(copy,chosen);picks++;
       }
     }
     d.shortage=reason;markChanged(copy,d,d.approach==='spontaneous'?'spontaneous-ideas':'assisted-writing',{picks});if(!readiness(copy,d))d.status='ready';return d;
@@ -167,7 +184,7 @@ function songSnapshot(draft){return {version:1,id:draft.id,revision:draft.revisi
 export function finishDraft(state,id,options={}){
   return edit(state,id,(copy,d)=>{const why=readiness(copy,d);if(why)throw new Error(why);const existing=d.songId!=null?copy.songs.find(s=>s.id===d.songId):null;
     if(existing&&d.savedRevision===d.revision)return existing;
-    const quality=evaluateDraft(copy,d),extra={...(d.type==='diss'?{target:d.ctx.target,strategy:d.ctx.strategy}:{}),title:d.title==='Untitled song'?(d.sections.flatMap(s=>s.entries)[0]?.lines[0]??'New song').replace(/[^\p{L}\p{N} ']/gu,'').split(' ').slice(0,5).join(' '):d.title,
+    const quality=evaluateDraft(copy,d),extra={...(d.type==='diss'?{target:d.ctx.target,strategy:d.ctx.strategy}:{}),title:d.title==='Untitled song'?Library.titleFrom(d.sections.flatMap(s=>s.entries)[0]?.lines[0]??'New song'):d.title,
       direction:d.direction||null,lines:songLines(d),lyricDraft:songSnapshot(d),instrumental:structuredClone(d.instrumental),musicIntent:{...d.musicIntent,concept:d.concept},songwritingFeedback:quality,lyricCredits:[{artistId:copy.artistId,role:'writer'},...d.collaborators.map(artistId=>({artistId,role:'collaborator'}))],parts:{lyrics:quality.lyrics,hook:quality.hook}};
     let song=existing;
     if(!song){const blocked=C.blocked(copy,'write');if(blocked)throw new Error(blocked);C.spend(copy,'write');song=C.draft(copy,d.type,d.type==='diss'?R.STRATEGIES[d.ctx.strategy].recipe:C.SONG_TYPES[d.type].recipe,B.seeded(`lyric-finish:${d.id}`),extra);d.songId=song.id;}
@@ -175,7 +192,7 @@ export function finishDraft(state,id,options={}){
     song.pen=quality.lyrics/100;d.status='ready';d.savedRevision=d.revision;d.title=song.title;
     song.musicReception=Music.evaluate(copy,song);
     const concepts=ensure(copy).recentConcepts;concepts.push({concept:d.concept,month:copy.month,songId:song.id});concepts.splice(0,Math.max(0,concepts.length-24));
-    C.addLog(copy,`Saved "${song.title}" from ${ACTIVITIES[d.type]}: lyrics ${quality.lyrics}, hook ${quality.hook}. Ready for the existing recording workflow.`,'info');return song;
+    C.addLog(copy,`Saved "${song.title}" from ${ACTIVITIES[d.type]}: lyrics ${quality.lyrics}, hook ${quality.hook}. Ready to record.`,'info');return song;
   },options);
 }
 export function recordingBlocked(state,song){

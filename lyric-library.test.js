@@ -56,3 +56,9 @@ test('career references require existing recorded evidence',()=>{
   const evidence=L.careerEvidence(state({pastDeals:[{reason:'bought'}],liveBadges:{'sold-out':{month:1}},rivals:{rel:{'young-kade':{status:'rival',mutual:10,intensity:40,incoming:{title:'A diss'},rounds:[{by:'battle',winner:'them'}]}}},politics:{history:[{id:'producers'}]}}));
   for(const event of ['left-label','first-sold-out-show','betrayed','active-rivalry','diss-received','lost-rap-battle','label-disagreement'])assert.ok(evidence.has(event),event);
 });
+test('a title taken from a line never stops in the middle of a thought',()=>{
+  const {titleFrom,lyricEntries}=L;
+  for(const [line,title] of [["Paper's only paper and it burns","Paper's only paper"],['Every brick I laid, I laid it on my own','Every brick I laid'],['Give me eight bars and a kick drum','Give me eight bars'],
+    ['Money in the mattress cause the bank said no','Money in the mattress'],['Run it back','Run it back'],['No','No'],['They said slow down, I sped up','They said slow down']])assert.equal(titleFrom(line),title);
+  for(const e of lyricEntries())for(const line of e.lines){const t=titleFrom(line);assert.ok(t.length>0&&t.split(' ').length<=5,line);}
+});
