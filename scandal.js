@@ -12,8 +12,6 @@ import * as E from './era.js';
 import * as Ind from './industry.js';
 import {writer} from './writer-data.js';
 
-// Off until the numbers are agreed. While it's off, a secret that comes out costs a flat amount (writers.js).
-export const SCANDAL={on:false};
 export const ANSWER=2,WATCH=6,FIGHT=4,APART=6,MOST=50,FANS=.0008;
 // How much of the full cost each ending leaves you with.
 export const COST={admit:.5,caught:1.5,stuck:1,faded:.4,settle:.25,record:.35,recordProof:.4,won:.35,lost:1.15};
@@ -135,7 +133,7 @@ export function onBattle(state,id,won){
   return end(state,x,won?{part:COST.won,ending:'won',line:`Beat ${n} with no paper. The talk about "${x.title}" got quieter.`}:{part:COST.lost,out:true,ending:'lost',line:`Lost to ${n} with no paper, and now people are sure about "${x.title}".`});
 }
 export function monthly(state){
-  if(!SCANDAL.on||state.ended)return;const x=current(state);
+  if(state.ended)return;const x=current(state);
   // After a quiet year people let it go, a little.
   if(state.authenticity&&Auth.value(state)<Auth.START&&!x&&state.month-ensure(state).last>=12&&(state.month-state.scandal.last)%12===0)Auth.move(state,4,'Another year with nothing new. People move on.');
   if(!x){if(W.secrets(state).every(q=>q.warned==null)&&state.month-(state.scandal?.last??-99)>=APART)rumor(state);return;}

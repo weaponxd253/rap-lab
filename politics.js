@@ -22,7 +22,6 @@ import * as Books from './finance.js';
 import {runsOwn} from './deal-types.js';
 import * as Writers from './writers.js';
 import * as Auth from './authenticity.js';
-import {SCANDAL} from './scandal.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -405,7 +404,7 @@ export const EVENTS={
 
   // 28. The label would rather somebody else wrote the next one.
   penman:{title:'Their writer, your name',cooldown:36,
-    when:(s)=>SCANDAL.on&&s.deal&&head(s)&&s.deal.satisfaction!==undefined&&s.deal.satisfaction<58&&s.songs.filter(x=>x.status==='released').length>=3&&!s.writers?.covered?{from:head(s),label:s.deal.label}:null,
+    when:(s)=>s.deal&&head(s)&&s.deal.satisfaction!==undefined&&s.deal.satisfaction<58&&s.songs.filter(x=>x.status==='released').length>=3&&!s.writers?.covered?{from:head(s),label:s.deal.label}:null,
     text:(s,e)=>'The next one needs a professional on it. We have people. Nobody has to know, and we\'ll cover the fee until it earns.',
     choices:{
       take:{label:'Let them pay for a writer',detail:'For six months, the next writer you hire goes on what you owe the label.',go:(s,e)=>{Writers.ensure(s).covered={label:e.label,until:s.month+Writers.COVER};sat(s,5,'You agreed to work with a writer');

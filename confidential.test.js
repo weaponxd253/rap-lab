@@ -5,6 +5,7 @@ import * as Art from './artistry.js';
 import * as D from './song-drafts.js';
 import * as WR from './songwriting.js';
 import * as W from './writers.js';
+import * as Scandal from './scandal.js';
 import * as Auth from './authenticity.js';
 import * as Rights from './rights.js';
 import * as Books from './finance.js';
@@ -61,7 +62,8 @@ test('there is a warning before it comes out, and settling ends it',()=>{
     s.month+=answer?1:1;if(!answer)W.monthly(s);return {s,song,h};
   };
   const quiet=run(true);assert.equal(W.warnings(quiet.s).length,0);assert.equal(Auth.value(quiet.s),60);assert.equal(Books.check(quiet.s).personal,0);
-  const {s,song,h}=run(false);assert.ok(W.isOut(s,h));assert.equal(Auth.value(s),35);assert.match(s.authenticity.log[0].why,/came out/);
+  const {s,song,h}=run(false);assert.equal(Scandal.current(s).kind,'tape');assert.ok(!W.isOut(s,h));assert.equal(Auth.value(s),60,'nothing is lost until you answer');
+  Scandal.answer(s,'admit');assert.ok(W.isOut(s,h));assert.ok(Auth.value(s)<60);
   const r=W.record(s,song);assert.equal(r.secrets.length,0);assert.equal(r.credits.length,2,'now everybody knows');const v=Auth.value(s);for(let i=0;i<24;i++){s.month++;W.monthly(s);}assert.equal(Auth.value(s),v,'it only comes out once');
 });
 test('buying the tape back makes it safer, once',()=>{

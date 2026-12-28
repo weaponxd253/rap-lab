@@ -1,6 +1,6 @@
 # Phase 9.6 plan: ghostwriting and artistic authenticity
 
-Status: slices 1 and 2 are live. Slice 3 is built and switched off (`SCANDAL` in `scandal.js`) until its numbers are agreed. Numbers are under "measured" at the end. The rest is a plan, and its numbers are starting points.
+Status: slices 1, 2 and 3 are live. Numbers are under "measured" at the end. The rest is a plan, and its numbers are starting points.
 
 **The idea.** Outside writers are a business choice, never a shortcut you need. They cover what your artist can't do, for money, a share and sometimes a secret. An artist who writes everything can still make the best songs in the game.
 

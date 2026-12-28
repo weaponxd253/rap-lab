@@ -251,13 +251,8 @@ export function monthly(state){
 // It's public that they wrote it, or it's blown over and is half as likely to come up again (scandal.js).
 export function reveal(state,h){const f=file(state,h);f.out=state.month;delete f.warned;ensure(state).heard=state.month;return f;}
 export function calm(state,h){const f=file(state,h);delete f.warned;f.calm=true;ensure(state).heard=state.month;return f;}
-export function expose(state,song,h){
-  if(Scandal.SCANDAL.on){delete file(state,h).warned;return Scandal.begin(state,song,h);}
-  const w=writer(h.writerId);reveal(state,h);
-  Auth.move(state,-cost(h),`It came out that ${w.name} wrote ${h.part} of "${song.title}".`);
-  if(state.rivals?.news)R.news(state,`${w.name} wrote ${h.part} of ${state.build.name}'s "${song.title}". Nobody was told.`,{kind:'ghostwriter',song:song.title});
-  C.addLog(state,`It's out: ${w.name} wrote ${h.part} of "${song.title}", and you never said.`,'bad');
-}
+// Nobody settled it, so it's said in public (scandal.js).
+export function expose(state,song,h){delete file(state,h).warned;return Scandal.begin(state,song,h);}
 const held=(state,songId,hireId)=>{const song=state.songs.find(s=>s.id===songId),h=song&&secretsOf(song).find(x=>x.id===hireId);if(!h||isOut(state,h))throw new Error('There\'s nothing to keep quiet.');return {song,h};};
 // Pay whoever is asking to stop. It ends this one, and makes another half as likely.
 export function settleBlocked(state,h){return fileOf(state,h).warned==null?'Nobody is asking.':state.cash<quietPrice(state,h)?`It takes ${money(quietPrice(state,h))}.`:null;}
