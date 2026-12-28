@@ -12,6 +12,7 @@ import * as Print from './print.js';
 import * as Music from './music-world.js';
 import {ACHIEVEMENTS as ARTISTRY_ACHIEVEMENTS} from './artistry.js';
 import {ACHIEVEMENTS as FASHION_ACHIEVEMENTS} from './fashion-badges.js';
+import {ACHIEVEMENTS as WRITING_ACHIEVEMENTS} from './writing-badges.js';
 
 // Every object, in the order of the object bar. `icon` is a cut of ui/activities.webp (or a plaque or a pin).
 // Where it stands in the room is home-scene.js's business.
@@ -106,6 +107,7 @@ export const ACHIEVEMENTS=[
   {id:'notebook-song',label:'The first page',detail:'Keep a completed song from a persistent notebook.',tier:'bronze',writingArt:0,test:s=>s.songs.some(song=>song.lyricDraft?.id?.startsWith('lyrics:')&&song.lyricDraft.completed)},
   {id:'lyric-revision',label:'Second thoughts',detail:'Save a completed song after revising a passage.',tier:'silver',writingArt:1,test:s=>(s.songwriting?.drafts??[]).some(d=>d.songId!=null&&d.history.some(h=>h.kind==='passage-revised'))},
   {id:'notebook-story',label:'A story to tell',detail:'Release a completed storytelling notebook song.',tier:'gold',writingArt:4,test:s=>s.songs.some(song=>song.status==='released'&&song.type==='storytelling'&&song.lyricDraft?.id?.startsWith('lyrics:'))},
+  ...WRITING_ACHIEVEMENTS,
   ...ARTISTRY_ACHIEVEMENTS,
   ...Music.ACHIEVEMENTS.map((a,i)=>({...a,tier:i<4?'bronze':i<8?'silver':i<11?'gold':'platinum'})),
   ...FASHION_ACHIEVEMENTS

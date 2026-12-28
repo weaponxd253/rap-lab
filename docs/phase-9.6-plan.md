@@ -1,6 +1,6 @@
 # Phase 9.6 plan: ghostwriting and artistic authenticity
 
-Status: slices 1 to 4 are live. Numbers are under "measured" at the end. The rest is a plan, and its numbers are starting points.
+Status: all five slices are built and live, except for one cost found in slice 5 that is switched off until it's agreed (`DOUBTS` in `authenticity.js`). Numbers are under "measured" at the end. The rest is a plan, and its numbers are starting points.
 
 **The idea.** Outside writers are a business choice, never a shortcut you need. They cover what your artist can't do, for money, a share and sometimes a secret. An artist who writes everything can still make the best songs in the game.
 
@@ -151,7 +151,7 @@ As before, anything that changes scores is built switched off, measured, and tur
 None is needed to start; writers use a plain icon at first. When you're ready:
 
 - 12 writer portraits, in the same style as the producers' (neutral, warm, cold expressions).
-- 6 achievement badges, matching the current sheet.
+- 6 achievement badges: done. Six unused ones on `achievement-icons.png` fit.
 - Optional: a reference tape, a signed agreement, and a writing camp room.
 
 ## Slice 1, measured
@@ -242,3 +242,28 @@ Twenty years of nothing but two songs a month for other people, the artist writi
 - The Custom start's drafts score 30 and new artists expect 42, so its artist can't do the work alone. Picking the lines yourself reaches about 48.
 - Those are floors: writing by hand reaches 65 to 100 on the other builds. That wasn't simulated.
 - The line library fully covers 7 of 25 subjects, so clients only ask about those. Approving more drafts widens it by itself.
+
+## Slice 5, measured
+
+Seven kinds of career, twenty years each, six runs of each (24 for the diss specialist and the regional icon), by who writes the songs. The number is how each did against what it set out to do.
+
+| Career | One-click | Artist drafts it in the notebook | You pick every line | Credited hook writer | Somebody else writes everything, in secret |
+|---|---|---|---|---|---|
+| Lyrical legend | 81 | 88 | 91 | 81 | 84 |
+| Superstar | 84 | 85 | 86 | 84 | 84 |
+| Regional icon | 86 | 85 | 88 | 87 | 89 |
+| Innovator | 82 | 84 | 87 | 82 | 83 |
+| Melodic hitmaker | 73 | 79 | 82 | 77 | 82 |
+| Diss specialist | 60 | 56 | 58 | 68 | 71 |
+| Veteran | 67 | 74 | 76 | 69 | 74 |
+| All seven, six runs each | 76 | 78 | 81 | 78 | 81 |
+
+- **Nobody needs a writer.** Picking your own lines does as well as hiring for every song, and better for the careers that are about words. Careers with nobody hired play exactly as they did before.
+- **One kind did best by always hiring:** the diss specialist, at 71 with about 11 scandals and authenticity of 13. This one never looks at the money, can't write a hook, and goes broke in more than half its careers without help. A credited hook writer (68, no scandals) is fair help. Being known as a fraud and praised for the words anyway is not.
+- **What would fix it (`DOUBTS`, off):** below 40 authenticity, up to 40% comes off acclaim, influence and originality in the legacy. The diss specialist who hides it drops to 65, under the credited hook writer. The other six careers don't change. Charging it in new listeners was tried first and made no difference.
+
+`WRITING=secret npm run balance` plays them again (`none`, `notebook`, `picks`, `hook` or `secret`).
+
+### The achievements
+
+All six can be earned in a twenty-year career. Five classic albums came in nearly every career that wrote its own songs, and in few that didn't. Writing for others, a strong writer passes $1 million in under ten years.

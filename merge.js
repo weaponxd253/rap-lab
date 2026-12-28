@@ -2,6 +2,7 @@
 export function publish(state,draft){
   // Preserve references to existing songs, contracts and sessions held by the rest of the game.
   const merge=(old,next)=>{
+    if(old===next)return old;
     if(!next||typeof next!=='object'||!old||typeof old!=='object'||Array.isArray(old)!==Array.isArray(next))return next;
     if(Array.isArray(next)){const byId=new Map(old.filter(x=>x&&typeof x==='object'&&x.id!=null).map(x=>[x.id,x]));
       // Something without an id only takes the place of something else without one, or a move would overwrite its neighbour.

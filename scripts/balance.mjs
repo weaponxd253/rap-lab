@@ -5,6 +5,7 @@
 //   EFFORT=.4 npm run balance         a casual player: fewer songs, fewer shows, one kind of promotion
 //   DIFFICULTY=hardcore               casual, normal, realistic or hardcore
 //   CARELESS=1                         players who never act on a warning
+//   WRITING=secret                     every song by somebody else (none, notebook, picks, hook or secret)
 //   DETAIL=1                           what each one did
 // Nobody gets free money, free actions or a lucky roll. The policies are plain: a sensible player with a plan, not a perfect one.
 import {fork} from 'child_process';import {fileURLToPath} from 'url';import os from 'os';
@@ -33,6 +34,12 @@ import * as Living from '../living.js';
 import * as Disputes from '../disputes.js';
 import * as Standing from '../standing.js';
 import * as Books from '../finance.js';
+import * as W2 from '../writers.js';
+import * as D from '../song-drafts.js';
+import * as Scandal from '../scandal.js';
+import * as Pen from '../pen.js';
+import * as Auth from '../authenticity.js';
+import {ratingFor} from '../writer-data.js';
 import {ATTRIBUTES,PRESETS} from '../model.js';
 import {installCatalogue} from '../audio-catalogue.js';
 import fs from 'fs';
@@ -106,11 +113,33 @@ export const BUSINESS={
 };
 // Each of the seven also goes about business in their own way: the money should look as different as the music does.
 export const WAYS={legend:'independent',superstar:'signed',regional:'mogul',innovator:'artist',melodic:'investor',diss:'spender',veteran:'early'};
-export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,track=false,keep=false,business=null}={}){
+// Notebook steps copy the career so they can be undone. Nothing here is ever undone, so only the outside is copied. (It takes these runs from a minute to seconds.)
+export function inPlace(s,f){const real=globalThis.structuredClone;globalThis.structuredClone=(x,...o)=>x&&x===s?{...x}:real(x,...o);try{return f();}finally{globalThis.structuredClone=real;}}
+// Who writes the songs. 'none': the artist, as always. 'hook': a credited hook specialist on every song with one.
+// 'secret': somebody else writes all of it and nobody is told, with an agreement signed. The best they can comfortably pay.
+// 'notebook' and 'picks' have nobody hired, in the same notebook: the artist drafts it all, or you choose every line, the best of what's offered.
+export const WRITING=['none','notebook','picks','hook','secret'];
+export function commission(s,type,direction,how){
+  const subjects=Pen.subjects(),concept=subjects[s.month%subjects.length],d=D.createDraft(s,{type,concept,...(direction&&Art.directionsFor(type).some(x=>x.id===direction)?{direction}:{})}),kind=how==='hook'?'hook':'full',deal={kind,agreement:true};
+  if(how==='notebook'){D.fillDraft(s,d.id);return d.id;}
+  if(how==='picks'){for(const x of d.sections)if(!x.repeatOf)for(let i=0;i<12;i++){const sec=d.sections.find(y=>y.id===x.id);if(D.sectionLines(sec)>=sec.target)break;const o=D.optionsFor(s,d,x.id).options.sort((p,q)=>D.lineCraft(d,x.id,q.entry).score-D.lineCraft(d,x.id,p.entry).score)[0];if(!o)break;D.choosePassage(s,d.id,x.id,o.entry.id);}D.fillDraft(s,d.id);return d.id;}
+  const pick=W2.around(s).filter(w=>!W2.hireBlocked(s,d,{...deal,writerId:w.id})&&W2.fee(s,w,kind,d,'usual',{agreement:kind==='full'})<Math.max(400,s.cash*.08)).sort((a,b)=>score(b)-score(a))[0];
+  function score(w){return kind==='hook'?ratingFor(w,d,true):ratingFor(w,d)+ratingFor(w,d,true)*.6;}
+  if(!pick){D.ensure(s).drafts=D.ensure(s).drafts.filter(x=>x.id!==d.id);return null;}
+  if(kind==='hook')for(const x of d.sections)if(!D.isHook(x))D.fillDraft(s,d.id,{sectionId:x.id});
+  W2.hire(s,d.id,{...deal,writerId:pick.id});return d.id;
+}
+// Asked about it: pay to end it when that's easy, own up when it isn't. A warning gets bought off the same way.
+export function face(s,attempt){
+  for(const x of W2.warnings(s))if(W2.quietPrice(s,x.h)<s.cash*.05)attempt('x',()=>W2.settle(s,x.song.id,x.h.id));
+  const x=Scandal.current(s);if(!x||x.answer)return;const o=Scandal.options(s).filter(y=>!y.why).map(y=>y.id),id=!x.real?'deny':o.includes('settle')&&Scandal.settlePrice(s,W2.secretsOf(s.songs.find(q=>q.id===x.songId)??{})[0]??{fee:1e9})<s.cash*.1?'settle':'admit';
+  if(o.includes(id))attempt('x',()=>Scandal.answer(s,id));
+}
+export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,track=false,keep=false,business=null,writing='none'}={}){
   const biz=BUSINESS[business]??{};if(biz.careless)careful=false;const does=k=>careful&&biz[k]!==false;
   const full=ARCHETYPES[id],a={...full,rate:full.rate*effort,shows:full.shows*effort,every:full.every/effort,channels:effort<1?full.channels.slice(0,1):full.channels},r=B.seeded(`balance:${id}:${run}`),start=[1988,1996,2004,2012,2020,2024][run%6],home=['New York','Atlanta','Houston','Los Angeles','Chicago','Memphis'][(run*5)%6];
   const s=C.startCareer({name:'Test Artist',picks:{...a.picks},scene:home,era:'2020s'},{ambition:a.ambition,artistId:`balance-${id}-${run}`,startYear:start,difficulty});R.ensure(s);L.ensure(s);
-  const did={write:0,record:0,release:0,shows:0,projects:0,diss:0,rests:0,breaks:0,books:0,varied:0,campaigns:0,deals:0,turns:0,beats:0,hires:0,rollouts:0,surprises:0,merch:0,sponsors:0,duties:0,brand:0,label:0,invest:0};let n=0,style=a,lastProject=0,lowest=s.cash;
+  const did={write:0,record:0,release:0,shows:0,projects:0,diss:0,rests:0,breaks:0,books:0,varied:0,campaigns:0,deals:0,turns:0,beats:0,hires:0,rollouts:0,surprises:0,merch:0,sponsors:0,duties:0,brand:0,label:0,invest:0,written:0,scandals:0};const out=[];let n=0,style=a,lastProject=0,lowest=s.cash;
   const attempt=(what,f)=>{try{const out=f();if(did[what]!=null)did[what]++;return out??true;}catch(e){if(!/action|energy|Costs|cash|\$|recover|month|week|record|release|studio|battle|offer|room/i.test(e.message))throw e;return null;}};
   const can=x=>!C.blocked(s,x);
   const gig=()=>{const booked=Book.tonightBooking(s);
@@ -132,6 +161,7 @@ export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,
     const week=C.weekOf(s),due=k=>(s.month*4+week)*k/4;
     if(a.turns&&s.month>=48&&s.month%60===48&&week===0){const t=a.turns[did.turns%a.turns.length];for(const g of Music.trends(s).map(x=>x.id)){const mode=['personal','underground','commercial','earlier','emerging'].find(m=>!Music.reinventionBlocked(s,{mode:m,genre:g}));if(mode){if(attempt('turns',()=>C.reinvent(s,{mode,genre:g}))){style={...a,...t};break;}}}}
     if(careful&&week===0)respond();
+    if(writing!=='none')face(s,attempt);
     if(week===0&&s.month%6===3&&biz!==BUSINESS.artist)settleIn(s,!careful,attempt);
     // A team, one seat at a time, when two years of the salary is a small part of what's in the bank. They do what they can alone.
     if(does('team')&&week===0&&!s.ended){for(const m of Team.asking(s))Team.answerRaise(s,m.role,m.ask.want*24<s.cash*.3?'yes':'half');
@@ -177,7 +207,10 @@ export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,
       if(written.length&&can('record')){const x=written[0];if(!B.unused(s).length&&s.cash>1500){const wish=style.styles,all=B.PRODUCERS.flatMap(p=>B.library(s,p.id)).filter(b=>b.lease<s.cash*.15&&!B.buyBlocked(s,b,'lease'));const pick=(wish?all.filter(b=>wish.includes(b.style)):[])[0]??all.sort((p,q)=>q.quality-p.quality)[0];if(pick)attempt('beats',()=>buyLight(s,pick.id));}
         const room=['elite','pro','local','home'].find(q=>!C.roomBlocked(s,x.id,q)&&C.roomCost(s,q)<=Math.max(80,s.cash*.12))??'home';if(attempt('record',()=>C.record(s,x.id,r,{beat:B.bestFor(s,x).id,room:C.rooms(s).includes(room)?room:null})))continue;}
       if(a.diss&&did.diss<due(1/a.diss)&&s.month>5&&can('write')){const t=R.suggestedTarget(s);if(t&&attempt('diss',()=>R.writeDiss(s,t,'lyrical',r)))continue;}
-      if(did.write<due(a.rate*1.25)&&can('write')){const i=n++;if(attempt('write',()=>C.write(s,style.types[i%style.types.length],r,{direction:style.directions[i%style.directions.length]})))continue;}
+      // What a writer sent back is kept as a song: that's the writing for the month. Two at a time are out with somebody.
+      if(out.length&&can('write')){const j=out.findIndex(q=>D.find(s,q)&&!D.readiness(s,D.find(s,q)));if(j>=0){const q=out.splice(j,1)[0];if(attempt('written',()=>inPlace(s,()=>D.finishDraft(s,q)))){D.ensure(s).drafts=D.ensure(s).drafts.filter(x=>x.id!==q);continue;}}}
+      if(writing!=='none'&&did.write+did.written+out.length<due(a.rate*1.25)&&out.length<2&&(writing==='notebook'||writing==='picks'||can('negotiate'))){const i=n,type=style.types[i%style.types.length];if(writing!=='hook'||type==='commercial'){const q=attempt('x',()=>inPlace(s,()=>commission(s,type,style.directions[i%style.directions.length],writing)));if(q&&q!==true){n++;out.push(q);continue;}}}
+      if(did.write+did.written+out.length<due(a.rate*1.25)&&can('write')){const i=n++;if(attempt('write',()=>C.write(s,style.types[i%style.types.length],r,{direction:style.directions[i%style.directions.length]})))continue;}
       if(s.energy<75){if(attempt('rests',()=>C.rest(s)))continue;}
       break;
     }
@@ -187,7 +220,7 @@ export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,
   }
   const l=C.legacy(s),id2=Art.identity(s),shelf=Art.overview(s).shelf;
   return {...(keep?{state:s}:{}),id,run,start,ended:s.ended,years:+(s.month/12).toFixed(1),own:l.score,...l.dimensions,way:business,home:l.home,business:l.business,worth:Books.netWorth(s).total,outcome:Standing.view(s).now.label,title:l.title,tier:l.tier,greatest:l.paths[0].score,months,flops:s.arc.history.filter(x=>x.kind==='failed').length,back:l.resurgences,slump:Math.round(Math.min(...moment)),fall:Math.round(100*(1-s.fans/Math.max(1,s.stats.peakFans))),track:line,history:s.arc.history.map(x=>`${Math.round(x.month/12)}y ${x.kind}`),fans:s.fans,peak:s.stats.peakFans,money:s.stats.earnings,loyalty:Math.round(s.loyalty),out:s.songs.filter(x=>x.status==='released').length,critic:Math.round(s.songs.filter(x=>x.critic!=null).reduce((q,x,_,z)=>q+x.critic/z.length,0)),
-    hits:s.stats.breakouts,sound:id2.name,strength:id2.strength,eras:id2.eras.length,classics:shelf.filter(x=>Art.Legacy.loved(x.status)).length,lowest,did,plaques:(s.plaques??[]).length};
+    hits:s.stats.breakouts,sound:id2.name,strength:id2.strength,eras:id2.eras.length,classics:shelf.filter(x=>Art.Legacy.loved(x.status)).length,lowest,did,plaques:(s.plaques??[]).length,writing,quality:Math.round(s.songs.filter(x=>x.status==='released').reduce((n,x,_,l)=>n+(x.critic??0)/l.length,0)),scandals:(s.scandal?.past??[]).filter(x=>x.real).length,trust:Math.round(Auth.value(s))};
 }
 const mid=(list,k)=>{const v=list.map(x=>x[k]).sort((a,b)=>a-b);return v.length?(v[Math.floor((v.length-1)/2)]+v[Math.ceil((v.length-1)/2)])/2:0;};
 export const DIMS=['commercial','acclaim','influence','originality','financial','longevity'];
@@ -220,7 +253,7 @@ export function verdict(sum,{years=20}={}){
   return problems;
 }
 const self=fileURLToPath(import.meta.url);
-if(process.argv[2]==='worker'){for(const [id,run]of JSON.parse(process.argv[3]))process.send(play(id,run,{years:Number(process.env.YEARS??20),effort:Number(process.env.EFFORT??1),difficulty:process.env.DIFFICULTY??'normal',careful:!process.env.CARELESS,business:process.env.BUSINESS==='all'?null:process.env.BUSINESS??WAYS[id]}));process.disconnect();}
+if(process.argv[2]==='worker'){for(const [id,run]of JSON.parse(process.argv[3]))process.send(play(id,run,{years:Number(process.env.YEARS??20),effort:Number(process.env.EFFORT??1),difficulty:process.env.DIFFICULTY??'normal',careful:!process.env.CARELESS,business:process.env.BUSINESS==='all'?null:process.env.BUSINESS??WAYS[id],writing:process.env.WRITING??'none'}));process.disconnect();}
 else if(process.argv[1]===self){
   const runs=Number(process.env.RUNS??12),only=process.env.ONLY?.split(','),jobs=Object.keys(ARCHETYPES).filter(id=>!only||only.includes(id)).flatMap(id=>Array.from({length:runs},(_,i)=>[id,i])),cores=Math.max(1,Math.min(os.availableParallelism(),jobs.length)),rows=[];
   await Promise.all(Array.from({length:cores},(_,c)=>new Promise((ok,no)=>{const p=fork(self,['worker',JSON.stringify(jobs.filter((_,i)=>i%cores===c))]);p.on('message',m=>rows.push(m));p.on('exit',code=>code?no(new Error(`worker ${c} failed`)):ok());})));

@@ -2294,3 +2294,5 @@ body:has(#play:not([hidden]) #talk:not([hidden])) .toast{bottom:auto;top:76px}
 .song-record .record-facts{margin:12px 0 0;display:grid;gap:4px;font-size:13px}.record-facts div{display:grid;grid-template-columns:140px 1fr;gap:8px}.record-facts dt{color:var(--muted)}.record-facts dd{margin:0}
 .passage-by,.passage-note{display:block;font:600 12px/1.4 system-ui,sans-serif}.passage-by{opacity:.75}.passage-note{color:#7a3b12}
 @media (max-width:640px){.hire-kinds,.hire-options{grid-template-columns:1fr}.hire-kinds .hire-kind:not([aria-checked=true]) :is(span,small){display:none}.hire-list{grid-template-columns:1fr}.hire-card{grid-template-columns:44px 1fr}.hire-face{width:44px;height:44px}.hire-price{grid-column:1/-1;grid-template-columns:auto 1fr auto;align-items:center;justify-items:start}.hire-price small{max-width:none;text-align:left}}
+/* The badge sheets sit close together: keep the row below from peeking in. */
+.badge-grid :is(.writing-art,.artistry-art){clip-path:inset(0 0 6% 0)}

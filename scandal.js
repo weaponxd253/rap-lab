@@ -12,6 +12,7 @@ import * as E from './era.js';
 import * as Ind from './industry.js';
 import {writer} from './writer-data.js';
 
+export const BIG=10;   // a scandal over most of a song, for somebody whose words matter
 export const ANSWER=2,WATCH=6,FIGHT=4,APART=6,MOST=50,FANS=.0008;
 // How much of the full cost each ending leaves you with.
 export const COST={admit:.5,caught:1.5,stuck:1,faded:.4,settle:.25,record:.35,recordProof:.4,won:.35,lost:1.15};
@@ -101,7 +102,7 @@ function end(state,x,{part=0,out=false,ending,line,gain=0,scale=1}){
     if(d.authenticity){lost.authenticity=-Auth.move(state,-d.authenticity,line);lost.fans=d.fans;state.fans=Math.max(0,state.fans-d.fans);Img.shift(state,{controversy:Math.round(d.authenticity/3),street:-Math.round(d.authenticity/8)},{kind:'writers',why:line});}
   }
   if(gain)Auth.move(state,gain,line);
-  s.past.unshift({title:x.title,kind:x.kind,real:x.real,ending,month:state.month,began:x.month,line,lost:Math.round(lost.authenticity)});s.past.length=Math.min(s.past.length,12);s.open=null;s.last=state.month;
+  s.past.unshift({title:x.title,kind:x.kind,real:x.real,ending,month:state.month,began:x.month,line,...(h&&damage(state,h).authenticity>=BIG?{big:true}:{}),lost:Math.round(lost.authenticity)});s.past.length=Math.min(s.past.length,12);s.open=null;s.last=state.month;
   if(state.rivals?.news)R.news(state,line,{kind:'ghostwriter'});
   C.addLog(state,`${line}${lost.fans?` ${lost.fans.toLocaleString('en-US')} fans gone.`:''}`,!x.real||!part?'good':'bad');return s.past[0];
 }

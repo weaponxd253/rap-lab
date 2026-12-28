@@ -2203,7 +2203,8 @@ function greatnessBlock(){
   const p=Profile.profile(state);
   return el('article',{class:'greatness'},el('strong',{text:`If it ended today: ${p.greatness} · ${p.title}`}),
     p.pen?el('div',{class:'bar-row',title:'Songs you wrote for other people, the hits among them, and your pen name.'},el('span',{text:'Songwriting'}),el('div',{class:'track'},el('i',{style:{width:`${p.pen}%`}})),el('b',{text:String(p.pen)})):null,
-    ...Profile.DIMENSIONS.map(d=>el('div',{class:'bar-row',title:d.blurb},el('span',{text:d.label}),el('div',{class:'track'},el('i',{style:{width:`${p.dimensions[d.id]}%`}})),el('b',{text:String(p.dimensions[d.id])}))));
+    ...Profile.DIMENSIONS.map(d=>el('div',{class:'bar-row',title:d.blurb},el('span',{text:d.label}),el('div',{class:'track'},el('i',{style:{width:`${p.dimensions[d.id]}%`}})),el('b',{text:String(p.dimensions[d.id])}))),
+    p.doubted?el('p',{class:'muted',text:`People don't believe you wrote it. That takes ${p.doubted}% off acclaim, influence and originality.`}):null);
 }
 // The music and the business, side by side: the full page on the Career tab, a line on the Money tab.
 function standingBlock(){return state.songs.some(s=>s.status==='released')?renderStanding({state,open:id=>id==='disputes'?sub('disputes'):id==='holdings'?openHoldings():id==='label'?openHouse():id==='team'?sub('team'):openMerch(id==='sponsors'?'sponsors':'shop')}):null;}
