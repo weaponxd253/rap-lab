@@ -18,6 +18,7 @@ import * as Shops from './shops.js';
 import * as Fashion from './fashion.js';
 import * as Disputes from './disputes.js';
 import * as Scandal from './scandal.js';
+import * as Pen from './pen.js';
 
 const round=Math.round;
 const cash=n=>`$${round(n).toLocaleString('en-US')}`;
@@ -41,6 +42,9 @@ export function open(state){
   if(d?.meeting){const left=d.meeting.expires-m;add({id:'meeting',title:`Meeting at ${L.label(d.label).short}`,detail:`${L.execOf(state,d.label).name} wants to see you${left<=1?' this month':` within ${plural(left,'month')}`}.`,
     icon:icon.kind('executive'),urgent:left<=1,go:{panel:'meeting'}});}
   {const x=Scandal.current(state);if(x&&!x.answer){const left=Scandal.ANSWER-(m-x.month);add({id:`scandal:${x.id}`,title:`${Scandal.KINDS[x.kind].title}: "${x.title}"`,detail:left<=1?'Answer this month, or your silence does.':'Answer within two months.',icon:icon.doc('warning'),urgent:left<=1,go:{panel:'scandal'}});}}
+  // Songs you owe other people, and who else is asking.
+  for(const j of state.pen?.jobs??[]){const left=Pen.left(state,j);add({id:`pen:${j.id}`,title:`A song for ${j.name}`,detail:left<0?'It\'s late. They won\'t wait much longer.':left===0?'It\'s due this week.':`Due in ${left===1?'1 week':`${left} weeks`}.`,icon:'assets/ui/pins/beat-lab.webp',urgent:left<=1,go:{panel:'pen'}});}
+  if(state.pen?.offers.length)add({id:'pen-offers',title:state.pen.offers.length===1?`${state.pen.offers[0].name} wants a song from you`:`${state.pen.offers.length} artists want songs from you`,detail:'See what they pay.',icon:'assets/ui/pins/beat-lab.webp',go:{panel:'pen'}});
   // Somebody is asking who wrote a song.
   for(const x of Writers.warnings(state)){const left=2-(m-x.warned);add({id:`secret:${x.h.id}`,title:`Somebody is asking who wrote "${x.song.title}"`,detail:`Settle it${left<=1?' this month':' within two months'}, or it comes out.`,icon:icon.doc('warning'),urgent:left<=1,go:{song:x.song.id}});}
   // Money the label owes you after a statement.

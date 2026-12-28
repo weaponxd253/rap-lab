@@ -10,6 +10,7 @@ import * as Music from './music-world.js';
 import {directionOptions} from './artistry-ui.js';
 import {HELP,writer} from './writer-data.js';
 import {notesOn} from './writers.js';
+import * as Pen from './pen.js';
 const D=W.drafts;
 export const ART={concept:['concept-icons',5,5],style:['style-icons',4,4],tone:['emotion-icons',4,4],activity:['activity-icons',3,2],structure:['structure-icons',4,4],draft:['draft-icons',4,4],rhyme:['rhyme-icons',4,4],attribute:['attribute-icons',4,3],progress:['notebook-progress',3,2],achievement:['achievement-icons',4,3],accessory:['accessories',4,4]};
 export function writingArt(kind,index,{className='',label=''}={}){const [file,cols,rows]=ART[kind];return el('span',{class:`writing-art ${className}`,role:label?'img':null,'aria-label':label||null,'aria-hidden':label?null:'true',style:{backgroundImage:`url("assets/songwriting/${file}.png")`,backgroundSize:`${cols*100}% ${rows*100}%`,backgroundPosition:`${cols===1?0:index%cols/(cols-1)*100}% ${rows===1?0:Math.floor(index/cols)/(rows-1)*100}%`}});}
@@ -23,7 +24,7 @@ function analysis(f,draft){
       f.versed?row('Rhyme',f.technical):null,f.versed?row('Artistry',f.artistry):null,f.hooked?row('Hook potential',f.hookPotential):null,f.versed?row('Risk',f.risk):null),
     el('p',{class:'notebook-note',text:'Lyrics and hook go into the song\'s quality. Your ratings set the range, and the lines you pick decide where in it you land: rhyme, carry the thought on, don\'t repeat yourself, and keep hooks short. The rest are notes on the writing; originality can also help a new sound catch on.'}));
 }
-export function renderLyricNotebook({state,draft,view,preview,onAction,onRender,onPreview,onStop,onFinish,onExit,onHire}){
+export function renderLyricNotebook({state,draft,view,preview,onAction,onRender,onPreview,onStop,onFinish,onExit,onHire,onHandIn=null}){
   const left=document.getElementById('wr-left'),right=document.getElementById('wr-right'),book=document.getElementById('wr-book');book.classList.add('lyric-notebook');book.dataset.activity=draft.type;
   const locked=draft.status==='recorded'||draft.status==='archived',pending=!!view.pending,button=(text,onclick,options={})=>el('button',{type:'button',class:'notebook-button',...options,disabled:pending||!!options.disabled,text,onclick});
   const mutate=f=>onAction(options=>f({...options,expectedRevision:draft.revision}));
@@ -66,7 +67,7 @@ export function renderLyricNotebook({state,draft,view,preview,onAction,onRender,
   if(setup){
     // One page to say what the song is, one to say what happens next.
     const assist=button('Assist the full song',()=>{view.began=true;return mutate(options=>D.fillDraft(state,draft.id,options));});
-    left.replaceChildren(...[el('h2',{text:'What are you writing?'}),tip('Pick a subject and begin. Everything here can be changed later, and nothing is spent until you keep the song.'),essentials(),advanced()].filter(Boolean));
+    left.replaceChildren(...[el('h2',{text:'What are you writing?'}),tip(draft.assignment!=null&&Pen.job(state,draft.assignment)?`${Pen.job(state,draft.assignment).name} wants: ${Pen.wants(Pen.job(state,draft.assignment)).toLowerCase()}. Keep it about that. Nothing is spent until you hand it in.`:'Pick a subject and begin. Everything here can be changed later, and nothing is spent until you keep the song.'),essentials(),advanced()].filter(Boolean));
     right.replaceChildren(el('h3',{},writingArt('activity',draft.type==='storytelling'?3:draft.type==='experimental'?2:1),document.createTextNode('What you\'ll write')),
       el('ol',{class:'notebook-plan'},...draft.sections.map(x=>el('li',{},writingArt('structure',sectionIcons[x.kind]),el('strong',{text:sName(x)}),el('span',{text:x.target?G.bars(x.target):'No lyrics'})))),
       el('p',{class:'notebook-note',text:'You get a few lines at a time. Pick the one that follows best. Short on time? Your artist can write the whole thing, and it\'s still your song.'}),el('div',{class:'notebook-tools'},assist));
@@ -115,9 +116,10 @@ export function renderLyricNotebook({state,draft,view,preview,onAction,onRender,
     el('p',{class:`song-next${step.ready?' ready':''}`,role:'status',text:`${step.ready?'✓ ':''}${step.text}`}));
   status.querySelector('[aria-pressed=true]')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
   const onward=next?button(`Next: ${sName(next)}`,()=>goTo(next),{class:`${keepable?'':'cta '}notebook-next`}):null;
-  const keep=button(draft.songId!=null?'Save revised lyrics':keepable?'Keep song · ready to record':'Keep song',()=>mutate(options=>D.finishDraft(state,draft.id,options)).then(song=>{if(song)onFinish(song);}),{class:'cta notebook-keep',disabled:!keepable,title:readiness??spendWhy??''});
+  const work=draft.assignment!=null?Pen.job(state,draft.assignment):null;
+  const keep=work?button(`Hand it in to ${work.name}`,()=>mutate(options=>Pen.handIn(state,work.id,options)).then(r=>{if(r)onHandIn?.(r);}),{class:'cta notebook-keep',disabled:locked||!!Pen.handInBlocked(state,work),title:Pen.handInBlocked(state,work)??''}):button(draft.songId!=null?'Save revised lyrics':keepable?'Keep song · ready to record':'Keep song',()=>mutate(options=>D.finishDraft(state,draft.id,options)).then(song=>{if(song)onFinish(song);}),{class:'cta notebook-keep',disabled:!keepable,title:readiness??spendWhy??''});
   actions.replaceChildren(...[player(),view.replaceIndex!=null?button('Keep current passage',()=>{view.replaceIndex=null;onRender();}):null,onward,locked||onward&&!keepable?null:keep].filter(Boolean));
-  const note=G.feedback(draft,feedback,{concept:concept.label}),lyricTip=out?null:blank?'Tap a line to put it on the page. The small print says why it would work.':view.replaceIndex==null&&next?'That section is written. Move on, or revise any line on the page.':!readiness?'That\'s a whole song. Keep it, then record it at the mic.':section.entries.length===1?'Lines that rhyme with the last one, or carry its thought on, make the song stronger.':null;
+  const note=G.feedback(draft,feedback,{concept:concept.label}),lyricTip=out?null:blank?'Tap a line to put it on the page. The small print says why it would work.':view.replaceIndex==null&&next?'That section is written. Move on, or revise any line on the page.':!readiness?work?`About ${Pen.read(state,work).score}. They expect ${work.need}. ${Pen.read(state,work).word}`:'That\'s a whole song. Keep it, then record it at the mic.':section.entries.length===1?'Lines that rhyme with the last one, or carry its thought on, make the song stronger.':null;
   const panel=locked?null:el('section',{class:'song-feedback','aria-label':'Songwriting feedback'},el('h3',{text:'Songwriting feedback'}),
     el('dl',{},...note.rows.map(r=>el('div',{class:r.word==='Needs work'?'low':''},el('dt',{text:r.label}),el('dd',{},el('strong',{text:r.word}),r.value==null?null:document.createTextNode(` · ${r.value}`)),el('span',{class:'song-feedback-bar','aria-hidden':'true'},el('i',{style:{width:`${r.value??0}%`}}))))),
     el('div',{class:'song-suggestion'},el('p',{},el('strong',{text:'Suggestion '}),document.createTextNode(note.tip.text)),note.tip.sectionId!=null&&view.replaceIndex==null?button('Revise that line',()=>{goTo(draft.sections.find(x=>x.id===note.tip.sectionId));view.replaceIndex=note.tip.index;onRender();},{'aria-label':`Revise ${note.tip.where}`}):null),

@@ -45,6 +45,8 @@ import {clause,runsOwn,advanceLeft,matters} from './deal-types.js';
 import * as WR from './songwriting.js';
 import {renderLyricNotebook,writingArt} from './lyric-notebook.js';
 import {renderScandal} from './scandal-ui.js';
+import {renderPen} from './pen-ui.js';
+
 import * as Scandal from './scandal.js';
 import {renderHiring,renderRecord,dueIn} from './writers-ui.js';
 import {writer as WR_WRITER} from './writer-data.js';
@@ -800,6 +802,8 @@ async function exitWriting(then){
   await fadeThrough(()=>{$('writing').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('notebook'));render();}},150);
   if(then&&active){await whenHome();then();}
 }
+// Written for somebody else: back to the page with the rest of that work.
+const handedIn=r=>exitWriting(()=>{sub('pen');toast(r.line);});
 // The song is kept: say so at the desk, with the next step there, instead of a walk back to the bed.
 function wroteIt(song){
   if(!song)return;
@@ -819,7 +823,7 @@ const wrDo=async f=>{
 };
 function renderWriting(){
   if(!wr)return;
-  if(wr.version===2){renderLyricNotebook({state,draft:wr,view:wrView,preview:writingPreview,onAction:writingAction,onRender:renderWriting,onPreview:previewWritingBeat,onStop:()=>{stopWritingAudio();renderWriting();},onFinish:wroteIt,onHire:x=>exitWriting(()=>openHiring(x)),onExit:()=>exitWriting()});return;}
+  if(wr.version===2){renderLyricNotebook({state,draft:wr,view:wrView,preview:writingPreview,onAction:writingAction,onRender:renderWriting,onPreview:previewWritingBeat,onStop:()=>{stopWritingAudio();renderWriting();},onFinish:wroteIt,onHire:x=>exitWriting(()=>openHiring(x)),onHandIn:handedIn,onExit:()=>exitWriting()});return;}
   $('wr-book').classList.remove('lyric-notebook');$('wr-status').hidden=$('wr-actions').hidden=true;
   const b=state.build,g=WR.game(wr),sub=WR.subjectInfo(wr),sl=WR.slots(wr),i=wr.picks.length,target=wr.ctx.target&&R.rival(wr.ctx.target);
   $('wr-title').textContent=`${artistName(b).toUpperCase()} · ${g.label.toUpperCase()}`;
@@ -1806,6 +1810,7 @@ const PANELS={
       el('div',{class:'choices'},...games.map(([id,name])=>choice(`${name}: ${WR.GAMES[id].label}`,`Open the songwriting desk. ${cost('write')} when you keep a new song.`,state.ended?'This career has ended.':null,()=>openWriting(id),'hot')),
         choice('Diss track: The Counterattack','Aimed at a rival. Pick who, and how you go at them.',C.blocked(state,'write'),()=>openDiss(null),'diss-choice')),
       choice('Find a writer','For one part of a song or all of it, credited or not. Optional: your artist can write everything.',null,()=>openHiring()),
+      choice('Write for other people','Artists and labels tell you what they need, and pay you for it.',null,()=>sub('pen')),
       saved.length?el('div',{class:'saved-lyric-drafts'},el('h3',{text:'Saved songwriting drafts'}),...saved.slice(0,notebookLimit).map(d=>el('button',{type:'button',class:'saved-draft',onclick:()=>openWriting(d.type,{draftId:d.id})},writingArt('draft',d.status==='recorded'?13:d.status==='archived'?15:d.status==='ready'?3:6),el('span',{},el('strong',{text:d.title}),el('small',{text:`${d.status} · ${d.concept.replaceAll('-',' ')} · revision ${d.revision}${(d.hires??[]).filter(h=>h.status==='working').map(h=>` · ${Writers.writer(h.writerId).name} has ${h.part}`).join('')}`})))),saved.length>notebookLimit?el('button',{type:'button',class:'ghost-button',text:'Show more drafts',onclick:()=>{notebookLimit+=40;renderPanel();}}):null):null,
       WR.drafts.ensure(state).legacySessions.length?el('div',{class:'saved-lyric-drafts'},el('h3',{text:'Saved diss writing'}),...WR.drafts.ensure(state).legacySessions.map(d=>el('button',{type:'button',class:'saved-draft',text:`${d.title} · ${d.status} · ${d.picks.length} bars`,onclick:()=>openWriting(d.type,{legacyId:d.id})}))):null,
       el('div',{class:'quick-row'},el('span',{text:'Quick write (one click, the pen roll decides):'}),
@@ -1953,6 +1958,7 @@ const PANELS={
   house:()=>frame(state.imprint?.name??'Your label',state.imprint?`${House.tier(state).label} · since ${monthName(state.imprint.founded)}`:'',housePage()),
   merch:()=>frame('Merch and sponsors','What you sell, who pays you to be seen, and your own clothes.',merchPage()),
   scandal:()=>frame('Who wrote it?','What people are saying, and what you say back.',renderScandal({state,monthName,onSong:showDna,onBattle:()=>sub('rivals'),onInterview:()=>sub('media'),act:(run,done)=>artistryChange(run,r=>toast(done(r)))})),
+  pen:()=>frame('Writing for other people','They say what they need. You write it, and they pay you.',renderPen({state,view:penView,monthName,onRender:()=>renderPanel(),onNotebook:toNotebook,act:(run,done)=>artistryChange(run,r=>toast(done(r)))})),
   writers:()=>frame('Writers','Hire somebody for part of a song, or all of it. You agree the terms here.',renderHiring({state,view:hireView,onRender:()=>renderPanel(),onNotebook:toNotebook,act:(run,done)=>artistryChange(run,r=>{const t=done?.(r);if(t)toast(t);})})),
   disputes:()=>frame('Disputes','Who has a problem with you, and how the others ended.',disputesPage()),
   shops:()=>frame('Fashion district','Six doors. Looking, buying and a haircut cost no action.',weekCard({state,act:dressAct}),renderStreet({state,open:id=>openShops(id)})),
@@ -2193,10 +2199,12 @@ function arcBlock(){
     el('p',{class:'muted small',text:`${Arc.market(state).word} Rent and the life around you: ${money(C.livingCost(state))} a month. Difficulty: ${difficultyOf(state).label}.`}));
 }
 function greatnessBlock(){
-  if(!state.songs.some(s=>s.status==='released'))return null;
+  if(!state.songs.some(s=>s.status==='released')&&!state.pen?.done)return null;
   const p=Profile.profile(state);
   return el('article',{class:'greatness'},el('strong',{text:`If it ended today: ${p.greatness} · ${p.title}`}),
-    ...Profile.DIMENSIONS.map(d=>el('div',{class:'bar-row',title:d.blurb},el('span',{text:d.label}),el('div',{class:'track'},el('i',{style:{width:`${p.dimensions[d.id]}%`}})),el('b',{text:String(p.dimensions[d.id])}))));
+    p.pen?el('div',{class:'bar-row',title:'Songs you wrote for other people, the hits among them, and your pen name.'},el('span',{text:'Songwriting'}),el('div',{class:'track'},el('i',{style:{width:`${p.pen}%`}})),el('b',{text:String(p.pen)})):null,
+    ...Profile.DIMENSIONS.map(d=>el('div',{class:'bar-row',title:d.blurb},el('span',{text:d.label}),el('div',{class:'track'},el('i',{style:{width:`${p.dimensions[d.id]}%`}})),el('b',{text:String(p.dimensions[d.id])}))),
+    p.doubted?el('p',{class:'muted',text:`People don't believe you wrote it. That takes ${p.doubted}% off acclaim, influence and originality.`}):null);
 }
 // The music and the business, side by side: the full page on the Career tab, a line on the Money tab.
 function standingBlock(){return state.songs.some(s=>s.status==='released')?renderStanding({state,open:id=>id==='disputes'?sub('disputes'):id==='holdings'?openHoldings():id==='label'?openHouse():id==='team'?sub('team'):openMerch(id==='sponsors'?'sponsors':'shop')}):null;}
@@ -3036,6 +3044,7 @@ const directionFor=type=>Art.directionsFor(type).some(d=>d.id===notebookDirectio
 // Hiring a writer (writers-ui.js). The business happens here, never in the notebook.
 const hireView={};
 function openHiring(x={}){Object.assign(hireView,{writerId:null,sectionId:null,terms:'usual',agreement:false,tape:false,open:false},x);sub('writers');}
+const penView={};
 function toNotebook(d,note=null){const at=note?{sectionId:note.sectionId,replaceIndex:note.index}:null;d?openWriting(d.type,{draftId:d.id,at}):openPanel('notebook');}
 function showDna(id){dnaSong=id;sub('dna');}
 async function artistryChange(run,done){

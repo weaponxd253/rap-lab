@@ -15,7 +15,7 @@ export const FIRST=12,EVERY=6,REDISCOVERY_AGE=24,REDISCOVERY_REST=24,CLASSICS=40
 export const index=id=>LEGACY_STATUSES.findIndex(s=>s.id===id);
 const PRESTIGE=new Set(['cult','acclaimed','hit','influential','era','legendary']);
 const LOVED=['favorite','underground','anthem','cult','acclaimed','hit','rediscovered','influential','era','legendary'];
-export const loved=id=>LOVED.includes(id);
+export const loved=id=>LOVED.includes(id),classic=id=>PRESTIGE.has(id);
 export const recordOf=x=>x.legacyRecord??={status:null,since:null,last:null,resonance:0,retro:0,influence:0,history:[]};
 // 0–100 on the units of its own year: a hit in 1988 and a hit in 2024 both read as a hit.
 export function popularity(state,total,month){return clamp(20*(Math.log10(1+total/Charts.playsPerUnit(state,month))-1.5));}

@@ -8,7 +8,6 @@ import {sectionNames} from './writing-guide.js';
 import {weekIndex} from './career.js';
 import * as Ind from './industry.js';
 import * as R from './rivals.js';
-import * as Scandal from './scandal.js';
 import {writingArt} from './lyric-notebook.js';
 const cash=n=>`$${n.toLocaleString('en-US')}`;
 export const dueIn=(state,h)=>{const n=h.due-weekIndex(state);return n<=0?'due now':n===1?'due next week':`due in ${n} weeks`;};
@@ -93,7 +92,7 @@ export function renderRecord({state,song,act=null}){
     r.secrets.length?el('div',{class:'record-secrets'},el('h4',{text:'Only you see this'}),...r.secrets.map(x=>el('div',{class:'record-secret'},
       el('p',{},el('strong',{text:x.name}),document.createTextNode(` wrote ${x.part}. ${x.h.share?`Their share is under the name ${x.company}. `:''}Nobody has been told.`)),
       el('dl',{class:'record-facts'},...[['Agreement',x.agreement?'Signed':'None'],['Tape of them',x.tape?'There is one':x.h.tape?'You bought it back':'None'],['Who knows',x.knows.join(', ')],['Will it get out?',`${x.word}${live?`: ${odds(x.three)} in the next three years`:', once it\'s released'}`]].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
-      x.warned!=null&&live?el('p',{class:'warn',role:'status',text:Scandal.SCANDAL.on?'Somebody is asking who wrote this. If you do nothing, they\'ll say it in public.':'Somebody is asking who wrote this. If you do nothing, it comes out.'}):null,
+      x.warned!=null&&live?el('p',{class:'warn',role:'status',text:'Somebody is asking who wrote this. If you do nothing, they\'ll say it in public.'}):null,
       x.warned!=null&&live?button(`Settle it · ${cash(W.quietPrice(state,x.h))}`,W.settleBlocked(state,x.h),'They stop asking, and it\'s half as likely to come up again.',copy=>W.settle(copy,song.id,x.h.id),'Nobody is asking any more.'):null,
       x.tape?button(`Buy the tape · ${cash(W.tapePrice(x.h))}`,W.tapeBlocked(state,x.h),'It can\'t get out if it\'s yours.',copy=>W.buyTape(copy,song.id,x.h.id),'The tape is yours.'):null))):null);
 }

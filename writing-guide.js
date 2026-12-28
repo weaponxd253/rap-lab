@@ -20,6 +20,7 @@ export function nextStep(draft,sectionId,{blocked=null,spend=null,revising=false
   const p=progress(draft,sectionId),name=p.here?.name??'';
   if(draft.status==='recorded')return {text:'Recorded. These lyrics are kept as they are.',ready:false};
   if(draft.status==='archived')return {text:'Archived. Restore it to carry on.',ready:false};
+  if(draft.assignment!=null&&!blocked)return {text:spend?`Every bar is written. ${spend}`:'Every bar is written. Hand it in when you\'re happy with it.',ready:!spend};
   if(revising)return {text:`${name}: pick a line to replace the marked one.`,ready:!blocked&&!spend};
   if(!blocked){
     if(spend)return {text:`Every bar is written. ${spend}`,ready:false};
