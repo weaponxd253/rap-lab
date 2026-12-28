@@ -1,0 +1,155 @@
+# Phase 9.6 plan: ghostwriting and artistic authenticity
+
+Status: a plan. Nothing here is built, and every number is a starting point to be tested before it's switched on.
+
+**The idea.** Outside writers are a business choice, never a shortcut you need. They cover what your artist can't do, for money, a share and sometimes a secret. An artist who writes everything can still make the best songs in the game.
+
+**The rule that protects casual players.** Assist, "Let the artist draft this section" and Quick write are your artist's own work, for good. Only hiring another character counts as outside writing.
+
+## What already exists, and what it becomes
+
+| In the game now | In this phase |
+| --- | --- |
+| Writing collaborator menu: one artist you know, who takes 20% of the song and adds nothing to the writing | Replaced by the writing arrangement below. A co-writer finally does something for their share |
+| Splits and publishing (`rights.js`) | Writers' shares go through the same splits; at least 20% stays yours |
+| Songs for other artists (`rights.js`): sell one you've written, keep half or take more and stay unnamed | Grows into the ghostwriter career |
+| Disputes, beef, the feed, interviews (one already asks if you write your own), freestyle battles | Where scandals play out. No new scandal screens |
+| Artistic identity, from the songs you release | Decides how much your audience minds |
+
+## Six kinds of help
+
+| Help | What it does | Credit | Cost | Risk if known |
+| --- | --- | --- | --- | --- |
+| Writing consultant | Marks your two weakest lines and offers better ones; you still pick | Not needed | Small fee | None |
+| Co-writer | Writes one verse with you | Public | Fee and 10 to 20% | Low |
+| Hook specialist | Writes the hook | Public | Fee and 10 to 15% | Low |
+| Ghostwriter | Writes one or more verses | Secret | High fee, 0 to 10% | High |
+| Full-song ghostwriter | Writes all of it | Secret | Highest fee, 0 to 15% | Very high |
+| Diss specialist | Writes a diss or an answer | Public or secret | High fee | High, and worst in a beef |
+
+A secret writer can still be paid a share. It goes through a company name, which is one more way to be found out.
+
+## What a hired writer is worth
+
+A section they write scores from **their** rating instead of yours: a 91 lyricist hands in about an 86. They don't stack with your own lines. This is a finished song's quality with every other part at 70:
+
+| Your artist, and the song | Artist drafts it | Your best picks | 91 writes the verses | A strong writer does verses and hook |
+| --- | --- | --- | --- | --- |
+| Pen first, lyrical | 75 | **83** | 75 | 77 |
+| Technician, commercial | 63 | 72 | 64 | **76** |
+| Hitmaker, lyrical | 65 | 73 | **78** | 78 |
+| Crowd Commander, lyrical | 61 | 70 | **78** | 78 |
+| Hitmaker, commercial | 78 | **85** | 78 | 78 |
+
+So help is worth 5 to 8 points where you're weak and nothing where you're strong.
+
+## The writers
+
+Twelve invented writers, with ratings for lyrics, rhyme, storytelling, hooks, discretion, loyalty, negotiating and speed, plus a home region, styles and connections. Three will talk to you at the start, four more with respect or an introduction, three through labels and producers, and two only once you've made it. They have a relationship with you like anyone else in the industry, they get busy, and some retire or arrive as the years pass.
+
+- **Example price:** $2,500 a verse for a 91 in 2024 money, scaled to the era like other fees. A beginner's writer is about $150 to $400.
+- **Speed:** one to three weeks. The notebook shows who has which section and when it's due.
+- **Terms:** negotiated on the hiring page, never in the notebook: fee against share, credit or none, a confidentiality agreement, a deadline. One action.
+- **Their lines** come from the lyric library, chosen by the writer's skills and styles. Nothing is generated, and drafts still need your approval before release.
+
+## The record behind every song
+
+Each song keeps who wrote each section, who gave it its concept, whether they're credited, the shares, any agreement, whether a reference recording exists and who knows. One place to see it: the song's own page. Older songs are filled in as your own work, with any existing collaborator credited.
+
+## Authenticity
+
+One new number, 0 to 100: do hip-hop fans believe it's you? It's separate from respect, which stays the industry's opinion.
+
+- Everyone starts at 60, where it does nothing, so careers that never hire anyone play exactly as they do now.
+- It moves only for a reason you can read: a self-written record that lands, a freestyle won, a writer exposed, a lie found out.
+- Below 60, hardcore fans come more slowly and lyrical reviews soften. Above 60 they come a little faster. Up to about 8% either way.
+- Executives and producers barely care. Some respect you more for running a professional operation.
+
+## Will it get out?
+
+Each secret arrangement has a small chance every month, shown in words when you sign ("very safe" to "a matter of time").
+
+| Writer's discretion | Out within 1 year | 3 years | 5 years |
+| --- | --- | --- | --- |
+| 96 | 2% | 5% | 9% |
+| 85 | 6% | 17% | 26% |
+| 70 | 13% | 35% | 52% |
+| 50 | 23% | 55% | 74% |
+
+Paying late, falling out, a reference recording, a famous beef or a huge hit raise it. An agreement, a good relationship and buying the recording back lower it. There's always a warning first, with something you can do.
+
+## How much it hurts
+
+A secret verse costs about 12 authenticity at full strength and a whole song about 25, times who you are and when it is. At the very worst, about 4% of your fans go too. A credited writer costs nothing.
+
+| You're known as | Times | | Era | Times |
+| --- | --- | --- | --- | --- |
+| Battle rapper | 1.5 | | 1980s: crews and private favors | 0.8 |
+| Hardcore lyricist | 1.25 | | 1990s: write your own or else | 1.3 |
+| Conscious rapper | 1.0 | | 2000s: songwriting camps and label arrangements | 0.8 |
+| Commercial superstar | 0.5 | | 2010s: leaked references go viral | 1.2 |
+| Experimental artist | 0.35 | | 2020s: teams discussed openly, everything posted | 0.8 |
+| Melodic artist, party rapper | 0.25 | | | |
+
+What you're known as comes from what you've released and fought, not the preset you picked at the start. The era also changes how things leak: slow word of mouth early, fast online later.
+
+## When it goes wrong
+
+**Events:** a leaked reference recording, a rival's accusation, unpaid money, a producer's slip in an interview, a label pushing a professional writer on you, a jealous collaborator's threat, and rumors that aren't true.
+
+**Answers:** deny it, admit it, ignore it, settle privately, release a self-written record, or call the rival to a freestyle battle.
+
+- The truth matters. Denying something true works until there's proof, and then costs about half as much again.
+- Admitting costs a little now and ends it.
+- If the rumor is false, your song records clear you, and a good answer leaves you ahead.
+- At most one of these at a time, months apart. None can end a career.
+
+## Writing for other people
+
+A career path of its own. Artists and labels bring assignments: what they need, the fee, the share, the credit and the deadline. Accept, ask for more money, ask for credit, or decline. You write it in the same notebook, and your score decides how they take it.
+
+- A **pen name** reputation grows with work delivered on time and records that hit. It brings bigger clients, even if nobody has heard of you as an artist.
+- Early work pays $200 to $800. A platinum client pays around $7,500 and 10%. The best-known writers in the business earn more.
+- Break the secret and you gain credit in public but lose the client, and word gets round.
+- It has to be a full life: a writer who never releases a record should pay rent, reach a good legacy and get their own ending.
+
+## Achievements
+
+| | |
+| --- | --- |
+| The Invisible Pen | Write your first confidential hit |
+| Your Favorite Rapper's Favorite Writer | Write for five major artists |
+| The Million-Dollar Pen | Earn $1 million through songwriting |
+| Behind the Classics | Contribute to five classic albums |
+| No Pen, No Paper | Come through a major ghostwriting scandal |
+| Every Word Mine | Go platinum with every released song written by you (a consultant is fine) |
+
+## The slices
+
+Each can be played without the later ones.
+
+| Slice | What you get | Needs your approval on numbers |
+| --- | --- | --- |
+| 1. Who wrote what | The record on every song, the writers, the hiring page, and the open kinds of help: consultant, co-writer, hook specialist | What help is worth, prices |
+| 2. In confidence | Ghostwriters, full songs, diss writers, agreements, reference recordings, authenticity | Chances of being found out |
+| 3. When it gets out | Scandals and answers through the feed, beef, interviews and battles; era and identity differences | How much it hurts |
+| 4. The invisible pen | Assignments, pen name, the songwriter's career and ending | What it pays |
+| 5. Balance and achievements | Twenty-year careers with and without writers, all six achievements | The final check |
+
+As before, anything that changes scores is built switched off, measured, and turned on when you say so.
+
+## What it has to pass
+
+- No career type needs a hired writer, and none becomes the best by always hiring one.
+- A career with no outside writers scores the same as today.
+- Every payment goes through the books, and every split comes to 100%.
+- Old saves load unchanged.
+- A new player can ignore all of it.
+
+## Art
+
+None is needed to start; writers use a plain icon at first. When you're ready:
+
+- 12 writer portraits, in the same style as the producers' (neutral, warm, cold expressions).
+- 6 achievement badges, matching the current sheet.
+- Optional: a reference tape, a signed agreement, and a writing camp room.
