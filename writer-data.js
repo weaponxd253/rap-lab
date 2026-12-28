@@ -4,8 +4,6 @@ import {skill} from './freestyle.js';
 // company: the name a secret writer's share is paid to.
 // lyrics, rhyme, story, hooks: how good they are. discretion, loyalty, bargain (how hard they are on price): 0-100. weeks:
 // how long a section takes them. open: who gets a meeting. from/to: the years they work, where that isn't all of them.
-// Off until the numbers are agreed: ghostwriters, diss writers, and what authenticity does.
-export const CONFIDENTIAL={on:false};
 export const WRITERS=[
   {id:'june-okafor',name:'June Okafor',company:'Stoop Light Music',home:'New York',tier:'open',lyrics:76,rhyme:70,story:81,hooks:55,discretion:78,loyalty:80,bargain:25,weeks:2,styles:['boom-bap','storytelling','conscious-rap','introspective-rap','old-school'],blurb:'Fills a notebook a month and has never had a name on a sleeve.'},
   {id:'dex-hollis',name:'Dex Hollis',company:'Second Chorus LLC',home:'Atlanta',tier:'open',lyrics:58,rhyme:66,story:54,hooks:79,discretion:50,loyalty:55,bargain:40,weeks:1,styles:['commercial-rap','southern-rap','melodic-rap','crossover','trap'],blurb:'Hums the hook before the beat is finished. Talks about it afterwards.'},

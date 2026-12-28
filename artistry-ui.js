@@ -1,6 +1,5 @@
 // Artistic identity on the laptop: the sound you're known for, the people you make it with, and what the years kept.
 import * as Auth from './authenticity.js';
-import {CONFIDENTIAL} from './writer-data.js';
 import {el,cap} from './ui.js';
 import * as Artistry from './artistry.js';
 import {artistryArt} from './artistry-art.js';
@@ -12,7 +11,7 @@ const meter=(label,value,extra=null)=>el('li',{class:'id-meter'},el('span',{text
 const CAUSE={anniversary:'anniversary',revival:'genre revival',remix:'new version',live:'live shows',documentary:'documentary',viral:'viral clip',reappraisal:'critics came around',influence:'younger artists'};
 // Whether people believe it's you, and what moved it.
 function believed(state,h,monthName){
-  if(!CONFIDENTIAL.on)return [];const n=Math.round(Auth.value(state)),log=state.authenticity?.log??[];
+  const n=Math.round(Auth.value(state)),log=state.authenticity?.log??[];
   return [h('AUTHENTICITY'),el('div',{class:'id-believed'},el('div',{class:'id-believed-top'},el('strong',{text:Auth.word(n)}),el('b',{text:`${n} / 100`})),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${n}%`}})),
     el('p',{class:'muted',text:`Do fans believe the words are yours? The industry hardly cares. ${n<Auth.START?'Below 60, new listeners are slower to come round and critics are harder on your lyrical records.':'At 60 or more it changes nothing. The higher it is, the more you can afford to lose.'}`}),
     log.length?el('ul',{class:'log'},...log.slice(0,4).map(x=>el('li',{},el('span',{text:monthName(x.month)}),`${x.why} ${x.n>0?'+':'−'}${Math.abs(x.n)}`))):null)];

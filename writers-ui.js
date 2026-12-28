@@ -25,7 +25,6 @@ export function renderHiring({state,view,act,onRender,onNotebook}){
   if(diss){if(!targets.some(t=>t.id===view.target))view.target=(targets.find(t=>t.incoming)??targets[0])?.id??null;view.strategy??=strategies[0][0];}
   // A diss writer starts a song of their own, so there may be no draft at all.
   const d=diss?{type:'diss',style:'battle-rap',strategy:view.strategy,sections:[],hires:[]}:drafts.find(x=>x.id===view.draftId);
-  if(!d&&!W.kinds().includes('diss'))return el('div',{class:'hire'},el('p',{class:'muted',text:'There\'s nothing to work on yet. Start a song in the notebook, then come back for help with it.'}),el('button',{type:'button',class:'cta',text:'Open the notebook',onclick:()=>onNotebook(null)}));
   const names=d?sectionNames(d):{},parts=d&&!diss?W.partsFor(d,view.kind):[];if(!(view.kind==='ghost'&&view.sectionId==='all')&&!parts.some(s=>s.id===view.sectionId))view.sectionId=(parts.find(s=>!s.entries.length)??parts[0])?.id??null;
   const set=x=>()=>{Object.assign(view,x);onRender();},why=diss?view.target?null:'You have nobody to aim it at.':W.helpBlocked(d,view.kind);
   const pick=(label,value,items,onpick)=>el('label',{class:'hire-field'},el('span',{text:label}),el('select',{'aria-label':label,onchange:e=>onpick(e.target.value)},...items.map(([id,text])=>el('option',{value:id,text,selected:id===value}))));
@@ -33,14 +32,14 @@ export function renderHiring({state,view,act,onRender,onNotebook}){
   return el('div',{class:'hire'},
     diss?el('div',{class:'hire-song'},targets.length?pick('Who it\'s about',view.target,targets.map(t=>[t.id,t.incoming?`${t.name} · dissed you`:t.name]),id=>{view.target=id;onRender();}):null,pick('How to go at them',view.strategy,strategies.map(([id,s])=>[id,s.label]),id=>{view.strategy=id;onRender();}))
     :d?el('div',{class:'hire-song'},pick('Which song',d.id,drafts.map(x=>[x.id,`${x.title} · ${D.ACTIVITIES[x.type]}`]),id=>{Object.assign(view,{draftId:id,sectionId:null,writerId:null});onRender();}),
-      el('button',{type:'button',class:'ghost-button',text:'Open it in the notebook',onclick:()=>onNotebook(d)})):null,
+      el('button',{type:'button',class:'ghost-button',text:'Open it in the notebook',onclick:()=>onNotebook(d)})):el('button',{type:'button',class:'cta',text:'Open the notebook',onclick:()=>onNotebook(null)}),
     working.length?el('ul',{class:'hire-now','aria-label':'Working on this song'},...working.map(h=>el('li',{},el('span',{},el('strong',{text:writer(h.writerId).name}),document.createTextNode(` · ${h.part}${h.share?` · ${h.share}% of the song`:''} · ${h.status==='delivered'?'handed in':dueIn(state,h)}`)),
       h.status==='working'?el('button',{type:'button',class:'link-button',text:'Call it off',title:'The fee is spent',onclick:()=>{if(confirm(diss?`Call ${writer(h.writerId).name} off? The ${cash(h.fee)} is spent.`:`Take ${h.part} back from ${writer(h.writerId).name}? The ${cash(h.fee)} is spent.`))act(copy=>W.callOff(copy,h.draftId??d.id,h.id),()=>diss?'Called off.':`${h.part[0].toUpperCase()+h.part.slice(1)} is yours again.`);}}):null))):null,
-    el('div',{class:'hire-kinds',role:'radiogroup','aria-label':'What you need'},...W.kinds().map(id=>[id,W.HELP[id]]).map(([id,k])=>el('button',{type:'button',role:'radio','aria-checked':String(view.kind===id),class:'hire-kind',onclick:set({kind:id,sectionId:null,writerId:null})},el('strong',{text:k.label}),el('span',{text:k.line}),el('small',{text:k.share?`${k.credit} · about ${k.share}% of the song`:`${k.credit} · no share`})))),
+    el('div',{class:'hire-kinds',role:'radiogroup','aria-label':'What you need'},...Object.entries(W.HELP).map(([id,k])=>el('button',{type:'button',role:'radio','aria-checked':String(view.kind===id),class:'hire-kind',onclick:set({kind:id,sectionId:null,writerId:null})},el('strong',{text:k.label}),el('span',{text:k.line}),el('small',{text:k.share?`${k.credit} · about ${k.share}% of the song`:`${k.credit} · no share`})))),
     why?el('p',{class:'hire-why',role:'status',text:why}):null,
     !why&&['cowriter','ghost'].includes(view.kind)&&parts.length>1?pick('Which verse',view.sectionId,[...(view.kind==='ghost'?[['all','All of them']]:[]),...parts.map(s=>[s.id,`${names[s.id]}${s.entries.length?' (theirs would replace what you have)':''}`])],id=>{view.sectionId=id;onRender();}):null,
     why?null:el('div',{class:'hire-list'},...W.around(state).map(w=>({w,shut:W.closed(state,w)})).sort((a,b)=>!!a.shut-!!b.shut||fit(b.w,d,view.kind)-fit(a.w,d,view.kind)).map(({w,shut})=>card(state,d,w,shut,view,{act,set,onRender,onNotebook}))),
-    el('p',{class:'muted',text:W.CONFIDENTIAL.on?'When your artist drafts or assists, that\'s still your own writing. Only the people on this page count as outside writers.':'When your artist drafts or assists, that\'s still your own writing. Only the people on this page count as outside writers, and all of them are credited.'}));
+    el('p',{class:'muted',text:'When your artist drafts or assists, that\'s still your own writing. Only the people on this page count as outside writers.'}));
 }
 const fit=(w,d,kind)=>ratingFor(w,d,kind==='hook');
 function card(state,d,w,shut,view,{act,set,onRender,onNotebook}){

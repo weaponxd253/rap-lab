@@ -45,7 +45,7 @@ import {clause,runsOwn,advanceLeft,matters} from './deal-types.js';
 import * as WR from './songwriting.js';
 import {renderLyricNotebook,writingArt} from './lyric-notebook.js';
 import {renderHiring,renderRecord,dueIn} from './writers-ui.js';
-import {CONFIDENTIAL,writer as WR_WRITER} from './writer-data.js';
+import {writer as WR_WRITER} from './writer-data.js';
 import * as Writers from './writers.js';
 import * as B from './beats.js';
 import * as Production from './production.js';
@@ -1803,7 +1803,7 @@ const PANELS={
         directionPicker({type:'lyrical',value:notebookDirection,compact:true,onPick:id=>{notebookDirection=id;directionOpen=false;renderPanel();$('panel').querySelector('.direction-details summary')?.focus();}})),
       el('div',{class:'choices'},...games.map(([id,name])=>choice(`${name}: ${WR.GAMES[id].label}`,`Open the songwriting desk. ${cost('write')} when you keep a new song.`,state.ended?'This career has ended.':null,()=>openWriting(id),'hot')),
         choice('Diss track: The Counterattack','Aimed at a rival. Pick who, and how you go at them.',C.blocked(state,'write'),()=>openDiss(null),'diss-choice')),
-      choice('Find a writer',CONFIDENTIAL.on?'For one part of a song or all of it, credited or not. Optional: your artist can write everything.':'A consultant, a co-writer or a hook specialist. Optional: your artist can write everything.',null,()=>openHiring()),
+      choice('Find a writer','For one part of a song or all of it, credited or not. Optional: your artist can write everything.',null,()=>openHiring()),
       saved.length?el('div',{class:'saved-lyric-drafts'},el('h3',{text:'Saved songwriting drafts'}),...saved.slice(0,notebookLimit).map(d=>el('button',{type:'button',class:'saved-draft',onclick:()=>openWriting(d.type,{draftId:d.id})},writingArt('draft',d.status==='recorded'?13:d.status==='archived'?15:d.status==='ready'?3:6),el('span',{},el('strong',{text:d.title}),el('small',{text:`${d.status} · ${d.concept.replaceAll('-',' ')} · revision ${d.revision}${(d.hires??[]).filter(h=>h.status==='working').map(h=>` · ${Writers.writer(h.writerId).name} has ${h.part}`).join('')}`})))),saved.length>notebookLimit?el('button',{type:'button',class:'ghost-button',text:'Show more drafts',onclick:()=>{notebookLimit+=40;renderPanel();}}):null):null,
       WR.drafts.ensure(state).legacySessions.length?el('div',{class:'saved-lyric-drafts'},el('h3',{text:'Saved diss writing'}),...WR.drafts.ensure(state).legacySessions.map(d=>el('button',{type:'button',class:'saved-draft',text:`${d.title} · ${d.status} · ${d.picks.length} bars`,onclick:()=>openWriting(d.type,{legacyId:d.id})}))):null,
       el('div',{class:'quick-row'},el('span',{text:'Quick write (one click, the pen roll decides):'}),
@@ -1820,7 +1820,7 @@ const PANELS={
         st.live?C.blocked(state,'perform'):why,()=>st.live?startBattle(dissTarget,'underground','live'):openWriting('diss',{target:dissTarget,strategy:id}),'hot'))),
       el('div',{class:'quick-row'},el('span',{text:'Quick write (the pen roll decides):'}),
         ...Object.entries(R.STRATEGIES).filter(([,st])=>!st.live).map(([id,st])=>el('button',{class:'ghost-button',type:'button',disabled:busy||!!why||!r,onclick:()=>writeDiss(dissTarget,id),text:st.label}))),
-      CONFIDENTIAL.on&&r?el('button',{class:'link-button',type:'button',text:'Or have somebody else write it',onclick:()=>openHiring({kind:'diss',target:dissTarget})}):null);
+      r?el('button',{class:'link-button',type:'button',text:'Or have somebody else write it',onclick:()=>openHiring({kind:'diss',target:dissTarget})}):null);
   },
   mic:()=>{
     if(state.pendingTake){const song=T.sessionSong(state);
@@ -1950,7 +1950,7 @@ const PANELS={
   },
   house:()=>frame(state.imprint?.name??'Your label',state.imprint?`${House.tier(state).label} · since ${monthName(state.imprint.founded)}`:'',housePage()),
   merch:()=>frame('Merch and sponsors','What you sell, who pays you to be seen, and your own clothes.',merchPage()),
-  writers:()=>frame('Writers',CONFIDENTIAL.on?'Hire somebody for part of a song, or all of it. You agree the terms here.':'Hire somebody for one part of a song. You agree the terms here.',renderHiring({state,view:hireView,onRender:()=>renderPanel(),onNotebook:toNotebook,act:(run,done)=>artistryChange(run,r=>{const t=done?.(r);if(t)toast(t);})})),
+  writers:()=>frame('Writers','Hire somebody for part of a song, or all of it. You agree the terms here.',renderHiring({state,view:hireView,onRender:()=>renderPanel(),onNotebook:toNotebook,act:(run,done)=>artistryChange(run,r=>{const t=done?.(r);if(t)toast(t);})})),
   disputes:()=>frame('Disputes','Who has a problem with you, and how the others ended.',disputesPage()),
   shops:()=>frame('Fashion district','Six doors. Looking, buying and a haircut cost no action.',weekCard({state,act:dressAct}),renderStreet({state,open:id=>openShops(id)})),
   store:()=>frame(Shops.SHOPS[shopView.at].label,Shops.SHOPS[shopView.at].kind,renderShop({state,view:shopView,face,onRender:()=>renderPanel(),act:dressAct}),panelBack.includes('shops')?null:el('button',{type:'button',class:'ghost-button sh-back',text:'See the other shops',onclick:()=>openShops()})),

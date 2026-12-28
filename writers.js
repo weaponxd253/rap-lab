@@ -14,9 +14,8 @@ import * as Auth from './authenticity.js';
 import * as R from './rivals.js';
 import {level} from './difficulty.js';
 import {sectionNames,bars} from './writing-guide.js';
-import {WRITERS,HELP,TERMS,CONFIDENTIAL,AGREEMENT,TAPE,writer,working,ratingFor,writerLevel,verseFee,UNKNOWN} from './writer-data.js';
-export {WRITERS,HELP,TERMS,CONFIDENTIAL,writer};
-export const kinds=()=>Object.keys(HELP).filter(k=>CONFIDENTIAL.on||!HELP[k].secret);
+import {WRITERS,HELP,TERMS,AGREEMENT,TAPE,writer,working,ratingFor,writerLevel,verseFee,UNKNOWN} from './writer-data.js';
+export {WRITERS,HELP,TERMS,writer};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n)),year=state=>(state.startYear??2026)+Math.floor((state.month??0)/12);
 const money=n=>`$${Math.round(n).toLocaleString('en-US')}`,short=w=>w.name.split(' ')[0];
 export const ensure=state=>{const s=state.writers??={asked:{},nextId:1};s.asked??={};s.nextId??=1;return s;};
@@ -77,7 +76,7 @@ export function helpBlocked(draft,kind){
   if(!draft)return 'Start a song in the notebook first.';
   if(['recorded','archived'].includes(draft.status))return draft.status==='recorded'?'This one is recorded.':'Restore this draft first.';
   if(kind==='consultant')return ownLines(draft).length<2?'Write a couple of lines first, so there\'s something to read.':null;
-  if(draft.type==='diss')return CONFIDENTIAL.on?'For a diss, hire a diss writer. They start from a blank page.':'A diss is yours to write.';
+  if(draft.type==='diss')return 'For a diss, hire a diss writer. They start from a blank page.';
   if(kind==='full'&&hiresOf(draft).length)return 'Somebody else is already part of this song.';
   if(hiresOf(draft).some(h=>h.kind==='full'||h.kind==='ghost'&&kind==='cowriter'||h.kind==='cowriter'&&kind==='ghost'))return 'Somebody is already writing for you on this song.';
   if(!partsFor(draft,kind).length)return `There's no ${kind==='hook'?'hook':'verse'} in this song.`;
@@ -85,7 +84,7 @@ export function helpBlocked(draft,kind){
   return null;
 }
 export function hireBlocked(state,draft,{writerId,kind,sectionId=null,terms='usual',target=null,strategy=null,...more}){
-  const w=writer(writerId);if(!w||!HELP[kind]||!TERMS[terms]||!kinds().includes(kind))return 'Choose a writer and what you need.';
+  const w=writer(writerId);if(!w||!HELP[kind]||!TERMS[terms])return 'Choose a writer and what you need.';
   const why=(kind==='diss'?draft?null:!R.canTarget(state,target)||!R.STRATEGIES[strategy]||R.STRATEGIES[strategy].live?'Choose who it\'s about and how to go at them.':null:helpBlocked(draft,kind))??(working(w,year(state))?null:`${short(w)} isn't working.`)??closed(state,w)??busy(state,w);if(why)return why;
   if(kind!=='consultant'){
     if(state.pendingTake?.songId!=null&&state.pendingTake.songId===draft?.songId)return 'Finish the open recording session first.';
@@ -232,10 +231,10 @@ export const quietPrice=(state,h)=>Math.max(1000,Math.round(2*h.fee*Math.sqrt(C.
 const released=state=>state.songs.filter(s=>s.status==='released');
 // Everything still secret, one line each however many versions of the song there are.
 export function secrets(state){const seen=new Set();return released(state).flatMap(song=>secretsOf(song).filter(h=>!seen.has(h.id)&&seen.add(h.id)).map(h=>({song,h,...fileOf(state,h)}))).filter(x=>x.out==null);}
-export const warnings=state=>CONFIDENTIAL.on?secrets(state).filter(x=>x.warned!=null):[];
+export const warnings=state=>secrets(state).filter(x=>x.warned!=null);
 const cost=h=>h.kind==='full'||h.kind==='diss'?25:Math.min(25,12*h.sections.length);
 export function monthly(state){
-  if(!CONFIDENTIAL.on||state.ended||!state.songs.some(s=>secretsOf(s).length))return;
+  if(state.ended||!state.songs.some(s=>secretsOf(s).length))return;
   const open=secrets(state),asked=open.find(x=>x.warned!=null);
   if(asked){if(state.month-asked.warned>=LISTEN)expose(state,asked.song,asked.h);return;}   // one at a time
   if(state.month-(state.writers?.heard??-99)<APART)return;

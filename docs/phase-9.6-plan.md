@@ -1,6 +1,6 @@
 # Phase 9.6 plan: ghostwriting and artistic authenticity
 
-Status: slice 1 is live. Slice 2 is built and switched off (`CONFIDENTIAL` in `writer-data.js`) until its numbers are agreed ("Slice 2, measured" at the end). The rest is a plan, and its numbers are starting points.
+Status: slices 1 and 2 are live (numbers under "measured" at the end). The rest is a plan, and its numbers are starting points.
 
 **The idea.** Outside writers are a business choice, never a shortcut you need. They cover what your artist can't do, for money, a share and sometimes a secret. An artist who writes everything can still make the best songs in the game.
 
@@ -172,7 +172,7 @@ Points of song quality gained, over the six presets and four kinds of song, ever
 
 ## Slice 2, measured
 
-Switched off, the game plays and scores exactly as before. Switched on, a career that never hires in secret still scores the same: authenticity starts at 60 and changes nothing at 60 or above.
+A career that never hires in secret scores the same as before: authenticity starts at 60 and changes nothing at 60 or above.
 
 Chance that somebody starts asking about a released song, after 1, 3 and 5 years (the page's own numbers; 1,500 simulated careers each came within 2 points):
 

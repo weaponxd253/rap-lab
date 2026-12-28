@@ -8,7 +8,7 @@ import * as C from './career.js';
 import * as R from './rivals.js';
 import * as Music from './music-world.js';
 import {directionOptions} from './artistry-ui.js';
-import {HELP,CONFIDENTIAL,writer} from './writer-data.js';
+import {HELP,writer} from './writer-data.js';
 import {notesOn} from './writers.js';
 const D=W.drafts;
 export const ART={concept:['concept-icons',5,5],style:['style-icons',4,4],tone:['emotion-icons',4,4],activity:['activity-icons',3,2],structure:['structure-icons',4,4],draft:['draft-icons',4,4],rhyme:['rhyme-icons',4,4],attribute:['attribute-icons',4,3],progress:['notebook-progress',3,2],achievement:['achievement-icons',4,3],accessory:['accessories',4,4]};
@@ -44,7 +44,7 @@ export function renderLyricNotebook({state,draft,view,preview,onAction,onRender,
     select('Instrumental',draft.instrumental.id,B.available(state,draft.type).map(b=>({id:b.id,label:`${b.name} · ${b.bpm} BPM`})),value=>update({instrumentalId:value})));
   // Who's writing: the only thing the notebook knows about it. Fees, shares and names are settled on the hiring page.
   const hires=(draft.hires??[]).filter(h=>h.status==='working'||h.status==='delivered'),mate=draft.collaborators[0],out=D.writingNow(draft,section.id);
-  const arrangement=()=>select('Writing arrangement',hires[0]?.kind??(mate?'mate':'you'),[...(hires.length?[]:[{id:'you',label:'You write it all'}]),...(mate?[{id:'mate',label:`With ${R.rival(mate)?.name??'a friend'}`}]:[]),...Object.entries(HELP).filter(([id,k])=>id!=='diss'&&(CONFIDENTIAL.on||!k.secret)||hires.some(h=>h.kind===id)).map(([id,k])=>({id,label:hires.some(h=>h.kind===id)?`${k.label}: ${writer(hires.find(h=>h.kind===id).writerId).name}`:`${k.label}…`}))],
+  const arrangement=()=>select('Writing arrangement',hires[0]?.kind??(mate?'mate':'you'),[...(hires.length?[]:[{id:'you',label:'You write it all'}]),...(mate?[{id:'mate',label:`With ${R.rival(mate)?.name??'a friend'}`}]:[]),...Object.entries(HELP).filter(([id])=>id!=='diss').map(([id,k])=>({id,label:hires.some(h=>h.kind===id)?`${k.label}: ${writer(hires.find(h=>h.kind===id).writerId).name}`:`${k.label}…`}))],
     value=>value==='you'&&mate?update({collaborators:[]}):value in HELP&&!hires.some(h=>h.kind===value)?onHire({draftId:draft.id,kind:value}):onRender());
   const advanced=()=>el('details',{class:'notebook-advanced',open:!!view.advanced,ontoggle:e=>{view.advanced=e.target.open;}},
     el('summary',{},el('strong',{text:'Advanced creative settings'}),el('small',{text:'Optional. These start out set for you.'})),

@@ -77,10 +77,10 @@ test('money and share trade off; asking once a month can bring the price down',(
   let won=0,lost=0;for(let m=0;m<40;m++){s.month=m;if(W.askBlocked(s,w))continue;const at=f('usual'),r=W.ask(s,w.id);r.won?won++:lost++;assert.ok(r.won?f('usual')<at:f('usual')===at);assert.ok(W.askBlocked(s,w));}
   assert.ok(won&&lost);
 });
-test('calling it off frees the verse and costs the fee; a diss stays yours',()=>{
+test('calling it off frees the verse and costs the fee; a diss needs a diss writer',()=>{
   const s=career(),id=start(s),w=free(s),d=()=>D.find(s,id),h=W.hire(s,id,{writerId:w.id,kind:'cowriter',sectionId:d().sections[0].id}),cash=s.cash;
   W.callOff(s,id,h.id);assert.equal(s.cash,cash);assert.equal(D.writingNow(d(),d().sections[0].id),null);week(s);week(s);week(s);assert.equal(d().sections[0].entries.length,0);
-  assert.match(W.helpBlocked({...d(),type:'diss'},'hook'),/yours to write/);
+  assert.match(W.helpBlocked({...d(),type:'diss'},'hook'),/hire a diss writer/);
 });
 test('every writer can fill every kind of song in the released library, and old saves gain nothing',()=>{
   const short=[];for(const w of W.WRITERS)for(const type of ['lyrical','commercial','storytelling','experimental']){
