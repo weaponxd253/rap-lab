@@ -1,9 +1,6 @@
 // The writers you can hire (docs/phase-9.6-plan.md, slice 1). All invented. Who they are and what they're worth; no state.
 import {quickLevel,LIFT} from './take-rules.js';
 import {skill} from './freestyle.js';
-// Off until the numbers are agreed: the notebook keeps its old collaborator menu and nobody can be hired. What a song's
-// page says about who wrote it doesn't depend on this.
-export const HIRING={on:false};
 // lyrics, rhyme, story, hooks: how good they are. discretion, loyalty, bargain (how hard they are on price): 0-100. weeks:
 // how long a section takes them. open: who gets a meeting. from/to: the years they work, where that isn't all of them.
 export const WRITERS=[

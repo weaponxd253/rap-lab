@@ -8,7 +8,7 @@ import * as C from './career.js';
 import * as R from './rivals.js';
 import * as Music from './music-world.js';
 import {directionOptions} from './artistry-ui.js';
-import {HIRING,HELP,writer} from './writer-data.js';
+import {HELP,writer} from './writer-data.js';
 import {notesOn} from './writers.js';
 const D=W.drafts;
 export const ART={concept:['concept-icons',5,5],style:['style-icons',4,4],tone:['emotion-icons',4,4],activity:['activity-icons',3,2],structure:['structure-icons',4,4],draft:['draft-icons',4,4],rhyme:['rhyme-icons',4,4],attribute:['attribute-icons',4,3],progress:['notebook-progress',3,2],achievement:['achievement-icons',4,3],accessory:['accessories',4,4]};
@@ -53,7 +53,7 @@ export function renderLyricNotebook({state,draft,view,preview,onAction,onRender,
       select('Second subject',draft.secondaryConcept,[{id:'',label:'None'},...Library.CONCEPTS],value=>update({secondaryConcept:value})),
       select('Song structure',draft.structure,D.STRUCTURES,value=>mutate(options=>D.changeStructure(state,draft.id,{kind:'preset',preset:value},options)).then(done=>{if(done){view.sectionId=null;onRender();}}),{disabled:!blank}),
       select('How you write',draft.approach,Object.entries(D.APPROACHES).map(([id,label])=>({id,label})),value=>update({approach:value})),
-      HIRING.on?arrangement():select('Writing collaborator',draft.collaborators[0]??'',[{id:'',label:'Solo writing'},...R.ROSTER.filter(r=>state.rivals?.cast?.[r.id]).map(r=>({id:r.id,label:r.name}))],value=>update({collaborators:value?[value]:[]})),
+      arrangement(),
       select('Career inspiration',draft.inspiration??'',[{id:'',label:'General / imagined story'},...[...Library.careerEvidence(state)].map(id=>({id,label:sectionName(id)}))],value=>update({inspiration:value||null})),
       el('label',{class:'notebook-checkbox'},el('input',{type:'checkbox',checked:draft.allowExplicit,disabled:pending||locked,onchange:e=>update({allowExplicit:e.target.checked})}),document.createTextNode('Allow explicit content')),
       el('p',{class:'notebook-note',text:`Creative direction is what the song is for; writing style is how it sounds on the page; tone is how it feels. ${Music.profile(state).label} leans toward ${Music.profile(state).themes.slice(0,4).join(', ').replaceAll('-',' ')} right now. Follow it or write against it.`})));

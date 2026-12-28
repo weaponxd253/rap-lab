@@ -1,6 +1,6 @@
 # Phase 9.6 plan: ghostwriting and artistic authenticity
 
-Status: slice 1 is built. The record of who wrote each song is live; hiring is switched off until its numbers are agreed ("Slice 1, measured" at the end). The rest is a plan, and its numbers are starting points.
+Status: slice 1 is built. Who wrote each song and hiring are both live (numbers under "Slice 1, measured" at the end). The rest is a plan, and its numbers are starting points.
 
 **The idea.** Outside writers are a business choice, never a shortcut you need. They cover what your artist can't do, for money, a share and sometimes a secret. An artist who writes everything can still make the best songs in the game.
 

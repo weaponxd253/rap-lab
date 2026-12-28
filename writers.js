@@ -11,8 +11,8 @@ import * as Rights from './rights.js';
 import * as R from './rivals.js';
 import {level} from './difficulty.js';
 import {sectionNames,bars} from './writing-guide.js';
-import {WRITERS,HIRING,HELP,TERMS,writer,working,ratingFor,writerLevel,verseFee,UNKNOWN} from './writer-data.js';
-export {WRITERS,HIRING,HELP,TERMS,writer};
+import {WRITERS,HELP,TERMS,writer,working,ratingFor,writerLevel,verseFee,UNKNOWN} from './writer-data.js';
+export {WRITERS,HELP,TERMS,writer};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n)),year=state=>(state.startYear??2026)+Math.floor((state.month??0)/12);
 const money=n=>`$${Math.round(n).toLocaleString('en-US')}`,short=w=>w.name.split(' ')[0];
 export const ensure=state=>{const s=state.writers??={asked:{},nextId:1};s.asked??={};s.nextId??=1;return s;};
@@ -53,7 +53,7 @@ export function askBlocked(state,w){
 }
 // Ask for a better price: a fifth off if they agree, for the rest of the month. They don't love being asked.
 export function ask(state,writerId){
-  const w=writer(writerId),why=!HIRING.on?'Nobody is taking calls.':askBlocked(state,w);if(why)throw new Error(why);
+  const w=writer(writerId),why=askBlocked(state,w);if(why)throw new Error(why);
   const won=B.seeded(`writer-ask:${state.artistId??''}:${writerId}:${state.month}`)()<askOdds(state,w);
   ensure(state).asked[writerId]={month:state.month,won};if(!won)Ind.change(state,writerId,{trust:-3},'Turned down a lower price.');
   return {won,line:won?`${short(w)} comes down a fifth, this month only.`:`${short(w)} isn't moving on the price.`};
@@ -75,7 +75,7 @@ export function helpBlocked(draft,kind){
   return null;
 }
 export function hireBlocked(state,draft,{writerId,kind,sectionId=null,terms='usual'}){
-  const w=writer(writerId);if(!HIRING.on)return 'Nobody is taking calls.';if(!w||!HELP[kind]||!TERMS[terms])return 'Choose a writer and what you need.';
+  const w=writer(writerId);if(!w||!HELP[kind]||!TERMS[terms])return 'Choose a writer and what you need.';
   const why=helpBlocked(draft,kind)??(working(w,year(state))?null:`${short(w)} isn't working.`)??closed(state,w)??busy(state,w);if(why)return why;
   if(kind!=='consultant'){
     if(state.pendingTake?.songId!=null&&state.pendingTake.songId===draft.songId)return 'Finish the open recording session first.';
