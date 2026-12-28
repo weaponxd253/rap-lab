@@ -44,6 +44,8 @@ import {renderLabel,labelMark} from './label-ui.js';
 import {clause,runsOwn,advanceLeft,matters} from './deal-types.js';
 import * as WR from './songwriting.js';
 import {renderLyricNotebook,writingArt} from './lyric-notebook.js';
+import {renderScandal} from './scandal-ui.js';
+import * as Scandal from './scandal.js';
 import {renderHiring,renderRecord,dueIn} from './writers-ui.js';
 import {writer as WR_WRITER} from './writer-data.js';
 import * as Writers from './writers.js';
@@ -1950,6 +1952,7 @@ const PANELS={
   },
   house:()=>frame(state.imprint?.name??'Your label',state.imprint?`${House.tier(state).label} · since ${monthName(state.imprint.founded)}`:'',housePage()),
   merch:()=>frame('Merch and sponsors','What you sell, who pays you to be seen, and your own clothes.',merchPage()),
+  scandal:()=>frame('Who wrote it?','What people are saying, and what you say back.',renderScandal({state,monthName,onSong:showDna,onBattle:()=>sub('rivals'),onInterview:()=>sub('media'),act:(run,done)=>artistryChange(run,r=>toast(done(r)))})),
   writers:()=>frame('Writers','Hire somebody for part of a song, or all of it. You agree the terms here.',renderHiring({state,view:hireView,onRender:()=>renderPanel(),onNotebook:toNotebook,act:(run,done)=>artistryChange(run,r=>{const t=done?.(r);if(t)toast(t);})})),
   disputes:()=>frame('Disputes','Who has a problem with you, and how the others ended.',disputesPage()),
   shops:()=>frame('Fashion district','Six doors. Looking, buying and a haircut cost no action.',weekCard({state,act:dressAct}),renderStreet({state,open:id=>openShops(id)})),
@@ -3077,7 +3080,7 @@ const moneyView={page:'home'};
 const LAPTOP={
   team:()=>teamPage(),
   money:()=>el('div',{},standingLine(),Disputes.view(state).open.length?disputesBlock():null,mastersBlock(),state.imprint?imprintBlock():null,holdingsBlock(),merchBlock(),Disputes.view(state).open.length?null:disputesBlock(),renderMoney({state,view:moneyView,onRender:()=>renderPanel(),act:(run,done)=>{try{run();}catch(e){toast(e.message);return;}save();render();renderPanel();if(done)toast(done);}})),
-  identity:()=>renderIdentity({state,view:identityView,onRender:()=>renderPanel(),monthName,onSong:showDna,onProducer:id=>openBeats({producer:id,back:'laptop'})}),
+  identity:()=>renderIdentity({state,onScandal:()=>sub('scandal'),view:identityView,onRender:()=>renderPanel(),monthName,onSong:showDna,onProducer:id=>openBeats({producer:id,back:'laptop'})}),
   history:()=>renderMusicHistory({state,view:musicHistoryView(),onRender:()=>renderPanel(),onAction:musicHistoryAction,onProducer:id=>openBeats({producer:id,back:'laptop'}),onTour:()=>sub('tour'),onCollaboration:()=>{laptopTab='music';renderPanel();}}),
   gear:()=>{
     const have=state.gear??[],ceiling=C.homeCeiling(state);

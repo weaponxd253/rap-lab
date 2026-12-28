@@ -11,6 +11,7 @@ import * as V from './voice.js';
 import * as Press from './media.js';
 import * as Fashion from './fashion.js';
 import * as Img from './image.js';
+import * as Scandal from './scandal.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export const COOLDOWN_MONTHS=2;
@@ -243,6 +244,11 @@ export const QUESTIONS=[
   // A rival said something. Asked on any show when there's a fresh development; the gossip shows ask about any hot beef.
   {id:'rival',outlets:[],ask:(s,hostId)=>R.ask(s,s.pendingInterview.rival,hostId),options:['confront','diplomatic','challenge','dismiss']
     .map(move=>({approach:move,rivalMove:move,say:s=>R.say(s.pendingInterview.rival,move)}))},
+  // People are saying somebody else wrote your song (scandal.js). What you say here is your answer to it.
+  {id:'writers',outlets:[],ask:s=>`Everybody's asking, so I'll ask. "${Scandal.current(s)?.title}". Did you write it?`,options:[
+    {approach:'story',scandal:s=>Scandal.current(s)?.real?'admit':'deny',label:s=>Scandal.current(s)?.real?'Say it\'s true':'Show them the notebook',say:s=>Scandal.current(s)?.real?'I had help on that one. I should have said so. Their name goes on it today.':'I brought the notebook. Pick a page, any page. That\'s my handwriting, coffee and all.'},
+    {approach:'bold',scandal:s=>Scandal.current(s)?.real?(Scandal.current(s).proof?null:'deny'):'record',label:s=>Scandal.current(s)?.real&&!Scandal.current(s).proof?'Deny it':'Point to the next record',say:s=>Scandal.current(s)?.real&&!Scandal.current(s).proof?'Every word. Next question.':'Wait for the next one, then ask me again.'},
+    {approach:'deflect',scandal:()=>null,say:()=>'I\'m here to talk about music.'}]},
   // Two rivals are at war and the host wants your take.
   {id:'feud',outlets:[],ask:(s,hostId)=>R.feudAsk(s,s.pendingInterview.feud,hostId),options:[
     {approach:'side',feudMove:'a',label:s=>`Side with ${R.feudNames(s,s.pendingInterview.feud).a}`,say:s=>R.feudSay(s,s.pendingInterview.feud,'a')},
@@ -278,8 +284,8 @@ export function startInterview(state,id,random=Math.random){
     .filter((q,i,a)=>q.group!=='era'||a.findIndex(x=>x.group==='era')===i);
   // A rival in the news takes the place of Danny's bait: he doesn't need to dig.
   const rival=R.hotTopic(state,id),feud=R.hotFeud(state)?.key??null;
-  const topical=[...(rival?[question('rival')]:[]),...(feud?[question('feud')]:[])];
-  const ids=[...own.filter(q=>!(rival&&q.group==='bait')),...topical,...open].slice(0,o.questions).map(q=>q.id);
+  const asked=Scandal.current(state),topical=[...(rival?[question('rival')]:[]),...(feud?[question('feud')]:[])];
+  const ids=[...(asked&&!asked.answer?[question('writers')]:[]),...own.filter(q=>!(rival&&q.group==='bait')),...topical,...open].slice(0,o.questions).map(q=>q.id);
   state.pendingInterview={outlet:id,questions:ids,answers:[],freestyle:o.freestyle?'ahead':'none',month:state.month,opening:Dialogue.onInterview(state,o.hosts[0]),rival,feud:ids.includes('feud')?feud:null};
   return state.pendingInterview;
 }
@@ -339,6 +345,8 @@ export function answer(state,i,random=Math.random){
   const result={question:q.text,host:q.hostId,approach:opt.approach,say:opt.say,success,hype:round1(hype),respect:round1(respect),trait,stance:base.stance??null,reply,aside,expression,promo:!!a.promo&&success,authentic:base.stance&&media.stances[base.stance[0]]?.side===base.stance[1]};
   if(base.feudMove){const f=R.feudNames(state,p.feud);result.feud=R.takeSide(state,p.feud,base.feudMove==='a'?f.aId:base.feudMove==='b'?f.bId:base.feudMove,success,{audience:o.audience,outletName:o.name});}
   if(base.rivalMove)result.rival=R.respond(state,p.rival,base.rivalMove,success,{audience:o.audience,outletName:o.name,said:opt.say});
+  // You could have answered it some other way since you sat down.
+  const move=base.scandal&&Scandal.current(state)&&!Scandal.current(state).answer?base.scandal(state):null;if(move)result.scandal=Scandal.answer(state,move,{landed:success});
   p.answers.push(result);
   // Sparks: things said on air that a rival could take personally. rivals.js reads them at the end of the month.
   if(!base.rivalMove&&!base.feudMove&&(base.spark||(a.trait==='controversial'&&h.instigator))){

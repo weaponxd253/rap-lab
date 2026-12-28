@@ -8,6 +8,7 @@ import {sectionNames} from './writing-guide.js';
 import {weekIndex} from './career.js';
 import * as Ind from './industry.js';
 import * as R from './rivals.js';
+import * as Scandal from './scandal.js';
 import {writingArt} from './lyric-notebook.js';
 const cash=n=>`$${n.toLocaleString('en-US')}`;
 export const dueIn=(state,h)=>{const n=h.due-weekIndex(state);return n<=0?'due now':n===1?'due next week':`due in ${n} weeks`;};
@@ -64,7 +65,7 @@ function card(state,d,w,shut,view,{act,set,onRender,onNotebook}){
       el('div',{class:'hire-actions'},
         el('button',{type:'button',class:'cta',disabled:!!why,onclick:()=>act(copy=>W.hire(copy,d.id??null,deal),r=>{view.writerId=null;if(r.kind==='consultant'){onNotebook(d,r.notes[0]);return `${w.name.split(' ')[0]} marked ${r.notes.length===1?'one line':'two lines'}.`;}return `${w.name} is on it: ${r.part}, ${dueIn(state,r)}.`;})},document.createTextNode(consult?`Pay ${cash(price)} for a read`:`Hire for ${cash(price)}`)),
         el('button',{type:'button',class:'ghost-button',disabled:!!no,title:no??'',onclick:()=>act(copy=>W.ask(copy,w.id),r=>r.line),text:no?'Price is settled':`Ask for a lower price · ${Math.round(100*W.askOdds(state,w))}%`})),
-      el('small',{class:why?'warn':'muted',text:why??(consult?'Free of actions. Nothing changes until you pick.':'1 action · −5 energy. Paid now.')}));
+      el('small',{class:why?'warn':'muted',text:why??(consult?'Free of actions. Nothing changes until you pick.':W.covered(state)?'1 action · −5 energy. Your label pays, and adds it to what you owe them.':'1 action · −5 energy. Paid now.')}));
   }
   // Who hears about it, and the chance anybody ever does.
   function quietly(){
@@ -92,7 +93,7 @@ export function renderRecord({state,song,act=null}){
     r.secrets.length?el('div',{class:'record-secrets'},el('h4',{text:'Only you see this'}),...r.secrets.map(x=>el('div',{class:'record-secret'},
       el('p',{},el('strong',{text:x.name}),document.createTextNode(` wrote ${x.part}. ${x.h.share?`Their share is under the name ${x.company}. `:''}Nobody has been told.`)),
       el('dl',{class:'record-facts'},...[['Agreement',x.agreement?'Signed':'None'],['Tape of them',x.tape?'There is one':x.h.tape?'You bought it back':'None'],['Who knows',x.knows.join(', ')],['Will it get out?',`${x.word}${live?`: ${odds(x.three)} in the next three years`:', once it\'s released'}`]].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v})))),
-      x.warned!=null&&live?el('p',{class:'warn',role:'status',text:'Somebody is asking who wrote this. If you do nothing, it comes out.'}):null,
+      x.warned!=null&&live?el('p',{class:'warn',role:'status',text:Scandal.SCANDAL.on?'Somebody is asking who wrote this. If you do nothing, they\'ll say it in public.':'Somebody is asking who wrote this. If you do nothing, it comes out.'}):null,
       x.warned!=null&&live?button(`Settle it · ${cash(W.quietPrice(state,x.h))}`,W.settleBlocked(state,x.h),'They stop asking, and it\'s half as likely to come up again.',copy=>W.settle(copy,song.id,x.h.id),'Nobody is asking any more.'):null,
       x.tape?button(`Buy the tape · ${cash(W.tapePrice(x.h))}`,W.tapeBlocked(state,x.h),'It can\'t get out if it\'s yours.',copy=>W.buyTape(copy,song.id,x.h.id),'The tape is yours.'):null))):null);
 }

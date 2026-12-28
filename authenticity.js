@@ -15,9 +15,10 @@ export const word=n=>n>=85?'Nobody questions it':n>=70?'They know it\'s you':n>=
 // New listeners you reach, and what critics take off, for a kind of song. 1 and 0 at the start and above.
 export const reach=(state,type)=>1-REACH*short(state)*(HARD.has(type)?1:.5);
 export const critic=(state,type)=>HARD.has(type)&&short(state)?-CRITICS*short(state):0;
+export const allYours=song=>song.remixOf==null&&song.againOf==null&&!song.lyricDraft?.hires?.length&&!song.lyricDraft?.collaborators?.length;
 // A record that's all yours, and good, is the best answer to anybody.
 export function onRelease(state,song){
-  if(song.remixOf!=null||song.againOf!=null||song.lyricDraft?.hires?.length||song.lyricDraft?.collaborators?.length||!(song.critic>=LANDS))return 0;
+  if(!allYours(song)||!(song.critic>=LANDS))return 0;
   return move(state,HARD.has(song.type)?3:1.5,`"${song.title}" is good, and every word is yours.`);
 }
 export const onBattle=(state,won,name)=>won?move(state,4,`Beat ${name} face to face.`):0;

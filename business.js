@@ -17,6 +17,7 @@ import * as Living from './living.js';
 import * as Shops from './shops.js';
 import * as Fashion from './fashion.js';
 import * as Disputes from './disputes.js';
+import * as Scandal from './scandal.js';
 
 const round=Math.round;
 const cash=n=>`$${round(n).toLocaleString('en-US')}`;
@@ -39,6 +40,7 @@ export function open(state){
   // A label meeting.
   if(d?.meeting){const left=d.meeting.expires-m;add({id:'meeting',title:`Meeting at ${L.label(d.label).short}`,detail:`${L.execOf(state,d.label).name} wants to see you${left<=1?' this month':` within ${plural(left,'month')}`}.`,
     icon:icon.kind('executive'),urgent:left<=1,go:{panel:'meeting'}});}
+  {const x=Scandal.current(state);if(x&&!x.answer){const left=Scandal.ANSWER-(m-x.month);add({id:`scandal:${x.id}`,title:`${Scandal.KINDS[x.kind].title}: "${x.title}"`,detail:left<=1?'Answer this month, or your silence does.':'Answer within two months.',icon:icon.doc('warning'),urgent:left<=1,go:{panel:'scandal'}});}}
   // Somebody is asking who wrote a song.
   for(const x of Writers.warnings(state)){const left=2-(m-x.warned);add({id:`secret:${x.h.id}`,title:`Somebody is asking who wrote "${x.song.title}"`,detail:`Settle it${left<=1?' this month':' within two months'}, or it comes out.`,icon:icon.doc('warning'),urgent:left<=1,go:{song:x.song.id}});}
   // Money the label owes you after a statement.
@@ -139,7 +141,7 @@ export const SCENES={
   bypass:'lounge',outselling:'presentation',sound:'bad-news',secret:'lounge',accuses:'radio',producers:'bad-news',mentor:'mentor',trouble:'bad-news',
   feud:'negotiation',passed:'pitch',skim:'statement',bounced:'statement',voss:'pitch',curtis:'lounge',leonOffer:'mentor',leonCalls:'lounge',
   dateTaken:'bad-news',champion:'presentation',feature:'presentation',poachProducer:'pitch',leak:'radio',hits:'bad-news',award:'presentation',
-  dispute:'radio',radio:'radio',peace:'peace',newboss:'presentation',
+  penman:'presentation',dispute:'radio',radio:'radio',peace:'peace',newboss:'presentation',
   exec:'presentation',sale:'signing',signed:'signing',free:'free',negotiation:'negotiation',lawyer:'lawyer'
 };
 export const scene=key=>`assets/scenes/industry/${SCENES[key]??'negotiation'}.webp`;

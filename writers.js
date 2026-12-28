@@ -15,6 +15,7 @@ import * as R from './rivals.js';
 import {level} from './difficulty.js';
 import {sectionNames,bars} from './writing-guide.js';
 import {WRITERS,HELP,TERMS,AGREEMENT,TAPE,writer,working,ratingFor,writerLevel,verseFee,UNKNOWN} from './writer-data.js';
+import * as Scandal from './scandal.js';
 export {WRITERS,HELP,TERMS,writer};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n)),year=state=>(state.startYear??2026)+Math.floor((state.month??0)/12);
 const money=n=>`$${Math.round(n).toLocaleString('en-US')}`,short=w=>w.name.split(' ')[0];
@@ -92,9 +93,12 @@ export function hireBlocked(state,draft,{writerId,kind,sectionId=null,terms='usu
     if(kind==='ghost'&&sectionId!=='all'&&!partsFor(draft,kind).some(s=>s.id===sectionId))return 'Choose which verse.';
     const act=C.blocked(state,'negotiate');if(act)return act;
   }else if(state.ended)return 'This career has ended.';
-  const cost=fee(state,w,kind,draft??{type:'diss'},terms,{...more,sectionId});return state.cash<cost?`${short(w)} wants ${money(cost)}.`:null;
+  const cost=fee(state,w,kind,draft??{type:'diss'},terms,{...more,sectionId});return !covered(state)&&state.cash<cost?`${short(w)} wants ${money(cost)}.`:null;
 }
 const partName=(draft,kind,sectionId)=>kind==='hook'?'the hook':kind==='full'||kind==='diss'?'the whole song':sectionId==='all'?'the verses':sectionNames(draft)[sectionId];
+// The label offered to pay for a writer: the next one goes on what you owe them, not out of your pocket.
+export const COVER=6;
+export const covered=state=>{const c=state.writers?.covered;return !!c&&state.deal?.label===c.label&&state.month<=c.until;};
 // Agree the terms: one action, paid now, and the section is theirs until it's due.
 export function hire(state,draftId,deal,options={}){
   if(deal.kind==='consultant')return consult(state,draftId,deal.writerId,options);
@@ -113,9 +117,9 @@ function hireDiss(state,deal,options){
 }
 function sign(copy,d,{writerId,kind,sectionId=null,terms='usual',agreement=false,tape=false,open=false}){
   const w=writer(writerId),secret=!!HELP[kind].secret&&!open;tape&&=secret;const more={sectionId,agreement:secret&&agreement,tape,open},cost=fee(copy,w,kind,d,terms,more),s=ensure(copy),part=partName(d,kind,sectionId);C.spend(copy,'negotiate');
-  Books.post(copy,-cost,'writers',secret?`${w.company}, services`:`${w.name}, ${part}`);
+  const paid=covered(copy);if(paid){C.payLater(copy.deal,cost);s.covered=null;}else Books.post(copy,-cost,'writers',secret?`${w.company}, services`:`${w.name}, ${part}`);
   const now=C.weekIndex(copy),weeks=weeksFor(w,kind,tape),sections=kind==='hook'?hooksOf(d).map(x=>x.id):kind==='cowriter'?[sectionId]:kind==='diss'?[`${d.id}:verse`]:d.sections.filter(x=>kind==='full'?x.kind!=='instrumental-break':writes(x,kind,sectionId)).map(x=>x.id);
-  const h={id:s.nextId++,writerId,kind,part,sections,fee:cost,share:share(kind,terms),credited:!secret,week:now,due:now+weeks,status:'working',...(more.agreement?{agreement:true}:{}),...(tape?{tape:true}:{})};
+  const h={id:s.nextId++,writerId,kind,part,sections,fee:cost,share:share(kind,terms),credited:!secret,week:now,due:now+weeks,status:'working',...(more.agreement?{agreement:true}:{}),...(paid?{covered:copy.deal.label}:{}),...(tape?{tape:true}:{})};
   (d.hires??=[]).push(h);Ind.know(copy,writerId);if(kind!=='diss')D.markChanged(copy,d,'writer-hired',{writerId});
   C.addLog(copy,`${w.name} is writing ${part} of "${d.title}"${secret?', and nobody knows':''}. ${money(cost)}${h.share?` and ${h.share}% of the song`:''}, due ${weeks===1?'next week':`in ${weeks} weeks`}.`,'info');return h;
 }
@@ -173,7 +177,7 @@ export function weekly(state){
     if(h.status!=='working'||h.due>now||state.ended)continue;
     if(d.status!=='recorded'&&(h.kind==='diss'?handInDiss:handIn)(state,d,h))continue;
     if(d.status!=='recorded'&&(h.tries=(h.tries??0)+1)<3){h.due=now+1;continue;}
-    h.status='refunded';Books.post(state,h.fee,'refund',`${writer(h.writerId).name}, ${h.part}`);C.addLog(state,`${writer(h.writerId).name} couldn't make ${h.part} of "${d.title}" work, and gave you your money back.`,'info');
+    h.status='refunded';if(h.covered){if(state.deal?.label===h.covered)C.payLater(state.deal,-h.fee);}else Books.post(state,h.fee,'refund',`${writer(h.writerId).name}, ${h.part}`);C.addLog(state,`${writer(h.writerId).name} couldn't make ${h.part} of "${d.title}" work, and gave you your money back.`,'info');
   }
 }
 
@@ -234,7 +238,7 @@ export function secrets(state){const seen=new Set();return released(state).flatM
 export const warnings=state=>secrets(state).filter(x=>x.warned!=null);
 const cost=h=>h.kind==='full'||h.kind==='diss'?25:Math.min(25,12*h.sections.length);
 export function monthly(state){
-  if(state.ended||!state.songs.some(s=>secretsOf(s).length))return;
+  if(state.ended||Scandal.current(state)||!state.songs.some(s=>secretsOf(s).length))return;
   const open=secrets(state),asked=open.find(x=>x.warned!=null);
   if(asked){if(state.month-asked.warned>=LISTEN)expose(state,asked.song,asked.h);return;}   // one at a time
   if(state.month-(state.writers?.heard??-99)<APART)return;
@@ -244,8 +248,12 @@ export function monthly(state){
     C.addLog(state,`Somebody is asking who wrote "${song.title}". It could be out within two months. You can still settle it.`,'bad');return;
   }
 }
+// It's public that they wrote it, or it's blown over and is half as likely to come up again (scandal.js).
+export function reveal(state,h){const f=file(state,h);f.out=state.month;delete f.warned;ensure(state).heard=state.month;return f;}
+export function calm(state,h){const f=file(state,h);delete f.warned;f.calm=true;ensure(state).heard=state.month;return f;}
 export function expose(state,song,h){
-  const w=writer(h.writerId),f=file(state,h);f.out=state.month;delete f.warned;ensure(state).heard=state.month;
+  if(Scandal.SCANDAL.on){delete file(state,h).warned;return Scandal.begin(state,song,h);}
+  const w=writer(h.writerId);reveal(state,h);
   Auth.move(state,-cost(h),`It came out that ${w.name} wrote ${h.part} of "${song.title}".`);
   if(state.rivals?.news)R.news(state,`${w.name} wrote ${h.part} of ${state.build.name}'s "${song.title}". Nobody was told.`,{kind:'ghostwriter',song:song.title});
   C.addLog(state,`It's out: ${w.name} wrote ${h.part} of "${song.title}", and you never said.`,'bad');

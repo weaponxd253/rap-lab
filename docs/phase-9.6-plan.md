@@ -1,6 +1,6 @@
 # Phase 9.6 plan: ghostwriting and artistic authenticity
 
-Status: slices 1 and 2 are live (numbers under "measured" at the end). The rest is a plan, and its numbers are starting points.
+Status: slices 1 and 2 are live. Slice 3 is built and switched off (`SCANDAL` in `scandal.js`) until its numbers are agreed. Numbers are under "measured" at the end. The rest is a plan, and its numbers are starting points.
 
 **The idea.** Outside writers are a business choice, never a shortcut you need. They cover what your artist can't do, for money, a share and sometimes a secret. An artist who writes everything can still make the best songs in the game.
 
@@ -190,3 +190,30 @@ Also: a good relationship (60 trust) ×0.75, a bad one (under 25) ×1.6, a break
 - **If it comes out:** the writer is credited, and authenticity drops 12 per section written, 25 at most. Era, your image and the public answers are slice 3.
 - **Authenticity:** a good record that's all yours adds up to 3, a battle won up to 4, less the higher you are. At 0: 8% fewer new listeners for lyrical, story and diss records (4% for others), and critics take 4 off the lyrical ones.
 - A diss writer uses the diss notebook, four bars from what's known about the rival. The line library has too few battle lines to fill a full song.
+
+## Slice 3, measured
+
+Authenticity lost if it comes out in full, for a whole song / one verse, with the share of fans lost for a whole song:
+
+| Known as | 1980s, 2000s, 2020s | 1990s | 2010s |
+|---|---|---|---|
+| Battle rapper | 30 / 14 (2.4%) | 49 / 23 (3.9%) | 45 / 22 (3.6%) |
+| Lyricist | 25 / 12 (2.0%) | 41 / 20 (3.3%) | 38 / 18 (3.0%) |
+| Conscious, or an all-rounder | 20 / 10 (1.6%) | 33 / 16 (2.6%) | 30 / 14 (2.4%) |
+| Commercial star | 10 / 5 (0.8%) | 16 / 8 (1.3%) | 15 / 7 (1.2%) |
+| Experimental | 7 / 3 (0.6%) | 11 / 5 (0.9%) | 11 / 5 (0.9%) |
+| Party | 5 / 2 (0.4%) | 8 / 4 (0.6%) | 8 / 4 (0.6%) |
+
+Average cost of each answer for the worst ordinary case, a lyricist in 1995 with a whole song (41 at full), 150 careers each:
+
+| Answer | Cost |
+|---|---|
+| Settle | 10, plus four times the writer's fee |
+| Your own record, or winning the battle | 14 |
+| Admit it | 20 |
+| Deny it | 18 with the most discreet writer, 28 with the least; 22 to 35 if a rival is digging |
+| Say nothing | 26 to 29 |
+| Lose the battle | 47 |
+| Say nothing with a tape out | 41 |
+
+First numbers had admitting at 28, worse than saying nothing. The truth now costs half, so it's a fair choice whenever you can't trust your writer. A false rumor turns up in about 1 in 10 years once you have 10,000 fans, twice that with a heated rival.
