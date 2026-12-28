@@ -20,6 +20,9 @@ import {message as rivalMessage} from './rivals.js';
 import * as Moves from './moves.js';
 import * as Books from './finance.js';
 import {runsOwn} from './deal-types.js';
+import * as Writers from './writers.js';
+import * as Auth from './authenticity.js';
+import {SCANDAL} from './scandal.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -398,7 +401,19 @@ export const EVENTS={
       terms:{label:'Accept, on terms',detail:'Peace, and they owe you one. A Business IQ check.',odds:(s,e)=>odds(s,e.from),go:(s,e,won)=>{if(won){change(s,e.from,{resentment:-20,favours:1},'Made peace, on terms.');return {line:'Fair. I owe you one.',note:`${short(e.from)} lets it go, and owes you a favour.`};}
         change(s,e.from,{resentment:-8});return {line:'Don\'t push it.',note:'Some of the grudge fades.'};}},
       no:{label:'Refuse',detail:'It stays bad.',go:(s,e)=>{change(s,e.from,{resentment:5});changeRespect(s,1);return {line:'Your call.',note:`${short(e.from)} won't offer again soon.`};}}
-    },fallback:'no'}
+    },fallback:'no'},
+
+  // 28. The label would rather somebody else wrote the next one.
+  penman:{title:'Their writer, your name',cooldown:36,
+    when:(s)=>SCANDAL.on&&s.deal&&head(s)&&s.deal.satisfaction!==undefined&&s.deal.satisfaction<58&&s.songs.filter(x=>x.status==='released').length>=3&&!s.writers?.covered?{from:head(s),label:s.deal.label}:null,
+    text:(s,e)=>'The next one needs a professional on it. We have people. Nobody has to know, and we\'ll cover the fee until it earns.',
+    choices:{
+      take:{label:'Let them pay for a writer',detail:'For six months, the next writer you hire goes on what you owe the label.',go:(s,e)=>{Writers.ensure(s).covered={label:e.label,until:s.month+Writers.COVER};sat(s,5,'You agreed to work with a writer');
+        return {line:'Good. Pick whoever you like. Send us the bill.',note:'The label covers the next writer you hire. You owe it back out of your share.'};}},
+      own:{label:'"I write my own"',detail:'They wanted a hit, not a principle.',go:(s,e)=>{sat(s,-4,'You turned down their writer');change(s,e.from,{respect:3},'Wouldn\'t let anybody else write it.');Auth.move(s,2,'Turned down the label\'s writer.');
+        return {line:'Then write us one we can sell.',note:'They\'re less happy, and a little impressed.'};}},
+      later:{label:'Say you\'ll think about it',detail:'Nothing changes.',go:(s,e)=>{sat(s,-1,null);return {line:'Don\'t think too long.',note:'Nothing changes.'};}}
+    },fallback:'later'}
 
 };
 export const IDS=Object.keys(EVENTS);

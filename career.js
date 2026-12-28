@@ -42,6 +42,9 @@ import * as Living from './living.js';
 import * as Shops from './shops.js';
 import * as Fashion from './fashion.js';
 import * as Rights from './rights.js';
+import * as Writers from './writers.js';
+import * as Auth from './authenticity.js';
+import * as Scandal from './scandal.js';
 import * as Team from './team.js';
 import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS,advanceLeft} from './deal-types.js';
 
@@ -329,7 +332,7 @@ export function release(state,songId,random=Math.random,{scheduled=false}={}){
   if(!scheduled)spend(state,'release',songId);
   const song=state.songs.find(s=>s.id===songId),t=songType(song);
   // Critics compare the song with what they now expect from you.
-  song.critic=Math.round(clamp(criticScore(song,random)+Rel.criticBonus(state,song)+Camp.critic(state)+(state.rolling?.critic??0)+Art.launchEffects(state,song).critic+Arc.critics(state),0,100));
+  song.critic=Math.round(clamp(criticScore(song,random)+Rel.criticBonus(state,song)+Camp.critic(state)+(state.rolling?.critic??0)+Art.launchEffects(state,song).critic+Arc.critics(state)+Auth.critic(state,song.type),0,100));Auth.onRelease(state,song);Scandal.onRelease(state,song);
   // A release crowded by others gets less of the critics' attention too.
   const att=attention(state),expectation=expected(state),respectChange=clamp((song.critic-expectation)/8,-6,8)*att;
   changeRespect(state,respectChange);
@@ -344,7 +347,7 @@ export function release(state,songId,random=Math.random,{scheduled=false}={}){
   return song;
 }
 // What the label spends and wants back: out of your share, or in a joint venture out of the shared money before the split.
-function payLater(d,n){if(costsOffTop(d))d.pot=(d.pot??0)+n;else d.balance+=n;}
+export function payLater(d,n){if(costsOffTop(d))d.pot=(d.pot??0)+n;else d.balance+=n;}
 // With recoupable marketing in the contract, half of a marketing budget goes on what you owe twice a year. In a partnership you pay your half
 // yourself; what you don't have, they cover and take back.
 function recoupPush(state,push){
@@ -378,7 +381,7 @@ function launch(state,song,random,{fans:fanShare=1,discovery:discShare=1,breakou
   let discovery=(2000*(1+state.hype/25)*era.reach+Audience.talkers(state.fans)*.25*(1+state.hype/50))*catchy*discShare;
   // A label's marketing budget puts the song in front of more people. Low creative control means they only push the commercial ones.
   const deal=side?null:state.deal,push=deal?marketingPush(deal,song):0;
-  discovery*=Arc.reach(state)*House.reach(state);   // how fresh you still are to people, and how hard the industry is
+  discovery*=Arc.reach(state)*House.reach(state)*Auth.reach(state,song.type);   // how fresh you still are to people, and how hard the industry is
   discovery*=Img.reception(state)*Feed.teaser(song)*Live.favourite(song)*Seasons.trendBoost(state,song);   // the quarter's trend   // the public's mood: ±12.5% at the extremes
   discovery*=Music.evaluate(state,song).commercialMultiplier*art.reach;   // what the song is, and whether it did what it set out to do
   if(deal){discovery*=1+push+(deal.reviewBoost??0);deal.reviewBoost=0;song.masters=deal.masters;song.label=deal.label;}
@@ -451,7 +454,7 @@ function putOut(state,songs,random,{title,critic:base,cohesion,loyalty,decay,rea
   // Singles already out bring people to the album.
   const heard=1+.03*Math.min(2,songs.length-fresh.length);
   for(const s of fresh){
-    s.critic=Math.round(clamp(criticScore(s,random)+Art.launchEffects(state,s).critic+Arc.critics(state),0,100));
+    s.critic=Math.round(clamp(criticScore(s,random)+Art.launchEffects(state,s).critic+Arc.critics(state)+Auth.critic(state,s.type),0,100));if(!compilation){Auth.onRelease(state,s);Scandal.onRelease(state,s);}
     // Fans play the whole album, and it keeps getting played longer than a single.
     const push=launch(state,s,random,{fans:.75*reach,discovery:(s===lead?1:singles.includes(s.id)?.8:.6)*reach*heard,breakout:s===lead,side});s.album=id;s.decay=Math.min(.92,s.decay+decay);
     if(s===lead)recoupPush(state,push);
@@ -653,7 +656,7 @@ export function endMonth(state){
   weekTick(state);closeMonth(state);chartWeek(state);
 }
 // The charts move every week.
-function chartWeek(state){Production.advance(state);const n=Charts.weekly(state);if(n)addLog(state,`You're number ${n.rank} on ${n.name}'s trending list.`,'good');}
+function chartWeek(state){Production.advance(state);Writers.weekly(state);const n=Charts.weekly(state);if(n)addLog(state,`You're number ${n.rank} on ${n.name}'s trending list.`,'good');}
 // The month's money and the turn of the month: pay for the month's streams, rent, and everything monthly.
 function closeMonth(state){
   if(state.ended)return;
@@ -662,7 +665,7 @@ function closeMonth(state){
   Books.royalties(state,{streams,pay,rate});Rights.monthPlays(state,plays,rate);
   Music.recordRevenue(state,income,streams);
   const rent=livingCost(state);Books.post(state,-rent,'living','Rent and bills',{key:`rent:${state.month}`});state.stats.lifetimeStreams+=streams;
-  Merch.monthly(state);Hold.monthly(state);Disputes.monthly(state);
+  Merch.monthly(state);Hold.monthly(state);Disputes.monthly(state);Writers.monthly(state);Scandal.monthly(state);
   const {lost}=Arc.monthly(state,{income});
   Books.producersPaid(state,Production.settleRoyalties(state,{period:state.month,artistIncome:income,streams,paid:pay.paid}).total);
   const lastRelease=Math.max(-99,...state.songs.filter(s=>s.status==='released').map(s=>s.releasedMonth));

@@ -13,7 +13,10 @@ async function career(size,setup='',touch=false){
   await p.evaluate(async setup=>{const S=await import('./storage.js'),C=await import('./career.js'),M=await import('./model.js'),R=await import('./rivals.js'),L=await import('./labels.js');
     const b=M.applyPreset(M.freshBuild(),'mic');b.name='Test';b.startYear=2004;const id=S.saveArtist(b,null),s=C.startCareer(b,{artistId:id});R.ensure(s);L.ensure(s);s.guide=null;
     await (new Function('s','imp',`return (async()=>{${setup}})()`))(s,f=>import(new URL(f,location.href)));await S.restore(s);},setup);
-  await p.goto(base);await p.click('.menu-item:has-text("Continue")');await p.waitForFunction(()=>window.raplabGame?.scene.getScenes(true).length>0||!document.querySelector('#booth').hidden);await p.waitForTimeout(1200);return p;}
+  await p.goto(base);await p.click('.menu-item:has-text("Continue")');const ready=()=>window.raplabGame?.scene.getScenes(true).length>0||!document.querySelector('#booth').hidden,ask='#report[open] .cta';
+  // Now and then something happens before a show, and it waits for an answer.
+  await p.waitForFunction(ask=>window.raplabGame?.scene.getScenes(true).length>0||!document.querySelector('#booth').hidden||document.querySelector(ask),ask);if(!await p.evaluate(ready)){await p.click(ask);await p.waitForFunction(ready);}
+  await p.waitForTimeout(1200);return p;}
 const visible=(p,s)=>p.locator(s).first().isVisible(),screen=p=>p.evaluate(()=>document.body.dataset.screen),box=(p,s)=>p.locator(s).first().boundingBox();
 const quiet=async p=>{for(let i=0;i<6;i++){const b=p.locator('#talk button,#call button:has-text("Later"),#call button:has-text("Let it ring"),#flow[open] .flow-home').first();if(!await b.isVisible().catch(()=>false))break;await b.click().catch(()=>{});await p.waitForTimeout(400);}};
 const hub=async(p,cat,word)=>{await quiet(p);await p.click(`.cat-item[data-cat=${cat}]`);await p.click(`.hub-item:has-text("${word}")`);await p.waitForSelector('#panel:not([hidden])');};

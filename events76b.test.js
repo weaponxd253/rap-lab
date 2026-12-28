@@ -135,6 +135,6 @@ test('event 24: someone you burned offers peace',()=>{
 });
 
 test('all twenty-seven events have choices, a fallback among them, and text',()=>{
-  assert.equal(Pol.IDS.length,27);
+  assert.equal(Pol.IDS.length,28);
   for(const id of Pol.IDS){const E=Pol.EVENTS[id];assert.ok(E.choices[E.fallback],`${id} fallback`);assert.equal(typeof E.text,'function');assert.equal(typeof E.when,'function');}
 });

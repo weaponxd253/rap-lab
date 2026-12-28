@@ -2,6 +2,7 @@
 // Beef starts from what you say on air (interview sparks), from rivals who need the attention, or from a friend
 // you let down. Each relationship has meters; both sides' choices move them. Pure functions on state.rivals.
 // docs/career-mode.md section 7 has the whole plan; diss tracks, battles and endings come in later slices.
+import * as Auth from './authenticity.js';
 import * as Art from './artistry.js';
 import {addLog,changeRespect,spend,draft,release,weekIndex} from './career.js';
 import {ATTRIBUTES} from './model.js';
@@ -12,6 +13,7 @@ import * as Img from './image.js';
 import * as Music from './music-world.js';
 import * as Production from './production.js';
 import {attachAssistedLyrics} from './song-drafts.js';
+import * as Scandal from './scandal.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=n=>Math.round(n);
@@ -655,7 +657,7 @@ export function finishBattle(state,result,random=Math.random){
   const out=round_(state,id,{by:'battle',title:`${r.name}'s verse`,theirs:round(them.performance*100+credibility(r.respect)),yours,yourTitle:'your verse',strategy:'live',label:`battle at ${v.label}`,reach:v.reach},random);
   const line=out.winner==='you'?(r.lost??'Respect.'):(r.won??'Better luck next time.');
   history(state,id,'them',line);
-  Img.onBattle(state,out.winner==='you',r.name);
+  Img.onBattle(state,out.winner==='you',r.name);Auth.onBattle(state,out.winner==='you',r.name);Scandal.onBattle(state,id,out.winner==='you');
   if(r.battles&&out.winner==='you')change(relation(state,id),{mutual:8});   // battlers respect whoever beats them
   // The rival's verse is simulated; both competitors share the activity's one selected backing track.
   const instrumentalId=b.instrumentalId??result.instrumentalId??null;
@@ -664,7 +666,7 @@ export function finishBattle(state,result,random=Math.random){
 }
 // Leaving the stage early: the crowd saw you run.
 export function forfeitBattle(state){
-  const b=state.pendingBattle;if(!b)return;state.pendingBattle=null;
+  const b=state.pendingBattle;if(!b)return;state.pendingBattle=null;if(b.kind==='battle')Scandal.onBattle(state,b.rival,false);
   const r=rival(b.rival),rel=relation(state,b.rival);
   changeRespect(state,-4);change(rel,{swing:-10});
   if(b.kind==='battle'){rel.battle=null;(rel.rounds??=[]).push({month:state.month,by:'battle',title:`${r.name}'s verse`,yourTitle:null,yours:null,theirs:null,winner:'them'});rel.lastRound=state.month;}

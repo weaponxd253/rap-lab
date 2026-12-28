@@ -10,6 +10,7 @@ import {rating,skill} from './freestyle.js';
 import * as R from './rivals.js';
 import * as Music from './music-world.js';
 import {directionsFor} from './artistry.js';
+import {writer,ratingFor,writerLevel} from './writer-data.js';
 export const APPROACHES={assisted:'Assisted writing',interactive:'Interactive writing',spontaneous:'Spontaneous ideas'};
 export const ACTIVITIES={lyrical:'Build Your Bars',commercial:'Find the Hook',experimental:'Break the Pattern',storytelling:'Tell Your Story',diss:'The Counterattack'};
 export const STRUCTURES=Library.schema.structures;
@@ -36,8 +37,11 @@ function checkEditable(state,draft){
   if(state.pendingTake?.songId===draft.songId)throw new Error('Finish the open recording session before revising its lyrics.');
   if(draft.status==='archived')throw new Error('Restore this archived draft before editing.');
 }
-function markChanged(state,draft,kind,detail={}){draft.revision++;draft.updatedWeek=week(state);draft.status='draft';draft.history.unshift({revision:draft.revision,week:week(state),kind,...detail});draft.history.length=Math.min(30,draft.history.length);}
-function edit(state,id,operation,options={}){return Production.atomic(state,copy=>{const d=find(copy,id);checkEditable(copy,d);if(options.expectedRevision!=null&&d.revision!==options.expectedRevision)throw new Error('This draft changed. Review the latest version.');return operation(copy,d);},options);}
+// Someone you hired is still working on this section (writers.js): it's theirs until they hand it in.
+export const writingNow=(draft,sectionId)=>(draft.hires??[]).find(h=>h.status==='working'&&h.sections.includes(sectionId))??null;
+function checkFree(draft,sectionId){const h=writingNow(draft,sectionId);if(h)throw new Error(`${writer(h.writerId).name} is still writing this part.`);}
+export function markChanged(state,draft,kind,detail={}){draft.revision++;draft.updatedWeek=week(state);draft.status='draft';draft.history.unshift({revision:draft.revision,week:week(state),kind,...detail});draft.history.length=Math.min(30,draft.history.length);}
+export function edit(state,id,operation,options={}){return Production.atomic(state,copy=>{const d=find(copy,id);checkEditable(copy,d);if(options.expectedRevision!=null&&d.revision!==options.expectedRevision)throw new Error('This draft changed. Review the latest version.');return operation(copy,d);},options);}
 export function createDraft(state,{type='lyrical',ctx={},...brief}={},options={}){
   return Production.atomic(state,copy=>{
     if(copy.ended)throw new Error('This career has ended.');if(!ACTIVITIES[type])throw new Error('Unknown writing activity.');
@@ -66,6 +70,7 @@ export function updateBrief(state,id,changes,options={}){
 export function changeStructure(state,id,action,options={}){
   return edit(state,id,(copy,d)=>{
     if(action.kind==='preset'){
+      if((d.hires??[]).some(h=>h.status==='working'))throw new Error('Somebody is still writing a part of this song.');
       if(d.sections.some(s=>s.entries.length))throw new Error('Remove written sections explicitly before replacing the whole structure.');
       d.structure=action.preset;d.sections=presetSections(action.preset,d.id);
     }else if(action.kind==='add'){
@@ -74,11 +79,11 @@ export function changeStructure(state,id,action,options={}){
       const target=action.sectionType==='instrumental-break'?0:action.target??4;if(!Number.isInteger(target)||target<0||target>LYRIC_CONFIG.maxSectionLines)throw new Error('Choose a valid section length.');
       d.sections.push(newSection(`${d.id}:section:new:${d.revision}`,action.sectionType,target));
     }else{
-      const i=d.sections.findIndex(s=>s.id===action.sectionId);if(i<0)throw new Error('Unknown song section.');const section=d.sections[i];
+      const i=d.sections.findIndex(s=>s.id===action.sectionId);if(i<0)throw new Error('Unknown song section.');const section=d.sections[i];if(action.kind!=='move'&&action.kind!=='narrative')checkFree(d,section.id);
       if(action.kind==='remove'){if(d.sections.length===1)throw new Error('Keep at least one section.');d.sections.splice(i,1);}
       else if(action.kind==='move'){const to=i+action.direction;if(![-1,1].includes(action.direction)||to<0||to>=d.sections.length)throw new Error('Cannot move that section there.');d.sections.splice(i,1);d.sections.splice(to,0,section);}
       else if(action.kind==='repeat'){if(d.sections.length>=LYRIC_CONFIG.maxSections)throw new Error('Too many sections.');const repeat=structuredClone(section);repeat.id=`${d.id}:repeat:${d.revision}`;repeat.repeatOf=section.id;d.sections.splice(i+1,0,repeat);}
-      else if(action.kind==='length'){if(!Number.isInteger(action.target)||action.target<1||action.target>LYRIC_CONFIG.maxSectionLines||action.target<sectionLines(section))throw new Error('Length must fit all selected passages and be 1–32 lines.');section.target=action.target;}
+      else if(action.kind==='length'){if(!Number.isInteger(action.target)||action.target<1||action.target>LYRIC_CONFIG.maxSectionLines||action.target<sectionLines(section))throw new Error('Length must fit all selected passages and be 1–32 bars.');section.target=action.target;}
       else if(action.kind==='optional')section.required=!section.required;
       else if(action.kind==='narrative'){if(action.stage&&!Library.schema.narrativeStages.includes(action.stage))throw new Error('Choose a narrative stage.');section.narrativeStage=action.stage;}
       else throw new Error('Unknown structure edit.');
@@ -97,11 +102,11 @@ export function optionsFor(state,draft,sectionId,{replaceIndex=null,refresh=0}={
   const ctx=contextFor(state,draft,sectionId,{replaceIndex});
   return Library.selectLyrics(ctx,{seed:`${draft.id}:${draft.revision}:${sectionId}:${replaceIndex}:${refresh}`,count:draft.approach==='spontaneous'?3:Math.min(5,3+Math.floor((ctx.attributes.versatility??50)/40))});
 }
-function snapshot(entry){return Object.fromEntries(['id','packId','type','lines','styles','concepts','tones','rhymeScheme','rhymeGroups','motifs','devices','narrativeStage','sequenceId','sequencePosition','difficulty','explicit','status','source','requirements','eraFrom','eraTo','careerTriggers','regions','targetId','sections','cleanVariantId','variantOf'].filter(k=>entry[k]!=null).map(k=>[k,structuredClone(entry[k])]));}
-function remember(state,entry){const data=ensure(state),usage=data.usage[entry.id]??={selected:0};usage.selected++;usage.lastSelectedWeek=week(state);
+export function snapshot(entry){return Object.fromEntries(['id','packId','type','lines','styles','concepts','tones','rhymeScheme','rhymeGroups','motifs','devices','narrativeStage','sequenceId','sequencePosition','difficulty','explicit','status','source','requirements','eraFrom','eraTo','careerTriggers','regions','targetId','sections','cleanVariantId','variantOf'].filter(k=>entry[k]!=null).map(k=>[k,structuredClone(entry[k])]));}
+export function remember(state,entry){const data=ensure(state),usage=data.usage[entry.id]??={selected:0};usage.selected++;usage.lastSelectedWeek=week(state);
   const opening=Library.normalizeLyricText(entry.lines[0]).split(' ').slice(0,3).join(' '),u=data.usage[`opening:${opening}`]??={selected:0};u.selected++;u.lastSelectedWeek=week(state);}
 export function choosePassage(state,id,sectionId,lyricId,{replaceIndex=null,...options}={}){
-  return edit(state,id,(copy,d)=>{
+  return edit(state,id,(copy,d)=>{checkFree(d,sectionId);
     const section=d.sections.find(s=>s.id===sectionId),ctx=contextFor(copy,d,sectionId,{replaceIndex}),entry=Library.lyricById(lyricId);if(!entry)throw new Error('That lyric pack changed. Refresh the options.');
     const why=Library.eligibility(entry,ctx);if(why)throw new Error(why);
     if(entry.concepts.length&&!entry.concepts.includes(d.concept)&&!entry.concepts.includes(d.secondaryConcept))throw new Error('This passage does not fit the selected song concepts.');
@@ -112,10 +117,10 @@ export function choosePassage(state,id,sectionId,lyricId,{replaceIndex=null,...o
   },options);
 }
 export function removePassage(state,id,sectionId,index,options={}){
-  return edit(state,id,(copy,d)=>{const section=d.sections.find(s=>s.id===sectionId);if(!section?.entries[index])throw new Error('Choose a written passage.');section.alternatives.unshift({entry:section.entries[index],index,revision:d.revision});section.alternatives.length=Math.min(8,section.alternatives.length);section.entries.splice(index,1);markChanged(copy,d,'passage-crossed-out',{sectionId,index});return d;},options);
+  return edit(state,id,(copy,d)=>{checkFree(d,sectionId);const section=d.sections.find(s=>s.id===sectionId);if(!section?.entries[index])throw new Error('Choose a written passage.');section.alternatives.unshift({entry:section.entries[index],index,revision:d.revision});section.alternatives.length=Math.min(8,section.alternatives.length);section.entries.splice(index,1);markChanged(copy,d,'passage-crossed-out',{sectionId,index});return d;},options);
 }
 export function restoreAlternative(state,id,sectionId,index,options={}){
-  return edit(state,id,(copy,d)=>{const section=d.sections.find(s=>s.id===sectionId),alternative=section?.alternatives[index];if(!alternative)throw new Error('Choose an alternative passage.');
+  return edit(state,id,(copy,d)=>{checkFree(d,sectionId);const section=d.sections.find(s=>s.id===sectionId),alternative=section?.alternatives[index];if(!alternative)throw new Error('Choose an alternative passage.');
     if(sectionLines(section)+alternative.entry.lines.length>section.target)throw new Error('Make room for this alternative or increase the section length.');
     section.entries.splice(Math.min(alternative.index,section.entries.length),0,structuredClone(alternative.entry));section.alternatives.splice(index,1);markChanged(copy,d,'alternative-restored',{sectionId});return d;
   },options);
@@ -126,9 +131,10 @@ export function favorite(state,entry,options={}){
 function allEntries(draft){return draft.sections.flatMap(s=>s.entries);}
 export function readiness(state,draft){
   if(!draft)return 'Choose a songwriting draft.';
+  const out=(draft.hires??[]).find(h=>h.status==='working');if(out)return `${writer(out.writerId).name} is still writing ${out.part}.`;
   if(!draft.sections.some(s=>s.kind!=='instrumental-break'&&s.entries.length))return 'Write at least one lyrical section.';
   if(!draft.allowExplicit&&allEntries(draft).some(e=>e.explicit))return 'This draft contains explicit passages. Choose clean variants or enable explicit content.';
-  for(const section of draft.sections){if(section.kind==='instrumental-break'||!section.required&&!section.entries.length)continue;if(sectionLines(section)!==section.target)return `Finish ${section.kind.replaceAll('-',' ')}: ${sectionLines(section)}/${section.target} lines.`;}
+  for(const section of draft.sections){if(section.kind==='instrumental-break'||!section.required&&!section.entries.length)continue;if(sectionLines(section)!==section.target)return `Finish ${section.kind.replaceAll('-',' ')}: ${sectionLines(section)}/${section.target} bars.`;}
   if(!Library.lyricLibraryStatus().development&&allEntries(draft).some(e=>e.status!=='approved'))return 'This draft includes development-only lyrics awaiting approval.';
   if(!B.find(state,draft.instrumental?.id,draft.type))return 'The selected instrumental no longer has an unused song right. Choose another beat.';
   return null;
@@ -143,12 +149,16 @@ export function lineCraft(draft,sectionId,entry,index){
     others:section.entries.slice(index==null?section.entries.length:index+1).concat(draft.sections.filter(s=>s!==section&&s.repeatOf!==section.id&&section.repeatOf!==s.id&&!HOOK_KINDS.includes(s.kind)).flatMap(s=>s.entries))});
 }
 function songCraft(draft,strength,hookStrength){
-  const range=verseRange(strength),verses=[],hooks=[],hasHook=draft.sections.some(isHook);let own=0,all=0;
+  const range=verseRange(strength),verses=[],hooks=[],hired={verse:[],hook:[]},bars={verse:0,hook:0},hasHook=draft.sections.some(isHook);let own=0,all=0;
   for(const section of draft.sections){if(section.repeatOf)continue;const hook=HOOK_KINDS.includes(section.kind),{par}=hook?HOOK_RANGE:range;
-    section.entries.forEach((e,i)=>{all++;if(!e.assisted)own++;(hook?hooks:verses).push(e.assisted?par:lineCraft(draft,section.id,e,i).score);});}
-  const level=(s,list,r)=>list.length?writeLevel(s,mean(list),r):assistLevel(s),best=s=>writeLevel(s,1,HOOK_RANGE),n=x=>Math.round(100*x);
+    section.entries.forEach((e,i)=>{all++;
+      // What someone you hired wrote is as good as they are. It's never mixed into how well you chose yours.
+      if(e.by){hired[hook?'hook':'verse'].push({n:e.lines.length,level:writerLevel(ratingFor(writer(e.by),draft,hook))});return;}
+      bars[hook?'hook':'verse']+=e.lines.length;if(!e.assisted)own++;(hook?hooks:verses).push(e.assisted?par:lineCraft(draft,section.id,e,i).score);});}
+  const level=(s,list,r)=>{const theirs=hired[r===HOOK_RANGE?'hook':'verse'],mine=bars[r===HOOK_RANGE?'hook':'verse'],yours=list.length?writeLevel(s,mean(list),r):assistLevel(s);
+    return theirs.length?(yours*mine+theirs.reduce((a,x)=>a+x.level*x.n,0))/(mine+theirs.reduce((a,x)=>a+x.n,0)):yours;},best=s=>writeLevel(s,1,HOOK_RANGE),n=x=>Math.round(100*x);
   const lyrics=level(strength,verses,range);   // a song with no hook is carried by its verses
-  return {lyrics:n(lyrics),hook:n(hasHook?level(hookStrength,hooks,HOOK_RANGE):lyrics),hooked:hooks.length>0,versed:verses.length>0,own,all,assist:{lyrics:n(assistLevel(strength)),hook:n(assistLevel(hasHook?hookStrength:strength))},best:{lyrics:n(best(strength)),hook:n(best(hookStrength))}};
+  return {lyrics:n(lyrics),hook:n(hasHook?level(hookStrength,hooks,HOOK_RANGE):lyrics),hooked:hooks.length>0||hired.hook.length>0,versed:verses.length>0||hired.verse.length>0,own,all,...(hired.verse.length||hired.hook.length?{hired:hired.verse.length+hired.hook.length}:{}),assist:{lyrics:n(assistLevel(strength)),hook:n(assistLevel(hasHook?hookStrength:strength))},best:{lyrics:n(best(strength)),hook:n(best(hookStrength))}};
 }
 export function evaluateDraft(state,draft){
   const verses=[],hooks=[],hookIds=[],previous=[],ids=[],opening=[];
@@ -165,7 +175,7 @@ export function evaluateDraft(state,draft){
 }
 export function fillDraft(state,id,{sectionId=null,...options}={}){
   return edit(state,id,(copy,d)=>{let picks=0,reason=null;
-    for(const section of d.sections){if(sectionId&&section.id!==sectionId||section.kind==='instrumental-break'||!section.required&&!section.entries.length)continue;
+    for(const section of d.sections){if(sectionId&&section.id!==sectionId||section.kind==='instrumental-break'||writingNow(d,section.id)||!section.required&&!section.entries.length)continue;
       while(sectionLines(section)<section.target&&picks<LYRIC_CONFIG.maxNpcPassages){const repeated=['hook','pre-chorus','ad-libs'].includes(section.kind),exclude=repeated?[]:section.entries.map(e=>e.id);
         const result=Library.selectLyrics(contextFor(copy,d,section.id),{seed:`${d.id}:assist:${d.revision}:${section.id}:${picks}`,count:3,exclude});
         if(!result.options.length){reason=exclude.length?'Distinct passages are exhausted. Shorten this section, add a suitable secondary concept, or explicitly select a callback.':result.reason;break;}
@@ -179,13 +189,15 @@ export function readyDraft(state,id,options={}){return edit(state,id,(copy,d)=>{
 export function archiveDraft(state,id,options={}){return Production.atomic(state,copy=>{const d=find(copy,id)??ensure(copy).legacySessions.find(d=>d.id===id);if(!d)throw new Error('Unknown songwriting draft.');if(copy.pendingTake&&copy.pendingTake.songId===(d.songId??d.savedSongId))throw new Error('Finish the recording before archiving.');d.archivedFrom=d.status;d.status='archived';d.updatedWeek=week(copy);return d;},options);}
 export function restoreDraft(state,id,options={}){return Production.atomic(state,copy=>{const d=find(copy,id)??ensure(copy).legacySessions.find(d=>d.id===id);if(d?.status!=='archived')throw new Error('This draft is not archived.');d.status=d.archivedFrom??'draft';d.updatedWeek=week(copy);return d;},options);}
 export function songLines(draft){let verse=0;return draft.sections.flatMap(s=>{const label=s.kind==='verse'||s.kind==='guest-verse'?`Verse ${++verse}`:s.kind==='hook'?'Hook':s.kind==='pre-chorus'?'Pre-chorus':s.kind[0].toUpperCase()+s.kind.slice(1);return s.entries.flatMap(e=>e.lines.map(text=>({section:label,text,lyricId:e.id,punch:e.devices?.includes('punch')??false})));});}
+// The writers whose lines are still in the song. Cross out everything they wrote and they have no part in it.
+export const handedIn=draft=>(draft.hires??[]).filter(h=>h.status==='delivered'&&draft.sections.some(s=>s.entries.some(e=>e.by===h.writerId)));
 function songSnapshot(draft){return {version:1,id:draft.id,revision:draft.revision,completed:true,concept:draft.concept,secondaryConcept:draft.secondaryConcept,style:draft.style,tone:draft.tone,approach:draft.approach,allowExplicit:draft.allowExplicit,
-  instrumental:structuredClone(draft.instrumental),sections:structuredClone(draft.sections),collaborators:[...draft.collaborators],inspiration:draft.inspiration};}
+  instrumental:structuredClone(draft.instrumental),sections:structuredClone(draft.sections),collaborators:[...draft.collaborators],...(handedIn(draft).length?{hires:structuredClone(handedIn(draft))}:{}),inspiration:draft.inspiration};}
 export function finishDraft(state,id,options={}){
   return edit(state,id,(copy,d)=>{const why=readiness(copy,d);if(why)throw new Error(why);const existing=d.songId!=null?copy.songs.find(s=>s.id===d.songId):null;
     if(existing&&d.savedRevision===d.revision)return existing;
     const quality=evaluateDraft(copy,d),extra={...(d.type==='diss'?{target:d.ctx.target,strategy:d.ctx.strategy}:{}),title:d.title==='Untitled song'?Library.titleFrom(d.sections.flatMap(s=>s.entries)[0]?.lines[0]??'New song'):d.title,
-      direction:d.direction||null,lines:songLines(d),lyricDraft:songSnapshot(d),instrumental:structuredClone(d.instrumental),musicIntent:{...d.musicIntent,concept:d.concept},songwritingFeedback:quality,lyricCredits:[{artistId:copy.artistId,role:'writer'},...d.collaborators.map(artistId=>({artistId,role:'collaborator'}))],parts:{lyrics:quality.lyrics,hook:quality.hook}};
+      direction:d.direction||null,lines:songLines(d),lyricDraft:songSnapshot(d),instrumental:structuredClone(d.instrumental),musicIntent:{...d.musicIntent,concept:d.concept},songwritingFeedback:quality,lyricCredits:[{artistId:copy.artistId,role:'writer'},...d.collaborators.map(artistId=>({artistId,role:'collaborator'})),...handedIn(d).filter(h=>h.credited).map(h=>({artistId:h.writerId,role:h.kind}))],parts:{lyrics:quality.lyrics,hook:quality.hook}};
     let song=existing;
     if(!song){const blocked=C.blocked(copy,'write');if(blocked)throw new Error(blocked);C.spend(copy,'write');song=C.draft(copy,d.type,d.type==='diss'?R.STRATEGIES[d.ctx.strategy].recipe:C.SONG_TYPES[d.type].recipe,B.seeded(`lyric-finish:${d.id}`),extra);d.songId=song.id;}
     else Object.assign(song,{...extra,parts:{...song.parts,...extra.parts}});
