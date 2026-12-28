@@ -46,7 +46,7 @@ import * as WR from './songwriting.js';
 import {renderLyricNotebook,writingArt} from './lyric-notebook.js';
 import {renderScandal} from './scandal-ui.js';
 import {renderPen} from './pen-ui.js';
-import * as Pen from './pen.js';
+
 import * as Scandal from './scandal.js';
 import {renderHiring,renderRecord,dueIn} from './writers-ui.js';
 import {writer as WR_WRITER} from './writer-data.js';
@@ -1810,7 +1810,7 @@ const PANELS={
       el('div',{class:'choices'},...games.map(([id,name])=>choice(`${name}: ${WR.GAMES[id].label}`,`Open the songwriting desk. ${cost('write')} when you keep a new song.`,state.ended?'This career has ended.':null,()=>openWriting(id),'hot')),
         choice('Diss track: The Counterattack','Aimed at a rival. Pick who, and how you go at them.',C.blocked(state,'write'),()=>openDiss(null),'diss-choice')),
       choice('Find a writer','For one part of a song or all of it, credited or not. Optional: your artist can write everything.',null,()=>openHiring()),
-      Pen.PEN.on||state.pen?choice('Write for other people','Artists and labels tell you what they need, and pay you for it.',null,()=>sub('pen')):null,
+      choice('Write for other people','Artists and labels tell you what they need, and pay you for it.',null,()=>sub('pen')),
       saved.length?el('div',{class:'saved-lyric-drafts'},el('h3',{text:'Saved songwriting drafts'}),...saved.slice(0,notebookLimit).map(d=>el('button',{type:'button',class:'saved-draft',onclick:()=>openWriting(d.type,{draftId:d.id})},writingArt('draft',d.status==='recorded'?13:d.status==='archived'?15:d.status==='ready'?3:6),el('span',{},el('strong',{text:d.title}),el('small',{text:`${d.status} · ${d.concept.replaceAll('-',' ')} · revision ${d.revision}${(d.hires??[]).filter(h=>h.status==='working').map(h=>` · ${Writers.writer(h.writerId).name} has ${h.part}`).join('')}`})))),saved.length>notebookLimit?el('button',{type:'button',class:'ghost-button',text:'Show more drafts',onclick:()=>{notebookLimit+=40;renderPanel();}}):null):null,
       WR.drafts.ensure(state).legacySessions.length?el('div',{class:'saved-lyric-drafts'},el('h3',{text:'Saved diss writing'}),...WR.drafts.ensure(state).legacySessions.map(d=>el('button',{type:'button',class:'saved-draft',text:`${d.title} · ${d.status} · ${d.picks.length} bars`,onclick:()=>openWriting(d.type,{legacyId:d.id})}))):null,
       el('div',{class:'quick-row'},el('span',{text:'Quick write (one click, the pen roll decides):'}),

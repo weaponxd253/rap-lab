@@ -13,16 +13,15 @@ import {applyPreset,freshBuild} from './model.js';
 let n=0;
 const career=(preset='all-rounder',x={})=>{const s=C.startCareer(applyPreset(freshBuild(),preset),{startYear:1995});R.ensure(s);Object.assign(s,{artistId:'pen'+n++,actionsLeft:7,energy:100,...x});return s;};
 const start=(preset,x)=>{const s=career(preset,x);P.setOpen(s,true,'Quiet Hand');return s;};
-const on=fn=>()=>{const was=P.PEN.on;P.PEN.on=true;try{fn();}finally{P.PEN.on=was;}};
 const take=(s,x={})=>{Object.assign(s.pen.offers[0],x);return P.accept(s,s.pen.offers[0].id);};
 
-test('nothing happens until you say you\'re taking work',on(()=>{const s=career();for(let i=0;i<24;i++){s.month++;P.monthly(s);P.weekly(s);}assert.equal(s.pen,undefined);assert.ok(!Profile.profile(s).paths.some(p=>p.id==='pen'));}));
-test('a new writer gets small offers, a respected one bigger, and the best get the biggest',on(()=>{
+test('nothing happens until you say you\'re taking work',()=>{const s=career();for(let i=0;i<24;i++){s.month++;P.monthly(s);P.weekly(s);}assert.equal(s.pen,undefined);assert.ok(!Profile.profile(s).paths.some(p=>p.id==='pen'));});
+test('a new writer gets small offers, a respected one bigger, and the best get the biggest',()=>{
   const seen=(rep,respect=5)=>{const s=start('all-rounder',{respect});s.pen.rep=rep;const out=[];for(let i=0;i<80;i++){s.month++;s.pen.offers=[];P.monthly(s);out.push(...s.pen.offers);}return out;};
   const low=seen(0),mid=seen(50),top=seen(90),mean=a=>a.reduce((x,o)=>x+o.fee,0)/a.length;
   assert.ok(low.every(o=>o.tier===0&&o.fee>=200&&o.fee<=1000));assert.ok(mean(mid)>mean(low)*4&&mean(top)>mean(mid)*1.8,`${mean(low)} ${mean(mid)} ${mean(top)}`);assert.ok(top.every(o=>o.share<=15));
   assert.ok(seen(0,95).some(o=>o.tier===2),'respect as an artist opens doors');assert.ok(new Set(low.map(o=>o.type)).size===4);
-}));
+});
 test('taking a job puts it in your notebook, and it can\'t become your song or somebody else\'s work',()=>{
   const s=start(),j=take(s),d=D.find(s,j.draftId);assert.equal(d.assignment,j.id);assert.equal(d.type,j.type);assert.equal(d.concept,j.concept);
   D.fillDraft(s,d.id);assert.throws(()=>D.finishDraft(s,d.id),/somebody else/);assert.match(W.hireBlocked(s,D.find(s,d.id),{writerId:'june-okafor',kind:'full'})??'',/yourself|respect|calls|Booked/);assert.ok(Biz.open(s).some(x=>x.go?.panel==='pen'));

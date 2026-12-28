@@ -11,8 +11,6 @@ import * as B from './beats.js';
 import * as L from './labels.js';
 import * as Library from './lyric-library.js';
 
-// Off until what it pays is agreed.
-export const PEN={on:false};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n)),money=n=>`$${Math.round(n).toLocaleString('en-US')}`,steps=(n,k=50)=>Math.round(n/k)*k;
 const dice=(state,key)=>B.seeded(`pen:${state.artistId??''}:${key}`);
 // The four kinds of client. need: the score they expect. weeks: how long you get. from: the reputation that brings them.
@@ -149,7 +147,7 @@ export function monthly(state){
     if(!x.secret&&state.rivals?.news)R.news(state,`${text} ${state.build.name} wrote it.`,{kind:'written',song:x.title});
     C.addLog(state,x.secret?`${text} You wrote it, and nobody knows.`:`${text} Your name is on it.`,song.hit?'good':'info');
   }
-  if(!PEN.on||!p.open)return;
+  if(!p.open)return;
   const n=dice(state,`month:${state.month}`),want=1+(n()<.5?1:0)+(p.rep>=45&&n()<.35?1:0);for(let i=0;i<want&&p.offers.length<OPEN;i++)offer(state);
 }
 export const song=(state,x)=>x.placed==null?null:state.rights?.placed.find(y=>y.id===x.placed)??null;
