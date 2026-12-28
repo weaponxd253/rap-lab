@@ -5,7 +5,6 @@ import * as C from './career.js';
 import * as A from './apartment.js';
 import * as B from './writing-badges.js';
 import * as P from './pen.js';
-import * as Auth from './authenticity.js';
 import * as Profile from './legacy-profile.js';
 import {freshBuild} from './model.js';
 
@@ -45,12 +44,9 @@ test('every word mine: platinum with nobody else in any released song, and a con
   const s=career();s.songs=[song(1),song(2,{lyricDraft:{sections:[],consult:{notes:[{}]}}}),song(3,{...hired,status:'recorded'})];s.plaques=[{level:'gold'}];assert.equal(got(s,'every-word-mine'),false);
   s.plaques.push({level:'platinum'});assert.ok(got(s,'every-word-mine'));s.songs[2].status='released';assert.equal(got(s,'every-word-mine'),false);
 });
-test('nobody believing you takes some of the praise, only well below the start, and only once it is on',()=>{
-  const s=career();s.stats.peakRespect=80;s.songs=Array.from({length:14},(_,i)=>song(i+1));const was=Auth.DOUBTS.on,at=n=>{s.authenticity={n,log:[]};return Profile.profile(s);};
-  try{
-    Auth.DOUBTS.on=false;const plain=at(60);assert.deepEqual(at(0).dimensions,plain.dimensions,'off: as before');
-    Auth.DOUBTS.on=true;for(const n of [100,60,40]){assert.deepEqual(at(n).dimensions,plain.dimensions);assert.equal(at(n).doubted,undefined);}
-    const low=at(0);assert.equal(low.doubted,40);assert.ok(Math.abs(low.dimensions.acclaim-plain.dimensions.acclaim*.6)<=1);
-    for(const k of ['commercial','financial','longevity'])assert.equal(low.dimensions[k],plain.dimensions[k],k);assert.equal(at(20).doubted,20);
-  }finally{Auth.DOUBTS.on=was;}
+test('nobody believing you takes some of the praise, and only well below the start',()=>{
+  const s=career();s.stats.peakRespect=80;s.songs=Array.from({length:14},(_,i)=>song(i+1));const at=n=>{s.authenticity={n,log:[]};return Profile.profile(s);};
+  const plain=at(60);for(const n of [100,60,40]){assert.deepEqual(at(n).dimensions,plain.dimensions);assert.equal(at(n).doubted,undefined);}
+  const low=at(0);assert.equal(low.doubted,40);assert.ok(Math.abs(low.dimensions.acclaim-plain.dimensions.acclaim*.6)<=1);
+  for(const k of ['commercial','financial','longevity'])assert.equal(low.dimensions[k],plain.dimensions[k],k);assert.equal(at(20).doubted,20);
 });

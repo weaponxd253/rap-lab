@@ -1,6 +1,6 @@
 # Phase 9.6 plan: ghostwriting and artistic authenticity
 
-Status: all five slices are built and live, except for one cost found in slice 5 that is switched off until it's agreed (`DOUBTS` in `authenticity.js`). Numbers are under "measured" at the end. The rest is a plan, and its numbers are starting points.
+Status: all five slices are built and live. Numbers are under "measured" at the end. The rest is a plan, and its numbers are starting points.
 
 **The idea.** Outside writers are a business choice, never a shortcut you need. They cover what your artist can't do, for money, a share and sometimes a secret. An artist who writes everything can still make the best songs in the game.
 
@@ -260,7 +260,7 @@ Seven kinds of career, twenty years each, six runs of each (24 for the diss spec
 
 - **Nobody needs a writer.** Picking your own lines does as well as hiring for every song, and better for the careers that are about words. Careers with nobody hired play exactly as they did before.
 - **One kind did best by always hiring:** the diss specialist, at 71 with about 11 scandals and authenticity of 13. This one never looks at the money, can't write a hook, and goes broke in more than half its careers without help. A credited hook writer (68, no scandals) is fair help. Being known as a fraud and praised for the words anyway is not.
-- **What would fix it (`DOUBTS`, off):** below 40 authenticity, up to 40% comes off acclaim, influence and originality in the legacy. The diss specialist who hides it drops to 65, under the credited hook writer. The other six careers don't change. Charging it in new listeners was tried first and made no difference.
+- **What fixed it (`doubt` in `authenticity.js`):** below 40 authenticity, up to 40% comes off acclaim, influence and originality in the legacy. The diss specialist who hides it dropped to 65, under the credited hook writer. The other six careers didn't change. Charging it in new listeners was tried first and made no difference.
 
 `WRITING=secret npm run balance` plays them again (`none`, `notebook`, `picks`, `hook` or `secret`).
 

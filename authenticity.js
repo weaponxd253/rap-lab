@@ -17,10 +17,8 @@ export const reach=(state,type)=>1-REACH*short(state)*(HARD.has(type)?1:.5);
 export const critic=(state,type)=>HARD.has(type)&&short(state)?-CRITICS*short(state):0;
 // How you're remembered, if you end up somebody people don't believe. Below LOW it takes up to DOUBT off what a career is
 // praised for. One scandal can be lived down (monthly, in scandal.js); being caught again and again can't.
-// Off until the numbers are agreed.
-export const DOUBTS={on:false};
 export const LOW=40,DOUBT=.4;
-export const doubt=state=>DOUBTS.on?DOUBT*clamp((LOW-value(state))/LOW,0,1):0;
+export const doubt=state=>DOUBT*clamp((LOW-value(state))/LOW,0,1);
 export const allYours=song=>song.remixOf==null&&song.againOf==null&&!song.lyricDraft?.hires?.length&&!song.lyricDraft?.collaborators?.length;
 // A record that's all yours, and good, is the best answer to anybody.
 export function onRelease(state,song){
