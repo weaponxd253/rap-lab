@@ -815,7 +815,7 @@ const wrDo=async f=>{
 function renderWriting(){
   if(!wr)return;
   if(wr.version===2){renderLyricNotebook({state,draft:wr,view:wrView,preview:writingPreview,onAction:writingAction,onRender:renderWriting,onPreview:previewWritingBeat,onStop:()=>{stopWritingAudio();renderWriting();},onFinish:wroteIt,onExit:()=>exitWriting()});return;}
-  $('wr-book').classList.remove('lyric-notebook');
+  $('wr-book').classList.remove('lyric-notebook');$('wr-status').hidden=$('wr-actions').hidden=true;
   const b=state.build,g=WR.game(wr),sub=WR.subjectInfo(wr),sl=WR.slots(wr),i=wr.picks.length,target=wr.ctx.target&&R.rival(wr.ctx.target);
   $('wr-title').textContent=`${artistName(b).toUpperCase()} · ${g.label.toUpperCase()}`;
   $('wr-meta').textContent=target?`${TYPE_LABEL.diss} at ${target.name} · ${R.STRATEGIES[wr.ctx.strategy].label}`:sub?`${TYPE_LABEL[wr.type]} · ${sub.label}`:`${TYPE_LABEL[wr.type]} · ${g.blurb}`;

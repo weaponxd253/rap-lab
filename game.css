@@ -2205,15 +2205,41 @@ body:has(#play:not([hidden]) #talk:not([hidden])) .toast{bottom:auto;top:76px}
 @media(max-height:500px){.booth.rec .bo-panel{padding:6px 12px}.booth .bo-stage{gap:8px}.booth .bo-top{padding:6px 12px;grid-template-columns:64px minmax(0,1fr) 14px}.booth .bo-mic{width:64px;height:64px}.booth .bo-level{height:64px;width:10px}.booth .bo-lyrics{font-size:17px}.booth:not(.rec) .bo-lane{display:none}.booth .iv-top strong{font-size:18px}}
 .points-left{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:14px 0 0;padding:10px 14px;border:1px solid var(--orange);border-radius:8px;font-size:13px}
 .link-button.spaced{margin-right:18px}
-.notebook-next{align-self:flex-start}
 .write-forecast{padding:10px 12px;border:1px solid #b39b74;border-radius:6px;background:#fff6dfc9;color:#3c2a17}.write-forecast .bo-stats,.write-forecast .bo-stats :is(span,b){color:#3c2a17}.write-forecast .bo-stats{display:flex;flex-wrap:wrap;gap:4px 16px;font:14px/1.5 system-ui,sans-serif}.write-forecast b{font-size:17px}.write-forecast .up b::after{content:' ▲';font-size:12px;color:#2c6b2f}.write-forecast .down b::after{content:' ▼';font-size:12px;color:#9a3412}.write-forecast .notebook-note{margin:4px 0 0}
-.lyric-notebook .lyric-choice{padding-left:44px}.notebook-last{display:none}
-/* On a small screen the page reads: the song, its sections, the lines to choose from, then what's written. */
+.notebook-last{display:none}
+/* The notebook: progress above the page and the way on below it, so scrolling never hides either. */
+.wr-status[hidden],.wr-actions[hidden]{display:none}.wr-status,.wr-actions{position:relative;z-index:1;flex:none;width:min(1400px,calc(100% - 24px));margin:0 auto;font:14px/1.4 system-ui,sans-serif;color:#fff6e3}
+.writing .wr-book.lyric-notebook{flex:1 1 0;height:auto;min-height:0;margin:8px auto;padding:3.2% 6.6%}.wr-actions .cta{padding:10px 18px;border-radius:6px;font:700 14px/1.2 system-ui,sans-serif;cursor:pointer}
+.wr-status{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 18px;padding:8px 14px;background:#17130ee6;border:1px solid #7c6437;border-radius:8px}
+.song-progress{display:flex;align-items:center;gap:10px}.song-progress strong{font-size:16px;white-space:nowrap}.song-progress-bar{width:120px;height:8px;border-radius:4px;background:#ffffff2b;overflow:hidden}.song-progress-bar i{display:block;height:100%;background:var(--lime);transition:width .2s}
+.wr-status .notebook-sections{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.wr-status .notebook-section-button{flex:none;white-space:nowrap}.wr-status .notebook-section-button.full{background:#d9e6bd}.wr-status .notebook-section-button[aria-pressed='true']{background:#e3b34f;border-color:#fff0c4;color:#1c1505}
+.song-next{grid-column:1/-1;margin:0;font-weight:600}.song-next.ready{color:var(--lime)}
+.wr-actions{display:flex;align-items:center;gap:8px;padding:8px 14px;margin-bottom:10px;background:#17130ee6;border:1px solid #7c6437;border-radius:8px}.wr-actions .notebook-player{flex:1;min-width:0;flex-wrap:nowrap;border:0;padding:0}.notebook-beat{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#e4d6bb}.wr-actions button{min-height:44px}.wr-actions .cta{background:var(--lime);border-color:var(--lime);color:#11140f}.wr-actions .cta:disabled{background:#4c4a40;border-color:#6b675a;color:#d8d0bf;opacity:1}.wr-actions .notebook-player .notebook-button:first-child{min-width:44px}
+.notebook-brief-fields .wide{grid-column:1/-1}.notebook-advanced{border-top:1px solid #c7b38b;margin-top:12px;padding-top:10px}.notebook-advanced summary{cursor:pointer;min-height:32px}.notebook-advanced summary small{margin-left:8px;font-size:12px;color:#6b5537}.notebook-advanced[open] summary{margin-bottom:8px}.notebook-field input,.notebook-field select{min-height:40px}
+.notebook-plan{list-style:none;margin:0;padding:0}.notebook-plan li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px dashed #b49a78}.notebook-plan span:last-child{margin-left:auto;font-size:13px;color:#6b5537}.notebook-plan .writing-art{width:30px;height:30px;flex-basis:30px}
+.writing-tip{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#e3ecc8;border-left:4px solid #567132;border-radius:4px;font-size:13px;color:#26331a}.writing-tip p{flex:1;margin:0}.writing-tip button{flex:none}
+.lyric-notebook .lyric-offer{margin:0}.lyric-notebook .wr-right{gap:8px}.lyric-notebook .lyric-choice{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:76px;padding:11px 20px 11px 18px;font-size:15px;line-height:1.35}.lyric-notebook .lyric-lines{white-space:pre-line;text-indent:-20px;padding-left:20px}.lyric-notebook .lyric-why{padding-left:20px;font-size:12px;line-height:1.35;color:#e3c583}
+.lyric-notebook:not([data-activity='storytelling']) .lyric-choice{background-size:214.5% 512%;background-position:4.4% 6.7%}.lyric-notebook:not([data-activity='storytelling']) .lyric-choice:hover{background-position:95.5% 6.4%}
+.lyric-notebook[data-activity='storytelling'] .lyric-choice{background-size:303.2% 273.8%;min-height:84px;padding-left:30%;padding-right:20px}.lyric-notebook[data-activity='storytelling'] .lyric-why{color:#6a3d14}
+.song-feedback{padding:12px 14px;border:1px solid #b39b74;border-radius:6px;background:#fff6dfc9;color:#3c2a17}.song-feedback h3{font-size:16px}.song-feedback dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin:0}.song-feedback dl>div{display:grid;gap:1px}.song-feedback dt{font-size:12px;color:#60472c}.song-feedback dd{margin:0;font-size:15px}.song-feedback-bar{height:5px;border-radius:3px;background:#d9c7a6;overflow:hidden}.song-feedback-bar i{display:block;height:100%;background:#567132}.song-feedback .low .song-feedback-bar i{background:#a8491c}.song-feedback .low dd strong::before{content:'▼ ';color:#9a3412;font-size:12px}
+.song-suggestion{display:flex;align-items:center;gap:10px;margin:12px 0 8px;padding-top:10px;border-top:1px solid #d3bf98}.song-suggestion p{flex:1;margin:0;font-size:14px;line-height:1.45}.song-suggestion button{flex:none}.song-feedback summary{cursor:pointer;font-size:13px;padding:4px 0}
+.notebook-tools.quiet{padding-top:8px;border-top:1px solid #ad957054}
+/* On a small screen the lines to choose from come first, then what's written and the settings. */
 @media(max-width:860px),(max-height:600px){
-  .lyric-notebook .wr-page{display:contents}
-  #wr-left>*{order:3}#wr-left>:is(.notebook-heading,.notebook-brief,.notebook-sections){order:1}#wr-right>*{order:2}
-  .lyric-notebook.wr-book>.wr-page>*{flex-shrink:0;width:100%}.lyric-notebook.wr-book>.wr-page>.notebook-next{width:auto}
+  .writing .iv-top{padding:8px 12px}.writing #wr-leave{margin-left:auto}.writing .iv-progress{margin-left:auto}.writing .iv-progress+#wr-leave{white-space:nowrap}.writing .iv-title strong{font-size:18px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .wr-status,.wr-actions{width:calc(100% - 16px);padding:6px 10px}.wr-actions{margin-bottom:8px}.writing .wr-book.lyric-notebook{width:calc(100% - 16px);margin:6px auto;padding:12px;gap:16px}
+  .lyric-notebook .wr-right{order:1;border-top:0;padding-top:0}.lyric-notebook .wr-left{order:2;border-top:1px solid #a68d66;padding-top:12px}.lyric-notebook.setup .wr-left{order:1;border-top:0;padding-top:0}.lyric-notebook.setup .wr-right{order:2}
+  .lyric-notebook button,.notebook-field input,.notebook-field select{min-height:44px}
   .notebook-last{display:block;margin:0;padding-left:12px;border-left:3px solid #a98c62;font-style:italic}.notebook-last small{display:block;font-size:12px;font-style:normal;color:#6b5537}
+}
+@media(max-width:560px){.wr-status{grid-template-columns:minmax(0,1fr)}.song-progress-bar{flex:1}.wr-actions .notebook-beat{display:none}.wr-actions .notebook-player{flex:none}.wr-actions .cta{flex:1}.notebook-advanced summary small{display:block;margin:0}}
+/* A phone on its side: everything that stays put shares one row. */
+@media(max-height:500px) and (min-width:561px){
+  .writing:not([hidden]){display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) auto;column-gap:6px}.writing>.iv-top,.writing>.wr-book{grid-column:1/-1}.writing>.wr-book{grid-row:3;width:calc(100% - 16px);height:auto}.writing .iv-top{padding:4px 12px}
+  .wr-status{grid-row:2;grid-column:1;width:auto;margin:0 0 0 8px;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:4px 8px}.wr-status .song-progress-bar{display:none}.wr-status .notebook-section-button{min-height:36px;padding:4px 8px}.song-next{font-size:12px}
+  .wr-actions{grid-row:2;grid-column:2;width:auto;margin:0 8px 0 0;padding:4px 8px}.wr-status[hidden]+.wr-book+.wr-actions{grid-column:1/-1;margin:0 8px}.wr-actions .notebook-beat{display:none}.wr-status[hidden]+.wr-book+.wr-actions .notebook-beat{display:block}
+  .lyric-notebook:not(.setup) .wr-right{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.lyric-notebook .wr-right>:not(.lyric-offer){grid-column:1/-1}.lyric-notebook .lyric-choice{height:100%}.writing-tip{padding:2px 10px}.lyric-notebook h3{margin:0;font-size:17px}
+  .writing .wr-book.lyric-notebook{grid-row:3;width:auto;margin:6px 8px 8px;height:auto}
 }
 .choice+.label-cards{margin-top:12px}.label-cards+.imprint{margin-top:12px}
 @media(max-width:700px){.cr-dna{scroll-margin-top:246px}}

@@ -78,7 +78,7 @@ export function changeStructure(state,id,action,options={}){
       if(action.kind==='remove'){if(d.sections.length===1)throw new Error('Keep at least one section.');d.sections.splice(i,1);}
       else if(action.kind==='move'){const to=i+action.direction;if(![-1,1].includes(action.direction)||to<0||to>=d.sections.length)throw new Error('Cannot move that section there.');d.sections.splice(i,1);d.sections.splice(to,0,section);}
       else if(action.kind==='repeat'){if(d.sections.length>=LYRIC_CONFIG.maxSections)throw new Error('Too many sections.');const repeat=structuredClone(section);repeat.id=`${d.id}:repeat:${d.revision}`;repeat.repeatOf=section.id;d.sections.splice(i+1,0,repeat);}
-      else if(action.kind==='length'){if(!Number.isInteger(action.target)||action.target<1||action.target>LYRIC_CONFIG.maxSectionLines||action.target<sectionLines(section))throw new Error('Length must fit all selected passages and be 1–32 lines.');section.target=action.target;}
+      else if(action.kind==='length'){if(!Number.isInteger(action.target)||action.target<1||action.target>LYRIC_CONFIG.maxSectionLines||action.target<sectionLines(section))throw new Error('Length must fit all selected passages and be 1–32 bars.');section.target=action.target;}
       else if(action.kind==='optional')section.required=!section.required;
       else if(action.kind==='narrative'){if(action.stage&&!Library.schema.narrativeStages.includes(action.stage))throw new Error('Choose a narrative stage.');section.narrativeStage=action.stage;}
       else throw new Error('Unknown structure edit.');
@@ -128,7 +128,7 @@ export function readiness(state,draft){
   if(!draft)return 'Choose a songwriting draft.';
   if(!draft.sections.some(s=>s.kind!=='instrumental-break'&&s.entries.length))return 'Write at least one lyrical section.';
   if(!draft.allowExplicit&&allEntries(draft).some(e=>e.explicit))return 'This draft contains explicit passages. Choose clean variants or enable explicit content.';
-  for(const section of draft.sections){if(section.kind==='instrumental-break'||!section.required&&!section.entries.length)continue;if(sectionLines(section)!==section.target)return `Finish ${section.kind.replaceAll('-',' ')}: ${sectionLines(section)}/${section.target} lines.`;}
+  for(const section of draft.sections){if(section.kind==='instrumental-break'||!section.required&&!section.entries.length)continue;if(sectionLines(section)!==section.target)return `Finish ${section.kind.replaceAll('-',' ')}: ${sectionLines(section)}/${section.target} bars.`;}
   if(!Library.lyricLibraryStatus().development&&allEntries(draft).some(e=>e.status!=='approved'))return 'This draft includes development-only lyrics awaiting approval.';
   if(!B.find(state,draft.instrumental?.id,draft.type))return 'The selected instrumental no longer has an unused song right. Choose another beat.';
   return null;
