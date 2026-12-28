@@ -44,6 +44,8 @@ import {renderLabel,labelMark} from './label-ui.js';
 import {clause,runsOwn,advanceLeft,matters} from './deal-types.js';
 import * as WR from './songwriting.js';
 import {renderLyricNotebook,writingArt} from './lyric-notebook.js';
+import {renderHiring,renderRecord} from './writers-ui.js';
+import * as Writers from './writers.js';
 import * as B from './beats.js';
 import * as Production from './production.js';
 import * as Music from './music-world.js';
@@ -766,14 +768,14 @@ async function openWriting(type,ctx={}){
       if(ctx.draftId){wr=WR.drafts.find(state,ctx.draftId);if(!wr)throw new Error('Unknown songwriting draft.');}
       else wr=await withProductionLock(career,persist=>{if(!active||state!==career||request!==writingOpenRequest)throw new Error('The notebook was closed.');return WR.drafts.createDraft(career,{type,ctx,direction:type==='diss'?null:directionFor(type)},{persist});});
     }
-    wrView={sectionId:(type==='commercial'?wr.sections?.find(s=>s.kind==='hook'):null)?.id??wr.sections?.[0]?.id,pending:false};
+    wrView={...(ctx.at?{began:true}:{}),replaceIndex:ctx.at?.replaceIndex??null,sectionId:ctx.at?.sectionId??(type==='commercial'?wr.sections?.find(s=>s.kind==='hook'):null)?.id??(wr.sections?.find(s=>!WR.drafts.writingNow(wr,s.id))??wr.sections?.[0])?.id,pending:false};
     try{writingFocus=audioEngine.focusMusic();}catch{}
   }catch(e){toast(e.message);return;}finally{if(request===writingOpenRequest)wrOpening=false;}
   closePanel();
   fadeThrough(()=>{if(!active||state!==career||request!==writingOpenRequest||!wr)return;if(game)for(const k of ['home','freestyle'])if(game.scene.isActive(k))game.scene.stop(k);
     document.body.classList.add('interview-mode');
     $('writing').hidden=false;$('wr-room').style.backgroundImage=`url("${wr.version===2?`assets/songwriting/${state.imprint||state.cash>=250000?'suite':'workstation'}.png`:`assets/backgrounds/${state.imprint||state.cash>=250000?'writing-desk-lux':'writing-desk'}.webp`}")`;
-    renderWriting();render();},150);
+    renderWriting();for(const n of ['wr-book','wr-left','wr-right'])$(n).scrollTop=0;render();},150);
 }
 async function writingAction(operation){
   const view=wrView,career=state;if(!view||view.pending)return null;view.pending=true;renderWriting();
@@ -814,7 +816,7 @@ const wrDo=async f=>{
 };
 function renderWriting(){
   if(!wr)return;
-  if(wr.version===2){renderLyricNotebook({state,draft:wr,view:wrView,preview:writingPreview,onAction:writingAction,onRender:renderWriting,onPreview:previewWritingBeat,onStop:()=>{stopWritingAudio();renderWriting();},onFinish:wroteIt,onExit:()=>exitWriting()});return;}
+  if(wr.version===2){renderLyricNotebook({state,draft:wr,view:wrView,preview:writingPreview,onAction:writingAction,onRender:renderWriting,onPreview:previewWritingBeat,onStop:()=>{stopWritingAudio();renderWriting();},onFinish:wroteIt,onHire:x=>exitWriting(()=>openHiring(x)),onExit:()=>exitWriting()});return;}
   $('wr-book').classList.remove('lyric-notebook');$('wr-status').hidden=$('wr-actions').hidden=true;
   const b=state.build,g=WR.game(wr),sub=WR.subjectInfo(wr),sl=WR.slots(wr),i=wr.picks.length,target=wr.ctx.target&&R.rival(wr.ctx.target);
   $('wr-title').textContent=`${artistName(b).toUpperCase()} · ${g.label.toUpperCase()}`;
@@ -1769,7 +1771,7 @@ function renderPanel(){
   p.setAttribute('aria-label',panel);
   p.replaceChildren(...(PANELS[panel]?.()??[]));if(fresh)p.scrollTop=0;
 }
-const PANEL_NAMES={wardrobe:'the wardrobe',shops:'the shops',store:'the shop',living:'your home',house:'your label',merch:'the merch shop',rollout:'the rollout',team:'your team',rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'what needs you',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
+const PANEL_NAMES={writers:'the writers',notebook:'the notebook',wardrobe:'the wardrobe',shops:'the shops',store:'the shop',living:'your home',house:'your label',merch:'the merch shop',rollout:'the rollout',team:'your team',rights:'your rights',compare:'comparing deals',offer:'the offer',dna:'song DNA',studio:'the studio',business:'what needs you',shop:'the electronics store',laptop:'the desk',labels:'the labels',media:'radio and podcasts',rivals:'the rivalries',exit:'the city',phone:'the phone',mic:'the mic',radio:'the radio',magazines:'the magazines',calendar:'the calendar',plaques:'the plaques',network:'the industry network',venue:'the Underground',tour:'the tour'};
 const PANELS={
   venue:()=>venuePanel(),
   tour:()=>tourPanel(),
@@ -1798,7 +1800,8 @@ const PANELS={
         directionPicker({type:'lyrical',value:notebookDirection,compact:true,onPick:id=>{notebookDirection=id;directionOpen=false;renderPanel();$('panel').querySelector('.direction-details summary')?.focus();}})),
       el('div',{class:'choices'},...games.map(([id,name])=>choice(`${name}: ${WR.GAMES[id].label}`,`Open the songwriting desk. ${cost('write')} when you keep a new song.`,state.ended?'This career has ended.':null,()=>openWriting(id),'hot')),
         choice('Diss track: The Counterattack','Aimed at a rival. Pick who, and how you go at them.',C.blocked(state,'write'),()=>openDiss(null),'diss-choice')),
-      saved.length?el('div',{class:'saved-lyric-drafts'},el('h3',{text:'Saved songwriting drafts'}),...saved.slice(0,notebookLimit).map(d=>el('button',{type:'button',class:'saved-draft',onclick:()=>openWriting(d.type,{draftId:d.id})},writingArt('draft',d.status==='recorded'?13:d.status==='archived'?15:d.status==='ready'?3:6),el('span',{},el('strong',{text:d.title}),el('small',{text:`${d.status} · ${d.concept.replaceAll('-',' ')} · revision ${d.revision}`})))),saved.length>notebookLimit?el('button',{type:'button',class:'ghost-button',text:'Show more drafts',onclick:()=>{notebookLimit+=40;renderPanel();}}):null):null,
+      Writers.HIRING.on?choice('Find a writer','A consultant, a co-writer or a hook specialist. Optional: your artist can write everything.',null,()=>openHiring()):null,
+      saved.length?el('div',{class:'saved-lyric-drafts'},el('h3',{text:'Saved songwriting drafts'}),...saved.slice(0,notebookLimit).map(d=>el('button',{type:'button',class:'saved-draft',onclick:()=>openWriting(d.type,{draftId:d.id})},writingArt('draft',d.status==='recorded'?13:d.status==='archived'?15:d.status==='ready'?3:6),el('span',{},el('strong',{text:d.title}),el('small',{text:`${d.status} · ${d.concept.replaceAll('-',' ')} · revision ${d.revision}${(d.hires??[]).filter(h=>h.status==='working').map(h=>` · ${Writers.writer(h.writerId).name} has ${h.part}`).join('')}`})))),saved.length>notebookLimit?el('button',{type:'button',class:'ghost-button',text:'Show more drafts',onclick:()=>{notebookLimit+=40;renderPanel();}}):null):null,
       WR.drafts.ensure(state).legacySessions.length?el('div',{class:'saved-lyric-drafts'},el('h3',{text:'Saved diss writing'}),...WR.drafts.ensure(state).legacySessions.map(d=>el('button',{type:'button',class:'saved-draft',text:`${d.title} · ${d.status} · ${d.picks.length} bars`,onclick:()=>openWriting(d.type,{legacyId:d.id})}))):null,
       el('div',{class:'quick-row'},el('span',{text:'Quick write (one click, the pen roll decides):'}),
         ...Object.entries(C.SONG_TYPES).map(([id,t])=>el('button',{class:'ghost-button',type:'button',disabled:busy||!!C.blocked(state,'write'),onclick:()=>writeSong(id),text:t.label}))));
@@ -1943,6 +1946,7 @@ const PANELS={
   },
   house:()=>frame(state.imprint?.name??'Your label',state.imprint?`${House.tier(state).label} · since ${monthName(state.imprint.founded)}`:'',housePage()),
   merch:()=>frame('Merch and sponsors','What you sell, who pays you to be seen, and your own clothes.',merchPage()),
+  writers:()=>frame('Writers','Hire somebody for one part of a song. You agree the terms here.',renderHiring({state,view:hireView,onRender:()=>renderPanel(),onNotebook:toNotebook,act:(run,done)=>artistryChange(run,r=>{const t=done?.(r);if(t)toast(t);})})),
   disputes:()=>frame('Disputes','Who has a problem with you, and how the others ended.',disputesPage()),
   shops:()=>frame('Fashion district','Six doors. Looking, buying and a haircut cost no action.',weekCard({state,act:dressAct}),renderStreet({state,open:id=>openShops(id)})),
   store:()=>frame(Shops.SHOPS[shopView.at].label,Shops.SHOPS[shopView.at].kind,renderShop({state,view:shopView,face,onRender:()=>renderPanel(),act:dressAct}),panelBack.includes('shops')?null:el('button',{type:'button',class:'ghost-button sh-back',text:'See the other shops',onclick:()=>openShops()})),
@@ -2570,7 +2574,7 @@ function networkPerson(p){
   const st=Ind.standing(state,p.id),seen=Ind.seen(state,p.id),ties=Net.visible(state,p.id);
   const expr=st.warmth>=50?'pleased':st.warmth<18&&st.word!=='Just met'?'skeptical':'neutral';
   return el('article',{class:'net-card'},
-    face(p.portraits,expr,'net-face'),
+    p.portraitPending?el('img',{class:'net-face',src:p.portraits,alt:''}):face(p.portraits,expr,'net-face'),
     el('div',{class:'net-body'},
       el('header',{},el('img',{class:'kind-icon',src:Biz.kindIcon(state,p.id),alt:'','aria-hidden':'true'}),el('strong',{text:p.name}),el('small',{text:Ind.roleOf(state,p.id)}),el('em',{class:'net-standing',text:st.label})),
       el('ul',{class:'net-values'},...Ind.describe(state,p.id).map(v=>el('li',{title:v.name},relIcon(v.icon),el('span',{text:v.word})))),
@@ -3022,6 +3026,10 @@ async function musicHistoryAction(operation){
 let notebookDirection=null,directionOpen=false,identityView={},dnaSong=null,studioOutcome=null,asView=null,asOpening=false;
 // The direction chosen at the notebook goes with the next song, if it fits that kind of song.
 const directionFor=type=>Art.directionsFor(type).some(d=>d.id===notebookDirection)?notebookDirection:null;
+// Hiring a writer (writers-ui.js). The business happens here, never in the notebook.
+const hireView={};
+function openHiring(x={}){Object.assign(hireView,{writerId:null,sectionId:null,terms:'usual'},x);sub('writers');}
+function toNotebook(d,note=null){const at=note?{sectionId:note.sectionId,replaceIndex:note.index}:null;d?openWriting(d.type,{draftId:d.id,at}):openPanel('notebook');}
 function showDna(id){dnaSong=id;sub('dna');}
 async function artistryChange(run,done){
   const career=state;if(busy)return;
@@ -3031,7 +3039,7 @@ async function artistryChange(run,done){
 function dnaPanel(){
   const song=state.songs.find(s=>s.id===dnaSong);if(!song){panel='laptop';return PANELS.laptop();}
   return frame(`Song DNA · "${song.title}"`,`${C.songType(song).label}${song.quality!=null?` · quality ${song.quality}`:' · not recorded yet'}${song.critic!=null?` · critics ${song.critic}`:''}`,
-    renderSongDna({state,song,monthName,onDirection:id=>artistryChange(copy=>Art.setDirection(copy,song.id,id)),onVersion:kind=>artistryChange(copy=>Art.Dna.newVersion(copy,song.id,kind),made=>{toast(`"${made.title}" is ready to record.`);dnaSong=made.id;})}));
+    renderSongDna({state,song,monthName,written:renderRecord({state,song}),onDirection:id=>artistryChange(copy=>Art.setDirection(copy,song.id,id)),onVersion:kind=>artistryChange(copy=>Art.Dna.newVersion(copy,song.id,kind),made=>{toast(`"${made.title}" is ready to record.`);dnaSong=made.id;})}));
 }
 function showStudioEvent(){const e=Art.Studio.pending(state);if(!e||busy)return;studioOutcome=null;state.artistry.studio.pending.seen=true;save();sub('studio');}
 function studioPanel(){

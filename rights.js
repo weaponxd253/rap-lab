@@ -6,6 +6,7 @@
 // seeded from the song and the month, so nothing here moves the game's own.
 import * as C from './career.js';
 import * as Books from './finance.js';
+import {writer} from './writer-data.js';
 import * as Hold from './holdings.js';
 import * as Relations from './producer-relations.js';
 import * as Legacy from './catalog-legacy.js';
@@ -106,6 +107,7 @@ export function splitFor(state,s){
   const out=[],add=(id,name,role,share)=>{const n=clamp(share+(s.splitDeal?.[id]??0),0,60);if(n&&!out.some(x=>x.id===id))out.push({id,name,role,share:n});};
   for(const c of s.producerCredits??[])if(c.producerId&&s.productionRights?.beatId!=='house')add(c.producerId,c.name??producerDefinition(c.producerId)?.name??'The producer','producer',BEAT_SHARE[s.productionRights?.licenseType]??20);
   for(const id of s.lyricDraft?.collaborators??[])if(rival(id))add(id,rival(id).name,'writer',WRITER_SHARE);
+  for(const h of s.lyricDraft?.hires??[])add(h.writerId,writer(h.writerId)?.name??'A writer','hired',h.share);
   const guest=s.feature?.id??s.prep?.feature;if(guest&&rival(guest))add(guest,rival(guest).name,'guest',GUEST_SHARE);
   // However many hands were on it, some of your own song stays yours.
   const others=sum(out,x=>x.share),most=100-LEAST;if(others>most)for(const x of out)x.share=Math.floor(x.share*most/others);
@@ -125,6 +127,7 @@ export function splitOdds(state,s,who){
 export function splitBlocked(state,s,who,ask){
   if(!unsettled(s))return s?.status==='released'?'The split was settled when it came out.':'Record it first.';
   const x=splitOf(state,s).find(y=>y.id===who&&y.id!=='you');if(!x)return 'They aren\'t on this song.';
+  if(x.role==='hired')return 'You agreed their part when you hired them.';
   if(s.splitDeal?.[who]!=null)return 'You already settled this with them.';
   if(ask==='less'&&x.share<=POINTS)return 'There isn\'t much to ask for.';
   return ask==='give'&&splitOf(state,s)[0].share-POINTS<LEAST?'You\'d have too little left of your own song.':null;
@@ -343,7 +346,7 @@ export function takers(state,s){
 }
 export function placeBlocked(state,s,artistId=null){
   if(!s||s.status!=='written')return 'Only a song you\'ve written and not recorded.';
-  if(s.type==='diss'||s.remixOf!=null||s.againOf!=null||s.lyricDraft?.collaborators?.length)return 'This one isn\'t for anyone else.';
+  if(s.type==='diss'||s.remixOf!=null||s.againOf!=null||s.lyricDraft?.collaborators?.length||s.lyricDraft?.hires?.length)return 'This one isn\'t for anyone else.';
   if(artistId){const t=takers(state,s).find(x=>x.id===artistId);if(!t)return 'Pick an artist.';if(t.blocked)return t.blocked;}
   return C.blocked(state,'negotiate');
 }

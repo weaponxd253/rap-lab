@@ -26,13 +26,14 @@ export function renderIdentity({state,view,onRender,onSong,onProducer,monthName}
     el('ul',{class:'id-peers'},...o.peers.map(p=>el('li',{},p.art!=null?artistryArt('sound',p.art):el('span',{class:'id-waiting','aria-hidden':'true',text:'·'}),el('div',{},el('strong',{text:p.name}),el('small',{text:`${p.sound??'No clear sound yet'}${p.sound?` · ${p.label.toLowerCase()}`:''}${p.mode==='declining'?' · in a slump':p.mode==='reinventing'?' · changing direction':''}${p.partner?` · works with ${p.partner}`:''}`}),p.classics.length?el('small',{text:p.classics.map(c=>`"${c.title}", ${legacyStatus(c.status).label.toLowerCase()}`).join(' · ')}):null)))));
 }
 // One song's profile. Provisional while it can change, permanent after.
-export function renderSongDna({state,song,onVersion,onDirection,monthName}){
+export function renderSongDna({state,song,onVersion,onDirection,monthName,written=null}){
   const dna=dnaOf(state,song),d=directionOf(song.direction),f=song.dna?.locked?song.dna.fulfilment:fulfilment(song,dna),original=song.remixOf!=null?state.songs.find(s=>s.id===song.remixOf):null,traits=Object.entries(traitsOf(song,dna)).filter(([,n])=>n>=.5).length;
   return el('div',{class:'song-dna'},
     el('div',{class:'dna-direction'},d?artistryArt('direction',d.art,{className:'id-emblem'}):null,el('div',{},el('span',{class:'eyebrow',text:'CREATIVE DIRECTION'}),el('h2',{text:d?.label??'No direction set'}),el('p',{class:'muted',text:d?`${d.blurb} ${verdict(f)}: ${f}.`:'It plays as it is, with nothing to live up to.'}))),
     song.status==='written'?directionPicker({type:song.type,value:song.direction,onPick:onDirection}):null,
     el('p',{class:'muted',text:song.dna?.locked?`Permanent since ${monthName(song.dna.month)}.${original?` A new version of "${original.title}", with a profile of its own.`:''} ${traits?'':'No single trait stands out.'}`:'Provisional. It can still change until the day it comes out.'}),
     el('ul',{class:'dna-grid'},...SONG_ATTRIBUTES.map(a=>el('li',{class:d&&a.id in d.priority?'priority':null},artistryArt('attribute',a.art),el('div',{},el('span',{text:a.label}),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${dna[a.id]}%`}}))),el('b',{text:String(dna[a.id])})))),
+    written,
     song.status==='released'&&song.type!=='diss'&&song.remixOf==null?el('div',{class:'dna-versions'},...Object.entries(VERSIONS).map(([id,v])=>{const why=versionBlocked(state,song,id);return el('button',{type:'button',class:'choice small',disabled:!!why,onclick:()=>onVersion(id)},el('strong',{text:`Make a ${v.label.toLowerCase()}`}),el('span',{text:why??`Same words, new beat and take. The original keeps its profile. Costs a writing action.`}));})):null);
 }
 export function directionPicker({type,value,onPick,label='What is this song for?',compact=false}){

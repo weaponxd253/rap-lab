@@ -10,6 +10,7 @@ import * as L from './labels.js';
 import * as B from './beats.js';
 import * as V from './voice.js';
 import {PRODUCERS as PRODUCER_CONTENT} from './producer-data.js';
+import {WRITERS} from './writer-data.js';
 
 export const TRAITS=['influence','greed','intimidation','integrity','loyalty','ego','competence','risk','vindictiveness','generosity','artistry'];
 export const VALUES=['trust','respect','loyalty','resentment','value','favours'];
@@ -74,6 +75,9 @@ export const PEOPLE=[
 ];
 for(const p of PRODUCER_CONTENT)if(!PEOPLE.some(x=>x.id===p.id))PEOPLE.push({id:p.id,name:p.name,short:p.short,role:'Independent producer',org:null,contact:p.id,portraits:p.portraits,
   traits:{...T(p.influence,40,15,80,60,45,p.productionQuality,75,25,55,p.creativity),...p.traits}});
+// The writers you can hire (writers.js). You meet one when you hire them, never by phone.
+for(const w of WRITERS)PEOPLE.push({id:w.id,name:w.name,short:w.name.split(' ')[0],role:'Songwriter',org:null,portraits:'assets/ui/industry/artist.webp',portraitPending:true,
+  traits:T(w.tier==='top'?55:w.tier==='open'?10:30,w.bargain,15,w.discretion,w.loyalty,45,Math.max(w.lyrics,w.hooks,w.story),50,30,50,Math.max(w.lyrics,w.story))});
 export const NEW=PEOPLE.filter(p=>p.intro).map(p=>p.id);
 // Who runs a label: the person behind its phone contact, unless someone took over (moves.js: state.moves.heads).
 export const head=(labelId,state)=>state?.moves?.heads?.[labelId]?.id??PEOPLE.find(p=>p.contact===`exec:${labelId}`)?.id??null;

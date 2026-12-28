@@ -42,6 +42,7 @@ import * as Living from './living.js';
 import * as Shops from './shops.js';
 import * as Fashion from './fashion.js';
 import * as Rights from './rights.js';
+import * as Writers from './writers.js';
 import * as Team from './team.js';
 import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS,advanceLeft} from './deal-types.js';
 
@@ -653,7 +654,7 @@ export function endMonth(state){
   weekTick(state);closeMonth(state);chartWeek(state);
 }
 // The charts move every week.
-function chartWeek(state){Production.advance(state);const n=Charts.weekly(state);if(n)addLog(state,`You're number ${n.rank} on ${n.name}'s trending list.`,'good');}
+function chartWeek(state){Production.advance(state);Writers.weekly(state);const n=Charts.weekly(state);if(n)addLog(state,`You're number ${n.rank} on ${n.name}'s trending list.`,'good');}
 // The month's money and the turn of the month: pay for the month's streams, rent, and everything monthly.
 function closeMonth(state){
   if(state.ended)return;

@@ -72,6 +72,8 @@ export function candidates(state){
     spot:'laptop',action:'release',song:recorded[0].id,urgency:att<1?24:50});
   if(written.length){const best=[...written].sort((a,b)=>(b.quality??0)-(a.quality??0))[0];
     add({id:`record:${best.id}`,goal:`Record ${quote(best.title)}`,detail:written.length>1?`${written.length} written songs are waiting.`:'Written. Lay it down at the mic.',spot:'mic',action:'record',song:best.id,urgency:46});}
+  const sent=(state.songwriting?.drafts??[]).find(d=>d.status==='draft'&&(d.hires??[]).some(h=>h.status==='delivered'));
+  if(sent)add({id:`read:${sent.id}`,goal:`Read what came in for ${quote(sent.title)}`,detail:'Your writer is done. Finish the song in the notebook.',spot:'notebook',action:'write',urgency:52});
   if(written.length+recorded.length<2)add({id:'write',goal:'Write a song',detail:songs.length?'Keep the pipeline full.':'Start at the notebook.',spot:'notebook',action:'write',urgency:songs.length?40:60});
   if((state.stats?.releases??0)>0)add({id:'perform',goal:'Play a show',detail:`About ${C.expectedCrowd(state)} people. Fans, hype and cash.`,spot:'exit',action:'perform',urgency:28});
   // This week's part of a rollout, if it's one only you can do.

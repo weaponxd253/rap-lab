@@ -1,6 +1,6 @@
 # Phase 9.6 plan: ghostwriting and artistic authenticity
 
-Status: a plan. Nothing here is built, and every number is a starting point to be tested before it's switched on.
+Status: slice 1 is built. The record of who wrote each song is live; hiring is switched off until its numbers are agreed ("Slice 1, measured" at the end). The rest is a plan, and its numbers are starting points.
 
 **The idea.** Outside writers are a business choice, never a shortcut you need. They cover what your artist can't do, for money, a share and sometimes a secret. An artist who writes everything can still make the best songs in the game.
 
@@ -47,7 +47,7 @@ So help is worth 5 to 8 points where you're weak and nothing where you're strong
 
 Twelve invented writers, with ratings for lyrics, rhyme, storytelling, hooks, discretion, loyalty, negotiating and speed, plus a home region, styles and connections. Three will talk to you at the start, four more with respect or an introduction, three through labels and producers, and two only once you've made it. They have a relationship with you like anyone else in the industry, they get busy, and some retire or arrive as the years pass.
 
-- **Example price:** $2,500 a verse for a 91 in 2024 money, scaled to the era like other fees. A beginner's writer is about $150 to $400.
+- **Example price:** $2,500 a verse for a 91, more as you get bigger. A beginner's writer is about $150 to $400.
 - **Speed:** one to three weeks. The notebook shows who has which section and when it's due.
 - **Terms:** negotiated on the hiring page, never in the notebook: fee against share, credit or none, a confidentiality agreement, a deadline. One action.
 - **Their lines** come from the lyric library, chosen by the writer's skills and styles. Nothing is generated, and drafts still need your approval before release.
@@ -153,3 +153,19 @@ None is needed to start; writers use a plain icon at first. When you're ready:
 - 12 writer portraits, in the same style as the producers' (neutral, warm, cold expressions).
 - 6 achievement badges, matching the current sheet.
 - Optional: a reference tape, a signed agreement, and a writing camp room.
+
+## Slice 1, measured
+
+Points of song quality gained, over the six presets and four kinds of song, every other part at 70, using the best writer in reach for one verse and the hook wherever that helps.
+
+| Writers in reach | Against letting the artist draft it | Against your own best picks |
+| --- | --- | --- |
+| The three open to a new artist | 3 on average | 1 on average, nothing in 19 of 24 |
+| With respect, a label or a producer | 6 | 3, nothing in 11 of 24 |
+| Everyone, including the two at the top | 8 | 4, nothing in 11 of 24 |
+
+- An artist's own specialty gains nothing: a Pen-first lyrical song made with care stays within 2 points of the best that hiring can do.
+- Hooks matter most. A Mic-first artist's commercial song gains 9 over their best picks from the top hook writer, 6 from one in the middle. That's above the 5 to 8 this plan aimed for.
+- The unspecialized Custom starting build gains the most, up to 20, because its own ratings are so low.
+- The three starting writers were too weak in the first version (they made most songs worse). They're now good at one thing each, for $60 to $280.
+- Fees aren't scaled by era: nothing else in the game is.
