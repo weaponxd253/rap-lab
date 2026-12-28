@@ -350,9 +350,9 @@ export function placeBlocked(state,s,artistId=null){
   if(artistId){const t=takers(state,s).find(x=>x.id===artistId);if(!t)return 'Pick an artist.';if(t.blocked)return t.blocked;}
   return C.blocked(state,'negotiate');
 }
-function placeSong(state,{title,artistId,share,fee,pen,kind,songId}){
-  const r=ensure(state),id=r.nextId++,hit=luck(state,`placed:${id}`)<.08+.1*pen,fans=state.rivals.cast[artistId].fans,launch=round(fans*2*(.4+pen)**2*(hit?5:1));
-  const x={id,title,artistId,name:rival(artistId).name,month:state.month,share,fee,kind,songId,hit,launch,monthly:launch,decay:.72,plays:0,earned:0};r.placed.push(x);return x;
+export function placeSong(state,{title,artistId,share,fee,pen,kind,songId,name=null,fans=state.rivals.cast[artistId].fans,secret=false,work=false}){
+  const r=ensure(state),id=r.nextId++,hit=luck(state,`placed:${id}`)<.08+.1*pen,launch=round(fans*2*(.4+pen)**2*(hit?5:1));
+  const x={id,title,artistId,name:name??rival(artistId).name,...(secret?{secret:true}:{}),...(work?{work:true}:{}),month:state.month,share,fee,kind,songId,hit,launch,monthly:launch,decay:.72,plays:0,earned:0};r.placed.push(x);return x;
 }
 // how: 'share' keeps half of the song; 'outright' is more money now and nothing after, and nobody hears you wrote it.
 export function place(state,id,artistId,how='share'){

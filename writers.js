@@ -88,6 +88,7 @@ export function hireBlocked(state,draft,{writerId,kind,sectionId=null,terms='usu
   const w=writer(writerId);if(!w||!HELP[kind]||!TERMS[terms])return 'Choose a writer and what you need.';
   const why=(kind==='diss'?draft?null:!R.canTarget(state,target)||!R.STRATEGIES[strategy]||R.STRATEGIES[strategy].live?'Choose who it\'s about and how to go at them.':null:helpBlocked(draft,kind))??(working(w,year(state))?null:`${short(w)} isn't working.`)??closed(state,w)??busy(state,w);if(why)return why;
   if(kind!=='consultant'){
+    if(draft?.assignment!=null)return 'They\'re paying for your words. Write this one yourself.';
     if(state.pendingTake?.songId!=null&&state.pendingTake.songId===draft?.songId)return 'Finish the open recording session first.';
     if(kind==='cowriter'&&!partsFor(draft,kind).some(s=>s.id===sectionId))return 'Choose which verse.';
     if(kind==='ghost'&&sectionId!=='all'&&!partsFor(draft,kind).some(s=>s.id===sectionId))return 'Choose which verse.';

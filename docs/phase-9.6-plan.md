@@ -1,6 +1,6 @@
 # Phase 9.6 plan: ghostwriting and artistic authenticity
 
-Status: slices 1, 2 and 3 are live. Numbers are under "measured" at the end. The rest is a plan, and its numbers are starting points.
+Status: slices 1, 2 and 3 are live. Slice 4 is built and switched off (`PEN` in `pen.js`) until what it pays is agreed. Numbers are under "measured" at the end. The rest is a plan, and its numbers are starting points.
 
 **The idea.** Outside writers are a business choice, never a shortcut you need. They cover what your artist can't do, for money, a share and sometimes a secret. An artist who writes everything can still make the best songs in the game.
 
@@ -217,3 +217,28 @@ Average cost of each answer for the worst ordinary case, a lyricist in 1995 with
 | Say nothing with a tape out | 41 |
 
 First numbers had admitting at 28, worse than saying nothing. The truth now costs half, so it's a fair choice whenever you can't trust your writer. A false rumor turns up in about 1 in 10 years once you have 10,000 fans, twice that with a heated rival.
+
+## Slice 4, measured
+
+| Client | From reputation | Fee | Share | They expect | Time |
+|---|---|---|---|---|---|
+| New artist | 0 | $200 to $800 | 2 to 5% | 42 | 5 weeks |
+| Working artist | 20 | $800 to $2,500 | 5 to 8% | 56 | 5 weeks |
+| Known everywhere | 45 | $2,500 to $7,500 | 8 to 10% | 68 | 4 weeks |
+| One of the biggest | 70 | $7,500 to $25,000 | 10 to 15% | 78 | 4 weeks |
+
+A secret song pays a quarter more. A loved one pays a tenth more. Late takes a fifth off. A client who comes back pays 5% more each time, up to 25%. A job lost for quality still pays a quarter.
+
+Twenty years of nothing but two songs a month for other people, the artist writing every one, three careers each:
+
+| Build | Year 1 | Year 10, all fees | Year 20, fees + royalties | Reputation | Ends as |
+|---|---|---|---|---|---|
+| Pen-first | $12k to $18k | $1.4M to $1.8M | $3.6M to $4.0M + $0.6M | 71 to 85 | Songwriter, Legend (83 to 87) |
+| Mic-first | $12k to $17k | $0.5M to $0.6M | $1.2M to $1.3M + $0.1M | 46 to 55 | Songwriter, Star (74 to 76) |
+| Industry | $10k to $12k | $0.2M to $0.4M | $0.5M to $0.7M | 35 to 47 | Songwriter, Star (69 to 74) |
+| Unspecialized Custom start | $2k | $20k | $44k | 0 | Never broke through |
+
+- Nobody spent a month in the red. A strong recording career ends with $40M or more, so this is a full life and not a shortcut.
+- The Custom start's drafts score 30 and new artists expect 42, so its artist can't do the work alone. Picking the lines yourself reaches about 48.
+- Those are floors: writing by hand reaches 65 to 100 on the other builds. That wasn't simulated.
+- The line library fully covers 7 of 25 subjects, so clients only ask about those. Approving more drafts widens it by itself.

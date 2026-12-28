@@ -45,6 +45,7 @@ import * as Rights from './rights.js';
 import * as Writers from './writers.js';
 import * as Auth from './authenticity.js';
 import * as Scandal from './scandal.js';
+import * as Pen from './pen.js';
 import * as Team from './team.js';
 import {runsOwn,clause,costsOffTop,DEAL_TYPES,CAMPAIGN_MONTHS,advanceLeft} from './deal-types.js';
 
@@ -656,7 +657,7 @@ export function endMonth(state){
   weekTick(state);closeMonth(state);chartWeek(state);
 }
 // The charts move every week.
-function chartWeek(state){Production.advance(state);Writers.weekly(state);const n=Charts.weekly(state);if(n)addLog(state,`You're number ${n.rank} on ${n.name}'s trending list.`,'good');}
+function chartWeek(state){Production.advance(state);Writers.weekly(state);Pen.weekly(state);const n=Charts.weekly(state);if(n)addLog(state,`You're number ${n.rank} on ${n.name}'s trending list.`,'good');}
 // The month's money and the turn of the month: pay for the month's streams, rent, and everything monthly.
 function closeMonth(state){
   if(state.ended)return;
@@ -665,7 +666,7 @@ function closeMonth(state){
   Books.royalties(state,{streams,pay,rate});Rights.monthPlays(state,plays,rate);
   Music.recordRevenue(state,income,streams);
   const rent=livingCost(state);Books.post(state,-rent,'living','Rent and bills',{key:`rent:${state.month}`});state.stats.lifetimeStreams+=streams;
-  Merch.monthly(state);Hold.monthly(state);Disputes.monthly(state);Writers.monthly(state);Scandal.monthly(state);
+  Merch.monthly(state);Hold.monthly(state);Disputes.monthly(state);Writers.monthly(state);Scandal.monthly(state);Pen.monthly(state);
   const {lost}=Arc.monthly(state,{income});
   Books.producersPaid(state,Production.settleRoyalties(state,{period:state.month,artistIncome:income,streams,paid:pay.paid}).total);
   const lastRelease=Math.max(-99,...state.songs.filter(s=>s.status==='released').map(s=>s.releasedMonth));
@@ -723,7 +724,7 @@ function eraNews(state){
   for(const t of a.tech)said(t.news);
 }
 export function canRetire(state){return !state.ended&&state.month>=RETIRE_AFTER_MONTHS;}
-export function retire(state){if(!canRetire(state))throw new Error(`You can retire after ${RETIRE_AFTER_MONTHS/12} years.`);state.ended='retired';state.legacy=legacy(state);addLog(state,'You stepped away from the mic.','info');return state.legacy;}
+export function retire(state){if(!canRetire(state))throw new Error(`You can retire after ${RETIRE_AFTER_MONTHS/12} years.`);state.ended='retired';state.legacy=legacy(state);addLog(state,!state.stats.releases&&Pen.career(state)?'You put the pen down.':'You stepped away from the mic.','info');return state.legacy;}
 
 // What the masters you own are worth: streams on songs you own outright, half for shared ones.
 export function catalogue(state){

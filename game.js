@@ -64,7 +64,7 @@ export function openLegacy(state){
     el('span',{text:x.label}),el('div',{class:'track'},el('i',{style:{width:`${x.v}%`}})),el('b',{text:String(x.v)}))),
     ...(old?[]:[el('p',{class:'legacy-paths',text:`Other ways to tell it: ${L.paths.slice(1,4).map(p=>`${p.label} ${p.score}`).join(' · ')}.`}),L.resurgences?el('p',{class:'legacy-paths',text:L.resurgences===1?'You were written off once, and came back.':`You were written off ${L.resurgences} times, and came back.`}):null].filter(Boolean)));
   $('legacy-stats').replaceChildren(...[['Peak fans',fmt(s.peakFans)],['Lifetime streams',fmt(s.lifetimeStreams)],['Earned',money(s.earnings)],['Releases',String(s.releases)],
-    ['Breakouts',String(s.breakouts)],['Shows',String(s.shows)],['Best show',s.bestGrade??'—'],['Peak respect',String(Math.round(s.peakRespect))]]
+    ['Breakouts',String(s.breakouts)],['Shows',String(s.shows)],['Best show',s.bestGrade??'—'],['Peak respect',String(Math.round(s.peakRespect))],...(state.pen?.done?[['Songs for others',String(state.pen.done)],['Hits you wrote',String(state.pen.hits)]]:[])]
     .map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{text:v}))));
   $('legacy-rivals').hidden=!L.rivalries?.length;
   $('legacy-rivals').replaceChildren(el('h2',{text:'Rivalries'}),el('ul',{class:'legacy-rivals'},...(L.rivalries??[]).map(r=>el('li',{},el('strong',{text:r.name}),el('span',{text:`${r.label} · rounds ${r.record}`})))));
