@@ -59,5 +59,5 @@ export function profile(state){
   const dims=dimensions(state),values={...dims,home:hometown(state),business:Standing.business(state)};
   const written=Pen.career(state);values.pen=written;   // only counts for somebody who has written for others
   const paths=[...PATHS,...(written?[WRITER]:[])].map(p=>({id:p.id,label:p.label,line:p.line,score:weigh(p.weights,values)})).sort((a,b)=>b.score-a.score);
-  return {dimensions:dims,home:values.home,business:values.business,outcome:Standing.outcomes(state)[0],paths,path:paths[0].id,title:paths[0].label,line:paths[0].line,greatness:greatness(paths[0].score)};
+  return {dimensions:dims,...(written?{pen:written}:{}),home:values.home,business:values.business,outcome:Standing.outcomes(state)[0],paths,path:paths[0].id,title:paths[0].label,line:paths[0].line,greatness:greatness(paths[0].score)};
 }

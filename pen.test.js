@@ -49,5 +49,5 @@ test('saying you wrote it gets you the credit and loses you the client',()=>{
   s.pen.rep=50;const respect=s.respect;P.tell(s,x.id);assert.ok(s.respect>respect);assert.equal(s.pen.rep,35);assert.ok(s.pen.clients[x.clientId].closed);assert.throws(()=>P.tell(s,x.id),/already/);
 });
 test('a life spent writing for others is a career of its own',()=>{
-  const s=career();s.pen={open:true,rep:88,offers:[],jobs:[],past:[],clients:{},nextId:1,done:300,hits:40,earned:9e5,quiet:null};s.cash=2e6;const p=Profile.profile(s);assert.equal(p.path,'pen');assert.ok(p.paths[0].score>=78,`${p.paths[0].score}`);s.month=240;assert.equal(C.retire(s).title,'Songwriter');assert.match(s.log[0].text,/pen down/);
+  const s=career();s.pen={open:true,rep:88,offers:[],jobs:[],past:[],clients:{},nextId:1,done:300,hits:40,earned:9e5,quiet:null};s.cash=2e6;const p=Profile.profile(s);assert.equal(p.path,'pen');assert.ok(p.paths[0].score>=78,`${p.paths[0].score}`);s.month=240;const L=C.retire(s);assert.equal(L.title,'Songwriter');assert.ok(L.score>=78&&L.pen>=80,'measured as a songwriter');assert.match(s.log[0].text,/pen down/);
 });

@@ -735,7 +735,8 @@ export function catalogue(state){
 // score is that last one. A career's title comes from its best path, not from the ambition.
 export function legacy(state){
   const p=Profile.profile(state),rivalries=state.rivals?.endings??[];
-  return {...p,score:Profile.weigh(AMBITIONS[state.ambition].weights,{...p.dimensions,business:p.business}),tier:p.greatness,years:Math.floor(state.month/12),months:state.month,resurgences:Arc.ensure(state).resurgences,
+  // A songwriter is measured as one, not by the records they never made.
+  return {...p,score:p.path==='pen'?p.paths[0].score:Profile.weigh(AMBITIONS[state.ambition].weights,{...p.dimensions,business:p.business}),tier:p.greatness,years:Math.floor(state.month/12),months:state.month,resurgences:Arc.ensure(state).resurgences,
     rivalries:rivalries.map(e=>({name:e.name,label:e.label,record:e.record}))};
 }
 

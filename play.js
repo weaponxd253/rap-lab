@@ -2202,6 +2202,7 @@ function greatnessBlock(){
   if(!state.songs.some(s=>s.status==='released')&&!state.pen?.done)return null;
   const p=Profile.profile(state);
   return el('article',{class:'greatness'},el('strong',{text:`If it ended today: ${p.greatness} · ${p.title}`}),
+    p.pen?el('div',{class:'bar-row',title:'Songs you wrote for other people, the hits among them, and your pen name.'},el('span',{text:'Songwriting'}),el('div',{class:'track'},el('i',{style:{width:`${p.pen}%`}})),el('b',{text:String(p.pen)})):null,
     ...Profile.DIMENSIONS.map(d=>el('div',{class:'bar-row',title:d.blurb},el('span',{text:d.label}),el('div',{class:'track'},el('i',{style:{width:`${p.dimensions[d.id]}%`}})),el('b',{text:String(p.dimensions[d.id])}))));
 }
 // The music and the business, side by side: the full page on the Career tab, a line on the Money tab.
