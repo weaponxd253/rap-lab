@@ -1,4 +1,6 @@
 // Artistic identity on the laptop: the sound you're known for, the people you make it with, and what the years kept.
+import * as Auth from './authenticity.js';
+import {CONFIDENTIAL} from './writer-data.js';
 import {el,cap} from './ui.js';
 import * as Artistry from './artistry.js';
 import {artistryArt} from './artistry-art.js';
@@ -8,6 +10,13 @@ import * as C from './career.js';
 import {traitsOf} from './signature-sound.js';
 const meter=(label,value,extra=null)=>el('li',{class:'id-meter'},el('span',{text:label}),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${value}%`}})),el('b',{text:String(value)}),extra);
 const CAUSE={anniversary:'anniversary',revival:'genre revival',remix:'new version',live:'live shows',documentary:'documentary',viral:'viral clip',reappraisal:'critics came around',influence:'younger artists'};
+// Whether people believe it's you, and what moved it.
+function believed(state,h,monthName){
+  if(!CONFIDENTIAL.on)return [];const n=Math.round(Auth.value(state)),log=state.authenticity?.log??[];
+  return [h('AUTHENTICITY'),el('div',{class:'id-believed'},el('div',{class:'id-believed-top'},el('strong',{text:Auth.word(n)}),el('b',{text:`${n} / 100`})),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${n}%`}})),
+    el('p',{class:'muted',text:`Do fans believe the words are yours? The industry hardly cares. ${n<Auth.START?'Below 60, new listeners are slower to come round and critics are harder on your lyrical records.':'At 60 or more it changes nothing. The higher it is, the more you can afford to lose.'}`}),
+    log.length?el('ul',{class:'log'},...log.slice(0,4).map(x=>el('li',{},el('span',{text:monthName(x.month)}),`${x.why} ${x.n>0?'+':'−'}${Math.abs(x.n)}`))):null)];
+}
 export function renderIdentity({state,view,onRender,onSong,onProducer,monthName}){
   const o=Artistry.overview(state),s=o.sound,h=text=>el('h3',{class:'phone-h',text});view.shelf??=12;
   return el('div',{class:'identity'},
@@ -16,6 +25,7 @@ export function renderIdentity({state,view,onRender,onSong,onProducer,monthName}
     s.traits.length?el('ul',{class:'id-traits'},...s.traits.slice(0,view.allTraits?16:5).map(t=>el('li',{},artistryArt('sound',t.art),el('div',{},el('strong',{text:t.label}),el('small',{text:`${t.records} record${t.records===1?'':'s'} · on ${t.share}% of recent work · critics ${t.critics}`}),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${t.strength}%`}}))),el('b',{text:String(t.strength)})))):null,
     s.traits.length>5?el('button',{type:'button',class:'link-button',text:view.allTraits?'Show the strongest':'Show every trait',onclick:()=>{view.allTraits=!view.allTraits;onRender();}}):null,
     s.eras.length?el('p',{class:'muted',text:`Known as: ${s.eras.map(e=>`${e.name} (${monthName(e.month)})`).join(', then ')}.`}):null,
+    ...believed(state,h,monthName),
     h('CREATIVE CHEMISTRY'),
     o.partners.length?el('ul',{class:'id-partners'},...o.partners.map(p=>el('li',{},artistryArt('chemistry',p.art),el('div',{},el('strong',{text:p.name}),el('small',{text:`${p.label} · ${p.collaborations} recorded · ${p.hits} hit${p.hits===1?'':'s'}`}),el('div',{class:'track','aria-hidden':'true'},el('i',{style:{width:`${p.chemistry}%`}}))),el('b',{text:String(p.chemistry)}),el('button',{type:'button',class:'link-button',text:'Beats',onclick:()=>onProducer(p.id)})))):el('p',{class:'muted',text:'Record on a producer\'s beat to start something. The house loop doesn\'t count.'}),
     h('YOUR CATALOG OVER TIME'),

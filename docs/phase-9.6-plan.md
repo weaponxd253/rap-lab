@@ -1,6 +1,6 @@
 # Phase 9.6 plan: ghostwriting and artistic authenticity
 
-Status: slice 1 is built. Who wrote each song and hiring are both live (numbers under "Slice 1, measured" at the end). The rest is a plan, and its numbers are starting points.
+Status: slice 1 is live. Slice 2 is built and switched off (`CONFIDENTIAL` in `writer-data.js`) until its numbers are agreed ("Slice 2, measured" at the end). The rest is a plan, and its numbers are starting points.
 
 **The idea.** Outside writers are a business choice, never a shortcut you need. They cover what your artist can't do, for money, a share and sometimes a secret. An artist who writes everything can still make the best songs in the game.
 
@@ -169,3 +169,24 @@ Points of song quality gained, over the six presets and four kinds of song, ever
 - The unspecialized Custom starting build gains the most, up to 20, because its own ratings are so low.
 - The three starting writers were too weak in the first version (they made most songs worse). They're now good at one thing each, for $60 to $280.
 - Fees aren't scaled by era: nothing else in the game is.
+
+## Slice 2, measured
+
+Switched off, the game plays and scores exactly as before. Switched on, a career that never hires in secret still scores the same: authenticity starts at 60 and changes nothing at 60 or above.
+
+Chance that somebody starts asking about a released song, after 1, 3 and 5 years (the page's own numbers; 1,500 simulated careers each came within 2 points):
+
+| Writer's discretion | On their word | With an agreement | With a tape | Both |
+|---|---|---|---|---|
+| 96 | 2 / 5 / 9% | 1 / 3 / 5% | 3 / 8 / 13% | 2 / 5 / 8% |
+| 88 | 6 / 16 / 25% | 3 / 10 / 15% | 8 / 23 / 35% | 5 / 14 / 22% |
+| 70 | 14 / 36 / 52% | 8 / 23 / 35% | 21 / 50 / 69% | 12 / 33 / 48% |
+| 50 | 23 / 54 / 73% | 14 / 36 / 52% | 35 / 72 / 88% | 21 / 50 / 69% |
+
+Also: a good relationship (60 trust) ×0.75, a bad one (under 25) ×1.6, a breakout hit ×1.5, a heated rivalry ×1.3.
+
+- **Price of a secret:** a quarter more than a credited writer. An agreement adds a fifth. A tape takes 15% off and a week, and can be bought back for half the fee.
+- **When somebody asks:** two months to settle it (twice the fee, at least $1,000), which also halves the chance of it coming up again. One at a time, at least three months apart.
+- **If it comes out:** the writer is credited, and authenticity drops 12 per section written, 25 at most. Era, your image and the public answers are slice 3.
+- **Authenticity:** a good record that's all yours adds up to 3, a battle won up to 4, less the higher you are. At 0: 8% fewer new listeners for lyrical, story and diss records (4% for others), and critics take 4 off the lyrical ones.
+- A diss writer uses the diss notebook, four bars from what's known about the rival. The line library has too few battle lines to fill a full song.

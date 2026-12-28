@@ -2,6 +2,7 @@
 // Beef starts from what you say on air (interview sparks), from rivals who need the attention, or from a friend
 // you let down. Each relationship has meters; both sides' choices move them. Pure functions on state.rivals.
 // docs/career-mode.md section 7 has the whole plan; diss tracks, battles and endings come in later slices.
+import * as Auth from './authenticity.js';
 import * as Art from './artistry.js';
 import {addLog,changeRespect,spend,draft,release,weekIndex} from './career.js';
 import {ATTRIBUTES} from './model.js';
@@ -655,7 +656,7 @@ export function finishBattle(state,result,random=Math.random){
   const out=round_(state,id,{by:'battle',title:`${r.name}'s verse`,theirs:round(them.performance*100+credibility(r.respect)),yours,yourTitle:'your verse',strategy:'live',label:`battle at ${v.label}`,reach:v.reach},random);
   const line=out.winner==='you'?(r.lost??'Respect.'):(r.won??'Better luck next time.');
   history(state,id,'them',line);
-  Img.onBattle(state,out.winner==='you',r.name);
+  Img.onBattle(state,out.winner==='you',r.name);Auth.onBattle(state,out.winner==='you',r.name);
   if(r.battles&&out.winner==='you')change(relation(state,id),{mutual:8});   // battlers respect whoever beats them
   // The rival's verse is simulated; both competitors share the activity's one selected backing track.
   const instrumentalId=b.instrumentalId??result.instrumentalId??null;

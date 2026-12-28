@@ -107,7 +107,7 @@ export function splitFor(state,s){
   const out=[],add=(id,name,role,share)=>{const n=clamp(share+(s.splitDeal?.[id]??0),0,60);if(n&&!out.some(x=>x.id===id))out.push({id,name,role,share:n});};
   for(const c of s.producerCredits??[])if(c.producerId&&s.productionRights?.beatId!=='house')add(c.producerId,c.name??producerDefinition(c.producerId)?.name??'The producer','producer',BEAT_SHARE[s.productionRights?.licenseType]??20);
   for(const id of s.lyricDraft?.collaborators??[])if(rival(id))add(id,rival(id).name,'writer',WRITER_SHARE);
-  for(const h of s.lyricDraft?.hires??[])add(h.writerId,writer(h.writerId)?.name??'A writer','hired',h.share);
+  for(const h of s.lyricDraft?.hires??[])add(h.writerId,(h.credited?writer(h.writerId)?.name:writer(h.writerId)?.company)??'A writer','hired',h.share);
   const guest=s.feature?.id??s.prep?.feature;if(guest&&rival(guest))add(guest,rival(guest).name,'guest',GUEST_SHARE);
   // However many hands were on it, some of your own song stays yours.
   const others=sum(out,x=>x.share),most=100-LEAST;if(others>most)for(const x of out)x.share=Math.floor(x.share*most/others);

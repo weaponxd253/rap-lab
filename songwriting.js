@@ -11,6 +11,7 @@ import * as R from './rivals.js';
 import {label as labelInfo} from './labels.js';
 import {LINES,HOOKS,SUBJECTS} from './lyrics-data.js';
 import {GROOVES,PHRASES,CONTOURS,CARDS,CARD_KINDS,CLICKS,CLASHES,STORY_CARDS,STORY_ROLES,ARCS,STRATEGY_KIND,KIND_RATING,KIND_LABEL,JABS,REPUTATION} from './writing-data.js';
+import {writer,ratingFor,writerLevel} from './writer-data.js';
 import {moments,careerSubjects,AUTHENTIC_MONTHS} from './story.js';
 export * as drafts from './song-drafts.js';
 export {loadLyricLibrary} from './lyric-library.js';
@@ -411,7 +412,7 @@ export function written(session){
   const g=game(session);return slots(session).map((sl,i)=>({...sl,text:session.picks[i]==null?null:(g.written?.(session,i)??g.item(session,session.picks[i]).text)}));
 }
 // The live draft meter, 0-100.
-export function draftScore(session,build){return session.picks.length?Math.round(100*game(session).score(session,build).play):0;}
+export function draftScore(session,build){const by=dissWriter(session);return by&&session.picks.length?Math.round(100*dissLevel(writer(by.writerId))):session.picks.length?Math.round(100*game(session).score(session,build).play):0;}
 
 // A build's par for a game: what a decent session (60% sharp picks) scores with the options its ratings open, measured
 // once by simulation on a typical session. A session at par writes what Quick write would.
@@ -427,13 +428,24 @@ export function parFor(build,type='lyrical'){
   }
   return pars.get(key);
 }
+// A diss somebody else wrote is as good as they are (writers.js).
+export const dissWriter=session=>(session.hires??[]).find(h=>h.status==='working'||h.status==='delivered')??null;
+export const dissLevel=w=>writerLevel(ratingFor(w,{type:'diss',style:'battle-rap'}));
+// What you'd get yourself: written quickly, and with every bar picked well.
+const ranges=new Map();
+export function dissRange(build,strategy){
+  const quick=recipeSkill(build,R.STRATEGIES[strategy].recipe),key=ATTRIBUTE_IDS.map(id=>rating(build,id)).join(',');
+  if(!ranges.has(key)){let seed=777;const r=()=>((seed=(seed*16807)%2147483647)-1)/2147483646;let n=0;for(let i=0;i<40;i++)n+=GAMES.diss.score(simulateSession(build,1,r,null,'diss',i),build).play;ranges.set(key,n/40);}
+  const top=quick+(ranges.get(key)-parFor(build,'diss').play)*SWING;return {drafted:Math.round(100*quick),best:Math.round(100*clamp(top,0,1))};
+}
 // What the finished draft will write: the play score, and the song's pen and parts before the small roll of the day.
 export function outcome(session,build){
   const g=game(session),sc=g.score(session,build),par=parFor(build,session.type);
   const swing=k=>{const src=g.feeds[k];return src&&sc[src]!=null?(sc[src]-par[src])*SWING:0;};
   const pen=clamp(recipeSkill(build,g.recipe(session))+(sc.play-par.play)*SWING,0,1);
   const lyrics=session.type==='lyrical'?pen:clamp(recipeSkill(build,C.SONG_TYPES.lyrical.recipe)+swing('lyrics'),0,1);
-  const hook=clamp(recipeSkill(build,HOOK_RECIPE)+swing('hook'),0,1);
+  const hook=clamp(recipeSkill(build,HOOK_RECIPE)+swing('hook'),0,1),by=dissWriter(session);
+  if(by){const n=dissLevel(writer(by.writerId));return {play:sc.play,hookPlay:sc.hookPlay,sections:sc.sections,pen:n,lyrics:Math.round(100*n),hook:Math.round(100*hook),lyricsPen:n,hookPen:hook,quick:Math.round(100*recipeSkill(build,g.recipe(session)))};}
   return {play:sc.play,hookPlay:sc.hookPlay,sections:sc.sections,pen,lyrics:Math.round(100*lyrics),hook:Math.round(100*hook),lyricsPen:lyrics,hookPen:hook,quick:Math.round(100*recipeSkill(build,g.recipe(session)))};
 }
 export function verdict(play){return play>=.85?'This one could live forever.':play>=.72?'A strong draft. Every piece earns its place.':play>=.6?'A solid foundation. Some parts could use another pass.':play>=.45?'It holds together, just about.':'The pieces don\'t fit yet.';}
@@ -448,6 +460,7 @@ export function authenticity(state,session){
 export function finish(state,session,random=Math.random){
   if(session.savedSongId!=null){const saved=state.songs.find(s=>s.id===session.savedSongId);if(saved)return saved;throw new Error('The saved song is unavailable.');}
   if(session.status==='archived')throw new Error('Restore this draft before keeping it.');
+  const by=dissWriter(session);if(by?.status==='working')throw new Error(`${writer(by.writerId).name} is still writing it.`);
   if(session.step!=='done')throw new Error('Finish the song first.');
   if(state.energy<C.ENERGY.write+session.extraEnergy)throw new Error('Too tired to finish it today.');
   const g=game(session);
@@ -462,8 +475,9 @@ export function finish(state,session,random=Math.random){
   if(g.title)extra.title=g.title(session,random);
   const song=C.draft(state,g.draftType??session.type,g.recipe(session),random,extra);song.pen=pen;
   if(session.persistentId){
-    const entries=lines.map((line,i)=>({id:session.picks[i]?.startsWith('j')?`legacy-jabs-${session.picks[i].slice(1)}`:session.picks[i]?.startsWith('rep')?`legacy-reputation-${session.ctx.target}-${session.picks[i].slice(3)}`:`career:${session.persistentId}:${i}`,packId:'legacy-001',type:'diss',lines:[line.text],status:'approved',explicit:false,devices:line.punch?['punch']:[]}));
-    song.lyricDraft={version:1,id:session.persistentId,revision:session.history.length,completed:true,concept:'rivalry',style:'battle-rap',sections:[{id:`${session.persistentId}:verse`,kind:'verse',target:entries.length,entries}],collaborators:[],instrumental:null};
+    const entries=lines.map((line,i)=>({id:session.picks[i]?.startsWith('j')?`legacy-jabs-${session.picks[i].slice(1)}`:session.picks[i]?.startsWith('rep')?`legacy-reputation-${session.ctx.target}-${session.picks[i].slice(3)}`:`career:${session.persistentId}:${i}`,packId:'legacy-001',type:'diss',lines:[line.text],status:'approved',explicit:false,devices:line.punch?['punch']:[],...(by?{by:by.writerId}:{})}));
+    song.lyricDraft={version:1,id:session.persistentId,revision:session.history.length,completed:true,concept:'rivalry',style:'battle-rap',sections:[{id:`${session.persistentId}:verse`,kind:'verse',target:entries.length,entries}],collaborators:[],instrumental:null,...(by?{hires:[structuredClone(by)]}:{})};
+    if(by?.credited)song.lyricCredits=[{artistId:state.artistId,role:'writer'},{artistId:by.writerId,role:'diss'}];
     session.savedSongId=song.id;session.status='ready';session.title=song.title;
   }
   const sub=subjectInfo(session);

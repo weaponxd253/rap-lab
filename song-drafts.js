@@ -197,7 +197,7 @@ export function finishDraft(state,id,options={}){
   return edit(state,id,(copy,d)=>{const why=readiness(copy,d);if(why)throw new Error(why);const existing=d.songId!=null?copy.songs.find(s=>s.id===d.songId):null;
     if(existing&&d.savedRevision===d.revision)return existing;
     const quality=evaluateDraft(copy,d),extra={...(d.type==='diss'?{target:d.ctx.target,strategy:d.ctx.strategy}:{}),title:d.title==='Untitled song'?Library.titleFrom(d.sections.flatMap(s=>s.entries)[0]?.lines[0]??'New song'):d.title,
-      direction:d.direction||null,lines:songLines(d),lyricDraft:songSnapshot(d),instrumental:structuredClone(d.instrumental),musicIntent:{...d.musicIntent,concept:d.concept},songwritingFeedback:quality,lyricCredits:[{artistId:copy.artistId,role:'writer'},...d.collaborators.map(artistId=>({artistId,role:'collaborator'})),...handedIn(d).map(h=>({artistId:h.writerId,role:h.kind}))],parts:{lyrics:quality.lyrics,hook:quality.hook}};
+      direction:d.direction||null,lines:songLines(d),lyricDraft:songSnapshot(d),instrumental:structuredClone(d.instrumental),musicIntent:{...d.musicIntent,concept:d.concept},songwritingFeedback:quality,lyricCredits:[{artistId:copy.artistId,role:'writer'},...d.collaborators.map(artistId=>({artistId,role:'collaborator'})),...handedIn(d).filter(h=>h.credited).map(h=>({artistId:h.writerId,role:h.kind}))],parts:{lyrics:quality.lyrics,hook:quality.hook}};
     let song=existing;
     if(!song){const blocked=C.blocked(copy,'write');if(blocked)throw new Error(blocked);C.spend(copy,'write');song=C.draft(copy,d.type,d.type==='diss'?R.STRATEGIES[d.ctx.strategy].recipe:C.SONG_TYPES[d.type].recipe,B.seeded(`lyric-finish:${d.id}`),extra);d.songId=song.id;}
     else Object.assign(song,{...extra,parts:{...song.parts,...extra.parts}});
