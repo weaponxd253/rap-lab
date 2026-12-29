@@ -137,12 +137,15 @@ export function suits(entry,ctx,last=null){
   if(entry.complexity==null)return 0;const a=ctx.attributes??{},skill=((a.lyricism??50)+(a.technical??50)+(a.wordplay??50))/3,bpm=ctx.instrumental?.bpm;
   return 1.6*(1-Math.abs(entry.complexity-skill)/100)+(bpm&&entry.bpm?(bpm>=entry.bpm[0]&&bpm<=entry.bpm[1]||bpm/2>=entry.bpm[0]&&bpm/2<=entry.bpm[1]?1.4:-.8):0)+(last?.perspective&&last.perspective===entry.perspective?.8:0);
 }
-export function selectLyrics(ctx,{seed='lyrics',count=3,exclude=[]}={}){
+// Whether passages of these lengths, each used once, can add up to exactly this many bars.
+function fills(bars,lengths){const sums=new Set([0]);for(const n of lengths)for(const s of [...sums])if(s+n<=bars)sums.add(s+n);return sums.has(bars);}
+// `distinct`: every passage may be used once, so leave out one that would strand the section short, unless they all would.
+export function selectLyrics(ctx,{seed='lyrics',count=3,exclude=[],distinct=false}={}){
   const candidates=[...new Set([...(byConceptSection.get(`${ctx.section}|${ctx.concept}`)??[]),...(ctx.secondaryConcept?byConceptSection.get(`${ctx.section}|${ctx.secondaryConcept}`)??[]:[]),...(ctx.previous.length?byConceptSection.get(`${ctx.section}|`)??[]:[])])],eligible=[],locked=[];
   for(const entry of candidates){const why=eligibility(entry,ctx);if(why){if(entry.concepts.includes(ctx.concept))locked.push({id:entry.id,reason:why});continue;}if(!exclude.includes(entry.id))eligible.push(entry);}
   const topical=eligible.filter(e=>e.concepts.includes(ctx.concept)||ctx.secondaryConcept&&e.concepts.includes(ctx.secondaryConcept));
   if(!topical.length)return {options:[],broadened:false,reason:locked[0]?.reason??'No eligible passages for this concept and section. Change the brief, choose a shorter section, or add approved content.',locked:locked.slice(0,8)};
-  const neutral=ctx.previous.length?eligible.filter(e=>!e.concepts.length&&ctx.previous.some(p=>shared(p.motifs??[],e.motifs))):[],pool=[...topical,...neutral].filter(e=>ctx.remaining===e.lines.length||topical.some(next=>next.lines.length<=ctx.remaining-e.lines.length)),random=seeded(seed),draw=[];
+  const neutral=ctx.previous.length?eligible.filter(e=>!e.concepts.length&&ctx.previous.some(p=>shared(p.motifs??[],e.motifs))):[],fitting=[...topical,...neutral].filter(e=>ctx.remaining===e.lines.length||topical.some(next=>next.lines.length<=ctx.remaining-e.lines.length)),finishes=distinct?fitting.filter(e=>fills(ctx.remaining-e.lines.length,topical.filter(x=>x!==e).map(x=>x.lines.length))):[],pool=finishes.length?finishes:fitting,random=seeded(seed),draw=[];
   const preferred=topical.filter(e=>(!e.styles.length||e.styles.includes(ctx.style))&&(!e.tones.length||e.tones.includes(ctx.tone)));
   const weights=new Map(),last=ctx.previous.at(-1),genre=styleFor(ctx.instrumental?.genre??ctx.instrumental?.style??''),moods=ctx.instrumental?.mood??[];
   const moodTones={dark:['tense','defiant','melancholy'],gritty:['defiant','focused'],warm:['hopeful','romantic','calm'],'laid-back':['calm','reflective'],upbeat:['energetic','celebratory'],energetic:['energetic','confident'],reflective:['reflective','nostalgic']},beatTones=new Set(moods.flatMap(m=>moodTones[m]??[m]));
