@@ -177,7 +177,7 @@ export function fillDraft(state,id,{sectionId=null,...options}={}){
   return edit(state,id,(copy,d)=>{let picks=0,reason=null;
     for(const section of d.sections){if(sectionId&&section.id!==sectionId||section.kind==='instrumental-break'||writingNow(d,section.id)||!section.required&&!section.entries.length)continue;
       while(sectionLines(section)<section.target&&picks<LYRIC_CONFIG.maxNpcPassages){const repeated=['hook','pre-chorus','ad-libs'].includes(section.kind),exclude=repeated?[]:section.entries.map(e=>e.id);
-        const result=Library.selectLyrics(contextFor(copy,d,section.id),{seed:`${d.id}:assist:${d.revision}:${section.id}:${picks}`,count:3,exclude});
+        const result=Library.selectLyrics(contextFor(copy,d,section.id),{seed:`${d.id}:assist:${d.revision}:${section.id}:${picks}`,count:3,exclude,distinct:!repeated});
         if(!result.options.length){reason=exclude.length?'Distinct passages are exhausted. Shorten this section, add a suitable secondary concept, or explicitly select a callback.':result.reason;break;}
         const random=B.seeded(`${d.id}:pick:${picks}:${d.revision}`),chosen=result.options[Math.floor(random()*result.options.length)].entry;section.entries.push({...snapshot(chosen),assisted:true});remember(copy,chosen);picks++;
       }

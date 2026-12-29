@@ -62,3 +62,11 @@ test('a title taken from a line never stops in the middle of a thought',()=>{
     ['Money in the mattress cause the bank said no','Money in the mattress'],['Run it back','Run it back'],['No','No'],['They said slow down, I sped up','They said slow down']])assert.equal(titleFrom(line),title);
   for(const e of lyricEntries())for(const line of e.lines){const t=titleFrom(line);assert.ok(t.length>0&&t.split(' ').length<=5,line);}
 });
+test('writing a section for you never opens with a passage that nothing left can finish',()=>{
+  const two=entry('two',{type:'couplet',lines:['One plain line','Another plain line']}),four=entry('four',{type:'four-bars',lines:['First line here','Second line here','Third line here','Fourth line here']});
+  L.installLyricPacks([{entries:[two,four]}]);const ctx=L.lyricContext({build:freshBuild(),startYear:2026,month:0,songs:[],stats:{}},{concept:'ambition',section:'verse',remaining:4});
+  for(let i=0;i<12;i++)assert.deepEqual(L.selectLyrics(ctx,{seed:`s${i}`,distinct:true}).options.map(o=>o.entry.id),['four']);
+  // Picking for yourself, you can still say a passage twice, and a section nothing can finish still gets what there is.
+  assert.equal(L.selectLyrics(ctx,{seed:'s'}).options.length,2);
+  L.installLyricPacks([{entries:[two]}]);assert.deepEqual(L.selectLyrics(ctx,{distinct:true}).options.map(o=>o.entry.id),['two']);
+});
