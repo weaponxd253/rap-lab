@@ -1,5 +1,10 @@
 {
   "version": 1,
-  "approvedPacks": ["packs/legacy-001.json"],
-  "developmentPacks": ["review/starter-001.draft.json"]
+  "approvedPacks": [
+    "packs/legacy-001.json",
+    "packs/content.json"
+  ],
+  "developmentPacks": [
+    "review/starter-001.draft.json"
+  ]
 }

@@ -66,6 +66,8 @@ export async function loadLyricLibrary({fetcher=globalThis.fetch,location=global
     const paths=[...(manifest.approvedPacks??[]),...(dev?manifest.developmentPacks??[]:[])];
     if(!paths.length||paths.some(p=>typeof p!=='string'||!/^((packs|review)\/[a-zA-Z0-9_.-]+\.json)$/.test(p)))throw new Error('Invalid lyric pack manifest.');
     const packs=await Promise.all(paths.map(path=>read(`assets/lyrics/${path}`)));
+    // A draft that has since been approved is in both. The approved one is the one to use.
+    const passed=manifest.approvedPacks?.length??0,said=new Set(packs.slice(0,passed).flatMap(p=>p.entries.map(e=>e.id)));for(let i=passed;i<packs.length;i++)packs[i]={...packs[i],entries:packs[i].entries.filter(e=>!said.has(e.id))};
     // The content pipeline's working files, on a developer's own machine only: drafts can be tried in a real song.
     if(dev){const working=await read('content/manifests/manifest.json').then(m=>Promise.all(m.packs.filter(p=>p.type==='lyrics').map(p=>read(`content/${p.path}`)))).catch(()=>[]);
       const known=new Set(packs.flatMap(p=>p.entries.map(e=>e.id)));for(const [i,p]of working.entries())packs.push({id:`content-${i}`,entries:p.entries.map(toLyric).filter(e=>!known.has(e.id))});}
