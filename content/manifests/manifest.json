@@ -64,6 +64,26 @@
     {
       "type": "lyrics",
       "path": "lyrics/diss/workbook-001.json"
+    },
+    {
+      "type": "lyrics",
+      "path": "lyrics/verses/expansion-001.json"
+    },
+    {
+      "type": "lyrics",
+      "path": "lyrics/hooks/expansion-001.json"
+    },
+    {
+      "type": "lyrics",
+      "path": "lyrics/diss/expansion-001.json"
+    },
+    {
+      "type": "lyrics",
+      "path": "lyrics/freestyle/expansion-001.json"
+    },
+    {
+      "type": "lyrics",
+      "path": "lyrics/storytelling/expansion-001.json"
     }
   ]
 }

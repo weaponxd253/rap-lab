@@ -32,7 +32,7 @@ test('The checks catch what a person would miss',()=>{
   assert.ok(errors('lyrics',{...ly,eraTo:1980}).includes('era'));
   assert.ok(errors('dialogue',{...dg,text:'Good work on {tune}, I think.'}).includes('variables'));
   assert.ok(errors('dialogue',{...dg,text:'You sound just like Eminem on this one.'}).includes('real-name'));
-  assert.ok(errors('lyrics',{...ly,status:'approved'}).includes('unapproved'));
+  assert.ok(errors('lyrics',{...ly,status:'approved',review:undefined}).includes('unapproved'));
   assert.ok(errors('lyrics',{...ly,status:'approved',review:{by:'A',date:'2026-01-01'}},{importing:true}).includes('unapproved'),'a batch cannot approve itself');
   const near=R.similar([{id:'a',lines:['I kept my dreams folded in a notebook by the bed','A thousand futures running circles in my head']},{id:'b',lines:['I kept my hopes folded in a notebook by the bed','A thousand futures running circles in my head']}]);assert.equal(near.length,1);
   const track=copy(ofType(lib,'instrumentals')[0]),ok={review:{by:'A',date:'2026-01-01'},status:'approved'};
@@ -45,7 +45,8 @@ test('The prompt asks for what was chosen, and nothing later',()=>{
   for(const t of ['25 original','1990–1999','ambition','reflective','copyrighted','real artist','"status": "draft"'])assert.ok(p.includes(t),t);
 });
 test('Only what a person approved reaches players, and it stays readable afterwards',()=>sandbox(async dir=>{
-  const read=async f=>JSON.parse(await readFile(join(dir,f),'utf8')),a=lines.find(e=>e.status==='draft'),b=lyrics.find(e=>e.status==='draft');if(!a||!b)return;
+  const read=async f=>JSON.parse(await readFile(join(dir,f),'utf8')),a=lines.find(e=>e.status==='draft'),{review:_,released:__,...plain}=copy(lyrics[0]),b={...plain,id:'RC2-TEST-1',status:'draft',lines:['Somebody left a ladder by the wall','So I painted my own window in the hall'],rhyme:{scheme:'AA',kind:'perfect',families:['all']}};if(!a)return;
+  assert.equal((await importBatch(await loadAll(dir),{type:'lyrics',entries:[b]},{name:'test'})).added,1);
   const start=(await read('assets/content/dialogue.json')).entries.length;
   await assert.rejects(saveReview({changes:[{id:a.id,entry:{status:'approved'}}]},dir),/who approved/);
   await assert.rejects(saveReview({changes:[{id:a.id,entry:{status:'released'}}]},dir),/can't go/);
@@ -92,4 +93,10 @@ test('Passages from the library fit the songwriting engine, their tempo and the 
   for(const e of lyrics)L.normalizeEntry(toLyric(e));
   const e=toLyric(lyrics.find(x=>x.bpm[1]<100)),at=(bpm,skill)=>L.suits(e,{instrumental:{bpm},attributes:{lyricism:skill,technical:skill,wordplay:skill}});
   assert.ok(at(e.bpm[0]+1,e.complexity)>at(120,e.complexity));assert.ok(at(90,e.complexity)>at(90,e.complexity+50));assert.equal(L.suits({},{}),0);
+});
+test('A line approved since it was a draft loads once, for players and developers alike',async()=>{
+  const fetcher=async f=>({ok:true,json:async()=>JSON.parse(await readFile(f,'utf8'))}),out=lyrics.filter(e=>e.status==='released').length,base=L.lyricEntries().length;
+  try{const live=await L.loadLyricLibrary({fetcher,location:{hostname:'game.example'}});assert.deepEqual([live.count,live.drafts],[base+out,0]);
+    const dev=await L.loadLyricLibrary({fetcher,location:{hostname:'localhost'},allowDraft:true});assert.ok(dev.count>=live.count);assert.equal(new Set(L.lyricEntries().map(e=>e.id)).size,dev.count);
+  }finally{L.installLyricPacks([JSON.parse(await readFile('assets/lyrics/packs/legacy-001.json','utf8'))]);}
 });

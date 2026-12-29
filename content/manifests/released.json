@@ -1,4 +1,3000 @@
 {
-  "version": 0,
-  "entries": {}
+  "version": 1,
+  "date": "2026-12-29",
+  "entries": {
+    "RC2-TB0001": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d874d680",
+      "release": 1
+    },
+    "RC2-TB0002": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "df805806",
+      "release": 1
+    },
+    "RC2-TB0003": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "6e6aca42",
+      "release": 1
+    },
+    "RC2-TB0004": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f54e65de",
+      "release": 1
+    },
+    "RC2-TB0005": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "3b03edea",
+      "release": 1
+    },
+    "RC2-TB0006": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ac318657",
+      "release": 1
+    },
+    "RC2-TB0007": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "273c36d1",
+      "release": 1
+    },
+    "RC2-TB0008": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "45c4342f",
+      "release": 1
+    },
+    "RC2-TB0009": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "c46453e8",
+      "release": 1
+    },
+    "RC2-TB0010": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "cf8b279e",
+      "release": 1
+    },
+    "RC2-TB0011": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "cc667734",
+      "release": 1
+    },
+    "RC2-TB0012": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ef18c55f",
+      "release": 1
+    },
+    "RC2-TB0013": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "05be76dc",
+      "release": 1
+    },
+    "RC2-TB0014": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "5806a24c",
+      "release": 1
+    },
+    "RC2-TB0015": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "cff62751",
+      "release": 1
+    },
+    "RC2-TB0016": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "181ea720",
+      "release": 1
+    },
+    "RC2-TB0017": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "97d90dec",
+      "release": 1
+    },
+    "RC2-TB0018": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "dcc7fb35",
+      "release": 1
+    },
+    "RC2-TB0019": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "7515865c",
+      "release": 1
+    },
+    "RC2-TB0020": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1cc948af",
+      "release": 1
+    },
+    "RC2-TB0021": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "359e05fe",
+      "release": 1
+    },
+    "RC2-TB0022": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "95d14863",
+      "release": 1
+    },
+    "RC2-TB0023": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "83024c31",
+      "release": 1
+    },
+    "RC2-TB0024": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2ce64c13",
+      "release": 1
+    },
+    "RC2-TB0025": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "033b3729",
+      "release": 1
+    },
+    "RC2-TB0026": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "586388e6",
+      "release": 1
+    },
+    "RC2-TB0027": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "eb7799a9",
+      "release": 1
+    },
+    "RC2-TB0028": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e0abd1bb",
+      "release": 1
+    },
+    "RC2-TB0029": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e02cb8e7",
+      "release": 1
+    },
+    "RC2-TB0030": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "c8fb07c9",
+      "release": 1
+    },
+    "RC2-TB0031": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "3678db4e",
+      "release": 1
+    },
+    "RC2-TB0032": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b2257944",
+      "release": 1
+    },
+    "RC2-TB0033": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "64572493",
+      "release": 1
+    },
+    "RC2-TB0034": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "985f0e78",
+      "release": 1
+    },
+    "RC2-TB0035": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ee2b602f",
+      "release": 1
+    },
+    "RC2-TB0036": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f1908e30",
+      "release": 1
+    },
+    "RC2-FB0001": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "83d9a169",
+      "release": 1
+    },
+    "RC2-FB0002": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b31f9e67",
+      "release": 1
+    },
+    "RC2-FB0003": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "7e3d4aba",
+      "release": 1
+    },
+    "RC2-FB0004": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "84dae355",
+      "release": 1
+    },
+    "RC2-FB0005": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f2608007",
+      "release": 1
+    },
+    "RC2-FB0006": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "a76469ba",
+      "release": 1
+    },
+    "RC2-FB0007": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b62bccdc",
+      "release": 1
+    },
+    "RC2-FB0008": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f98ec927",
+      "release": 1
+    },
+    "RC2-FB0009": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f7dfccb4",
+      "release": 1
+    },
+    "RC2-FB0010": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0ba25720",
+      "release": 1
+    },
+    "RC2-FB0011": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "40fb3046",
+      "release": 1
+    },
+    "RC2-FB0012": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0130d559",
+      "release": 1
+    },
+    "RC2-FB0013": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "acfae768",
+      "release": 1
+    },
+    "RC2-FB0014": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f4a162f0",
+      "release": 1
+    },
+    "RC2-FB0015": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "35e5badd",
+      "release": 1
+    },
+    "RC2-FB0016": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d62a36fc",
+      "release": 1
+    },
+    "RC2-FB0017": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "5926988c",
+      "release": 1
+    },
+    "RC2-FB0018": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ad867f53",
+      "release": 1
+    },
+    "RC2-IN0001": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "a6cc0675",
+      "release": 1
+    },
+    "RC2-IN0002": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "bb476cc8",
+      "release": 1
+    },
+    "RC2-IN0003": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "11625641",
+      "release": 1
+    },
+    "RC2-IN0004": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0ff42c7a",
+      "release": 1
+    },
+    "RC2-OU0001": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "40bf2374",
+      "release": 1
+    },
+    "RC2-OU0002": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "3fcab051",
+      "release": 1
+    },
+    "RC2-OU0003": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "9f809b82",
+      "release": 1
+    },
+    "RC2-OU0004": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "4fcd98a1",
+      "release": 1
+    },
+    "RC2-HK0001": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "9f99076f",
+      "release": 1
+    },
+    "RC2-HK0002": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "55f7eb22",
+      "release": 1
+    },
+    "RC2-HK0003": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "dffe0f09",
+      "release": 1
+    },
+    "RC2-HK0004": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "513fd1f8",
+      "release": 1
+    },
+    "RC2-HK0005": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "7eebb27b",
+      "release": 1
+    },
+    "RC2-HK0006": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "7926c86e",
+      "release": 1
+    },
+    "RC2-HK0007": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "18944e0c",
+      "release": 1
+    },
+    "RC2-HK0008": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "28a306ca",
+      "release": 1
+    },
+    "RC2-HK0009": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "fa5d2d6a",
+      "release": 1
+    },
+    "RC2-HK0010": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2868c76d",
+      "release": 1
+    },
+    "RC2-HK0011": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "5d8055ed",
+      "release": 1
+    },
+    "RC2-HK0012": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b367d6c8",
+      "release": 1
+    },
+    "RC2-ST0001": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ec6fe580",
+      "release": 1
+    },
+    "RC2-ST0002": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "fd6e3cce",
+      "release": 1
+    },
+    "RC2-ST0003": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ffa84cc1",
+      "release": 1
+    },
+    "RC2-ST0004": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "6ac40d9d",
+      "release": 1
+    },
+    "RC2-ST0005": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "5c614270",
+      "release": 1
+    },
+    "RC2-ST0006": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "4e3072d0",
+      "release": 1
+    },
+    "RC2-ST0007": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "c35b1720",
+      "release": 1
+    },
+    "RC2-FS0001": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "350de16d",
+      "release": 1
+    },
+    "RC2-FS0002": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "635cc4f0",
+      "release": 1
+    },
+    "RC2-FS0003": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e47dc039",
+      "release": 1
+    },
+    "RC2-FS0004": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f8008d89",
+      "release": 1
+    },
+    "RC2-FS0005": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "c46df953",
+      "release": 1
+    },
+    "RC2-FS0006": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "cca4f5d5",
+      "release": 1
+    },
+    "RC2-FS0007": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "19b604ae",
+      "release": 1
+    },
+    "RC2-FS0008": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f66ae00d",
+      "release": 1
+    },
+    "RC2-DS0001": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "120ea390",
+      "release": 1
+    },
+    "RC2-DS0002": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "bbd2842a",
+      "release": 1
+    },
+    "RC2-DS0003": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "8b7d4c7a",
+      "release": 1
+    },
+    "RC2-DS0004": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "11594501",
+      "release": 1
+    },
+    "RC2-DS0005": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "fb353af0",
+      "release": 1
+    },
+    "RC2-DS0006": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "7f55492f",
+      "release": 1
+    },
+    "RC2-L0001": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0a95059e",
+      "release": 1
+    },
+    "RC2-L0002": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "cf3207d5",
+      "release": 1
+    },
+    "RC2-L0003": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b43aa272",
+      "release": 1
+    },
+    "RC2-L0004": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "753ae162",
+      "release": 1
+    },
+    "RC2-L0005": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "c247e27d",
+      "release": 1
+    },
+    "RC2-L0006": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1d569d3a",
+      "release": 1
+    },
+    "RC2-L0007": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "a729db29",
+      "release": 1
+    },
+    "RC2-L0008": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "8dc46cb4",
+      "release": 1
+    },
+    "RC2-L0009": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "06bcca02",
+      "release": 1
+    },
+    "RC2-L0010": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0785ea8e",
+      "release": 1
+    },
+    "RC2-L0011": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e028aa8f",
+      "release": 1
+    },
+    "RC2-L0012": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ed5b8d53",
+      "release": 1
+    },
+    "RC2-L0013": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "34a1fcd8",
+      "release": 1
+    },
+    "RC2-L0014": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2f85c1cb",
+      "release": 1
+    },
+    "RC2-L0015": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "3a8cbd1b",
+      "release": 1
+    },
+    "RC2-L0016": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d49e5bd8",
+      "release": 1
+    },
+    "RC2-L0017": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f95a2460",
+      "release": 1
+    },
+    "RC2-L0018": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2e6f5348",
+      "release": 1
+    },
+    "RC2-L0019": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "a5e726a2",
+      "release": 1
+    },
+    "RC2-L0020": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "bee965fb",
+      "release": 1
+    },
+    "RC2-L0021": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "daa3258f",
+      "release": 1
+    },
+    "RC2-L0022": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b3ed6845",
+      "release": 1
+    },
+    "RC2-L0023": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "12559d6f",
+      "release": 1
+    },
+    "RC2-L0024": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "08913589",
+      "release": 1
+    },
+    "RC2-L0025": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "78d303f6",
+      "release": 1
+    },
+    "RC2-L0026": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "fc2c82ed",
+      "release": 1
+    },
+    "RC2-L0035": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1d799ea0",
+      "release": 1
+    },
+    "RC2-L0036": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b4561859",
+      "release": 1
+    },
+    "RC2-L0037": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1c64e384",
+      "release": 1
+    },
+    "RC2-L0038": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e72dfdb4",
+      "release": 1
+    },
+    "RC2-L0027": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "15564f1c",
+      "release": 1
+    },
+    "RC2-L0028": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "025b543d",
+      "release": 1
+    },
+    "RC2-L0029": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "be058b95",
+      "release": 1
+    },
+    "RC2-L0030": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "7775144b",
+      "release": 1
+    },
+    "RC2-L0031": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "8bed216a",
+      "release": 1
+    },
+    "RC2-L0032": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "344a89b8",
+      "release": 1
+    },
+    "RC2-L0033": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "6034de2b",
+      "release": 1
+    },
+    "RC2-L0034": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "9a8ace26",
+      "release": 1
+    },
+    "RC2-TB0037": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "360adc53",
+      "release": 1
+    },
+    "RC2-TB0038": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "5ef4918a",
+      "release": 1
+    },
+    "RC2-TB0039": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "a95df201",
+      "release": 1
+    },
+    "RC2-TB0040": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "709a9205",
+      "release": 1
+    },
+    "RC2-TB0041": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "c3e4a8aa",
+      "release": 1
+    },
+    "RC2-FB0019": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "6dbf3028",
+      "release": 1
+    },
+    "RC2-FB0020": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0c5866fc",
+      "release": 1
+    },
+    "RC2-FB0021": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "11065080",
+      "release": 1
+    },
+    "RC2-TB0042": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "6f6468bf",
+      "release": 1
+    },
+    "RC2-TB0043": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0fceb213",
+      "release": 1
+    },
+    "RC2-TB0044": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1190ebe0",
+      "release": 1
+    },
+    "RC2-TB0045": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f608b34f",
+      "release": 1
+    },
+    "RC2-TB0046": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e4f972c2",
+      "release": 1
+    },
+    "RC2-FB0022": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "620a66a9",
+      "release": 1
+    },
+    "RC2-FB0023": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "c92a4f70",
+      "release": 1
+    },
+    "RC2-FB0024": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "8306a70f",
+      "release": 1
+    },
+    "RC2-TB0047": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "47bda412",
+      "release": 1
+    },
+    "RC2-TB0048": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "98771cbf",
+      "release": 1
+    },
+    "RC2-TB0049": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "784f635f",
+      "release": 1
+    },
+    "RC2-TB0050": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0f7ef4ca",
+      "release": 1
+    },
+    "RC2-TB0051": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "623ed4ef",
+      "release": 1
+    },
+    "RC2-FB0025": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "982ee250",
+      "release": 1
+    },
+    "RC2-FB0026": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "130ad744",
+      "release": 1
+    },
+    "RC2-FB0027": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "759bb874",
+      "release": 1
+    },
+    "RC2-TB0052": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1288186b",
+      "release": 1
+    },
+    "RC2-TB0053": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "46629c15",
+      "release": 1
+    },
+    "RC2-TB0054": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "722adfd8",
+      "release": 1
+    },
+    "RC2-TB0055": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "4c295d58",
+      "release": 1
+    },
+    "RC2-TB0056": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "bd503ee8",
+      "release": 1
+    },
+    "RC2-FB0028": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ccedf1c3",
+      "release": 1
+    },
+    "RC2-FB0029": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "45145a58",
+      "release": 1
+    },
+    "RC2-FB0030": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "fa0a131d",
+      "release": 1
+    },
+    "RC2-TB0057": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ad55c4a4",
+      "release": 1
+    },
+    "RC2-TB0058": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2f2389c2",
+      "release": 1
+    },
+    "RC2-TB0059": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "6141c906",
+      "release": 1
+    },
+    "RC2-TB0060": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0a7a249a",
+      "release": 1
+    },
+    "RC2-TB0061": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "87d6490d",
+      "release": 1
+    },
+    "RC2-FB0031": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e43aec79",
+      "release": 1
+    },
+    "RC2-FB0032": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "3fb36059",
+      "release": 1
+    },
+    "RC2-FB0033": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "319dff9e",
+      "release": 1
+    },
+    "RC2-TB0062": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "899e8344",
+      "release": 1
+    },
+    "RC2-TB0063": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "bb183fd9",
+      "release": 1
+    },
+    "RC2-TB0064": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "c0a43f4d",
+      "release": 1
+    },
+    "RC2-TB0065": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d19b14e0",
+      "release": 1
+    },
+    "RC2-TB0066": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "40ca1c29",
+      "release": 1
+    },
+    "RC2-FB0034": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "25e26890",
+      "release": 1
+    },
+    "RC2-FB0035": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "94de717a",
+      "release": 1
+    },
+    "RC2-FB0036": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "3b1db35f",
+      "release": 1
+    },
+    "RC2-TB0067": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "c3ac529b",
+      "release": 1
+    },
+    "RC2-TB0068": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "718b3307",
+      "release": 1
+    },
+    "RC2-TB0069": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "5bd9869b",
+      "release": 1
+    },
+    "RC2-TB0070": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "4c5f84f6",
+      "release": 1
+    },
+    "RC2-TB0071": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b65b22a5",
+      "release": 1
+    },
+    "RC2-FB0037": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e83b4389",
+      "release": 1
+    },
+    "RC2-FB0038": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "80703a0c",
+      "release": 1
+    },
+    "RC2-FB0039": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "95669c0a",
+      "release": 1
+    },
+    "RC2-TB0072": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ff0d84ee",
+      "release": 1
+    },
+    "RC2-TB0073": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "63dbe9fc",
+      "release": 1
+    },
+    "RC2-TB0074": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2bae15d9",
+      "release": 1
+    },
+    "RC2-TB0075": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ba92c0c0",
+      "release": 1
+    },
+    "RC2-TB0076": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e3d8f2b3",
+      "release": 1
+    },
+    "RC2-FB0040": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b8e86759",
+      "release": 1
+    },
+    "RC2-FB0041": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2990608a",
+      "release": 1
+    },
+    "RC2-FB0042": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "98baac2a",
+      "release": 1
+    },
+    "RC2-TB0077": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "18b7f776",
+      "release": 1
+    },
+    "RC2-TB0078": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "447b9c4e",
+      "release": 1
+    },
+    "RC2-TB0079": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0baad1be",
+      "release": 1
+    },
+    "RC2-TB0080": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "4a353f80",
+      "release": 1
+    },
+    "RC2-TB0081": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ce688789",
+      "release": 1
+    },
+    "RC2-FB0043": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "6216f38d",
+      "release": 1
+    },
+    "RC2-FB0044": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "44a88fbb",
+      "release": 1
+    },
+    "RC2-FB0045": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2572b891",
+      "release": 1
+    },
+    "RC2-TB0082": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "297b07f6",
+      "release": 1
+    },
+    "RC2-TB0083": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d6c8ae88",
+      "release": 1
+    },
+    "RC2-TB0084": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "58226cb3",
+      "release": 1
+    },
+    "RC2-TB0085": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "af838f4d",
+      "release": 1
+    },
+    "RC2-TB0086": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "31ce754a",
+      "release": 1
+    },
+    "RC2-FB0046": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "dae3d5df",
+      "release": 1
+    },
+    "RC2-FB0047": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "c4b6cdc4",
+      "release": 1
+    },
+    "RC2-FB0048": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "bc63c7ae",
+      "release": 1
+    },
+    "RC2-TB0087": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "71ed771e",
+      "release": 1
+    },
+    "RC2-TB0088": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "4bbd61b2",
+      "release": 1
+    },
+    "RC2-TB0089": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e645c105",
+      "release": 1
+    },
+    "RC2-TB0090": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "495f2d27",
+      "release": 1
+    },
+    "RC2-TB0091": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "11e610b8",
+      "release": 1
+    },
+    "RC2-FB0049": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "065e94a3",
+      "release": 1
+    },
+    "RC2-FB0050": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ccf090e3",
+      "release": 1
+    },
+    "RC2-FB0051": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ea521aa9",
+      "release": 1
+    },
+    "RC2-TB0092": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "535114f0",
+      "release": 1
+    },
+    "RC2-TB0093": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "18d67fcf",
+      "release": 1
+    },
+    "RC2-TB0094": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b72b1251",
+      "release": 1
+    },
+    "RC2-TB0095": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "398f5753",
+      "release": 1
+    },
+    "RC2-TB0096": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "496f90a2",
+      "release": 1
+    },
+    "RC2-FB0052": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0df2045d",
+      "release": 1
+    },
+    "RC2-FB0053": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "406cc5bc",
+      "release": 1
+    },
+    "RC2-FB0054": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f1699703",
+      "release": 1
+    },
+    "RC2-TB0097": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "51e23b4d",
+      "release": 1
+    },
+    "RC2-TB0098": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d4122afe",
+      "release": 1
+    },
+    "RC2-TB0099": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0ff6c528",
+      "release": 1
+    },
+    "RC2-TB0100": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e0bceb86",
+      "release": 1
+    },
+    "RC2-TB0101": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "799e574e",
+      "release": 1
+    },
+    "RC2-FB0055": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d14647c9",
+      "release": 1
+    },
+    "RC2-FB0056": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d53cea45",
+      "release": 1
+    },
+    "RC2-FB0057": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "9c4859e2",
+      "release": 1
+    },
+    "RC2-TB0102": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "37a18734",
+      "release": 1
+    },
+    "RC2-TB0103": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1fac3385",
+      "release": 1
+    },
+    "RC2-TB0104": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "45b6dd27",
+      "release": 1
+    },
+    "RC2-TB0105": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e280f74b",
+      "release": 1
+    },
+    "RC2-TB0106": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1eaae15e",
+      "release": 1
+    },
+    "RC2-FB0058": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "69fd3e66",
+      "release": 1
+    },
+    "RC2-FB0059": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "5b3de402",
+      "release": 1
+    },
+    "RC2-FB0060": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f94bdcff",
+      "release": 1
+    },
+    "RC2-TB0107": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b547e572",
+      "release": 1
+    },
+    "RC2-TB0108": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "cb635d28",
+      "release": 1
+    },
+    "RC2-TB0109": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "6f6b9fa9",
+      "release": 1
+    },
+    "RC2-TB0110": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "cc77cf92",
+      "release": 1
+    },
+    "RC2-TB0111": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "8c1282c7",
+      "release": 1
+    },
+    "RC2-FB0061": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b5704966",
+      "release": 1
+    },
+    "RC2-FB0062": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "58f031fb",
+      "release": 1
+    },
+    "RC2-FB0063": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e28297ba",
+      "release": 1
+    },
+    "RC2-TB0112": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "5f0d288f",
+      "release": 1
+    },
+    "RC2-TB0113": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1ec1dc98",
+      "release": 1
+    },
+    "RC2-TB0114": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "a7118875",
+      "release": 1
+    },
+    "RC2-TB0115": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f3de71af",
+      "release": 1
+    },
+    "RC2-TB0116": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "6b71f5da",
+      "release": 1
+    },
+    "RC2-FB0064": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2419621f",
+      "release": 1
+    },
+    "RC2-FB0065": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0ab1ba37",
+      "release": 1
+    },
+    "RC2-FB0066": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "50349c82",
+      "release": 1
+    },
+    "RC2-TB0117": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2fdc484e",
+      "release": 1
+    },
+    "RC2-TB0118": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "aa1f272e",
+      "release": 1
+    },
+    "RC2-TB0119": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "47ed10b1",
+      "release": 1
+    },
+    "RC2-TB0120": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "fd41db42",
+      "release": 1
+    },
+    "RC2-TB0121": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "a6a29a8f",
+      "release": 1
+    },
+    "RC2-FB0067": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "348d983a",
+      "release": 1
+    },
+    "RC2-FB0068": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "485d8500",
+      "release": 1
+    },
+    "RC2-FB0069": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f13b4bbe",
+      "release": 1
+    },
+    "RC2-TB0122": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "19731e26",
+      "release": 1
+    },
+    "RC2-TB0123": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "4cc521bb",
+      "release": 1
+    },
+    "RC2-TB0124": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "16319063",
+      "release": 1
+    },
+    "RC2-TB0125": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1628ca51",
+      "release": 1
+    },
+    "RC2-TB0126": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "7d13517d",
+      "release": 1
+    },
+    "RC2-FB0070": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f01a304e",
+      "release": 1
+    },
+    "RC2-FB0071": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "97f2f3b2",
+      "release": 1
+    },
+    "RC2-FB0072": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ca3801d2",
+      "release": 1
+    },
+    "RC2-TB0127": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "96302fdc",
+      "release": 1
+    },
+    "RC2-TB0128": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "dac66449",
+      "release": 1
+    },
+    "RC2-TB0129": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "eb390096",
+      "release": 1
+    },
+    "RC2-TB0130": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "826ba0da",
+      "release": 1
+    },
+    "RC2-TB0131": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d227acad",
+      "release": 1
+    },
+    "RC2-FB0073": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "36c92670",
+      "release": 1
+    },
+    "RC2-FB0074": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e42b84a7",
+      "release": 1
+    },
+    "RC2-FB0075": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "04b6b238",
+      "release": 1
+    },
+    "RC2-TB0132": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f011b00c",
+      "release": 1
+    },
+    "RC2-TB0133": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d1933c93",
+      "release": 1
+    },
+    "RC2-TB0134": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1139f57e",
+      "release": 1
+    },
+    "RC2-TB0135": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "c4bbe353",
+      "release": 1
+    },
+    "RC2-TB0136": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0ffef3bc",
+      "release": 1
+    },
+    "RC2-FB0076": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1827fe8e",
+      "release": 1
+    },
+    "RC2-FB0077": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2b975866",
+      "release": 1
+    },
+    "RC2-FB0078": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "3f1d3628",
+      "release": 1
+    },
+    "RC2-TB0137": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "11b8d3dc",
+      "release": 1
+    },
+    "RC2-TB0138": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "02b707eb",
+      "release": 1
+    },
+    "RC2-TB0139": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "34836a10",
+      "release": 1
+    },
+    "RC2-TB0140": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "94a01b6f",
+      "release": 1
+    },
+    "RC2-TB0141": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d1bf2eee",
+      "release": 1
+    },
+    "RC2-FB0079": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "bc252433",
+      "release": 1
+    },
+    "RC2-FB0080": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e5fe78e5",
+      "release": 1
+    },
+    "RC2-FB0081": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "6750cb05",
+      "release": 1
+    },
+    "RC2-TB0142": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "87f4e3bc",
+      "release": 1
+    },
+    "RC2-TB0143": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2100443c",
+      "release": 1
+    },
+    "RC2-TB0144": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "763bfb5f",
+      "release": 1
+    },
+    "RC2-TB0145": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "7d55074f",
+      "release": 1
+    },
+    "RC2-TB0146": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "9141b3d8",
+      "release": 1
+    },
+    "RC2-FB0082": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ac5904e4",
+      "release": 1
+    },
+    "RC2-FB0083": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "5745a276",
+      "release": 1
+    },
+    "RC2-FB0084": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "a7217db8",
+      "release": 1
+    },
+    "RC2-TB0147": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d8126c25",
+      "release": 1
+    },
+    "RC2-TB0148": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d2645c3c",
+      "release": 1
+    },
+    "RC2-TB0149": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1cb0bb9f",
+      "release": 1
+    },
+    "RC2-TB0150": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "5c2c617c",
+      "release": 1
+    },
+    "RC2-TB0151": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "84ed69ac",
+      "release": 1
+    },
+    "RC2-FB0085": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e7628bc6",
+      "release": 1
+    },
+    "RC2-FB0086": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "dd05b8b3",
+      "release": 1
+    },
+    "RC2-FB0087": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "7dd8ba79",
+      "release": 1
+    },
+    "RC2-TB0153": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "39e175e0",
+      "release": 1
+    },
+    "RC2-TB0154": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "8d214025",
+      "release": 1
+    },
+    "RC2-TB0155": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "32226ca2",
+      "release": 1
+    },
+    "RC2-TB0156": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "bb4f9e73",
+      "release": 1
+    },
+    "RC2-FB0088": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "3f4eff10",
+      "release": 1
+    },
+    "RC2-FB0089": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1e67c904",
+      "release": 1
+    },
+    "RC2-FB0090": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "cc91429b",
+      "release": 1
+    },
+    "RC2-TB0157": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "410d8679",
+      "release": 1
+    },
+    "RC2-TB0158": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e39d709a",
+      "release": 1
+    },
+    "RC2-TB0159": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "42621896",
+      "release": 1
+    },
+    "RC2-TB0160": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0796d063",
+      "release": 1
+    },
+    "RC2-TB0161": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "8ec6250b",
+      "release": 1
+    },
+    "RC2-FB0091": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "6b2b1715",
+      "release": 1
+    },
+    "RC2-FB0092": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "8142300e",
+      "release": 1
+    },
+    "RC2-FB0093": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "4bec38d2",
+      "release": 1
+    },
+    "RC2-TB0162": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b9058b23",
+      "release": 1
+    },
+    "RC2-TB0163": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "5c46d473",
+      "release": 1
+    },
+    "RC2-TB0164": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "c8d17ad8",
+      "release": 1
+    },
+    "RC2-TB0165": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "734f9671",
+      "release": 1
+    },
+    "RC2-TB0166": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "7d484c19",
+      "release": 1
+    },
+    "RC2-TB0167": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "de15ec2c",
+      "release": 1
+    },
+    "RC2-TB0168": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "5850204f",
+      "release": 1
+    },
+    "RC2-TB0169": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "a220ee97",
+      "release": 1
+    },
+    "RC2-TB0170": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "3409cfec",
+      "release": 1
+    },
+    "RC2-TB0171": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "223195bf",
+      "release": 1
+    },
+    "RC2-TB0172": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "961d5bb9",
+      "release": 1
+    },
+    "RC2-TB0173": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "4acc6ca7",
+      "release": 1
+    },
+    "RC2-TB0174": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "943e551e",
+      "release": 1
+    },
+    "RC2-FB0094": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "402da327",
+      "release": 1
+    },
+    "RC2-FB0095": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e72ecdda",
+      "release": 1
+    },
+    "RC2-FB0096": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "eae4bc13",
+      "release": 1
+    },
+    "RC2-IN0005": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f32a7f07",
+      "release": 1
+    },
+    "RC2-IN0006": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "5f93d792",
+      "release": 1
+    },
+    "RC2-IN0007": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b0fcf99c",
+      "release": 1
+    },
+    "RC2-IN0008": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0a15e9f4",
+      "release": 1
+    },
+    "RC2-IN0009": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1a756d61",
+      "release": 1
+    },
+    "RC2-IN0010": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "9f3357e8",
+      "release": 1
+    },
+    "RC2-OU0005": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e046a975",
+      "release": 1
+    },
+    "RC2-OU0006": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0fb79cbc",
+      "release": 1
+    },
+    "RC2-OU0007": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "34dd8020",
+      "release": 1
+    },
+    "RC2-OU0008": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "00536dd1",
+      "release": 1
+    },
+    "RC2-OU0009": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "9479260d",
+      "release": 1
+    },
+    "RC2-OU0010": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ae18ce89",
+      "release": 1
+    },
+    "RC2-HK0013": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b83c97f0",
+      "release": 1
+    },
+    "RC2-HK0014": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "beace168",
+      "release": 1
+    },
+    "RC2-HK0015": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b336b5fe",
+      "release": 1
+    },
+    "RC2-HK0016": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "9d11e999",
+      "release": 1
+    },
+    "RC2-HK0017": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b094d61c",
+      "release": 1
+    },
+    "RC2-HK0018": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "c922afc5",
+      "release": 1
+    },
+    "RC2-HK0019": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "fa5dfe84",
+      "release": 1
+    },
+    "RC2-HK0020": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "65d6113b",
+      "release": 1
+    },
+    "RC2-HK0021": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "a7710e7d",
+      "release": 1
+    },
+    "RC2-HK0022": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "46f95023",
+      "release": 1
+    },
+    "RC2-HK0023": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "061bbb90",
+      "release": 1
+    },
+    "RC2-HK0024": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "4856d77d",
+      "release": 1
+    },
+    "RC2-HK0025": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "91470e90",
+      "release": 1
+    },
+    "RC2-HK0026": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "a253f3b7",
+      "release": 1
+    },
+    "RC2-HK0027": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "00828021",
+      "release": 1
+    },
+    "RC2-HK0028": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "3879ec80",
+      "release": 1
+    },
+    "RC2-HK0029": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "a914b070",
+      "release": 1
+    },
+    "RC2-HK0030": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "039297f6",
+      "release": 1
+    },
+    "RC2-HK0031": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "066e7878",
+      "release": 1
+    },
+    "RC2-HK0032": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "23ec2358",
+      "release": 1
+    },
+    "RC2-HK0033": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "145b67fe",
+      "release": 1
+    },
+    "RC2-HK0034": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "726be481",
+      "release": 1
+    },
+    "RC2-HK0035": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "966ab651",
+      "release": 1
+    },
+    "RC2-HK0036": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "971ac9e8",
+      "release": 1
+    },
+    "RC2-HK0037": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "4d8d1eb7",
+      "release": 1
+    },
+    "RC2-HK0038": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "166f4c7f",
+      "release": 1
+    },
+    "RC2-HK0039": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "270f554d",
+      "release": 1
+    },
+    "RC2-HK0040": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "6a9737c7",
+      "release": 1
+    },
+    "RC2-HK0041": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "24be350c",
+      "release": 1
+    },
+    "RC2-HK0042": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "bf909b74",
+      "release": 1
+    },
+    "RC2-HK0043": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "a226e873",
+      "release": 1
+    },
+    "RC2-HK0044": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "20960815",
+      "release": 1
+    },
+    "RC2-HK0045": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e5e92202",
+      "release": 1
+    },
+    "RC2-HK0046": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "15ef5200",
+      "release": 1
+    },
+    "RC2-HK0047": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2503c355",
+      "release": 1
+    },
+    "RC2-HK0048": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "57de5c0f",
+      "release": 1
+    },
+    "RC2-HK0049": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "4c740671",
+      "release": 1
+    },
+    "RC2-HK0050": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "36257e84",
+      "release": 1
+    },
+    "RC2-HK0051": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "306f6342",
+      "release": 1
+    },
+    "RC2-HK0052": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "5e88a192",
+      "release": 1
+    },
+    "RC2-HK0053": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "3833ef35",
+      "release": 1
+    },
+    "RC2-HK0054": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "dafb091f",
+      "release": 1
+    },
+    "RC2-HK0055": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "7c3f01fa",
+      "release": 1
+    },
+    "RC2-DS0007": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2b48763e",
+      "release": 1
+    },
+    "RC2-DS0008": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b9640719",
+      "release": 1
+    },
+    "RC2-DS0009": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "a1b45794",
+      "release": 1
+    },
+    "RC2-DS0010": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "102b873f",
+      "release": 1
+    },
+    "RC2-DS0011": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d5f7c55d",
+      "release": 1
+    },
+    "RC2-DS0012": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "fd33a34f",
+      "release": 1
+    },
+    "RC2-DS0013": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "12c5eb08",
+      "release": 1
+    },
+    "RC2-DS0014": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b3e93d74",
+      "release": 1
+    },
+    "RC2-DS0015": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "c251d022",
+      "release": 1
+    },
+    "RC2-DS0016": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "77916aa7",
+      "release": 1
+    },
+    "RC2-DS0017": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0cb1c447",
+      "release": 1
+    },
+    "RC2-DS0018": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "35fc0bff",
+      "release": 1
+    },
+    "RC2-DS0019": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "cbe85af5",
+      "release": 1
+    },
+    "RC2-DS0020": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ddcb6adb",
+      "release": 1
+    },
+    "RC2-DS0021": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d8595985",
+      "release": 1
+    },
+    "RC2-DS0022": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "061dc038",
+      "release": 1
+    },
+    "RC2-DS0023": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d11379d5",
+      "release": 1
+    },
+    "RC2-DS0024": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0059fce3",
+      "release": 1
+    },
+    "RC2-DS0025": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "3e97422b",
+      "release": 1
+    },
+    "RC2-DS0026": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ca21f358",
+      "release": 1
+    },
+    "RC2-DS0027": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1c58998c",
+      "release": 1
+    },
+    "RC2-DS0028": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e2be4b9c",
+      "release": 1
+    },
+    "RC2-DS0029": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "650c29b7",
+      "release": 1
+    },
+    "RC2-DS0030": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e0c74670",
+      "release": 1
+    },
+    "RC2-DS0031": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "7b748e1c",
+      "release": 1
+    },
+    "RC2-DS0032": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "821adb92",
+      "release": 1
+    },
+    "RC2-DS0033": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "a3f654fa",
+      "release": 1
+    },
+    "RC2-DS0034": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "aa34e41d",
+      "release": 1
+    },
+    "RC2-DS0035": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2c16de2c",
+      "release": 1
+    },
+    "RC2-DS0036": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "c3c36612",
+      "release": 1
+    },
+    "RC2-DS0037": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d1109c4f",
+      "release": 1
+    },
+    "RC2-DS0038": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "cb00855e",
+      "release": 1
+    },
+    "RC2-DS0039": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1f63c650",
+      "release": 1
+    },
+    "RC2-DS0040": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "6bed938d",
+      "release": 1
+    },
+    "RC2-DS0041": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b14a10a6",
+      "release": 1
+    },
+    "RC2-DS0042": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1f74ea2f",
+      "release": 1
+    },
+    "RC2-DS0043": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "184b23c5",
+      "release": 1
+    },
+    "RC2-DS0044": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "95718836",
+      "release": 1
+    },
+    "RC2-DS0045": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "9a704e74",
+      "release": 1
+    },
+    "RC2-DS0046": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "47d9c288",
+      "release": 1
+    },
+    "RC2-DS0047": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "9ec913fa",
+      "release": 1
+    },
+    "RC2-FS0009": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "bbb00afd",
+      "release": 1
+    },
+    "RC2-FS0010": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "a951c8ed",
+      "release": 1
+    },
+    "RC2-FS0011": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b2523c0f",
+      "release": 1
+    },
+    "RC2-FS0012": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "11b89972",
+      "release": 1
+    },
+    "RC2-FS0013": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ef2008d2",
+      "release": 1
+    },
+    "RC2-FS0014": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "aae6dc80",
+      "release": 1
+    },
+    "RC2-FS0015": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "8c32b23d",
+      "release": 1
+    },
+    "RC2-FS0016": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "def2358f",
+      "release": 1
+    },
+    "RC2-FS0017": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "87d784b1",
+      "release": 1
+    },
+    "RC2-FS0018": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "13063711",
+      "release": 1
+    },
+    "RC2-FS0019": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "354b3e02",
+      "release": 1
+    },
+    "RC2-FS0020": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "dc6bce1d",
+      "release": 1
+    },
+    "RC2-FS0021": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "d3ded278",
+      "release": 1
+    },
+    "RC2-FS0022": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e3ebc8d6",
+      "release": 1
+    },
+    "RC2-FS0023": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0d13a92c",
+      "release": 1
+    },
+    "RC2-FS0024": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b82c7934",
+      "release": 1
+    },
+    "RC2-FS0025": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "409cd336",
+      "release": 1
+    },
+    "RC2-FS0026": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "911ac81e",
+      "release": 1
+    },
+    "RC2-FS0027": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2524d972",
+      "release": 1
+    },
+    "RC2-FS0028": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "58ade613",
+      "release": 1
+    },
+    "RC2-FS0029": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "bc309492",
+      "release": 1
+    },
+    "RC2-FS0030": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "5ba373b2",
+      "release": 1
+    },
+    "RC2-ST0008": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "958b7693",
+      "release": 1
+    },
+    "RC2-ST0009": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "228980fd",
+      "release": 1
+    },
+    "RC2-ST0010": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b1497591",
+      "release": 1
+    },
+    "RC2-ST0011": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "0572efc8",
+      "release": 1
+    },
+    "RC2-ST0012": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "6eb1191e",
+      "release": 1
+    },
+    "RC2-ST0013": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "7ac090fd",
+      "release": 1
+    },
+    "RC2-ST0014": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "097b08e9",
+      "release": 1
+    },
+    "RC2-ST0015": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f51f22bc",
+      "release": 1
+    },
+    "RC2-ST0016": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "3e86e965",
+      "release": 1
+    },
+    "RC2-ST0017": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "6341c4cc",
+      "release": 1
+    },
+    "RC2-ST0018": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f543b941",
+      "release": 1
+    },
+    "RC2-ST0019": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "1fbef967",
+      "release": 1
+    },
+    "RC2-ST0020": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "5cb63532",
+      "release": 1
+    },
+    "RC2-ST0021": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "354fe62f",
+      "release": 1
+    },
+    "RC2-ST0022": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ac151a5b",
+      "release": 1
+    },
+    "RC2-ST0023": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "549f1139",
+      "release": 1
+    },
+    "RC2-ST0024": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "2787ea92",
+      "release": 1
+    },
+    "RC2-ST0025": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "34c80487",
+      "release": 1
+    },
+    "RC2-ST0026": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "10404bab",
+      "release": 1
+    },
+    "RC2-ST0027": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "ffad76e1",
+      "release": 1
+    },
+    "RC2-ST0028": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "8d3a9d67",
+      "release": 1
+    },
+    "RC2-ST0029": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "39cb6194",
+      "release": 1
+    },
+    "RC2-ST0030": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "f2b65691",
+      "release": 1
+    },
+    "RC2-ST0031": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "972ce7ba",
+      "release": 1
+    },
+    "RC2-ST0032": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "b5ee009e",
+      "release": 1
+    },
+    "RC2-ST0033": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "17191063",
+      "release": 1
+    },
+    "RC2-ST0034": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "e4562468",
+      "release": 1
+    },
+    "RC2-ST0035": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "6a38500c",
+      "release": 1
+    },
+    "RC2-ST0036": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "06eb71f4",
+      "release": 1
+    },
+    "RC2-ST0037": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "75eec919",
+      "release": 1
+    },
+    "RC2-ST0038": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "afb85281",
+      "release": 1
+    },
+    "RC2-ST0039": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "28894865",
+      "release": 1
+    },
+    "RC2-ST0040": {
+      "type": "lyrics",
+      "version": 1,
+      "hash": "78033053",
+      "release": 1
+    }
+  }
 }
