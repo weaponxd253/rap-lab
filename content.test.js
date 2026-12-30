@@ -73,7 +73,8 @@ test('People answer the same weak hook in their own way, and nobody repeats them
   const said=id=>D.pick(s,'producer','weak-hook',{speaker:id,producer:id,song:s.songs[0]});
   const west=said('damon-daylight'),atl=said('malik-redline'),det=said('imani-offgrid');assert.equal(new Set([west.id,atl.id,det.id]).size,3);
   const traits=x=>lines.find(e=>e.id===x.id).voices;assert.ok(traits(west).some(t=>['patient','veteran','warm'].includes(t)));assert.ok(traits(det).some(t=>['experimental','blunt'].includes(t)));
-  const seen=new Set();for(let m=0;m<D.SAME;m+=1){s.month=m;const x=D.pick(s,'studio','small-talk',{speaker:'tez'});if(!x)continue;assert.ok(!seen.has(x.id),`${x.id} came round again`);seen.add(x.id);}
+  s.songs.push(...[2,3].map(id=>({id,title:'x',status:'recorded',beat:{id:'q',producer:'tez'}})));
+  const seen=new Set();for(let m=0;m<D.SAME;m+=1){s.month=m;const x=D.pick(s,'studio','small-talk',{speaker:'tez',song:{title:'Glass',room:'pro'}});if(!x)continue;assert.ok(!seen.has(x.id),`${x.id} came round again`);seen.add(x.id);}
   assert.ok(seen.size>=2);D.install([]);
 });
 test('A line with a name nobody has yet is never said, and saves keep references, not words',()=>{

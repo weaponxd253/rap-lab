@@ -122,6 +122,7 @@ export function validate(type,entries,{schema,existing=[],released={},instrument
     if(e.about!=null&&!M)err('metadata',`Can only be about: ${Object.keys(MEMORIES).join(', ')}.`);
     if(M?.secret&&ON_AIR.includes(e.kind))err('secret','A secret can\'t be said where the public hears it.');
     if(e.kind==='secrets'&&!M?.secret)err('secret','Say which secret it is about, so only the people who know can say it.');
+    if(e.situations.includes('opening-up')&&!e.needs?.includes('trusted'))err('metadata','Something this personal needs "trusted".');
     if((e.situations.includes('remember'))&&!M)err('metadata','Say what they remember, in "about".');
     for(const v of placeholders(e.text))if(MEMORY_WORDS.has(v)&&!M?.uses.includes(v)&&!(HELD(e)&&v!=='then')&&!(CAUGHT(e)&&v==='show'))err('variables',`{${v}} needs something to be about.`);
     if(placeholders(e.text).includes('told')&&!M_TOLD(e))err('variables','{told} is only for asking after something you told them.');

@@ -14,6 +14,7 @@ import {person,head} from './industry.js';
 import {venue as room} from './live.js';
 import {writer as writerOf} from './writer-data.js';
 import {MEMORIES,recall} from './memories.js';
+import FACTS,* as Studio from './studio-facts.js';
 import {ENGINEERS} from './mixing.js';
 import {playable} from './content-format.js';
 import {LYRIC_CONFIG,isLyricDevelopmentHost} from './lyric-config.js';
@@ -78,8 +79,11 @@ export const CHECKS={
   'angry-words':['The words are angry',(s,c)=>c.song?.type==='diss'||['defiant','tense'].includes(c.song?.lyricDraft?.tone)],
   'worked-before':['Two songs together or more',(s,c)=>sessions(s,c.speaker)>=2],
   'three-together':['Three songs together or more',(s,c)=>sessions(s,c.speaker)>=3],
-  'rival-record':['Their next record is close',(s,c)=>{const n=s.rivals?.cast?.[c.speaker]?.nextDrop;return n!=null&&n-s.month<=2;}]
+  'rival-record':['Their next record is close',(s,c)=>{const n=s.rivals?.cast?.[c.speaker]?.nextDrop;return n!=null&&n-s.month<=2;}],
+  ...FACTS   // what a producer can say in the studio
 };
+// Something they wouldn't tell just anybody. Said once, by somebody who trusts you.
+export const personal=e=>!!e.needs?.includes('trusted');
 export const holds=(state,entry,ctx={})=>(entry.needs??[]).every(n=>!!CHECKS[n]?.[1](state,ctx));
 
 // ---------- the library ----------
@@ -124,7 +128,7 @@ export function pick(state,kind,situation,{speaker=null,region=null,bond=50,skil
   const d=ensure(state),known=names(state,ctx),who=personOf(state,speaker),traits=traitsOf(who),place=region??producerOf(speaker)?.marketId??Music.hometown(state).id,now=state.month;
   // What they could bring up, newest first, less what they already have.
   const cache={},memory=e=>e.about?cache[e.about]??=recall(state,e.about,who,{onAir:ON_AIR.includes(kind),outlet:ctx.outlet,song:ctx.song}).find(m=>!d.raised.includes(`${who}|${m.key}`))??false:null;
-  const pool=entries.map(e=>{if(e.kind!==kind||!e.situations.includes(situation))return null;const m=memory(e);if(e.about&&!m||!eligible(e,state,{kind,situation,speaker,region:place,bond,known:{...known,...m?.vars},ctx}))return null;
+  const pool=entries.map(e=>{if(e.kind!==kind||!e.situations.includes(situation))return null;const m=memory(e);if(e.about&&!m||personal(e)&&Studio.toldBefore(state,who,e.id)||!eligible(e,state,{kind,situation,speaker,region:place,bond,known:{...known,...m?.vars},ctx:{...ctx,memory:m||null}}))return null;
     const last=d.used[e.id],mine=d.used[`${speaker}|${e.id}`];if(last!=null&&now-last<(speaker?REST:QUIET)||mine!=null&&now-mine<SAME)return null;
     const suits=(e.voices??[]).filter(t=>traits.includes(t)).length;if(e.voices?.length&&speaker&&traits.length&&!suits)return null;
     return {e,w:1+suits*2+(e.speakers?.length?4:0)+(e.regions?.length?2:0)+(e.bond?1:0)+placeholders(e.text).length*.3+(e.level?1-Math.abs(e.level-skill)/100:0)-(last!=null?.6:0)};}).filter(Boolean);
@@ -133,6 +137,7 @@ export function pick(state,kind,situation,{speaker=null,region=null,bond=50,skil
   d.used[e.id]=now;if(speaker)d.used[`${speaker}|${e.id}`]=now;for(const k in d.used)if(now-d.used[k]>SAME)delete d.used[k];
   const m=memory(e),all={...known,...m?.vars},vars=Object.fromEntries(placeholders(e.text).map(v=>[v,all[v]]));
   if(m){d.raised.push(`${who}|${m.key}`);d.raised.splice(0,Math.max(0,d.raised.length-RAISED));}
+  if(personal(e))Studio.told(state,d,who,e.id);
   return {id:e.id,vars,kind,situation,speaker};
 }
 export const render=line=>{const e=byId.get(line.id);return e?e.text.replace(PLACEHOLDER,(_,v)=>line.vars[v]??''):null;};
@@ -143,19 +148,18 @@ const quiet=(state,kind,months)=>!ensure(state).lines.some(x=>x.kind===kind&&sta
 
 // ---------- when people talk ----------
 // Where things stand after an argument with a producer: still sore for four months, or over it when something has gone right since.
-const ROW=['disagreement','friction','ambition'],GOOD=['success','synergy','compatible','suggestion','experiment','apology'];
-const rows=(state,id)=>{const h=relationship(state,id).history??[],i=h.findIndex(x=>ROW.includes(x.kind));return i<0?null:{since:state.month-h[i].month,good:h.slice(0,i).some(x=>GOOD.includes(x.kind)),told:s=>ensure(state).lines.some(x=>x.situation===s&&x.from===id&&x.month>=h[i].month)};};
-const sore=(state,id)=>{const r=rows(state,id);return !!r&&!r.good&&r.since<=4&&!r.told('clash');};
-const healed=(state,id)=>{const r=rows(state,id);return !!r&&r.good&&r.since<=18&&!r.told('made-up');};
+const said=(state,id,s)=>{const r=Studio.row(state,id);return ensure(state).lines.some(x=>x.situation===s&&x.from===id&&x.month>=(r?.month??0));};
+const sore=(state,id)=>Studio.sore(state,id)&&!said(state,id,'clash');
+const healed=(state,id)=>Studio.healed(state,id)&&!said(state,id,'made-up');
 // Whether it has been long enough since they last talked about old times.
 const spare=(state,from,months)=>!ensure(state).lines.some(x=>x.situation==='remember'&&(from?x.from===from:x.where==='phone')&&state.month-x.month<months);
 const repeating=state=>(state.arc?.fatigue??0)>=Arc.WATCH.fatigue;
 // The producer, after a take. What they noticed most.
-export function onRecorded(state,song){
+export function onRecorded(state,song,{session=null}={}){
   const id=song.beat?.producer;if(!id||!producerOf(id)||song.beat.id==='house')return null;const p=C.songParts(song),r=relationship(state,id),bond=Math.round((r.trust+r.chemistry)/2);
   const first=state.songs.filter(s=>s.status!=='written'&&s.beat?.producer===id).length===1;
-  const list=[[song.worn>=3,'producer','worn-out'],[first,'studio','first-time'],[state.arc?.bet?.status==='open'&&state.arc.bet.results.length===0,'studio','new-direction'],[song.quality>=84,'producer','great-record'],[repeating(state),'producer','repeating'],[p.hook!=null&&p.hook<50,'producer','weak-hook'],[p.delivery<48,'producer','weak-delivery'],[p.hook>=78,'producer','strong-hook'],[p.lyrics>=80,'producer','strong-verse'],[song.quality<52,'producer','rough-record'],[sore(state,id),'studio','clash'],[healed(state,id),'studio','made-up'],[bond>=60&&!ensure(state).lines.some(x=>x.situation==='opening-up'&&x.from===id&&state.month-x.month<30),'studio','opening-up'],[spare(state,id,9),'studio','remember'],[(state.actionsLeft??7)<=1,'studio','late-night'],[true,'studio','small-talk']];
-  for(const [yes,kind,situation]of list){if(!yes)continue;const line=pick(state,kind,situation,{speaker:id,producer:id,song,bond,skill:p.lyrics});if(line)return keep(state,line,{from:id,where:'studio',songId:song.id});}
+  const list=[[song.worn>=3,'producer','worn-out'],[first,'studio','first-time'],[state.arc?.bet?.status==='open'&&state.arc.bet.results.length===0,'studio','new-direction'],[song.quality>=84,'producer','great-record'],[repeating(state),'producer','repeating'],[p.hook!=null&&p.hook<50,'producer','weak-hook'],[p.delivery<48,'producer','weak-delivery'],[p.hook>=78,'producer','strong-hook'],[p.lyrics>=80,'producer','strong-verse'],[song.quality<52,'producer','rough-record'],[sore(state,id),'studio','clash'],[healed(state,id),'studio','made-up'],[Studio.trusted(state,id)&&!ensure(state).lines.some(x=>x.situation==='opening-up'&&x.from===id&&state.month-x.month<30),'studio','opening-up'],[spare(state,id,9),'studio','remember'],[(state.actionsLeft??7)<=1,'studio','late-night'],[true,'studio','small-talk']];
+  for(const [yes,kind,situation]of list){if(!yes)continue;const line=pick(state,kind,situation,{speaker:id,producer:id,song,session,bond,skill:p.lyrics});if(line)return keep(state,line,{from:id,where:'studio',songId:song.id});}
   return null;
 }
 // Listeners, after a release. They show up in the feed.

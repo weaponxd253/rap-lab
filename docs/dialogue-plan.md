@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: the first 92 were approved and released on December 30, 2026 (10 from producers and 82 for interviews), and the other 465 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 205 were approved and released on December 30, 2026 (all 123 from producers and 82 for interviews), and the other 352 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -251,6 +251,19 @@ Changed from the slice 2 plan: the tag is `about`, one per line, in place of `kn
 - **Held to it**: when what you did next settles a claim, a host opens with it, quoting you. Once per claim, and at least 6 months apart. If it came true: stay humble, told you so, or joke. If it didn't: own it, explain what changed, or say you never said it (harder to pull off, and it costs the most when it misses).
 - **Only public things:** what you said on air, and deals, songs, albums and battles anybody could see. Before 2004, what you said on The Corner or Off the Record stays with their own listeners.
 - **Measured** (84 careers' worth of interviews, 10 years each): respect and hype per show move by 0.2 or less, and a host holds you to something in 6 to 9% of shows.
+
+### Producer lines and the facts
+
+All 123 producer lines are approved and released (December 30, 2026, by weaponxd253). Before one is said, the game checks what it claims. The checks are in `studio-facts.js`, and a line names the ones it needs in `needs`.
+
+- **Arguments.** Only a real falling-out counts: overruling them, turning down a note, or never agreeing on a song. A session that went badly, or a beat that wasn't to their taste, no longer starts "are we still fighting?". "Remember that when you overrule me" needs the last argument to be you overruling them on a song.
+- **The take.** The booth keeps how far ahead of or behind the beat you were, whether you ran out of breath, how many takes a part took, and whether the kept one was an early one. "You're rushing it" needs an average of 25 ms or more early. Quick records are never told these things, because nobody timed them.
+- **The song.** Notes on hooks, verses and the mix compare the song's own scores, and "cut it to six words" needs a hook longer than that.
+- **The room.** The broken chair is Otis's, the radiator is in small rooms, and tape and compressors are never in your bedroom.
+- **Trust.** Personal lines (`trusted`) need trust of 55, chemistry of 50, three songs, a year together, and no sore argument. Each is told once. It can come up one more time, five years later or more, and only if you have fallen out and made up since. A line for the opening-up moment can't be approved without this check.
+- **Not checked, because the game doesn't record it:** how a melody sits against the verse, S sounds, distance from the mic, doubled hooks, and gaps in the drums. Those lines are only said when the score for that part is weak or strong.
+
+`node scripts/producer-lines.mjs 5` plays 30 careers of 12 years, from 1984 to 2036, and checks every line against its own record of what happened.
 
 ### What each host puts up with
 

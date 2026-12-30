@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "date": "2026-12-30",
   "entries": {
     "RC2-TB0001": {
@@ -3547,6 +3547,684 @@
       "version": 1,
       "hash": "14b7f2e2",
       "release": 5
+    },
+    "RC2-PR0002": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "bce155fd",
+      "release": 6
+    },
+    "RC2-PR0003": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "6f6a2d77",
+      "release": 6
+    },
+    "RC2-PR0004": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "87f98849",
+      "release": 6
+    },
+    "RC2-PR0005": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "d7c21a83",
+      "release": 6
+    },
+    "RC2-PR0006": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "b757ea95",
+      "release": 6
+    },
+    "RC2-PR0007": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "10d94d59",
+      "release": 6
+    },
+    "RC2-PR0008": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "1c5a3803",
+      "release": 6
+    },
+    "RC2-PR0009": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "1ac77a46",
+      "release": 6
+    },
+    "RC2-PR0010": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "5fe2a3e3",
+      "release": 6
+    },
+    "RC2-PR0011": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "34b7cad8",
+      "release": 6
+    },
+    "RC2-PR0012": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "aba15ac6",
+      "release": 6
+    },
+    "RC2-PR0013": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "41e2def1",
+      "release": 6
+    },
+    "RC2-PR0014": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "66ab6d77",
+      "release": 6
+    },
+    "RC2-PR0015": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "c9e8f8a8",
+      "release": 6
+    },
+    "RC2-PR0016": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "12f90fab",
+      "release": 6
+    },
+    "RC2-PR0017": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "f12fe029",
+      "release": 6
+    },
+    "RC2-PR0019": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "09187d90",
+      "release": 6
+    },
+    "RC2-PR0020": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "77b6d5a6",
+      "release": 6
+    },
+    "RC2-PR0022": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "975d96d7",
+      "release": 6
+    },
+    "RC2-PR0023": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "8abc2b7e",
+      "release": 6
+    },
+    "RC2-PR0024": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "3fa17a6b",
+      "release": 6
+    },
+    "RC2-PR0025": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "3a4e77eb",
+      "release": 6
+    },
+    "RC2-PR0026": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "eb328e2b",
+      "release": 6
+    },
+    "RC2-PR0027": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "59056cac",
+      "release": 6
+    },
+    "RC2-PR0028": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "01f3e51f",
+      "release": 6
+    },
+    "RC2-PR0029": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "0a30b2e2",
+      "release": 6
+    },
+    "RC2-PR0030": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "9a4fbcc8",
+      "release": 6
+    },
+    "RC2-PR0031": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "bf00b785",
+      "release": 6
+    },
+    "RC2-SC0001": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "4b40059d",
+      "release": 6
+    },
+    "RC2-SC0002": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "a8491a2e",
+      "release": 6
+    },
+    "RC2-SC0003": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "dc64d415",
+      "release": 6
+    },
+    "RC2-SC0004": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "9eac6e91",
+      "release": 6
+    },
+    "RC2-SC0005": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "653533a8",
+      "release": 6
+    },
+    "RC2-SC0006": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "a8d3ec53",
+      "release": 6
+    },
+    "RC2-SC0007": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "d657cd5e",
+      "release": 6
+    },
+    "RC2-SC0008": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "49058bc9",
+      "release": 6
+    },
+    "RC2-SC0009": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "d49a6409",
+      "release": 6
+    },
+    "RC2-SC0011": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "da4cfedc",
+      "release": 6
+    },
+    "RC2-SC0012": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "b21141f8",
+      "release": 6
+    },
+    "RC2-SC0013": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "a89eb4a8",
+      "release": 6
+    },
+    "RC2-SC0015": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "0e9ecfea",
+      "release": 6
+    },
+    "RC2-SC0016": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "25baf712",
+      "release": 6
+    },
+    "RC2-SC0017": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "a58d502c",
+      "release": 6
+    },
+    "RC2-SC0018": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "cb5b8797",
+      "release": 6
+    },
+    "RC2-SC0019": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "95f5bd4b",
+      "release": 6
+    },
+    "RC2-MM0001": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "6a2b83c5",
+      "release": 6
+    },
+    "RC2-MM0002": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "49b4848f",
+      "release": 6
+    },
+    "RC2-MM0003": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "009533de",
+      "release": 6
+    },
+    "RC2-MM0004": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "8837f301",
+      "release": 6
+    },
+    "RC2-MM0005": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "6e6d35ef",
+      "release": 6
+    },
+    "RC2-MM0006": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "f9ac3c60",
+      "release": 6
+    },
+    "RC2-MM0008": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "37bc19cd",
+      "release": 6
+    },
+    "RC2-MM0009": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "3f7814fd",
+      "release": 6
+    },
+    "RC2-MM0010": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "887865c5",
+      "release": 6
+    },
+    "RC2-MM0011": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "1f235904",
+      "release": 6
+    },
+    "RC2-MM0012": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "16a57af2",
+      "release": 6
+    },
+    "RC2-TK0001": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "e4fca564",
+      "release": 6
+    },
+    "RC2-TK0002": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "4aa8ffeb",
+      "release": 6
+    },
+    "RC2-TK0003": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "a04f8d45",
+      "release": 6
+    },
+    "RC2-TK0004": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "3892fbc7",
+      "release": 6
+    },
+    "RC2-TK0005": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "97538aba",
+      "release": 6
+    },
+    "RC2-TK0006": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "a8133b42",
+      "release": 6
+    },
+    "RC2-TK0007": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "a0e386f0",
+      "release": 6
+    },
+    "RC2-TK0008": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "680e5cad",
+      "release": 6
+    },
+    "RC2-TK0009": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "e402e388",
+      "release": 6
+    },
+    "RC2-TK0010": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "ffc03606",
+      "release": 6
+    },
+    "RC2-TK0011": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "8bde8371",
+      "release": 6
+    },
+    "RC2-TK0012": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "21ecf65e",
+      "release": 6
+    },
+    "RC2-TK0013": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "d03ae243",
+      "release": 6
+    },
+    "RC2-TK0014": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "4c865d5b",
+      "release": 6
+    },
+    "RC2-TK0015": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "840553e2",
+      "release": 6
+    },
+    "RC2-TK0016": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "f9a4cc87",
+      "release": 6
+    },
+    "RC2-TK0017": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "4e42a3f7",
+      "release": 6
+    },
+    "RC2-TK0018": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "082ca0e4",
+      "release": 6
+    },
+    "RC2-TK0019": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "3f543680",
+      "release": 6
+    },
+    "RC2-TK0020": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "81397d39",
+      "release": 6
+    },
+    "RC2-TK0021": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "8c3daeaa",
+      "release": 6
+    },
+    "RC2-TK0022": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "bad7f342",
+      "release": 6
+    },
+    "RC2-TK0023": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "495c08ec",
+      "release": 6
+    },
+    "RC2-TK0024": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "c9f4515b",
+      "release": 6
+    },
+    "RC2-TK0025": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "20a4eaa1",
+      "release": 6
+    },
+    "RC2-TK0027": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "526f7a5f",
+      "release": 6
+    },
+    "RC2-TK0028": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "468c9c47",
+      "release": 6
+    },
+    "RC2-TK0029": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "2489ccc3",
+      "release": 6
+    },
+    "RC2-TK0030": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "01f40c08",
+      "release": 6
+    },
+    "RC2-TK0031": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "5926fa0f",
+      "release": 6
+    },
+    "RC2-TK0032": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "b02f6d3e",
+      "release": 6
+    },
+    "RC2-TK0033": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "ff961993",
+      "release": 6
+    },
+    "RC2-TK0034": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "f9b13833",
+      "release": 6
+    },
+    "RC2-TK0035": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "3b15004a",
+      "release": 6
+    },
+    "RC2-TK0036": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "48a4dab6",
+      "release": 6
+    },
+    "RC2-TK0037": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "0b73f20c",
+      "release": 6
+    },
+    "RC2-TK0038": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "abae9018",
+      "release": 6
+    },
+    "RC2-TK0039": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "187b5eb3",
+      "release": 6
+    },
+    "RC2-TK0040": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "9f90f1b1",
+      "release": 6
+    },
+    "RC2-TK0041": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "0522d492",
+      "release": 6
+    },
+    "RC2-TK0042": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "9ebdcc09",
+      "release": 6
+    },
+    "RC2-TK0043": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "cbd63687",
+      "release": 6
+    },
+    "RC2-TK0044": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "106c3eed",
+      "release": 6
+    },
+    "RC2-TK0045": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "7dd30f02",
+      "release": 6
+    },
+    "RC2-BZ0035": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "6cdb27ec",
+      "release": 6
+    },
+    "RC2-BZ0036": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "ccfbed64",
+      "release": 6
+    },
+    "RC2-BZ0037": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "623e1b4e",
+      "release": 6
+    },
+    "RC2-BZ0038": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "ea5231d1",
+      "release": 6
+    },
+    "RC2-BZ0039": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "155c9447",
+      "release": 6
+    },
+    "RC2-BZ0041": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "ac1f9a8e",
+      "release": 6
+    },
+    "RC2-BZ0042": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "0b024bd3",
+      "release": 6
+    },
+    "RC2-BZ0043": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "52b06fbe",
+      "release": 6
+    },
+    "RC2-BZ0044": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "fb46bbc8",
+      "release": 6
+    },
+    "RC2-BZ0045": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "958c890e",
+      "release": 6
+    },
+    "RC2-BZ0046": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "83799ec2",
+      "release": 6
+    },
+    "RC2-BZ0047": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "63c92605",
+      "release": 6
+    },
+    "RC2-BZ0048": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "7d809f3c",
+      "release": 6
     }
   }
 }
