@@ -1,0 +1,201 @@
+# Dialogue: assessment, coverage and plan
+
+Written December 30, 2026. Nothing here is built yet, and no line has been approved or released. All 160 draft lines are still drafts.
+
+## The short version
+
+- Players hear none of the 160 lines. The released pack is empty. What they do hear comes from code: about 2,800 pieces of text across 30 files.
+- The parts are good, but there are two dialogue systems side by side. `voice.js` knows how people talk in each year. `dialogue.js` knows what is happening and what has been said. Neither has the other's half.
+- 108 of the 160 lines are good as they are. 36 need new words and 16 need a year limit or a named speaker.
+- The bigger problem is quantity. In 42 test careers, most moments that wanted a line found nothing new to say.
+- 32 lines state something the game doesn't check, such as praise from the Underground's owner after a show somewhere else.
+- The first slice fixes who may say what with the lines we already have. More writing comes after that.
+
+## 1. What exists
+
+| System | What it does today | Use it for |
+|---|---|---|
+| `voice.js` | 38 speaker profiles, slang by era and city, 27 events with several wordings. A speaker keeps the words they came up with. | Era and personality. The one source for how somebody talks. |
+| `dialogue.js` | Picks a reviewed line for 12 kinds of moment. Avoids repeats. Saves only the line's ID and the names in it. | The base of the new selector. |
+| `interview.js` | 6 hosts, 5 shows, 35 questions, era questions, answers that move hype, respect and image. Remembers the positions you took. | Public statements and being held to them. |
+| `rivals.js` | 7 rivals with a temper, what offends them, comebacks, battles and seven endings. Keeps a history. | Rival talk. The history is already a memory. |
+| `politics.js` | 28 events with choices, replies and real effects. | The pattern for any conversation with a choice. |
+| `producer-relations.js` | Trust, respect, chemistry, and up to 50 dated events for each producer. | Studio talk that refers to real sessions. |
+| `industry.js`, `network.js` | Who everybody is, how they feel about you, who knows whom, and how fast word travels in each era. | Who could have heard something. |
+| `writers.js`, `scandal.js` | Secret writers, who was in on it, warnings, leaks, denial and proof. | The rule for confidential lines. |
+| `media.js`, `feed.js` | Press by outlet and year, and the public feed. | Where public lines appear. |
+| `inbox.js`, `comms.js` | One thread for each person, on the device of the year. Replies for a few fixed asks. | Where private lines and replies appear. |
+| Content Studio | Draft, review, approve, release. | All new writing. |
+
+**What is missing**
+
+1. Personality in the picker for label heads. The picker knows them as `exec:sterling`, not as Victoria Sterling, so it finds no traits and any of them can say any line.
+2. A shared memory. Rival rounds, producer sessions and interview positions are each remembered, but nobody can refer to them. Nothing records what you told somebody.
+3. Replies. You can't answer any of the 160 lines, even an offer to work together.
+4. A rule for who knows what outside the secret writer system.
+5. Era limits on built-in host and rival lines.
+
+## 2. Problems found
+
+### In the game now
+
+| Where | Problem |
+|---|---|
+| `interview.js` hosts | Big Mook ("Clip that", "The comments are gonna eat you alive"), Danny Vance ("going on every page", "something I can clip", "Humble doesn't trend") and Dana Ruiz ("going to get clipped") have no year limit. They can say these in 1984. |
+| `rivals.js` | Crash says "my streams love you". It showed up in 2002 in a test career. Rico V asks for "the streaming numbers" and Crash says "Battles don't trend anymore" in any year. A failed call is always "Left on read". |
+| `labels.js`, `indie.js` | Neon District ("CLIP IT", "Nobody's posting that") and Julian Hale ("better playlists") have the same problem. |
+| Hosts | Three good reactions and three bad ones each. A regular guest hears them all within a few interviews. |
+
+### In the drafts or the picker
+
+| Problem | Detail |
+|---|---|
+| Lines about the wrong room | Reggie Knox talks about his own room after shows anywhere. In the tests, 387 of 486 of his lines followed a show at another venue. |
+| Claims about shared history | "We made this one already. Twice" played after only one or two songs together in 23 of 127 cases. |
+| Late nights that aren't | The late-night lines play on every third song, whatever the time. |
+| The same rival every time | Offers to work together only look at the first rival on the list who fits, usually King Dre. He was asked again and again with nothing left to say. |
+| Two lines nobody can hear | No moment in the game asks for the grudging-respect lines from rivals. |
+| One manager | Only Julian Hale has manager lines. |
+| Kai Reyes never opens a show | Only the first host does. |
+| Traits that miss | The picker sees Saint only as "blunt", so he can't say four lines that suit him best. Ray, Mack Ellis and Marcus Reid have the same gap. |
+
+### In the writing
+
+- **One shared sense of humor.** 27 lines are jokes, and many turn on a random household thing: bread, lunch, ice cream, a hat, a coat, shoes, a radiator, a vending machine. One is charming. Together they make everybody sound like the same writer.
+- **Repeated pictures.** Three clothes jokes from producers, and four lines about chairs.
+- **British wording.** "Moving house", "have a week off", "could have fitted", "better on the night".
+- **Modern voice in old years.** 154 lines can play from 1984 to the end. Few sound like any year at all. Only three name a region.
+- **Made-up history.** Two cars, a blackout session and a childhood meal are stated as facts about the player.
+- **A well-known movie line.** "Help me help you."
+
+Every one of these has a suggested change in the review page and the spreadsheet.
+
+## 3. Coverage
+
+### How it was measured
+
+42 careers of 15 years each, seven kinds of artist, starting between 1988 and 2024, with the drafts switched on. "Nothing to say" means the moment came and every fitting line had been used too recently. The test player never hires Julian, so manager lines are not measured. Interviews were asked for directly, so they are left out too.
+
+| Moment | Lines | Times it came up | Nothing to say |
+|---|---:|---:|---:|
+| Fans, record felt repeated | 3 | 2,925 | 80% |
+| Offer to work together | 4 | 1,225 | 78% |
+| Fans love it | 4 | 3,610 | 75% |
+| Talk after a show | 3 | 2,374 | 74% |
+| Producer: you're repeating yourself | 4 | 473 | 73% |
+| Fans, new direction | 3 | 430 | 73% |
+| Producer: strong verse | 3 | 310 | 68% |
+| Producer: strong hook | 4 | 523 | 67% |
+| A friend: you look worn out | 2 | 1,014 | 65% |
+| Venue: good night | 2 | 956 | 64% |
+| Talk after a release | 6 | 3,823 | 60% |
+| Studio small talk | 6 | 841 | 60% |
+| Label, any message | 8 | 111 | 24% |
+| Setback or breakthrough | 11 | 64 | 0% |
+
+Silence is often fine. A producer doesn't have to speak after every take. It's a problem for the moments that matter: a first hit, a comeback, a lost battle. Those have two or three lines each, so a second career hears the same ones.
+
+### By person
+
+- **Producers** (10): most have exactly one line for each kind of feedback. Mara Vale has none for a weak hook outside of regional lines or for a great record. DJ Echo has none for a strong verse, a worn-out artist or a rough record.
+- **Rivals:** Saint and Young Kade have one line each for almost every situation.
+- **Hosts:** Ray Booker has one opening for each situation and none for a new direction.
+- **No draft lines written for them:** Marcus Vega, Curtis Walker, MC Showtime, Ray Voss, Theo Banks, Naomi Cross, Andrea Wells, Ken the engineer, Bishop as a rival, and the 12 writers for hire.
+
+### By tag
+
+| Tag | Spread |
+|---|---|
+| Years | 154 any year, 6 with a start year, none with an end year |
+| Career stage | 95 any, 39 established, 11 coming up, 11 years in, 4 star |
+| Relationship | 61 working together, 27 fans, 25 close, 13 rivals, 12 friendly, 10 just met, 7 peers, 3 under strain, 2 rivals with respect |
+| Who hears it | 64 private, 51 in the studio, 45 public |
+| Tone | 27 joking, 19 proud, 18 calm, 17 challenging, 16 caring. Little hurt, no fear, no apology, no grief. |
+
+### Conversations that don't exist yet
+
+1. **Your real history.** Naming a session, a battle, a promise or something you said on air.
+2. **Keeping and breaking your word.** Promised features, dates and songs.
+3. **Secrets.** Your writer, the producer who was in the room, a friend who suspects.
+4. **Strain and repair.** A producer who feels used, an apology, a friend coming back.
+5. **Good news from people who know you.** First show, signing, number one, an award.
+6. **The business side in people's own voices.** Lawyer, engineer, promoters, writers.
+7. **Changing times.** Older people on new tools and styles, younger people on old ones.
+8. **Home.** Lines that belong to one city.
+9. **The road.** Between shows, with crew and openers.
+10. **The end.** Slowing down, last albums, what you leave behind.
+
+## 4. How lines will be chosen
+
+One selector, built on `dialogue.js`, using `voice.js` for how people talk.
+
+1. **The moment.** Game code says what happened, who could speak and what it is about. It never picks words.
+2. **Rules a line must pass.** The right speaker or trait, year, region, relationship, career stage, and every fact it needs. A line that fails one is out.
+3. **Knowledge.** The speaker must have a way to know each fact. More on this below.
+4. **Freshness.** Not said lately, and not the same kind of joke or picture as the last few lines. This is new: today only the same line is blocked.
+5. **The best fit wins more often.** Written for this person first, then for their role, then for anyone. A line that names something real beats a general one.
+6. **Nothing fits.** Moments you need to hear fall back to `voice.js`. Everything else stays quiet.
+
+### New tags on a line
+
+All optional, so every existing line stays valid.
+
+```json
+{
+  "tone": "proud",
+  "stage": ["rising"],
+  "needs": ["songsTogether>=3"],
+  "knows": ["session"],
+  "heard": "private",
+  "motif": "clothes",
+  "replies": ["thanks", "ask-advice"]
+}
+```
+
+`needs` can only name checks from a fixed list, and a line with an unknown check fails review. Lines never contain code.
+
+### Memory
+
+Most of it already exists, so it is read where it lives and not copied: producer events, rival rounds, interview positions, contracts, hires and shows. Only what nobody records is new:
+
+```json
+{"facts": [{"k": "promised-feature", "who": "tez", "ref": 14, "month": 31, "open": true}]}
+```
+
+- What you promised, what you confided and to whom, and which subject somebody last raised.
+- At most 40 facts. Settled ones go first. A person mentions the same fact once, then lets it rest.
+
+### Public and confidential
+
+| Kind | Who can use it |
+|---|---|
+| Public: releases, charts, interviews, battles | Anyone, once word has travelled that far in that era (`network.js`) |
+| Shared: a session, a phone call, a meeting | Only the people who were there |
+| Told: something you confided | Only the person you told |
+| Secret: a hidden writer | You, the writer, and producers from that session, by the rules in `writers.js` |
+
+A secret never goes in a public line until `scandal.js` says it is out. A test will try every line against every speaker with a live secret and fail if one slips.
+
+### Saves and repeatable careers
+
+- Everything new sits inside `state.dialogue` with a safe default. An old save opens as it is, with no facts.
+- The save keeps IDs and names, never the text. An ID that has left the library is skipped.
+- Picks use their own seeded dice, never the game's. Tested on three 15-year careers: with the lines on or off the rest of the save is identical, and running it again gives the same lines.
+- The record is small: under 10 KB in a 6 MB save.
+- Replies that change the game go through the existing systems (`industry.js`, `politics.js`), never through the text. Any effect is measured with a switch off first, as with writing and mixing.
+- No AI runs in the game. All lines are written ahead and approved by a person.
+
+## 5. Slices
+
+| # | Slice | What you get | Changes the game's balance? | Your part |
+|---|---|---|---|---|
+| 1 | **Right person, right time** | Label heads get their own voices. All 32 unchecked facts are checked. Offers go to different rivals. Grudging respect can be heard. Modern words leave the early years. Your approved lines go live. A report command shows coverage. | No | Review the 160 lines |
+| 2 | **Who knows what** | The memory, the knowledge rule, and people who bring up real sessions, battles and interviews | No | Review about 40 lines |
+| 3 | **More to say** | Lines for the emptiest moments and the people with none, in batches | No | Review about 120 lines in three batches |
+| 4 | **Answer back** | Short replies on the phone and in the studio, promises and apologies | Yes, measured first | Say when to turn it on |
+| 5 | **Interviews with a memory** | More reactions for each host by era, and hosts who hold you to what you said | Small, measured first | Review about 80 lines |
+| 6 | **One library** | The wordings in `voice.js` move into the reviewed library, and the second system goes away | No | A spot check |
+
+Slice 1 comes first because more lines in the current picker would only mean more lines said by the wrong person. Slices 2 and 3 can swap. Slice 6 can wait as long as you like.
+
+**Checks for every slice:** the full test suite and all playthroughs, old saves opened, the same career compared with lines on and off, no silence on the moments that matter, and a search of every spoken line for words from the wrong year.
