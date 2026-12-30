@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 205 were approved and released on December 30, 2026 (all 123 from producers and 82 for interviews), and the other 352 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 225 were approved and released on December 30, 2026 (all 123 from producers and 102 for interviews), and the other 332 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -251,6 +251,15 @@ Changed from the slice 2 plan: the tag is `about`, one per line, in place of `kn
 - **Held to it**: when what you did next settles a claim, a host opens with it, quoting you. Once per claim, and at least 6 months apart. If it came true: stay humble, told you so, or joke. If it didn't: own it, explain what changed, or say you never said it (harder to pull off, and it costs the most when it misses).
 - **Only public things:** what you said on air, and deals, songs, albums and battles anybody could see. Before 2004, what you said on The Corner or Off the Record stays with their own listeners.
 - **Measured** (84 careers' worth of interviews, 10 years each): respect and hype per show move by 0.2 or less, and a host holds you to something in 6 to 9% of shows.
+
+### Openings and the first question
+
+Twenty of the 25 host openings are approved and released (December 30, 2026, by weaponxd253). IV0002, IV0008, IV0013, MM0030 and MM0033 wait for their replacement wording.
+
+- **One question at a time.** A host who opens with a question has to be on the way to the first one. `leads` names the questions an opening runs into: "was that skill, or was that luck?" is only said when "did you see it coming?" is next. `same` means the question your quoted answer was given to. The content check refuses an opening that asks something and has no `leads`. `any` is for a tease nobody would answer.
+- **Why you're there comes first.** After a comeback, a hit, a new sound or a quiet spell, the show often starts with a question about it (`leadWith` in `interview.js`). News comes before that: a scandal, something you said on record, a rival or a feud. This doesn't depend on which lines are released, and uses no game dice.
+- **What has to be true.** "You had a sound that worked" needs three releases before the change, with a hit or two good reviews among them, in another genre. "I hear trap in the new work" needs that work to be out. "Who was that about?" needs an answer that pointed at somebody without a name. After a hit, the host names the hit and not whatever came out last.
+- **Quotes.** Quotation marks inside your answer become single ones.
 
 ### Producer lines and the facts
 

@@ -13,7 +13,7 @@ import {label as labelOf,execOf} from './labels.js';
 import {person,head} from './industry.js';
 import {venue as room} from './live.js';
 import {writer as writerOf} from './writer-data.js';
-import {MEMORIES,recall} from './memories.js';
+import {COUNT,MEMORIES,recall} from './memories.js';
 import FACTS,* as Studio from './studio-facts.js';
 import {ENGINEERS} from './mixing.js';
 import {playable} from './content-format.js';
@@ -65,6 +65,8 @@ export const CHECKS={
   'sales-low':['The last record sold below plan',s=>(s.deal?.lastRatio??1)<.9],
   'big-label':['The label is big enough to have a board',s=>['sterling','crossline'].includes(s.deal?.label)],
   'early-manager':['Your manager joined in your first two years',s=>!!s.manager&&(s.manager.since??99)<=24],
+  'had-sound':['The sound you left had worked: three releases before the change, and a hit or two good reviews',s=>{const b=s.arc?.bet,x=b?s.songs.filter(q=>q.status==='released'&&q.releasedMonth<=b.month&&q.musicReception?.genre!==b.genre):[];return x.length>=3&&(x.some(q=>q.breakout)||x.filter(q=>(q.critic??0)>=70).length>=2);}],
+  'new-work':['Something in the new direction is out',s=>{const b=s.arc?.bet;return !!b&&s.songs.some(q=>q.status==='released'&&q.releasedMonth>=b.month&&q.musicReception?.genre===b.genre);}],
   'has-staff':['Somebody answers your phone',s=>!!s.manager||Object.values(s.team?.staff??{}).some(Boolean)],
   'coming-up':['Fewer than 100,000 fans',s=>s.fans<1e5],
   'not-famous':['Fewer than 20,000 fans',s=>s.fans<2e4],
@@ -114,15 +116,18 @@ export function ensure(state){const d=state.dialogue??={version:1};d.used??={};d
 export function names(state,ctx={}){
   const released=state.songs.filter(s=>s.status==='released'),song=ctx.song??released.at(-1),old=released.find(s=>s!==song&&state.month-s.releasedMonth>=36&&(s.critic??0)>=70),q=t=>t&&`"${t}"`;
   const all={stage:state.build.name?.trim(),producer:ctx.producer&&producerOf(ctx.producer)?.short,rival:ctx.rival&&rival(ctx.rival)?.name,song:q(song?.title),album:q(state.albums?.at(-1)?.title),city:state.build.scene,label:state.deal&&labelOf(state.deal.label)?.short,
-    manager:state.manager&&C.managerShort(state),venue:ctx.venue??state.live?.last?.where,years:state.month>=24?String(Math.floor(state.month/12)):null,genre:Music.GENRES[song?.musicReception?.genre]?.label.toLowerCase(),fans:state.fans>=1000?short(state.fans):null,old:q(old?.title),direction:state.arc?.bet?.label?.toLowerCase(),score:song?.critic!=null?String(song.critic):null,told:ctx.told,...ctx.vars};
+    manager:state.manager&&C.managerShort(state),venue:ctx.venue??state.live?.last?.where,years:state.month>=24?COUNT[Math.floor(state.month/12)]??String(Math.floor(state.month/12)):null,genre:Music.GENRES[song?.musicReception?.genre]?.label.toLowerCase(),fans:state.fans>=1000?short(state.fans):null,old:q(old?.title),direction:state.arc?.bet?.label?.toLowerCase(),score:song?.critic!=null?String(song.critic):null,told:ctx.told,...ctx.vars};
   return Object.fromEntries(Object.entries(all).filter(([,v])=>v));
 }
 const short=n=>n>=1e6?`${+(n/1e6).toFixed(1)} million`:`${Math.round(n/1000)},000`;
 export function eligible(entry,state,{kind,situation,speaker=null,region=null,bond=50,known={},ctx={}}){
   const year=E.year(state),who=personOf(state,speaker);
   return entry.kind===kind&&entry.situations.includes(situation)&&year>=entry.eraFrom&&(entry.eraTo==null||year<=entry.eraTo)&&V.fits(state,entry.text)&&(!entry.speakers?.length||entry.speakers.includes(speaker)||entry.speakers.includes(who))
-    &&(!entry.regions?.length||entry.regions.includes(region))&&(!entry.bond||bond>=entry.bond[0]&&bond<=entry.bond[1])&&!(clean&&entry.explicit)&&placeholders(entry.text).every(v=>known[v])&&holds(state,entry,{...ctx,speaker:who});
+    &&(!entry.regions?.length||entry.regions.includes(region))&&(!entry.bond||bond>=entry.bond[0]&&bond<=entry.bond[1])&&!(clean&&entry.explicit)&&placeholders(entry.text).every(v=>known[v])&&leads(entry,ctx)&&holds(state,entry,{...ctx,speaker:who});
 }
+// A host who opens with a question has to be on their way to the first one: `leads` names the questions it runs into, and
+// "same" is the question your quoted answer was given to. Anything else would leave you with two questions and one answer.
+export const leads=(entry,ctx)=>!entry.leads||ctx.lead!=null&&entry.leads.some(id=>id==='any'||(id==='same'?ctx.memory?.said!=null&&ctx.asked?.(ctx.memory.said)===ctx.lead:id===ctx.lead&&(id!=='rival'||!ctx.memory?.of||ctx.memory.of===ctx.rival)&&(id!=='breakout'||!ctx.memory||ctx.memory.key===ctx.big)));
 // One line, or null when nothing written fits. It is remembered, so nobody repeats themselves.
 export function pick(state,kind,situation,{speaker=null,region=null,bond=50,skill=50,...ctx}={}){
   const d=ensure(state),known=names(state,ctx),who=personOf(state,speaker),traits=traitsOf(who),place=region??producerOf(speaker)?.marketId??Music.hometown(state).id,now=state.month;
@@ -140,7 +145,7 @@ export function pick(state,kind,situation,{speaker=null,region=null,bond=50,skil
   if(personal(e))Studio.told(state,d,who,e.id);
   return {id:e.id,vars,kind,situation,speaker};
 }
-export const render=line=>{const e=byId.get(line.id);return e?e.text.replace(PLACEHOLDER,(_,v)=>line.vars[v]??''):null;};
+export const render=line=>{const e=byId.get(line.id);return e?e.text.replace(PLACEHOLDER,(_,v,at)=>{const x=line.vars[v]??'';return x&&at===0&&v==='years'?x[0].toUpperCase()+x.slice(1):x;}):null;};
 function keep(state,line,extra={}){if(!line)return null;const d=ensure(state),x={n:d.nextId++,month:state.month,...line,...extra};d.lines.push(x);d.lines.splice(0,Math.max(0,d.lines.length-KEEP));return x;}
 // One line from somebody, kept: what replies.js uses.
 export function speak(state,kind,situation,from,ctx={},extra={}){return entries.length?keep(state,pick(state,kind,situation,{speaker:from,...(producerOf(from)?{producer:from}:{}),...ctx}),{from,...extra}):null;}
@@ -172,10 +177,15 @@ export function onShow(state,{grade,venue}){
   if(since(state,'show',4)&&['S','A'].includes(grade))keep(state,pick(state,'social','show',{venue}),{where:'feed'});
 }
 // The opening of an interview: what the host says before the first question.
-export function onInterview(state,hosts,{outlet=null,old=true}={}){
+// Why the host has you on, most pressing first: a comeback, a hit, a new sound, a quiet spell, something you did before, or nothing.
+export function occasions(state,{old=true}={}){
+  const a=state.arc??{},h=a.history?.at(-1);
+  return [[h?.kind==='resurgence'&&state.month-h.month<8,'comeback'],[!!bigNow(state),'after-hit'],[a.bet&&state.month-a.bet.month<10,'new-direction'],[(a.moment??72)<45,'after-slump'],[old&&V.seeded(`old:${state.artistId??''}:${state.month}`)()<.6,'remember'],[true,'welcome']].filter(x=>x[0]).map(x=>x[1]);
+}
+const bigNow=state=>state.songs.findLast(s=>s.breakout&&state.month-s.releasedMonth<8);
+export function onInterview(state,hosts,{outlet=null,old=true,lead=null,rival=null,asked=null}={}){
   const list=[hosts].flat(),hostId=list[Math.floor(V.seeded(`host:${state.artistId??''}:${outlet??''}:${state.month}`)()*list.length)];
-  const a=state.arc??{},recent=state.songs.some(s=>s.breakout&&state.month-s.releasedMonth<8),h=a.history?.at(-1);
-  for(const [yes,s]of [[h?.kind==='resurgence'&&state.month-h.month<8,'comeback'],[recent,'after-hit'],[a.bet&&state.month-a.bet.month<10,'new-direction'],[(a.moment??72)<45,'after-slump'],[old&&V.seeded(`old:${state.artistId??''}:${state.month}`)()<.6,'remember'],[true,'welcome']]){if(!yes)continue;const line=pick(state,'interview',s,{speaker:hostId,outlet});if(line)return line;}
+  for(const s of occasions(state,{old})){const line=pick(state,'interview',s,{speaker:hostId,outlet,lead,asked,big:`song:${state.songs.findLast(x=>x.breakout)?.id}`,...(rival?{rival}:{}),...(s==='after-hit'?{song:bigNow(state)}:{})});if(line)return line;}
   return null;
 }
 // What the host says to an answer: caught saying the opposite, put off by it, or a reaction to the kind of answer it was.

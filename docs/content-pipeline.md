@@ -58,6 +58,8 @@ The lists of dated words and real names are short. They catch the obvious; the r
 
 A line that states a fact about the career names it in `needs`, such as `"needs":["three-together"]` for "we made this one already". It is only said when that is true. The names come from `CHECKS` in `dialogue.js`, and an unknown one fails the check. If a line needs something the list doesn't have, add the check first.
 
+An interview opening that ends in a question also lists `leads`: the interview questions it can run into. See "Openings and the first question" in `docs/dialogue-plan.md`.
+
 A line about the past says what it remembers in `about`, such as `"about":"session"`. The list is in `memories.js`. The game then only gives it to somebody who was there or could have heard, and nobody tells the same story twice. These lines can also use `{then}` (the older song) and `{ago}` ("last year", "three years ago"), or `{quote}` and `{show}` for something you said on air. A line about a secret writer is refused if it's written for fans, posts or interviews.
 
 Strong language needs `"explicit":true`. The game skips those lines when a player turns off **Strong language** in Settings, so a moment should always have a line without it too. Nobody swears on air: the check refuses it for interviews.

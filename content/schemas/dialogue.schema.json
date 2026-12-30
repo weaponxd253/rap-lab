@@ -120,6 +120,13 @@
           "about": {
             "type": "string"
           },
+          "leads": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
           "needs": {
             "type": "array",
             "items": {

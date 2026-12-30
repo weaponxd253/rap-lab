@@ -4,8 +4,8 @@ import * as E from './era.js';
 import {CAST,rival} from './rivals.js';
 import {producer as producerOf} from './beats.js';
 
-const q=t=>`"${t}"`,TOWN=['young-kade','tez','reggie-knox','dj-echo','mc-showtime'];
-const COUNT=['','','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
+const q=t=>`"${t.replace(/"/g,'\'')}"`,TOWN=['young-kade','tez','reggie-knox','dj-echo','mc-showtime'];
+export const COUNT=['','','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
 export const ago=months=>{const y=Math.floor(months/12);return months<12?'a few months back':y===1?'last year':`${COUNT[y]??y} years ago`;};
 // The small shows. Only people in town hear those, until there's an internet to put them on.
 const SHOWS={corner:['The Corner',['ray'],true],offrecord:['Off the Record',['mook','kai'],true],drop:['The Drop',['danny']],spill:['Spill Session',['tasha']],pulse:['Pulse 104 Mornings',['dana']]};
@@ -16,7 +16,9 @@ const together=(s,test)=>released(s).filter(x=>s.month-x.releasedMonth>=12&&test
 const hit=x=>x.breakout||(x.critic??0)>=82;
 // The last round with each rival, once it has had time to settle.
 const rounds=(s,winner)=>CAST.flatMap(r=>{const x=s.rivals?.rel?.[r.id]?.rounds?.at(-1);return x&&x.winner===winner&&s.month-x.month>=4?[{key:`round:${r.id}:${x.month}`,month:x.month,public:true,of:r.id,vars:{rival:r.name,ago:ago(s.month-x.month)}}]:[];});
-const quotes=s=>(s.media?.press??[]).filter(p=>p.quote&&p.quote.length<=110&&SHOWS[p.outlet]&&s.month>p.month&&s.month-p.month<=18).map(p=>{const [show,hosts,small]=SHOWS[p.outlet];return {key:`quote:${p.outlet}:${p.month}`,month:p.month,public:true,small:!!small,outlet:p.outlet,who:hosts,vars:{quote:q(p.quote),show}};});
+const quotes=s=>(s.media?.press??[]).filter(p=>p.quote&&p.quote.length<=110&&SHOWS[p.outlet]&&s.month>p.month&&s.month-p.month<=18).map(p=>{const [show,hosts,small]=SHOWS[p.outlet];return {key:`quote:${p.outlet}:${p.month}`,month:p.month,public:true,small:!!small,outlet:p.outlet,who:hosts,said:p.quote,vars:{quote:q(p.quote),show}};});
+// Answers that point at somebody without naming them. Anything else, or anything with a name in it, isn't worth asking "who?" about.
+export const SOMEBODY=['A fluke? Tell them to drop something. I\'ll wait.','Funny. The people saying that have three writers on every song.','Anybody who needs a ghostwriter to say "hello." They know who they are.','Lost a couple of friends. Found out who the real ones were.'];
 // A writer nobody has been told about. Theirs to know, and the producers' who were in the room.
 const hidden=(s,test)=>released(s).flatMap(x=>(x.lyricDraft?.hires??[]).filter(h=>!h.credited).map(h=>({x,h,f:s.writers?.secrets?.[h.id]??{}}))).filter(test).map(({x,h})=>({...about(s,x),key:`secret:${h.id}`,writer:h.writerId,producers:producersOf(x)}));
 
@@ -31,6 +33,7 @@ export const MEMORIES={
   'battle-won':{label:'You won the last round',uses:['rival','ago'],all:s=>rounds(s,'you')},
   'battle-lost':{label:'You lost the last round',uses:['rival','ago'],all:s=>rounds(s,'them')},
   quote:{label:'Something you said on another show',uses:['quote','show'],all:quotes},
+  'quote-somebody':{label:'Something you said on another show about somebody you didn\'t name',uses:['quote','show'],all:s=>quotes(s).filter(m=>SOMEBODY.includes(m.said))},
   'said-here':{label:'Something you said on this show',uses:['quote','show'],all:quotes},
   opened:{label:'Kade opened a show for you',uses:[],all:s=>s.rivals?.rel?.['young-kade']?.flags?.opened?[{key:'opened',month:0,who:['young-kade'],vars:{}}]:[]},
   'secret-kept':{label:'They wrote for you, and nobody knows',secret:true,uses:['then','ago'],all:s=>hidden(s,({f})=>f.out==null&&f.warned==null).map(m=>({...m,who:[m.writer]}))},
@@ -51,6 +54,6 @@ export function knows(state,person,m){
 export function recall(state,kind,person,{onAir=false,outlet=null,song=null}={}){
   const M=MEMORIES[kind];if(!M||!person||onAir&&M.secret)return [];
   return M.all(state).filter(m=>knows(state,person,m)&&!(song&&m.key===`song:${song.id}`)
-    &&(kind!=='said-here'||m.outlet===outlet)&&(kind!=='quote'||m.outlet!==outlet)
+    &&(kind!=='said-here'||m.outlet===outlet)&&(!['quote','quote-somebody'].includes(kind)||m.outlet!==outlet)
     &&(!m.of||!rival(person)||m.of===person)).sort((a,b)=>b.month-a.month);
 }
