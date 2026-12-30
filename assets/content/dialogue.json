@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "entries": [
     {"id":"RC2-PR0001","version":1,"status":"released","kind":"producer","situations":["weak-hook"],"voices":["patient","veteran"],"text":"You got the verses sitting right in the pocket. That hook, though? We gotta find something better.","eraFrom":1984,"eraTo":null,"regions":["los-angeles","oakland"],"released":2},
     {"id":"RC2-PR0018","version":1,"status":"released","kind":"producer","situations":["weak-delivery"],"voices":["playful"],"text":"Nah, run that back. You heard what happened halfway through, right?","eraFrom":1984,"eraTo":null,"regions":[],"released":2},
@@ -86,6 +86,12 @@
     {"id":"RC2-IR0073","version":1,"status":"released","kind":"interview","situations":["dodged"],"voices":[],"speakers":["tasha"],"text":"Look at you dancing around that question. You wanna try answering it this time?","eraFrom":1984,"eraTo":null,"regions":[],"released":4},
     {"id":"RC2-IR0074","version":1,"status":"released","kind":"interview","situations":["too-humble"],"voices":[],"speakers":["tasha"],"text":"That was very sweet. I'm going to need you to stop that.","eraFrom":1984,"eraTo":null,"regions":[],"released":4},
     {"id":"RC2-IR0075","version":1,"status":"released","kind":"interview","situations":["turned-off"],"voices":[],"speakers":["dana"],"text":"I understand it gets attention. I'm asking what you think.","eraFrom":1984,"eraTo":null,"regions":[],"released":4},
-    {"id":"RC2-IR0076","version":1,"status":"released","kind":"interview","situations":["turned-off"],"voices":[],"speakers":["dana"],"text":"Let's leave the name-calling to the shows that need it.","eraFrom":1984,"eraTo":null,"regions":[],"released":4}
+    {"id":"RC2-IR0076","version":1,"status":"released","kind":"interview","situations":["turned-off"],"voices":[],"speakers":["dana"],"text":"Let's leave the name-calling to the shows that need it.","eraFrom":1984,"eraTo":null,"regions":[],"released":4},
+    {"id":"RC2-HT0001","version":1,"status":"released","kind":"interview","situations":["denied"],"voices":[],"speakers":["kai"],"text":"Come on. I have it on tape. I'd have respected \"I changed my mind.\"","eraFrom":1984,"eraTo":null,"regions":[],"released":5},
+    {"id":"RC2-HT0002","version":1,"status":"released","kind":"interview","situations":["denied"],"voices":[],"speakers":["dana"],"text":"I have the recording right here. I'm giving you a chance to own it, and I'd take it.","eraFrom":1984,"eraTo":null,"regions":[],"released":5},
+    {"id":"RC2-HT0003","version":1,"status":"released","kind":"interview","situations":["caught"],"voices":[],"speakers":["kai"],"text":"That's not what you said on {show}. I don't mind you changing. I mind you acting like you didn't.","eraFrom":1984,"eraTo":null,"regions":[],"released":5},
+    {"id":"RC2-HT0004","version":1,"status":"released","kind":"interview","situations":["caught"],"voices":[],"speakers":["kai"],"text":"You told {show} the opposite. So one of us got the version you thought we wanted.","eraFrom":1984,"eraTo":null,"regions":[],"released":5},
+    {"id":"RC2-HT0005","version":1,"status":"released","kind":"interview","situations":["dodged"],"voices":[],"speakers":["dana"],"text":"I noticed you didn't answer. The people listening noticed too.","eraFrom":1984,"eraTo":null,"regions":[],"released":5},
+    {"id":"RC2-HT0006","version":1,"status":"released","kind":"interview","situations":["dodged"],"voices":[],"speakers":["dana"],"text":"You're allowed to say you'd rather not talk about it. I'd respect that more.","eraFrom":1984,"eraTo":null,"regions":[],"released":5}
   ]
 }

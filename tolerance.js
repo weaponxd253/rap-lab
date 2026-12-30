@@ -1,7 +1,7 @@
 // What each host puts up with (docs/dialogue-plan.md). Hosts used to like or dislike a whole kind of answer, all by the same
 // amount. Here each has their own taste, by the answer you give: how much they like it (up to 1) or mind it (down to -1.5).
 // Pure rules. Switched off, hosts judge by the likes and dislikes in interview.js, as they always did.
-export const TOLERANCE={on:false};
+export const TOLERANCE={on:true};   // on since December 30, 2026
 export const HARD=-1.25;   // from here on a host is really put out, and cools on you for the rest of the show
 export const TASTE={
   // Authenticity and respect. A jab at somebody who came at you first is fair; going after people for nothing isn't.

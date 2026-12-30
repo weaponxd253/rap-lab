@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: the first 86 were approved and released on December 30, 2026 (10 from producers and all 76 from slice 5), and the other 471 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: the first 92 were approved and released on December 30, 2026 (10 from producers and 82 for interviews), and the other 465 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -254,7 +254,7 @@ Changed from the slice 2 plan: the tag is `about`, one per line, in place of `kn
 
 ### What each host puts up with
 
-weaponxd253's idea. `tolerance.js`, **switched off** (`TOLERANCE.on`) until it's been played with. Off, every interview plays exactly as before.
+weaponxd253's idea. `tolerance.js`, **on since December 30, 2026** (`TOLERANCE.on`). Off, every interview plays exactly as before.
 
 | Host | Appreciates | Minds |
 | --- | --- | --- |
@@ -268,7 +268,7 @@ weaponxd253's idea. `tolerance.js`, **switched off** (`TOLERANCE.on`) until it's
 - A full like or dislike moves the odds and the pay by what it always did. Smaller and bigger ones scale from there, and the button says which ("isn't big on this", "really won't like this").
 - Really putting a host off cools them for the rest of the show: what they like counts half.
 - **Measured** (70 careers, five ways of answering): average respect moves by 1.3 or less per show and hype by 3.2 or less. Going after people now cools Dana in 67% of her shows.
-- Six new drafts (`host-taste-001`): Kai on contradictions and denials, Dana on dodges and denials. Until they're approved, the hosts use their usual words. While it's on, Kai's two lines about polite answers, Danny's about dodging and Tasha's about sweetness aren't used.
+- Six new lines (`host-taste-001`): Kai on contradictions and denials, Dana on dodges and denials. While it's on, Kai's two lines about polite answers, Danny's about dodging and Tasha's about sweetness aren't used.
 
 ### The plan
 
