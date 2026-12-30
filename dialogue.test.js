@@ -110,3 +110,28 @@ test('strong language can be switched off, and is never on air',()=>{
   using([entry('F1','producer','great-record',{explicit:true})],()=>{const s=past();D.setClean(true);try{assert.equal(D.pick(s,'producer','great-record',{speaker:'metro'}),null);}finally{D.setClean(false);}assert.ok(D.pick(s,'producer','great-record',{speaker:'metro'}));});
   for(const e of drafts){assert.equal(RU.STRONG.test(e.text),!!e.explicit,e.id);if(e.explicit)assert.notEqual(e.kind,'interview',e.id);}
 });
+
+test('the people around the music call when they have a reason, and have a face',()=>{
+  const all=['andrea-wells','marcus-vega','curtis-walker','mc-showtime','theo-banks','naomi-cross','ray-voss','ken'];
+  for(const who of all){const x=D.sender(past(),who);assert.ok(x?.name&&x.portraits,who);assert.ok(drafts.filter(e=>e.speakers?.includes(who)).length>=2,who);}
+  using([entry('B1','business','advice',{speakers:['andrea-wells']}),entry('B2','business','mix',{speakers:['ken']})],()=>{
+    const s=past();s.dialogue=null;s.deal=null;s.labels=null;s.songs.forEach(x=>{x.mix={by:'room'};});const m=s.month,call=()=>{for(let i=0;i<8;i++){s.month=m+i;const x=D.monthly(s);if(x)return x;}return null;};assert.equal(call(),null,'no reason to call');
+    s.songs[0].status='recorded';s.songs[0].mix={by:'ken'};assert.equal(call()?.from,'ken');
+  });
+});
+test('an old record people still play is remembered at ten years, and once',()=>{
+  using([entry('A1','social','anniversary',{text:'{song} is old now.'})],()=>{
+    const s=past(),x=s.songs[0];s.dialogue=null;Object.assign(x,{status:'released',critic:88,releasedMonth:0});s.songs=[x];s.month=119;D.monthly(s);assert.equal(D.lines(s,'feed').length,0);
+    s.month=120;D.monthly(s);assert.equal(D.lines(s,'feed').length,1);s.month=121;D.monthly(s);assert.equal(D.lines(s,'feed').length,1);
+  });
+});
+test('a signing, a first good show and a trophy each get a call',()=>{
+  using(['signed','first-show','award'].map((x,i)=>entry(`G${i}`,'turns',x)),()=>{
+    const base=()=>{const s=past();Object.assign(s,{dialogue:null,deal:null,arc:null,seasons:null});s.live&&(s.live.last=null);return s;};
+    const kind=s=>{D.monthly(s);return s.dialogue?.lines.at(-1)?.situation;};
+    let s=base();s.deal={label:'sterling',signed:s.month,satisfaction:50};assert.equal(kind(s),'signed');
+    s=base();s.stats.shows=1;s.live={...s.live,last:{month:s.month,grade:'A',venue:'underground'}};assert.equal(kind(s),'first-show');
+    s=base();s.seasons={awards:[{year:2030,win:true}],yearStart:{month:s.month}};assert.equal(kind(s),'award');
+    s=base();s.seasons={awards:[{year:2030,win:false}],yearStart:{month:s.month}};assert.notEqual(kind(s),'award');
+  });
+});

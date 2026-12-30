@@ -154,7 +154,7 @@ export function hash(v){const t=JSON.stringify(v);let h=2166136261;for(let i=0;i
 
 // ---------- targets ----------
 export const TARGETS={lyrics:{'two-bar':[600,3000],'four-bar':[300,1500],hook:[150,750],story:[60,300],freestyle:[200,1000],diss:[100,500],'intro+outro':[80,400]},
-  dialogue:{producer:150,studio:100,rivalry:150,interview:150,label:100,management:80,collab:100,promoter:80,fans:150,social:200,friends:100,secrets:40,turns:100},
+  dialogue:{producer:150,studio:100,rivalry:150,interview:150,label:100,management:80,collab:100,promoter:80,fans:150,social:200,friends:100,secrets:40,business:60,turns:100},
   instrumentals:{'old-school':10,'boom-bap':16,'west-coast':12,southern:10,trap:16,melodic:12,drill:8,conscious:8,'jazz-rap':8,experimental:8,club:8,cinematic:4}};
 
 // ---------- the generation prompt ----------

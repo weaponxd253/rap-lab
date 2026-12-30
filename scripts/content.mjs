@@ -18,7 +18,7 @@ export const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const json=async f=>JSON.parse(await readFile(f,'utf8')),there=f=>access(f).then(()=>true,()=>false),pretty=v=>JSON.stringify(v,null,2)+'\n';
 // One entry to a line: a review of a pack reads like a list, in the Studio and in a diff.
 export const packText=p=>{const {entries,...head}=p;return `${JSON.stringify(head,null,2).slice(0,-2)},\n  "entries": [\n${entries.map(e=>`    ${JSON.stringify(e)}`).join(',\n')}\n  ]\n}\n`;};
-export const PACK_PATH=/^(lyrics\/(verses|hooks|storytelling|freestyle|diss)|dialogue\/(producers|rivals|executives|interviews|promoters|fans|friends|secrets)|events|instrumentals)\/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)?\.json$|^(events|instrumentals)\/[A-Za-z0-9_-]+\.json$/;
+export const PACK_PATH=/^(lyrics\/(verses|hooks|storytelling|freestyle|diss)|dialogue\/(producers|rivals|executives|interviews|promoters|fans|friends|secrets|business)|events|instrumentals)\/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)?\.json$|^(events|instrumentals)\/[A-Za-z0-9_-]+\.json$/;
 export async function loadAll(root=ROOT){
   const dir=join(root,'content'),manifest=await json(join(dir,'manifests/manifest.json')),packs=[];
   for(const p of manifest.packs){if(!PACK_PATH.test(p.path))throw new Error(`Bad pack path: ${p.path}`);packs.push({...p,data:await json(join(dir,p.path))});}
@@ -74,7 +74,7 @@ export async function release(lib,{date=new Date().toISOString().slice(0,10)}={}
   return {version:v,fresh,lyrics:ly.length,dialogue:out('dialogue').length};
 }
 // Who has something to say, and when. Counts what each person could ever say; regional lines count for people from there.
-export const CAST_FOR={producer:PRODUCERS.map(p=>p.id),studio:PRODUCERS.map(p=>p.id),rivalry:RIVALS.map(r=>r.id),collab:RIVALS.map(r=>r.id),interview:Object.keys(HOSTS),label:Object.values(LABEL_EXECS),management:['julian-hale'],promoter:['reggie-knox']};
+export const CAST_FOR={producer:PRODUCERS.map(p=>p.id),studio:PRODUCERS.map(p=>p.id),rivalry:RIVALS.map(r=>r.id),collab:RIVALS.map(r=>r.id),interview:Object.keys(HOSTS),label:Object.values(LABEL_EXECS),management:['julian-hale'],promoter:['reggie-knox'],business:[]};
 export function coverage(lib,{want=3}={}){
   const all=ofType(lib,'dialogue').filter(e=>e.status!=='archived'),out=[];
   for(const [kind,k]of Object.entries(D.KINDS))for(const s of k.situations){

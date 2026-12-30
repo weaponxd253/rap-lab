@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 and 2 are built**, apart from releasing lines: nobody has reviewed them yet, so all 259 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 3 are built**, apart from releasing lines: nobody has reviewed them yet, so all 259 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -217,6 +217,17 @@ weaponxd253 rated the draft lines on December 30, 2026: character personality 8.
 - **Measured** over 84 careers of 20 years for each way of answering (off, walk, take, push). Every path stayed balanced. Offers were then made rarer, to about one every 18 months, and the diss specialist, who had moved the most, was run again with 40 careers each: 48% last 20 years with it off, 43% always taking, 45% always pushing. That is within chance.
 
 Changed from the slice 2 plan: the tag is `about`, one per line, in place of `knows` and `heard`. Who hears a line follows from its kind. The list of promises and things you confide waits for slice 3, because until you can answer there is nothing to promise.
+
+### Slice 3 as built
+
+157 new drafts in three batches, `more-crowd-001`, `more-people-001` and `more-business-001`. 416 lines are now waiting for review.
+
+- **New moments:** a signing, a first good show and an award (`turns`), a record people still play turning ten, twenty or thirty (`social`, `anniversary`), and a new kind, `business`: legal advice, good and bad rooms, being scouted, a manager courting you, and a mix coming back.
+- **Eight people who had no lines:** Andrea Wells, Marcus Vega, Curtis Walker, MC Showtime, Theo Banks, Naomi Cross, Ray Voss and Ken Aoki. Each calls only with a reason, at most once a year. The 12 writers got theirs in slice 2.
+- **Home:** six of the crowd lines belong to one city.
+- **Years:** 11 lines belong to certain years, from taping the radio to a video of a grandmother dancing.
+- Posts about a show no longer wait for posts about a release.
+- **Measured** (14 careers of 15 years): "fans love it" is silent 33% of the time, down from 76%. "Record felt repeated" 52%, from 81%. Talk after a release and talk after a show went from 63% and 78% to about none. A worn-out friend went from 37% to none.
 
 ### The plan
 
