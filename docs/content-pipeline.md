@@ -58,6 +58,8 @@ The lists of dated words and real names are short. They catch the obvious; the r
 
 A line that states a fact about the career names it in `needs`, such as `"needs":["three-together"]` for "we made this one already". It is only said when that is true. The names come from `CHECKS` in `dialogue.js`, and an unknown one fails the check. If a line needs something the list doesn't have, add the check first.
 
+A line about the past says what it remembers in `about`, such as `"about":"session"`. The list is in `memories.js`. The game then only gives it to somebody who was there or could have heard, and nobody tells the same story twice. These lines can also use `{then}` (the older song) and `{ago}` ("last year", "three years ago"), or `{quote}` and `{show}` for something you said on air. A line about a secret writer is refused if it's written for fans, posts or interviews.
+
 `npm run content -- coverage` shows how many lines each person has for each moment, drafts included, and which moments go quiet in which years.
 
 You meet it after a take (the producer), when a record comes out or a show goes well (the feed), at the start of an interview, and at most once a month on the phone.

@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slice 1 is built**, apart from releasing lines: nobody has reviewed them yet, so all 160 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 and 2 are built**, apart from releasing lines: nobody has reviewed them yet, so all 207 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -198,6 +198,16 @@ A secret never goes in a public line until `scandal.js` says it is out. A test w
 - **Tools.** `npm run content -- coverage` shows who is short of lines. The Content Studio shows what each line needs.
 
 Still to come in slice 1: applying the review and releasing the approved lines.
+
+### Slice 2 as built
+
+- **What people remember.** `memories.js` lists 15 things a line can be about: sessions together, your first song, hits, the last round with a rival, something you said on air, Kade opening a show, and four about secret writers. Each is read from where the career already keeps it, so old careers have a past straight away. A line names one in `about`.
+- **Who knows.** Session memories belong to the producers who were there. Public ones reach everybody, a month later before 2004. Before then a small show is only heard in town and by rivals, who listen out for you.
+- **Secrets.** Only the writer, and producers from that session, can mention a hidden writer, and never in public. When somebody starts asking, the writer calls you. A test tries every secret line, in every kind of moment, on everybody.
+- **Once each.** Nobody brings up the same thing twice. The save keeps the last 80 as short IDs.
+- **47 new draft lines**, for the studio, friends, rivals, hosts, label heads and writers. They are in the review with the first 160.
+
+Changed from the plan: the tag is `about`, one per line, in place of `knows` and `heard`. Who hears a line follows from its kind. The list of promises and things you confide waits for slice 3, because until you can answer there is nothing to promise.
 
 ### The plan
 

@@ -52,3 +52,50 @@ test('hosts, rivals and labels never use words from a later year',()=>{
     for(const l of L.LABELS)for(const k of ['great','good','bad'])ways.push([l.id,[V.inYear(s,...l[k])]]);
     for(const [id,list]of ways){if(!(list.length||id==='bishop'||id==='young-kade'))assert.fail(`${id} has nothing to say in ${year}`);for(const t of list)assert.ok(!modern.test(t),`${id} in ${year}: ${t}`);}}
 });
+
+// ---------- who knows what (memories.js) ----------
+const M=await import('./memories.js'),{WRITERS}=await import('./writer-data.js'),RU=await import('./content/rules.js');
+const EVERYONE=[...PRODUCERS.map(p=>p.id),...R.ROSTER.map(r=>r.id),...Object.keys(I.HOSTS),...L.LABELS.map(l=>`exec:${l.id}`),...WRITERS.map(w=>w.id),'julian-hale','reggie-knox','dj-echo','curtis-walker','naomi-cross','ray-voss'];
+// A ten-year career with a bit of everything in it, and one song somebody else wrote.
+function past({hire={},startYear=2010}={}){
+  const s=career(startYear),song=(id,month,more={})=>({id,title:`Song ${id}`,status:'released',releasedMonth:month,critic:65,type:'lyrical',beat:{id:'q',producer:'metro'},...more});
+  s.month=120;s.songs=[song(1,5),song(2,40,{breakout:true,critic:88,label:'neon'}),song(3,60,{critic:40}),song(4,80,{title:'The Hidden One',beat:{id:'q',producer:'otis'},lyricDraft:{sections:[],hires:[{id:'h1',writerId:'ezra-vance',kind:'full',credited:false,...hire}]}})];
+  s.deal={label:'neon',satisfaction:50};s.media={...I.ensureMedia(s),press:[{month:110,outlet:'offrecord',quote:'I said what I said.'},{month:112,outlet:'pulse',quote:'Ask me next year.'}]};
+  Object.assign(R.relation(s,'king-dre'),{intensity:50,rounds:[{month:100,winner:'you'}]});Object.assign(R.relation(s,'crash'),{rounds:[{month:101,winner:'them'}]});
+  return s;
+}
+test('a secret writer is never mentioned to, by or in front of anyone who wasn\'t there',()=>{
+  const lines=[...drafts,...D.KIND_IDS.flatMap(k=>D.KINDS[k].situations.flatMap((x,i)=>['secret-kept','secret-asked','secret-room','secret-out'].map(about=>entry(`Z-${k}-${i}-${about}`,k,x,{about,text:'About {then}.'}))))].map(e=>({...e,status:'released',eraFrom:1984,eraTo:null}));
+  let said=0;for(const file of [{},{warned:119},{out:119}])for(const e of lines.filter(e=>M.MEMORIES[e.about]?.secret))using([e],()=>{for(const who of EVERYONE){
+    const s=past();s.writers={...s.writers,secrets:{h1:{...file}}};const x=D.pick(s,e.kind,e.situations[0],{speaker:who,producer:who,outlet:'corner'});if(!x)continue;said++;
+    assert.ok(!D.ON_AIR.includes(e.kind),`${e.id} in public`);assert.ok(['ezra-vance','otis'].includes(who),`${who} said ${e.id}`);
+    assert.equal(who,e.about==='secret-room'?'otis':'ezra-vance',e.id);}});
+  assert.ok(said>20,`only ${said} were said at all`);
+  const s=past({hire:{credited:true}});for(const k of M.MEMORY_IDS.filter(k=>M.MEMORIES[k].secret))assert.equal(M.MEMORIES[k].all(s).length,0,'nothing secret about a credit');
+});
+test('people bring up what they were there for, or what reached them',()=>{
+  const s=past(),keys=(k,who,o)=>M.recall(s,k,who,o).map(m=>m.key);
+  assert.deepEqual(keys('session','metro'),['song:1']);assert.deepEqual(keys('session','tez'),[]);assert.deepEqual(keys('session-hit','metro'),['song:2']);assert.deepEqual(keys('session-flop','metro'),['song:3']);
+  assert.deepEqual(keys('battle-won','king-dre'),['round:king-dre:100']);assert.deepEqual(keys('battle-won','crash'),[],'a rival talks about their own rounds');assert.deepEqual(keys('battle-lost','tez'),['round:crash:101']);
+  assert.deepEqual(keys('said-here','kai',{outlet:'offrecord',onAir:true}),['quote:offrecord:110']);assert.deepEqual(keys('quote','kai',{outlet:'offrecord',onAir:true}),['quote:pulse:112']);
+  assert.deepEqual(keys('hit-here','cherise-vega').length,1);s.deal.label='sterling';assert.equal(keys('hit-here','cherise-vega').length,0);
+  const old=past({startYear:1984});assert.equal(M.recall(old,'quote','cherise-vega').some(m=>m.outlet==='offrecord'),false,'a small show stays in town before the internet');assert.ok(M.recall(old,'quote','king-dre').some(m=>m.outlet==='offrecord'));
+});
+test('nobody tells the same story twice',()=>{
+  using([entry('S1','studio','remember',{about:'session',text:'About {then}, {ago}.'}),entry('S2','studio','remember',{about:'session',text:'{then} again, {ago}.'})],()=>{
+    const s=past(),x=D.pick(s,'studio','remember',{speaker:'metro'});assert.match(D.render(x),/"Song 1"/);assert.match(D.render(x),/nine years ago/);
+    s.month+=60;assert.equal(D.pick(s,'studio','remember',{speaker:'metro'}),null);
+    const again=JSON.parse(JSON.stringify(s));assert.equal(D.pick(again,'studio','remember',{speaker:'metro'}),null,'and the save remembers');
+  });
+});
+test('a writer calls when somebody starts asking, and has a name on the phone',()=>{
+  using([entry('W1','secrets','asked',{about:'secret-asked',text:'About {then}.'})],()=>{const s=past();s.writers={...s.writers,secrets:{h1:{warned:120}}};const x=D.monthly(s);assert.equal(x?.from,'ezra-vance');assert.equal(D.sender(s,x.from).name,'Ezra Vance');assert.equal(D.monthly(s),null,'once');});
+});
+test('an old save has nothing to forget and nothing breaks',()=>{
+  const s=past();s.dialogue={version:1,used:{},lines:[],nextId:4};delete s.media;delete s.writers;for(const k of M.MEMORY_IDS)for(const w of EVERYONE)M.recall(s,k,D.personOf(s,w));D.install(drafts,{allowDrafts:true});try{for(let m=0;m<24;m++){s.month++;D.monthly(s);}}finally{D.install([]);}assert.ok(Array.isArray(s.dialogue.raised));
+});
+test('the content check refuses a secret said out loud, and words with nothing behind them',async()=>{
+  const schema=JSON.parse(await readFile('content/schemas/taxonomies.json','utf8').catch(()=>'{}')),bad=e=>RU.validate('dialogue',[{...entry('RC2-XX0001','secrets','kept'),status:'draft',regions:[],voices:[],source:{kind:'written'},...e}],{schema}).filter(x=>x.level==='error').map(x=>x.rule);
+  assert.ok(bad({kind:'social',situations:['show'],about:'secret-kept',text:'About {then}.'}).includes('secret'));assert.ok(bad({text:'Hello there.'}).includes('secret'));
+  assert.ok(bad({kind:'friends',situations:['check-in'],text:'About {then}.'}).includes('variables'));assert.ok(bad({about:'nothing',text:'Hello there.'}).includes('metadata'));assert.deepEqual(bad({about:'secret-kept',text:'About {then}.'}),[]);
+});

@@ -88,6 +88,30 @@
     {
       "type": "lyrics",
       "path": "lyrics/hooks/hooks-003.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/producers/memories-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/friends/memories-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/rivals/memories-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/interviews/memories-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/executives/memories-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/secrets/memories-001.json"
     }
   ]
 }
