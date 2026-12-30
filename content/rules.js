@@ -52,6 +52,7 @@ export function similar(entries,against=entries){
 // Words that make a line strong language. It needs explicit: true, so a player can switch it off, and nobody swears on the radio.
 export const STRONG=/\b(damn|goddamn|hell|shit\w*|bullshit|ass|asses|pissed|bitch\w*|bastard\w*|fuck\w*)\b/i;
 const M_TOLD=e=>e.kind==='answers'&&e.situations.every(s=>s==='asked-after');
+const HELD=e=>e.kind==='interview'&&e.situations.every(s=>s.startsWith('held-')),CAUGHT=e=>e.kind==='interview'&&e.situations.every(s=>s==='caught');
 const MEMORY_WORDS=new Set(['then','ago','quote','show']);
 const isList=(v,ok)=>Array.isArray(v)&&v.every(x=>typeof x==='string'&&(!ok||ok(x)));
 export function validate(type,entries,{schema,existing=[],released={},instrumentals=null,producers=PRODUCERS.map(p=>p.id),files=null,licenses=null,importing=false}={}){
@@ -122,8 +123,9 @@ export function validate(type,entries,{schema,existing=[],released={},instrument
     if(M?.secret&&ON_AIR.includes(e.kind))err('secret','A secret can\'t be said where the public hears it.');
     if(e.kind==='secrets'&&!M?.secret)err('secret','Say which secret it is about, so only the people who know can say it.');
     if((e.situations.includes('remember'))&&!M)err('metadata','Say what they remember, in "about".');
-    for(const v of placeholders(e.text))if(MEMORY_WORDS.has(v)&&!M?.uses.includes(v))err('variables',`{${v}} needs something to be about.`);
+    for(const v of placeholders(e.text))if(MEMORY_WORDS.has(v)&&!M?.uses.includes(v)&&!(HELD(e)&&v!=='then')&&!(CAUGHT(e)&&v==='show'))err('variables',`{${v}} needs something to be about.`);
     if(placeholders(e.text).includes('told')&&!M_TOLD(e))err('variables','{told} is only for asking after something you told them.');
+    if(placeholders(e.text).includes('since')&&!HELD(e))err('variables','{since} is only for holding somebody to what they said.');
     if(!isList(e.needs??[],n=>!!CHECKS[n]))err('metadata',`Can only need: ${Object.keys(CHECKS).join(', ')}.`);
     for(const v of placeholders(e.text))if(!VARIABLES[v])err('variables',`{${v}} isn't something the game can fill in.`);
     if(/[{}]/.test(e.text.replace(/\{[a-z]+\}/g,'')))err('variables','A placeholder is broken. Write it like {song}.');

@@ -164,6 +164,10 @@
     {
       "type": "dialogue",
       "path": "dialogue/answers/answers-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/interviews/on-record-001.json"
     }
   ]
 }

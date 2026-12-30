@@ -23,7 +23,7 @@ export const KINDS={
   producer:{label:'Producer feedback',folder:'producers',situations:['weak-hook','strong-hook','strong-verse','weak-delivery','worn-out','repeating','great-record','rough-record']},
   studio:{label:'Studio conversation',folder:'producers',situations:['late-night','first-time','new-direction','small-talk','remember','clash','made-up','opening-up']},
   rivalry:{label:'Rivalry exchange',folder:'rivals',situations:['taunt','respect','you-won','they-won','remember']},
-  interview:{label:'Interview opening',folder:'interviews',situations:['welcome','after-hit','after-slump','new-direction','comeback','remember']},
+  interview:{label:'Interview opening',folder:'interviews',situations:['welcome','after-hit','after-slump','new-direction','comeback','remember','held-kept','held-broke','caught','turned-off','landed','landed-joke','landed-bold','landed-real','missed']},
   label:{label:'Label conversation',folder:'executives',situations:['pleased','worried','patient','remember']},
   management:{label:'Management discussion',folder:'executives',situations:['money','overwork','plateau','good-year']},
   collab:{label:'Collaboration request',folder:'rivals',situations:['interested','not-yet']},
@@ -39,7 +39,7 @@ export const KINDS={
 export const KIND_IDS=Object.keys(KINDS);
 // What a line can call things. A line whose names don't exist yet in this career is never picked.
 export const VARIABLES={stage:'Your stage name',producer:'The producer\'s name',rival:'The rival\'s name',song:'The song it is about',album:'Your latest album',city:'Your home city',label:'Your label',manager:'Your manager',venue:'The last venue you played',years:'Years since you started',genre:'Your sound now',fans:'How many fans you have',old:'One of your older songs',direction:'The new direction',score:'The last review score',
-  then:'The older song they remember',ago:'How long ago it was',quote:'What you said on air',show:'The show you said it on',told:'What you told them, when they ask about it later'};
+  then:'The older song they remember',ago:'How long ago it was',quote:'What you said on air',show:'The show you said it on',told:'What you told them, when they ask about it later',since:'What you did after you said it'};
 export const PLACEHOLDER=/\{([a-z]+)\}/g;
 export const placeholders=text=>[...text.matchAll(PLACEHOLDER)].map(m=>m[1]);
 // How somebody talks. A line written for a trait suits everyone who has it.
@@ -110,7 +110,7 @@ export function ensure(state){const d=state.dialogue??={version:1};d.used??={};d
 export function names(state,ctx={}){
   const released=state.songs.filter(s=>s.status==='released'),song=ctx.song??released.at(-1),old=released.find(s=>s!==song&&state.month-s.releasedMonth>=36&&(s.critic??0)>=70),q=t=>t&&`"${t}"`;
   const all={stage:state.build.name?.trim(),producer:ctx.producer&&producerOf(ctx.producer)?.short,rival:ctx.rival&&rival(ctx.rival)?.name,song:q(song?.title),album:q(state.albums?.at(-1)?.title),city:state.build.scene,label:state.deal&&labelOf(state.deal.label)?.short,
-    manager:state.manager&&C.managerShort(state),venue:ctx.venue??state.live?.last?.where,years:state.month>=24?String(Math.floor(state.month/12)):null,genre:Music.GENRES[song?.musicReception?.genre]?.label.toLowerCase(),fans:state.fans>=1000?short(state.fans):null,old:q(old?.title),direction:state.arc?.bet?.label?.toLowerCase(),score:song?.critic!=null?String(song.critic):null,told:ctx.told};
+    manager:state.manager&&C.managerShort(state),venue:ctx.venue??state.live?.last?.where,years:state.month>=24?String(Math.floor(state.month/12)):null,genre:Music.GENRES[song?.musicReception?.genre]?.label.toLowerCase(),fans:state.fans>=1000?short(state.fans):null,old:q(old?.title),direction:state.arc?.bet?.label?.toLowerCase(),score:song?.critic!=null?String(song.critic):null,told:ctx.told,...ctx.vars};
   return Object.fromEntries(Object.entries(all).filter(([,v])=>v));
 }
 const short=n=>n>=1e6?`${+(n/1e6).toFixed(1)} million`:`${Math.round(n/1000)},000`;
@@ -168,10 +168,16 @@ export function onShow(state,{grade,venue}){
   if(since(state,'show',4)&&['S','A'].includes(grade))keep(state,pick(state,'social','show',{venue}),{where:'feed'});
 }
 // The opening of an interview: what the host says before the first question.
-export function onInterview(state,hosts,{outlet=null}={}){
+export function onInterview(state,hosts,{outlet=null,old=true}={}){
   const list=[hosts].flat(),hostId=list[Math.floor(V.seeded(`host:${state.artistId??''}:${outlet??''}:${state.month}`)()*list.length)];
   const a=state.arc??{},recent=state.songs.some(s=>s.breakout&&state.month-s.releasedMonth<8),h=a.history?.at(-1);
-  for(const [yes,s]of [[h?.kind==='resurgence'&&state.month-h.month<8,'comeback'],[recent,'after-hit'],[a.bet&&state.month-a.bet.month<10,'new-direction'],[(a.moment??72)<45,'after-slump'],[V.seeded(`old:${state.artistId??''}:${state.month}`)()<.6,'remember'],[true,'welcome']]){if(!yes)continue;const line=pick(state,'interview',s,{speaker:hostId,outlet});if(line)return line;}
+  for(const [yes,s]of [[h?.kind==='resurgence'&&state.month-h.month<8,'comeback'],[recent,'after-hit'],[a.bet&&state.month-a.bet.month<10,'new-direction'],[(a.moment??72)<45,'after-slump'],[old&&V.seeded(`old:${state.artistId??''}:${state.month}`)()<.6,'remember'],[true,'welcome']]){if(!yes)continue;const line=pick(state,'interview',s,{speaker:hostId,outlet});if(line)return line;}
+  return null;
+}
+// What the host says to an answer: caught saying the opposite, put off by it, or a reaction to the kind of answer it was.
+const TOOK={witty:'landed-joke',bold:'landed-bold',shots:'landed-bold',confront:'landed-bold',challenge:'landed-bold',side:'landed-bold',story:'landed-real'};
+export function onAnswer(state,host,{approach,success,disliked=false,caught=null}){
+  for(const s of caught?['caught']:disliked?['turned-off']:success?[TOOK[approach],'landed'].filter(Boolean):['missed']){const x=pick(state,'interview',s,{speaker:host,vars:caught?{show:caught}:{}});if(x)return render(x);}
   return null;
 }
 // How long since anybody said this kind of thing.

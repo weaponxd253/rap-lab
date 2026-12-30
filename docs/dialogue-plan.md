@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 4 are built**, apart from releasing lines: nobody has reviewed them yet, so all 475 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing lines: nobody has reviewed them yet, so all 551 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -241,6 +241,16 @@ Changed from the slice 2 plan: the tag is `about`, one per line, in place of `kn
 - **Telling somebody something true** picks what is really wrong in the career (worn out, money, fading, repeating yourself, stuck, or afraid it won't last). They ask about it once, 4 to 10 months later. Nobody else ever hears it.
 - **Promises:** to rest, record another song together, put them on a record, play the Underground again, or release something. Three open at once, one per person a year. Kept: +5 trust, +4 loyalty. Broken: −7 trust, +6 resentment. If it becomes impossible (the deal ended, they won't work with you), nobody holds it against you.
 - **Measured** (42 careers of 20 years each): never answering, always answering kindly, and promising everything without trying are all "Balanced", with every path still viable. `REPLY=kind npm run balance` runs it again.
+
+### Slice 5 as built
+
+`onrecord.js`, **switched off** (`RECORD.on`) until it's been played with, and 76 new drafts (`content/dialogue/interviews/on-record-001.json`). 551 lines are now waiting for review.
+
+- **Reactions:** every host has their own words for a joke, a big claim, something real, any other answer that lands, one that misses, one they don't like, and catching you saying the opposite of last time. Some belong to certain years (a tape rewinding, the comments typing in capitals). These aren't behind the switch: they change nothing but the words, and until lines are approved the hosts say what they always said.
+- **Claims:** some answers are kept: you'd never sign, you'd never change for radio, ask again in a year, you'd battle anybody, an album is coming, no trouble with a rival, rap will last.
+- **Held to it:** when what you did next settles a claim, a host opens with it, quoting you. Once per claim, and at least 6 months apart. If it came true: stay humble, told you so, or joke. If it didn't: own it, explain what changed, or say you never said it (harder to pull off, and it costs the most when it misses).
+- **Only public things:** what you said on air, and deals, songs, albums and battles anybody could see. Before 2004, what you said on The Corner or Off the Record stays with their own listeners.
+- **Measured** (84 careers' worth of interviews, 10 years each): respect and hype per show move by 0.2 or less, and a host holds you to something in 6 to 9% of shows.
 
 ### The plan
 
