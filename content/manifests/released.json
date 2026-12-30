@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "date": "2026-12-29",
+  "version": 2,
+  "date": "2026-12-30",
   "entries": {
     "RC2-TB0001": {
       "type": "lyrics",
@@ -2995,6 +2995,66 @@
       "version": 1,
       "hash": "78033053",
       "release": 1
+    },
+    "RC2-PR0001": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "33bc8c70",
+      "release": 2
+    },
+    "RC2-PR0018": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "dfdd254c",
+      "release": 2
+    },
+    "RC2-PR0021": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "fd84f7e5",
+      "release": 2
+    },
+    "RC2-PR0032": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "8ffefb57",
+      "release": 2
+    },
+    "RC2-SC0010": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "fc0986ab",
+      "release": 2
+    },
+    "RC2-SC0014": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "6a5a858d",
+      "release": 2
+    },
+    "RC2-MM0007": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "6aca8c83",
+      "release": 2
+    },
+    "RC2-TK0026": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "c67fa772",
+      "release": 2
+    },
+    "RC2-TK0046": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "6e4d9e0a",
+      "release": 2
+    },
+    "RC2-BZ0040": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "261486f2",
+      "release": 2
     }
   }
 }

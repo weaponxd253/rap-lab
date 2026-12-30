@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing lines: nobody has reviewed them yet, so all 551 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: the first 10 were approved and released on December 30, 2026, and the other 541 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -244,7 +244,7 @@ Changed from the slice 2 plan: the tag is `about`, one per line, in place of `kn
 
 ### Slice 5 as built
 
-`onrecord.js`, **switched off** (`RECORD.on`) until it's been played with, and 76 new drafts (`content/dialogue/interviews/on-record-001.json`). 551 lines are now waiting for review.
+`onrecord.js`, **switched off** (`RECORD.on`) until it's been played with, and 76 new drafts (`content/dialogue/interviews/on-record-001.json`). That made 551 lines in all.
 
 - **Reactions:** every host has their own words for a joke, a big claim, something real, any other answer that lands, one that misses, one they don't like, and catching you saying the opposite of last time. Some belong to certain years (a tape rewinding, the comments typing in capitals). These aren't behind the switch: they change nothing but the words, and until lines are approved the hosts say what they always said.
 - **Claims:** some answers are kept: you'd never sign, you'd never change for radio, ask again in a year, you'd battle anybody, an album is coming, no trouble with a rival, rap will last.
