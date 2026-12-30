@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "date": "2026-12-30",
   "entries": {
     "RC2-TB0001": {
@@ -4375,6 +4375,294 @@
       "version": 1,
       "hash": "c6d20c89",
       "release": 8
+    },
+    "RC2-RV0001": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "8b339966",
+      "release": 9
+    },
+    "RC2-RV0002": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "b401493d",
+      "release": 9
+    },
+    "RC2-RV0003": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "a9ae95ab",
+      "release": 9
+    },
+    "RC2-RV0004": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "f407ea84",
+      "release": 9
+    },
+    "RC2-RV0005": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "9883dd20",
+      "release": 9
+    },
+    "RC2-RV0006": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "dc6f1abd",
+      "release": 9
+    },
+    "RC2-RV0007": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "9aaf310a",
+      "release": 9
+    },
+    "RC2-RV0008": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "1b12988c",
+      "release": 9
+    },
+    "RC2-RV0009": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "0059bf6c",
+      "release": 9
+    },
+    "RC2-RV0010": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "d7e0ca0d",
+      "release": 9
+    },
+    "RC2-RV0011": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "d3dcb2e7",
+      "release": 9
+    },
+    "RC2-RV0012": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "dcd0352b",
+      "release": 9
+    },
+    "RC2-RV0013": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "05fbb99c",
+      "release": 9
+    },
+    "RC2-RV0014": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "7e130dec",
+      "release": 9
+    },
+    "RC2-RV0015": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "afcd154a",
+      "release": 9
+    },
+    "RC2-CO0001": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "4e85fc63",
+      "release": 9
+    },
+    "RC2-CO0002": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "40b7abd3",
+      "release": 9
+    },
+    "RC2-CO0003": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "3df2c1fa",
+      "release": 9
+    },
+    "RC2-CO0004": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "a9209730",
+      "release": 9
+    },
+    "RC2-CO0005": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "1364bb18",
+      "release": 9
+    },
+    "RC2-CO0006": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "bcb784f9",
+      "release": 9
+    },
+    "RC2-CO0007": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "14588329",
+      "release": 9
+    },
+    "RC2-MM0020": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "a62245b4",
+      "release": 9
+    },
+    "RC2-MM0021": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "49b42559",
+      "release": 9
+    },
+    "RC2-MM0022": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "fc43bfd0",
+      "release": 9
+    },
+    "RC2-MM0023": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "2d3b6b16",
+      "release": 9
+    },
+    "RC2-MM0024": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "bdc379b4",
+      "release": 9
+    },
+    "RC2-MM0025": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "efcba4fc",
+      "release": 9
+    },
+    "RC2-MM0026": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "0b455185",
+      "release": 9
+    },
+    "RC2-TK0047": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "cbb24ae6",
+      "release": 9
+    },
+    "RC2-PL0039": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "a92c3bdd",
+      "release": 9
+    },
+    "RC2-PL0040": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "b8fcea1c",
+      "release": 9
+    },
+    "RC2-PL0041": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "5e880721",
+      "release": 9
+    },
+    "RC2-PL0042": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "8e67b565",
+      "release": 9
+    },
+    "RC2-PL0043": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "bde77564",
+      "release": 9
+    },
+    "RC2-PL0044": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "51034de1",
+      "release": 9
+    },
+    "RC2-PL0045": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "45d930a2",
+      "release": 9
+    },
+    "RC2-PL0046": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "1d990a7b",
+      "release": 9
+    },
+    "RC2-PL0047": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "a77c10ba",
+      "release": 9
+    },
+    "RC2-PL0048": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "0e190797",
+      "release": 9
+    },
+    "RC2-PL0049": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "6f46cadb",
+      "release": 9
+    },
+    "RC2-PL0050": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "c99796fa",
+      "release": 9
+    },
+    "RC2-PL0051": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "bf2ba0c6",
+      "release": 9
+    },
+    "RC2-PL0052": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "0331e5ec",
+      "release": 9
+    },
+    "RC2-PL0053": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "065079f4",
+      "release": 9
+    },
+    "RC2-PL0054": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "e347ed61",
+      "release": 9
+    },
+    "RC2-PL0055": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "a063f52f",
+      "release": 9
+    },
+    "RC2-PL0056": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "04d9786f",
+      "release": 9
     }
   }
 }

@@ -15,7 +15,7 @@ const about=(s,x)=>({key:`song:${x.id}`,month:x.releasedMonth,vars:{then:q(x.tit
 const together=(s,test)=>released(s).filter(x=>s.month-x.releasedMonth>=12&&test(x)).map(x=>({...about(s,x),who:producersOf(x)}));
 const hit=x=>x.breakout||(x.critic??0)>=82;
 // The last round with each rival, once it has had time to settle.
-const rounds=(s,winner)=>CAST.flatMap(r=>{const x=s.rivals?.rel?.[r.id]?.rounds?.at(-1);return x&&x.winner===winner&&s.month-x.month>=4?[{key:`round:${r.id}:${x.month}`,month:x.month,public:true,of:r.id,vars:{rival:r.name,ago:ago(s.month-x.month)}}]:[];});
+const rounds=(s,winner)=>CAST.flatMap(r=>{const x=s.rivals?.rel?.[r.id]?.rounds?.at(-1);return x&&x.winner===winner&&s.month-x.month>=4?[{key:`round:${r.id}:${x.month}`,month:x.month,public:true,of:r.id,round:x,vars:{rival:r.name,ago:ago(s.month-x.month)}}]:[];});
 const quotes=s=>(s.media?.press??[]).filter(p=>p.quote&&p.quote.length<=110&&SHOWS[p.outlet]&&s.month>p.month&&s.month-p.month<=18).map(p=>{const [show,hosts,small]=SHOWS[p.outlet];return {key:`quote:${p.outlet}:${p.month}`,month:p.month,public:true,small:!!small,outlet:p.outlet,who:hosts,said:p.quote,vars:{quote:q(p.quote),show}};});
 // Answers that point at somebody without naming them. Anything else, or anything with a name in it, isn't worth asking "who?" about.
 export const SOMEBODY=['A fluke? Tell them to drop something. I\'ll wait.','Funny. The people saying that have three writers on every song.','Anybody who needs a ghostwriter to say "hello." They know who they are.','Lost a couple of friends. Found out who the real ones were.'];
@@ -33,7 +33,7 @@ export const MEMORIES={
   'battle-won':{label:'You won the last round',uses:['rival','ago'],all:s=>rounds(s,'you')},
   'battle-lost':{label:'You lost the last round',uses:['rival','ago'],all:s=>rounds(s,'them')},
   quote:{label:'Something you said on another show',uses:['quote','show'],all:quotes},
-  'quote-somebody':{label:'Something you said on another show about somebody you didn\'t name',uses:['quote','show'],all:s=>quotes(s).filter(m=>SOMEBODY.includes(m.said))},
+  'quote-somebody':{label:'You said it on another show, about somebody you didn\'t name',uses:['quote','show'],all:s=>quotes(s).filter(m=>SOMEBODY.includes(m.said))},
   'said-here':{label:'Something you said on this show',uses:['quote','show'],all:quotes},
   opened:{label:'Kade opened a show for you',uses:[],all:s=>s.rivals?.rel?.['young-kade']?.flags?.opened?[{key:'opened',month:0,who:['young-kade'],vars:{}}]:[]},
   'secret-kept':{label:'They wrote for you, and nobody knows',secret:true,uses:['then','ago'],all:s=>hidden(s,({f})=>f.out==null&&f.warned==null).map(m=>({...m,who:[m.writer]}))},

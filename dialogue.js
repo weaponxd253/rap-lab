@@ -59,6 +59,8 @@ export function traitsOf(id){
 // A line that states a fact names it in `needs`, and is only said when the career bears it out. Lines never carry code:
 // they can only use the checks written here.
 const sessions=(s,id)=>s.songs.filter(x=>x.status!=='written'&&x.beat?.producer===id).length;
+// The round a rival is talking about: the one they remember, or the last you two had. Either of you can lose by never answering.
+const lastRound=(s,c)=>c.memory?.round??s.rivals?.rel?.[c.speaker]?.rounds?.at(-1)??null;
 const lastNight=(s,months)=>s.live?.last&&s.month-s.live.last.month<=months?s.live.last:null;
 export const CHECKS={
   'sales-good':['The last record sold above plan',s=>(s.deal?.lastRatio??0)>=1],
@@ -82,6 +84,12 @@ export const CHECKS={
   'worked-before':['Two songs together or more',(s,c)=>sessions(s,c.speaker)>=2],
   'three-together':['Three songs together or more',(s,c)=>sessions(s,c.speaker)>=3],
   'rival-record':['Their next record is close',(s,c)=>{const n=s.rivals?.cast?.[c.speaker]?.nextDrop;return n!=null&&n-s.month<=2;}],
+  'you-answered':['You put something out in that round',(s,c)=>{const x=lastRound(s,c);return !!x&&x.yours!=null;}],
+  'never-answered':['You never answered in that round',(s,c)=>{const x=lastRound(s,c);return !!x&&x.yours==null;}],
+  'they-answered':['They put something out in that round',(s,c)=>{const x=lastRound(s,c);return !!x&&x.theirs!=null;}],
+  'on-record':['The round was songs, not a live battle',(s,c)=>{const x=lastRound(s,c);return !!x&&x.by!=='battle';}],
+  'have-record':['You have a record out',s=>s.songs.some(x=>x.status==='released')],
+  'no-song-together':['You two have never made a song together',(s,c)=>!s.songs.some(x=>x.feature?.id===c.speaker)],
   ...FACTS   // what a producer can say in the studio
 };
 // Something they wouldn't tell just anybody. Said once, by somebody who trusts you.
@@ -145,7 +153,8 @@ export function pick(state,kind,situation,{speaker=null,region=null,bond=50,skil
   if(personal(e))Studio.told(state,d,who,e.id);
   return {id:e.id,vars,kind,situation,speaker};
 }
-export const render=line=>{const e=byId.get(line.id);return e?e.text.replace(PLACEHOLDER,(_,v,at)=>{const x=line.vars[v]??'';return x&&at===0&&v==='years'?x[0].toUpperCase()+x.slice(1):x;}):null;};
+export const render=line=>{const e=byId.get(line.id);return e?e.text.replace(PLACEHOLDER,(_,v,at)=>{let x=line.vars[v]??'';if(v==='quote'&&/^ [a-z]/.test(e.text.slice(at+7)))x=x.replace(/\.(['’]?)"$/,'$1"');   // no full stop when their sentence goes on
+  return x&&at===0&&v==='years'?x[0].toUpperCase()+x.slice(1):x;}):null;};
 function keep(state,line,extra={}){if(!line)return null;const d=ensure(state),x={n:d.nextId++,month:state.month,...line,...extra};d.lines.push(x);d.lines.splice(0,Math.max(0,d.lines.length-KEEP));return x;}
 // One line from somebody, kept: what replies.js uses.
 export function speak(state,kind,situation,from,ctx={},extra={}){return entries.length?keep(state,pick(state,kind,situation,{speaker:from,...(producerOf(from)?{producer:from}:{}),...ctx}),{from,...extra}):null;}

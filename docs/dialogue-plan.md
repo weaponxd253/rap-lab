@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 230 were approved and released on December 30, 2026 (all 123 from producers and 107 for interviews), and the other 327 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 278 were approved and released on December 30, 2026 (123 from producers, 107 for interviews and 48 from rivals), and the other 279 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -260,6 +260,10 @@ All 25 host openings are approved and released (December 30, 2026, by weaponxd25
 - **Why you're there comes first.** After a comeback, a hit, a new sound or a quiet spell, the show often starts with a question about it (`leadWith` in `interview.js`). News comes before that: a scandal, something you said on record, a rival or a feud. This doesn't depend on which lines are released, and uses no game dice.
 - **What has to be true.** "You had a sound that worked" needs three releases before the change, with a hit or two good reviews among them, in another genre. "I hear trap in the new work" needs that work to be out. "Who was that about?" needs an answer that pointed at somebody without a name. After a hit, the host names the hit and not whatever came out last.
 - **Quotes.** Quotation marks inside your answer become single ones.
+
+### Rival lines and the facts
+
+All 48 rival lines are approved and released (December 30, 2026, by weaponxd253). You can win or lose a round because somebody never answered, so lines about what either of you said in it check that there was an answer. "Was it about me?" needs something you said about somebody you didn't name. "Your people and my people have never been in the same room" ends with your first song together. Lines about your record need one to be out.
 
 ### Producer lines and the facts
 
