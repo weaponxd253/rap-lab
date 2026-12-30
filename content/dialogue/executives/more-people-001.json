@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "type": "dialogue",
+  "name": "more-people-001",
+  "entries": [
+    {"id":"RC2-PL0031","version":1,"status":"draft","kind":"management","situations":["money"],"voices":[],"speakers":["julian-hale"],"text":"I went through it twice. We're still spending like the good year never ended. It ended. Let's cut something before it cuts us.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"more-people-001"}},
+    {"id":"RC2-PL0032","version":1,"status":"draft","kind":"management","situations":["money"],"voices":[],"speakers":["julian-hale"],"text":"I've seen people with three hits borrow cab fare. I'm not going to watch that happen to you.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"more-people-001"}},
+    {"id":"RC2-PL0033","version":1,"status":"draft","kind":"management","situations":["overwork"],"voices":[],"speakers":["julian-hale"],"text":"Four people asked for you this week. I told all of them you were asleep. Please make me an honest man.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"more-people-001"}},
+    {"id":"RC2-PL0034","version":1,"status":"draft","kind":"management","situations":["overwork"],"voices":[],"speakers":["julian-hale"],"text":"I managed somebody who never stopped. I still think about him. Take the week.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"more-people-001"}},
+    {"id":"RC2-PL0035","version":1,"status":"draft","kind":"management","situations":["plateau"],"voices":[],"speakers":["julian-hale"],"text":"The numbers are fine. Fine is the word people use right before they stop calling. Let's scare ourselves a little.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"more-people-001"}},
+    {"id":"RC2-PL0036","version":1,"status":"draft","kind":"management","situations":["plateau"],"voices":[],"speakers":["julian-hale"],"text":"Same rooms, same crowd, same time as last year. I don't want to manage a habit.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"more-people-001"}},
+    {"id":"RC2-PL0037","version":1,"status":"draft","kind":"management","situations":["good-year"],"voices":[],"speakers":["julian-hale"],"text":"People I've been calling for years are calling me back. That's you. I know that's you.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"more-people-001"}},
+    {"id":"RC2-PL0038","version":1,"status":"draft","kind":"management","situations":["good-year"],"voices":[],"speakers":["julian-hale"],"text":"I caught myself smiling at a spreadsheet. I've been doing this a long time. That doesn't happen.","eraFrom":1992,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"more-people-001"}}
+  ]
+}

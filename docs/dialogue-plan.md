@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. Nothing here is built yet, and no line has been approved or released. All 160 draft lines are still drafts.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: the first 25 were approved and released on December 30, 2026 (10 from producers and the 15 a host uses to hold you to what you said), and the other 526 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -41,9 +41,9 @@ Written December 30, 2026. Nothing here is built yet, and no line has been appro
 
 | Where | Problem |
 |---|---|
-| `interview.js` hosts | Big Mook ("Clip that", "The comments are gonna eat you alive"), Danny Vance ("going on every page", "something I can clip", "Humble doesn't trend") and Dana Ruiz ("going to get clipped") have no year limit. They can say these in 1984. |
+| `interview.js` hosts | Big Mook ("Clip that", "The comments are gonna eat you alive"), Danny Vance ("going on every page", "something I can clip", "Humble doesn't trend") and Dana Ruiz ("going to get clipped") can say these in 1984. The game does filter host reactions by year, but it didn't know these words. |
 | `rivals.js` | Crash says "my streams love you". It showed up in 2002 in a test career. Rico V asks for "the streaming numbers" and Crash says "Battles don't trend anymore" in any year. A failed call is always "Left on read". |
-| `labels.js`, `indie.js` | Neon District ("CLIP IT", "Nobody's posting that") and Julian Hale ("better playlists") have the same problem. |
+| `labels.js`, `indie.js` | Neon District ("CLIP IT", "Nobody's posting that") has the same problem, and so do two of Theo Banks's tips. Julian Hale's "better playlists" lines were left over and never used. |
 | Hosts | Three good reactions and three bad ones each. A regular guest hears them all within a few interviews. |
 
 ### In the drafts or the picker
@@ -187,6 +187,72 @@ A secret never goes in a public line until `scandal.js` says it is out. A test w
 - No AI runs in the game. All lines are written ahead and approved by a person.
 
 ## 5. Slices
+
+### Slice 1 as built
+
+- **Who is talking.** A label's message belongs to whoever runs it now, with their own traits. If a new head takes over, the lines change with them. The five producers without a profile have one, and Saint, Ray, Kai, Mack Ellis and Marcus Reid have traits that fit them.
+- **What has to be true.** 24 lines (23 from the audit and one more) name a fact in `needs`, and the game checks it before the line is said. There are 19 checks in `CHECKS` in `dialogue.js`. The other 9 from the audit were fixed where the moment starts: Reggie only talks about nights in his room, and late-night lines play when the week is nearly used up.
+- **Rivals.** Offers go around everybody who respects you. Grudging respect can be heard when a rival rates you and your new record is strong. A battle is only brought up for three months.
+- **Interviews.** Either host can open a show with two.
+- **Right year.** Hosts, rivals and labels have a wording for every year, and a test goes through all of them.
+- **Tools.** `npm run content -- coverage` shows who is short of lines. The Content Studio shows what each line needs.
+
+Still to come in slice 1: applying the review and releasing the approved lines.
+
+### Slice 2 as built
+
+- **What people remember.** `memories.js` lists 15 things a line can be about: sessions together, your first song, hits, the last round with a rival, something you said on air, Kade opening a show, and four about secret writers. Each is read from where the career already keeps it, so old careers have a past straight away. A line names one in `about`.
+- **Who knows.** Session memories belong to the producers who were there. Public ones reach everybody, a month later before 2004. Before then a small show is only heard in town and by rivals, who listen out for you.
+- **Secrets.** Only the writer, and producers from that session, can mention a hidden writer, and never in public. When somebody starts asking, the writer calls you. A test tries every secret line, in every kind of moment, on everybody.
+- **Once each.** Nobody brings up the same thing twice. The save keeps the last 80 as short IDs.
+- **47 new draft lines**, for the studio, friends, rivals, hosts, label heads and writers. They are in the review with the first 160.
+
+### After the first review notes
+
+weaponxd253 rated the draft lines on December 30, 2026: character personality 8.5, creative feedback 8, historical compatibility 7.5, natural conversation 7, hip-hop authenticity 7, emotional depth 6.5. They asked for more studio terminology, occasional profanity where it fits, technical criticism, emotional vulnerability, and disagreements between artists and producers. They also asked for producers who are difficult to work with even when they're very talented.
+
+- **52 more draft lines.** Producers talk about pocket, register, doubles, sibilance, punch-ins and headroom. 15 use strong language.
+- **Three new moments in the studio.** A producer is still sore after an argument, gets over it once something has gone right, and opens up once you're close.
+- **Difficult producers** (`egos.js`), **on since December 30, 2026** (`EGO.on`). Metro District, Leon Mercer, Malik Redline and Imani Offgrid sometimes have a beat better than anything they sell, with a catch. Metro wants her tag first and picks the hook. Leon wants thirty takes. Malik doubles the price. Imani won't let you touch it. You take it, push back or walk away. When a record with one of them does well, they may say it was all them. Disagreements in the studio are likelier with them too.
+- **Measured** over 84 careers of 20 years for each way of answering (off, walk, take, push). Every path stayed balanced. Offers were then made rarer, to about one every 18 months, and the diss specialist, who had moved the most, was run again with 40 careers each: 48% last 20 years with it off, 43% always taking, 45% always pushing. That is within chance.
+
+Changed from the slice 2 plan: the tag is `about`, one per line, in place of `knows` and `heard`. Who hears a line follows from its kind. The list of promises and things you confide waits for slice 3, because until you can answer there is nothing to promise.
+
+### Slice 3 as built
+
+157 new drafts in three batches, `more-crowd-001`, `more-people-001` and `more-business-001`. 416 lines are now waiting for review.
+
+- **New moments:** a signing, a first good show and an award (`turns`), a record people still play turning ten, twenty or thirty (`social`, `anniversary`), and a new kind, `business`: legal advice, good and bad rooms, being scouted, a manager courting you, and a mix coming back.
+- **Eight people who had no lines:** Andrea Wells, Marcus Vega, Curtis Walker, MC Showtime, Theo Banks, Naomi Cross, Ray Voss and Ken Aoki. Each calls only with a reason, at most once a year. The 12 writers got theirs in slice 2.
+- **Home:** six of the crowd lines belong to one city.
+- **Years:** 11 lines belong to certain years, from taping the radio to a video of a grandmother dancing.
+- Posts about a show no longer wait for posts about a release.
+- **Measured** (14 careers of 15 years): "fans love it" is silent 33% of the time, down from 76%. "Record felt repeated" 52%, from 81%. Talk after a release and talk after a show went from 63% and 78% to about none. A worn-out friend went from 37% to none.
+
+### Slice 4 as built
+
+`replies.js`, **on since December 30, 2026** (`REPLY.on`), with 59 new drafts of what people say back (`content/dialogue/answers/`). 475 lines are now waiting for review.
+
+- **Where:** in a person's thread on the phone, and on the card that comes up when a song is recorded. Each line can be answered once, for a month after it's said.
+- **Answers:** thank them, say it was both of you, take the note, stand by it, say sorry, say you meant it, listen, tell them something true, fire back, let it go, say you respect them too.
+- **Kind words** count twice a year with each person. After that the button says it won't change anything.
+- **Standing by it** wins respect from blunt, exacting, ambitious or experimental people, and costs trust with the rest.
+- **Sorry** clears the air: 6 less resentment, 3 more trust. The second time within a year is worth less.
+- **Telling somebody something true** picks what is really wrong in the career (worn out, money, fading, repeating yourself, stuck, or afraid it won't last). They ask about it once, 4 to 10 months later. Nobody else ever hears it.
+- **Promises:** to rest, record another song together, put them on a record, play the Underground again, or release something. Three open at once, one per person a year. Kept: +5 trust, +4 loyalty. Broken: −7 trust, +6 resentment. If it becomes impossible (the deal ended, they won't work with you), nobody holds it against you.
+- **Measured** (42 careers of 20 years each): never answering, always answering kindly, and promising everything without trying are all "Balanced", with every path still viable. `REPLY=kind npm run balance` runs it again.
+
+### Slice 5 as built
+
+`onrecord.js`, **on since December 30, 2026** (`RECORD.on`), and 76 new drafts (`content/dialogue/interviews/on-record-001.json`). That made 551 lines in all.
+
+- **Reactions:** every host has their own words for a joke, a big claim, something real, any other answer that lands, one that misses, one they don't like, and catching you saying the opposite of last time. Some belong to certain years (a tape rewinding, the comments typing in capitals). These change nothing but the words, and until lines are approved the hosts say what they always said.
+- **Claims:** some answers are kept: you'd never sign, you'd never change for radio, ask again in a year, you'd battle anybody, an album is coming, no trouble with a rival, rap will last.
+- **Held to it**: when what you did next settles a claim, a host opens with it, quoting you. Once per claim, and at least 6 months apart. If it came true: stay humble, told you so, or joke. If it didn't: own it, explain what changed, or say you never said it (harder to pull off, and it costs the most when it misses).
+- **Only public things:** what you said on air, and deals, songs, albums and battles anybody could see. Before 2004, what you said on The Corner or Off the Record stays with their own listeners.
+- **Measured** (84 careers' worth of interviews, 10 years each): respect and hype per show move by 0.2 or less, and a host holds you to something in 6 to 9% of shows.
+
+### The plan
 
 | # | Slice | What you get | Changes the game's balance? | Your part |
 |---|---|---|---|---|

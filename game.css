@@ -2301,3 +2301,11 @@ body:has(#play:not([hidden]) #talk:not([hidden])) .toast{bottom:auto;top:76px}
 @media (max-width:640px){.hire-kinds,.hire-options{grid-template-columns:1fr}.hire-kinds .hire-kind:not([aria-checked=true]) :is(span,small){display:none}.hire-list{grid-template-columns:1fr}.hire-card{grid-template-columns:44px 1fr}.hire-face{width:44px;height:44px}.hire-price{grid-column:1/-1;grid-template-columns:auto 1fr auto;align-items:center;justify-items:start}.hire-price small{max-width:none;text-align:left}}
 /* The badge sheets sit close together: keep the row below from peeking in. */
 .badge-grid :is(.writing-art,.artistry-art){clip-path:inset(0 0 6% 0)}
+
+/* Answering back (replies.js) */
+.you-said{margin:6px 0 0;font-size:13px;color:var(--lime)}
+.owed{margin:0 0 10px;padding:9px 12px;border-left:3px solid var(--lime);background:var(--panel2);font-size:13px}
+.studio-talk{margin-top:16px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.st-head{display:flex;gap:10px;align-items:flex-start}.st-head p{margin:3px 0 0;font-size:14px;line-height:1.45}
+.st-replies{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+.st-replies .choice{min-height:44px}

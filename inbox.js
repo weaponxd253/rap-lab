@@ -4,6 +4,7 @@
 // threads, one per contact. Invites with an expiry date live here in state.inbox.
 import * as Spon from './sponsors.js';
 import * as Dialogue from './dialogue.js';
+import * as Replies from './replies.js';
 import * as E from './era.js';
 import * as Tech from './tech.js';
 import {PRODUCER} from './guide.js';
@@ -123,7 +124,7 @@ export function threads(state){
   // Whatever was sent through comms.js (comms.send), under its sender.
   for(const m of state.comms?.sent??[])push(m.from,{name:m.name,role:m.role,portraits:m.portraits},m,'comms',m.kind==='email');
   // Written lines (dialogue.js): the career keeps who, when and about what, the words come from the library.
-  for(const m of [...Dialogue.lines(state,'phone'),...Dialogue.lines(state,'studio')]){const who=info.get(m.from)??Dialogue.sender(state,m.from);if(who)push(m.from,who,m,'dialogue',false,m.where==='studio'?`In the studio: ${m.text}`:m.text);}
+  for(const m of [...Dialogue.lines(state,'phone'),...Dialogue.lines(state,'studio')].sort((a,b)=>b.n-a.n)){const who=info.get(m.from)??Dialogue.sender(state,m.from);if(who)push(m.from,who,m,'dialogue',false,m.where==='studio'?`In the studio: ${m.text}`:m.text);}
   return [...map.values()].map(t=>{t.messages.sort((a,b)=>b.month-a.month);return {...t,unread:t.messages.filter(m=>m.unread).length,latest:t.messages[0]};})
     .sort((a,b)=>(b.unread>0)-(a.unread>0)||b.latest.month-a.latest.month);
 }
@@ -137,10 +138,20 @@ export function unreadMessages(state){return threads(state).reduce((n,t)=>n+t.un
 
 // What you can say back, by contact. The game acts on the id; the inbox only says what's on offer.
 export function replies(state,id){
+  const first=asked(state,id);if(first)return first;
+  // Then whatever they said last, if it can still be answered (replies.js), and the usual business after it.
+  const line=Replies.waiting(state,id);
+  return [...(line?Replies.options(state,line).map(o=>({...o,id:`say:${line.n}:${o.id}`})):[]),...usual(state,id)];
+}
+// Somebody waiting for a decision: nothing else is on offer until it's made.
+function asked(state,id){
   // An industry event waiting on you (politics.js): its choices are the replies.
   const ev=Pol.pending(state);
-  if(ev&&ev.thread===id)return ev.choices.map(c=>({id:`event:${c.id}`,label:c.label,detail:`${c.detail}${c.chance!=null?` Business IQ: ${I.odds(c.chance).toLowerCase()}.`:''}`,blocked:c.blocked}));
+  if(ev&&ev.thread===id)return ev.choices.map(c=>({id:`event:${c.id}`,label:c.label,detail:`${c.detail}${c.chance!=null?` ${c.leans??'Business IQ'}: ${I.odds(c.chance).toLowerCase()}.`:''}`,blocked:c.blocked}));
   if(id===R.DAY_ONE&&R.kadeAsk(state))return [{id:'kade-yes',label:'You\'re on',detail:'He opens your next show at the Underground.'},{id:'kade-no',label:'Not right now',detail:'He won\'t take it well.',confirm:'Tell Kade no? Your day one will remember it.'}];
+  return null;
+}
+function usual(state,id){
   if(id===MANAGER_ID){
     const j=N.managerCard(state);
     if(j.offer)return [{id:'hire',label:'Hire Julian',detail:`He takes ${j.cut*100}% of streaming and show money.`},{id:'decline',label:'Not now',detail:'He\'ll ask again in a year.'}];

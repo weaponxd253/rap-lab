@@ -22,7 +22,7 @@ const fire=(s,id)=>{const e=Pol.EVENTS[id].when(s);assert.ok(e,`${id} should tri
 const nextWeek=s=>{s.week=(s.week??0)+1;if(s.week>=4){s.week=0;s.month++;}};
 
 test('the engine: one event at a time, a gap between events, a fallback when you never answer, and a cooldown',()=>{
-  const s=career();s.manager={id:'julian-hale',since:0,earned:0};Pol.ensure(s).last.voss=s.month;   // Voss's pitch waits
+  const s=career();s.manager={id:'julian-hale',since:0,earned:0};Object.assign(Pol.ensure(s).last,{voss:s.month,catch:s.month});   // Voss's pitch and a producer's beat wait
   const e=Pol.weekly(s,always);assert.equal(e?.id,'bypass','Curtis calls behind Julian\'s back');
   assert.equal(Pol.pending(s).choices.length,3);assert.equal(Pol.pending(s).thread,'curtis-walker');
   assert.equal(Pol.weekly(s,always),null,'nothing new while one is open');

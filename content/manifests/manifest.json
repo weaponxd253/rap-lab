@@ -88,6 +88,86 @@
     {
       "type": "lyrics",
       "path": "lyrics/hooks/hooks-003.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/producers/memories-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/friends/memories-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/rivals/memories-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/interviews/memories-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/executives/memories-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/secrets/memories-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/producers/studio-talk-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/rivals/studio-talk-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/friends/studio-talk-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/executives/studio-talk-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/fans/more-crowd-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/friends/more-people-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/promoters/more-people-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/executives/more-people-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/rivals/more-people-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/business/more-business-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/executives/more-business-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/producers/more-business-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/answers/answers-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/interviews/on-record-001.json"
     }
   ]
 }

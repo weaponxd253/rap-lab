@@ -115,3 +115,8 @@ test('an old career opens with an empty team, and a full one survives a save',()
   const s=career();delete s.team;W.endWeek(s,seeded(4));assert.deepEqual(s.team.staff,{});s.energy=100;s.actionsLeft=7;for(const r of ['business','booking','assistant'])put(s,r);
   assert.equal(JSON.stringify(Codec.decode(Codec.encode(s))),JSON.stringify(s));for(let i=0;i<30;i++)W.endWeek(s,seeded(i+1));assert.equal(F.check(s).personal,0);
 });
+
+test('what one career changes about somebody on staff never reaches the next',()=>{
+  const hired=()=>{const s=career();s.fans=5e5;s.cash=1e6;T.hire(s,'booking','nico-santoro');return T.on(s,'booking');};
+  const a=hired(),was=a.r.reliability;a.r.reliability=1;assert.equal(hired().r.reliability,was);
+});

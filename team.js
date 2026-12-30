@@ -103,7 +103,7 @@ export function hireBlocked(state,role,id=null){
 export function hire(state,role,id){
   const why=hireBlocked(state,role,id);if(why)throw new Error(why);
   const p=candidates(state,role).find(x=>x.id===id);C.spend(state,'negotiate');
-  const m=ensure(state).staff[role]={id,role,name:p.name,portraits:p.portraits,r:p.r,line:p.line,since:state.month,pay:p.pay,commission:p.commission,raised:state.month,loyalty:round(35+p.r.loyalty*.35),earned:0,tasks:{},limits:{},ask:null,behind:0};
+  const m=ensure(state).staff[role]={id,role,name:p.name,portraits:p.portraits,r:{...p.r},line:p.line,since:state.month,pay:p.pay,commission:p.commission,raised:state.month,loyalty:round(35+p.r.loyalty*.35),earned:0,tasks:{},limits:{},ask:null,behind:0};
   for(const x of tasksOf(role))m.tasks[x.id]=x.start??'ask';
   if(Ind.person(id))Ind.change(state,id,{trust:4,loyalty:6},'You put them on the payroll.');
   C.addLog(state,`${p.name} is your ${ROLES[role].label.toLowerCase()} now. ${p.commission?`They take ${round(p.commission*100)}% of the dates they book.`:`${cash(p.pay)} a month.`}`,'good');return m;

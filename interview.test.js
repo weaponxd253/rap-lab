@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {ANSWERS} from './onrecord.js';
 import * as C from './career.js';
 import * as I from './interview.js';
 import {ATTRIBUTES,freshBuild,applyPreset} from './model.js';
@@ -20,7 +21,8 @@ test('hosts have portraits, outlets have rooms, and every check is a real attrib
   for(const o of I.OUTLETS){assert.deepEqual(webpSize(o.background),{width:1672,height:941},o.id);for(const h of o.hosts)assert.ok(I.HOSTS[h],`${o.id}: ${h}`);}
   const ids=new Set(ATTRIBUTES.map(a=>a.id));
   for(const a of Object.values(I.APPROACHES)){for(const id of Object.keys(a.checks))assert.ok(ids.has(id),id);assert.ok(I.TRAITS[a.trait]);}
-  for(const q of I.QUESTIONS){assert.ok(q.options.length>=3,q.id);for(const o of q.options)assert.ok(I.APPROACHES[o.approach],`${q.id}: ${o.approach}`);}
+  for(const how of ['kept','broke'])for(const o of ANSWERS[how])assert.ok(I.APPROACHES[o.approach],how);
+  for(const q of I.QUESTIONS.filter(q=>q.id!=='record')){assert.ok(q.options.length>=3,q.id);for(const o of q.options)assert.ok(I.APPROACHES[o.approach],`${q.id}: ${o.approach}`);}
   // Every attribute matters somewhere in an interview, apart from Flow, which is all in the music.
   const used=new Set(Object.values(I.APPROACHES).flatMap(a=>Object.keys(a.checks)));
   assert.deepEqual([...ids].filter(id=>!used.has(id)).sort(),['flow']);

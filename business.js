@@ -146,7 +146,7 @@ export const SCENES={
   feud:'negotiation',passed:'pitch',skim:'statement',bounced:'statement',voss:'pitch',curtis:'lounge',leonOffer:'mentor',leonCalls:'lounge',
   dateTaken:'bad-news',champion:'presentation',feature:'presentation',poachProducer:'pitch',leak:'radio',hits:'bad-news',award:'presentation',
   penman:'presentation',dispute:'radio',radio:'radio',peace:'peace',newboss:'presentation',
-  exec:'presentation',sale:'signing',signed:'signing',free:'free',negotiation:'negotiation',lawyer:'lawyer'
+  catch:'pitch',brag:'radio',exec:'presentation',sale:'signing',signed:'signing',free:'free',negotiation:'negotiation',lawyer:'lawyer'
 };
 export const scene=key=>`assets/scenes/industry/${SCENES[key]??'negotiation'}.webp`;
 // The business of one month, for the report: the biggest moment first. [{key,text,image}]

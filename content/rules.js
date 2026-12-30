@@ -1,7 +1,9 @@
 // The checks every piece of content passes before it can be imported or released (docs/content-pipeline.md).
 // Used by the command line (scripts/content.mjs), the Content Studio and the tests, so all three agree.
 import {STATUSES,LYRIC_KINDS} from '../content-format.js';
-import {KINDS,VARIABLES,TRAITS,placeholders} from '../dialogue.js';
+import {KINDS,VARIABLES,TRAITS,CHECKS,ON_AIR,placeholders} from '../dialogue.js';
+import {MEMORIES} from '../memories.js';
+import {WRITERS} from '../writer-data.js';
 import {LATE,anachronisms,PROFILES} from '../voice.js';
 import {syllables} from '../lyric-language.js';
 import {REGIONAL_MARKETS,GENRES} from '../music-data.js';
@@ -47,6 +49,11 @@ export function similar(entries,against=entries){
 }
 
 // ---------- the checks ----------
+// Words that make a line strong language. It needs explicit: true, so a player can switch it off, and nobody swears on the radio.
+export const STRONG=/\b(damn|goddamn|hell|shit\w*|bullshit|ass|asses|pissed|bitch\w*|bastard\w*|fuck\w*)\b/i;
+const M_TOLD=e=>e.kind==='answers'&&e.situations.every(s=>s==='asked-after');
+const HELD=e=>e.kind==='interview'&&e.situations.every(s=>s.startsWith('held-')),CAUGHT=e=>e.kind==='interview'&&e.situations.every(s=>s==='caught');
+const MEMORY_WORDS=new Set(['then','ago','quote','show']);
 const isList=(v,ok)=>Array.isArray(v)&&v.every(x=>typeof x==='string'&&(!ok||ok(x)));
 export function validate(type,entries,{schema,existing=[],released={},instrumentals=null,producers=PRODUCERS.map(p=>p.id),files=null,licenses=null,importing=false}={}){
   const out=[],note=(e,level,rule,text)=>out.push({id:e?.id??'?',level,rule,text}),ids=new Map(existing.map(e=>[e.id,e])),seen=new Set();
@@ -106,8 +113,20 @@ export function validate(type,entries,{schema,existing=[],released={},instrument
     if(typeof e.text!=='string'||e.text.trim().length<8||e.text.length>320)return err('structure','Needs a line of 8 to 320 characters.');
     if(!isList(e.situations,s=>k.situations.includes(s))||!e.situations.length)err('metadata',`Needs a situation: ${k.situations.join(', ')}.`);
     if(!isList(e.voices??[],t=>TRAITS.includes(t)))err('metadata',`Voices must be ${TRAITS.join(', ')}.`);
-    if(e.speakers!=null&&!isList(e.speakers,s=>!!PROFILES[s]||producers.includes(s)||/^(reggie-knox|marcus-vega|curtis-walker|exec:.+)$/.test(s)))err('metadata','Unknown speaker.');
+    if(e.speakers!=null&&!isList(e.speakers,s=>!!PROFILES[s]||producers.includes(s)||WRITERS.some(w=>w.id===s)||/^(reggie-knox|marcus-vega|curtis-walker|exec:.+)$/.test(s)))err('metadata','Unknown speaker.');
     if(e.bond!=null&&!(Array.isArray(e.bond)&&e.bond.length===2&&e.bond[0]>=0&&e.bond[1]<=100&&e.bond[0]<=e.bond[1]))err('metadata','Relationship range must be two numbers from 0 to 100.');
+    if(e.explicit!=null&&typeof e.explicit!=='boolean')err('metadata','Say whether it is explicit (true or false).');
+    if(STRONG.test(e.text)&&!e.explicit)err('language',`"${e.text.match(STRONG)[0]}" is strong language. Set explicit to true.`);
+    if(e.explicit&&e.kind==='interview')err('language','Nobody swears on air.');
+    const M=e.about!=null?MEMORIES[e.about]:null;
+    if(e.about!=null&&!M)err('metadata',`Can only be about: ${Object.keys(MEMORIES).join(', ')}.`);
+    if(M?.secret&&ON_AIR.includes(e.kind))err('secret','A secret can\'t be said where the public hears it.');
+    if(e.kind==='secrets'&&!M?.secret)err('secret','Say which secret it is about, so only the people who know can say it.');
+    if((e.situations.includes('remember'))&&!M)err('metadata','Say what they remember, in "about".');
+    for(const v of placeholders(e.text))if(MEMORY_WORDS.has(v)&&!M?.uses.includes(v)&&!(HELD(e)&&v!=='then')&&!(CAUGHT(e)&&v==='show'))err('variables',`{${v}} needs something to be about.`);
+    if(placeholders(e.text).includes('told')&&!M_TOLD(e))err('variables','{told} is only for asking after something you told them.');
+    if(placeholders(e.text).includes('since')&&!HELD(e))err('variables','{since} is only for holding somebody to what they said.');
+    if(!isList(e.needs??[],n=>!!CHECKS[n]))err('metadata',`Can only need: ${Object.keys(CHECKS).join(', ')}.`);
     for(const v of placeholders(e.text))if(!VARIABLES[v])err('variables',`{${v}} isn't something the game can fill in.`);
     if(/[{}]/.test(e.text.replace(/\{[a-z]+\}/g,'')))err('variables','A placeholder is broken. Write it like {song}.');
     if(/"\{(song|album|old)\}"/.test(e.text))warn('variables','Song and album names already come with quotation marks.');
@@ -139,7 +158,7 @@ export function hash(v){const t=JSON.stringify(v);let h=2166136261;for(let i=0;i
 
 // ---------- targets ----------
 export const TARGETS={lyrics:{'two-bar':[600,3000],'four-bar':[300,1500],hook:[150,750],story:[60,300],freestyle:[200,1000],diss:[100,500],'intro+outro':[80,400]},
-  dialogue:{producer:150,studio:100,rivalry:150,interview:150,label:100,management:80,collab:100,promoter:80,fans:150,social:200,friends:100,turns:100},
+  dialogue:{producer:150,studio:100,rivalry:150,interview:150,label:100,management:80,collab:100,promoter:80,fans:150,social:200,friends:100,secrets:40,business:60,answers:60,turns:100},
   instrumentals:{'old-school':10,'boom-bap':16,'west-coast':12,southern:10,trap:16,melodic:12,drill:8,conscious:8,'jazz-rap':8,experimental:8,club:8,cinematic:4}};
 
 // ---------- the generation prompt ----------
@@ -156,7 +175,7 @@ export function prompt({type='lyrics',kind,quantity=25,from=1990,to=1999,region=
     situation?`Situation: ${situation.replaceAll('-',' ')}.`:null,voices.length?`Who is talking: somebody ${voices.join(' and ')}.`:null,notes?`Also: ${notes}`:null,'',
     'Rules:','- Everything must be original. No recognizable copyrighted lyrics, and no imitation of a real artist.','- Name no real artists, brands, apps or companies.',`- Nothing that didn't exist yet in ${from}: no later technology, slang or ways of selling music.${late.length?` Avoid for example: ${late.slice(0,12).join(', ')}.`:''}`,
     '- Vary the openings, images and sentence shapes. No two entries may share a line or a distinctive phrase.',
-    type==='lyrics'?'- Rhymes may be true or near, but must work aloud. Keep lines of a passage within about four syllables of each other.':null,type==='dialogue'?`- Say it the way a person would. Placeholders you may use: ${Object.keys(VARIABLES).map(v=>`{${v}}`).join(' ')}. Song and album names already include quotation marks.`:null,'',
+    type==='lyrics'?'- Rhymes may be true or near, but must work aloud. Keep lines of a passage within about four syllables of each other.':null,type==='dialogue'?`- Say it the way a person would. Placeholders you may use: ${Object.keys(VARIABLES).map(v=>`{${v}}`).join(' ')}. Song and album names already include quotation marks.`:null,type==='dialogue'?`- A line that brings up the past must say what in "about", using only: ${Object.entries(MEMORIES).map(([k,m])=>`${k} (${m.label.toLowerCase()}; may use ${m.uses.map(v=>`{${v}}`).join(' ')||'no words'})`).join(', ')}.`:null,type==='dialogue'?`- A line that states a fact about the career must list it in "needs", using only: ${Object.entries(CHECKS).map(([k,[t]])=>`${k} (${t.toLowerCase()})`).join(', ')}.`:null,'',
     'Return only a JSON array. Use unique IDs, counting up from the example, and leave "status" as "draft". Each entry looks like this:','',JSON.stringify(example,null,2),'',
     type==='lyrics'&&schema?`Allowed concepts: ${ids('concepts')}.\nAllowed styles: ${ids('styles')}.\nAllowed tones: ${ids('tones')}.\nAllowed roles: ${ids('narrativeStages')} or null.\nRhyme schemes: ${SCHEMES.join(', ')}. Perspectives: ${PERSPECTIVES.join(', ')}.`:null,
     type==='dialogue'?`Allowed situations: ${KINDS[kind]?.situations.join(', ')}.\nAllowed voices: ${TRAITS.join(', ')}.`:null].filter(x=>x!=null).join('\n');

@@ -113,6 +113,19 @@
             },
             "minItems": 2,
             "maxItems": 2
+          },
+          "explicit": {
+            "type": "boolean"
+          },
+          "about": {
+            "type": "string"
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
           }
         }
       }

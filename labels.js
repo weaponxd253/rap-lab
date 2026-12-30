@@ -5,7 +5,7 @@ import {rating,skill,GRADES} from './freestyle.js';
 import {addLog,spend,blocked} from './career.js';
 import * as Ind from './industry.js';
 import {OFFERS_360,cut360} from './money.js';
-import {seeded} from './voice.js';
+import * as V from './voice.js';
 import {DEAL_TYPES} from './deal-types.js';
 import {advanceFactor} from './disputes.js';
 
@@ -57,11 +57,11 @@ export const LABELS=[
     pitch:'Your vision, our reach. We\'ll put you in rooms you didn\'t know existed.'},
   {id:'neon',name:'Neon District Music',short:'Neon District',kind:'The hype machine',logo:'assets/labels/neon-district.webp',room:'lobby',office:'assets/backgrounds/label-lobby.webp',
     exec:{name:'Rafi Ortiz',title:'Founder',portraits:'assets/execs/rafi-ortiz/portraits.webp'},
-    wants:'Hype, viral interviews and trending releases. Controversy doesn\'t scare them',
+    wants:'Hype, loud interviews and releases everybody\'s arguing about. Controversy doesn\'t scare them',
     offers:'Quick single deals, short terms, heavy promotion and pressure to stay loud',
     fit:{stage:.3,delivery:.25,hitmaking:.25,freestyle:.2},market:{fans:.3,hype:.45,press:.25},fans:[500,1e5],heat:.05,roster:['crash'],
     invite:['Everybody\'s talking about you, and I mean everybody. Come through tonight. Cameras will be rolling.'],
-    great:['CLIP IT. That\'s going everywhere by tomorrow.'],good:['Cool, cool. Give me something louder next time.'],bad:['Nobody\'s posting that.'],
+    great:['CLIP IT. That\'s going everywhere by tomorrow.','Tell me somebody got that on tape. The whole city needs to hear it.'],good:['Cool, cool. Give me something louder next time.'],bad:['Nobody\'s posting that.','Nobody\'s calling a friend about that.'],
     pitch:'Stay loud and we\'ll keep you on every screen in the city.'},
   {id:'foundation',name:'Foundation Records',short:'Foundation',kind:'The indie',logo:null,room:'office',office:'assets/backgrounds/label-office.webp',
     exec:{name:'Marcus Reid',title:'Founder',portraits:'assets/execs/marcus-reid/portraits.webp'},
@@ -195,7 +195,7 @@ export function monthly(state,random=Math.random){
     // Crossing the marks.
     if(r.stage==='unknown'&&r.interest>=STAGES.watching){
       r.stage='watching';
-      message(state,l.id,L.messages.some(x=>x.label)?pick(WATCHING[l.id],random):`Theo Banks, A&R. I keep an ear on the street for the labels. ${pick(WATCHING[l.id],random)}`);
+      message(state,l.id,L.messages.some(x=>x.label)?V.choose(state,WATCHING[l.id],random):`Theo Banks, A&R. I keep an ear on the street for the labels. ${V.choose(state,WATCHING[l.id],random)}`);
     }
     // Signed: your own label's interest is the executive's satisfaction. Others wait, until the last months of the deal.
     const d=state.deal,bidding=d&&d.ends-state.month<=BID_WINDOW&&d.renewal!=='signed';
@@ -215,9 +215,9 @@ const WATCHING={
   sterling:['Naomi Cross, A&R at Sterling, asked me about your numbers. That doesn\'t happen to everybody.','Somebody upstairs at Sterling played your record in a meeting. Naomi Cross brought it in.'],
   crown:['Bishop asked who you were. Bishop doesn\'t ask.','Concrete Crown has you on a list. A short one.'],
   crossline:['Celeste Moreau at Crossline likes that you don\'t repeat yourself.','Crossline\'s been sharing your stuff around the office.'],
-  neon:['Neon District is watching your clips. They live for a moment.','Rafi from Neon District asked for your number. I didn\'t give it to him. Yet.'],
+  neon:['Neon District is watching your clips. They live for a moment.','Neon District keeps asking what you\'re doing next. They live for a moment.','Rafi from Neon District asked for your number. I didn\'t give it to him. Yet.'],
   'iron-crown':['Titan\'s people at Iron Crown asked where you\'re from and who you run with. That\'s how he starts.','Iron Crown has your name on a whiteboard. Titan doesn\'t write names down for fun.'],
-  'dynasty-cash':['Big Bank at Dynasty Cash asked for your number before your song even charted. He likes to be first.','Dynasty Cash is posting your clips in their group chat. Big Bank smells money.'],
+  'dynasty-cash':['Big Bank at Dynasty Cash asked for your number before your song even charted. He likes to be first.','Dynasty Cash is posting your clips in their group chat. Big Bank smells money.','Dynasty Cash is playing your record in every car they own. Big Bank smells money.'],
   freehold:['Mack Ellis at Freehold asked me if you own your masters. Funny question to lead with.','Freehold\'s small, but Mack Ellis is telling people about you.'],
   foundation:['Marcus Reid at Foundation asked me who wrote your verses. I said you did. He smiled.','Foundation\'s been passing your songs around. The lyric heads like you.']
 };
@@ -239,7 +239,7 @@ export function finishShowcase(state,result){
   const swing=SHOWCASE_SWING[result.grade]??0;
   r.interest=clamp(r.interest+swing,0,100);r.invite=null;r.showcased=state.month;
   if(swing<0){r.cooldown=6;r.showcased=null;}
-  const line=(result.grade==='S'||result.grade==='A'?l.great:result.grade==='B'?l.good:l.bad)[0];
+  const line=V.inYear(state,...(result.grade==='S'||result.grade==='A'?l.great:result.grade==='B'?l.good:l.bad));
   state.pendingShowcase=null;
   state.labels.showcases.unshift({month:state.month,label:l.id,grade:result.grade,swing});
   addLog(state,`Showcase for ${l.short}: grade ${result.grade}. ${swing>=0?'They want more.':'It didn\'t land.'}`,swing>=5?'good':swing<0?'bad':'info');
@@ -298,7 +298,7 @@ export function typeBlocked(state,id,type){
 }
 // The kind of deal a label puts on the table without being asked.
 function pickType(state,id){
-  const biz=skill(ratingOf(state,'business')),roll=k=>seeded(`${k}:${state.artistId??''}:${id}:${state.month}`)(),open=t=>!typeBlocked(state,id,t);
+  const biz=skill(ratingOf(state,'business')),roll=k=>V.seeded(`${k}:${state.artistId??''}:${id}:${state.month}`)(),open=t=>!typeBlocked(state,id,t);
   if(id==='neon'&&state.fans<20000)return 'single';
   if(id==='dynasty-cash'&&state.fans<8000)return 'single';   // Big Bank signs early, on a single, before anyone else bids
   // Someone who already runs a label, or is big enough to, gets talked to like an owner.

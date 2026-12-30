@@ -12,6 +12,7 @@ import * as Press from './media.js';
 import * as Fashion from './fashion.js';
 import * as Img from './image.js';
 import * as Scandal from './scandal.js';
+import * as OnRecord from './onrecord.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export const COOLDOWN_MONTHS=2;
@@ -57,18 +58,18 @@ export const HOSTS={
     good:['AYYY. Run that back!','Nah, that\'s crazy. I love it.','Clip that. Somebody clip that.'],
     bad:['Bro, what?','The comments are gonna eat you alive for that.','That\'s… a choice.'],
     disliked:'Man, you sound like a press release.'},
-  kai:{name:'Kai Reyes',bio:'Co-host of Off the Record. Lives in the comments and knows every underground tape.',portraits:'assets/hosts/kai/portraits.webp',
+  kai:{name:'Kai Reyes',bio:'Co-host of Off the Record. Has heard every underground tape, and has an opinion on all of them.',portraits:'assets/hosts/kai/portraits.webp',
     likes:['authentic','mysterious'],dislikes:['professional'],
     good:['Respect. That\'s real.','Yeah, the underground is gonna rock with that.','See, that\'s the stuff people don\'t know.'],
     bad:['Feels a little rehearsed.','Hmm. The heads won\'t buy that.','Okay… okay.'],
     disliked:'Who wrote that answer for you?'},
   // The instigator. Not really from the culture, but he knows what gets clicks. Where beef starts in this city.
-  danny:{name:'Danny Vance',bio:'Afternoon drive on Wave 97.1. Not really from the culture, but he knows what gets clicks. If there\'s beef in this city, he started it or he\'s selling tickets to it.',
+  danny:{name:'Danny Vance',bio:'Afternoon drive on Wave 97.1. Not really from the culture, but he knows what gets people talking. If there\'s beef in this city, he started it or he\'s selling tickets to it.',
     portraits:'assets/npcs/interviewer/portraits.webp',instigator:true,
     likes:['controversial','entertaining'],dislikes:['humble','mysterious'],
     good:['Ohhh, the phones are LIT right now.','That\'s going on every page by tonight.','See, THIS is why people tune in.'],
     bad:['Come on, give me something I can clip.','Yikes. We\'re cutting that from the replay.','Dead air, my guy. Dead air.'],
-    disliked:'Humble doesn\'t trend. Give me a headline.'},
+    disliked:['Humble doesn\'t trend. Give me a headline.','Humble doesn\'t sell. Give me a headline.']},
   tasha:{name:'Tasha Monroe',bio:'Hosts Spill Session. Asks the question everybody wants answered.',portraits:'assets/hosts/tasha/portraits.webp',
     likes:['controversial','entertaining'],dislikes:['mysterious','humble'],
     good:['Oh, you are TROUBLE. I love it.','The timeline is going to go crazy.','Now we\'re talking.'],
@@ -78,7 +79,7 @@ export const HOSTS={
     likes:['professional','authentic'],dislikes:['controversial'],
     good:['That\'s a thoughtful answer.','I think a lot of listeners needed to hear that.','Well put.'],
     bad:['I\'m not sure that answers the question.','Let\'s try that from another angle.','Hm. Noted.'],
-    disliked:'That\'s going to get clipped, and not in a good way.'}
+    disliked:['That\'s going to get clipped, and not in a good way.','That\'s the part they\'re going to quote, and not in a good way.']}
 };
 
 // Outlets. audience: listeners reached. unlock: why it isn't open yet (null once it is).
@@ -133,7 +134,7 @@ export const QUESTIONS=[
     {approach:'credit',say:()=>'Honestly? The crowd carried me. That room was electric.'}]},
   {id:'label',stages:['emerging','breakthrough'],ask:()=>'Labels are calling. Are you thinking about signing?',options:[
     {approach:'polished',stance:['label','open'],say:()=>'If the deal respects the art and the numbers make sense, I\'ll listen.'},
-    {approach:'bold',stance:['label','independent'],say:()=>'I own my masters. That\'s not for sale.'},
+    {approach:'bold',stance:['label','independent'],claim:'alone',say:()=>'I own my masters. That\'s not for sale.'},
     {approach:'deflect',say:()=>'Whoever\'s calling already has my number.'}]},
   {id:'best',stages:ALL,ask:s=>`Who's the best rapper in ${city(s)} right now?`,options:[
     {approach:'shots',spark:'best',say:()=>'Me. Then a big gap. Then whoever\'s next.'},
@@ -142,7 +143,7 @@ export const QUESTIONS=[
   {id:'broke',stages:['underground','emerging'],when:s=>s.cash<500,ask:()=>'Real talk: is music paying the bills yet?',options:[
     {approach:'story',say:()=>'Not yet. I\'m counting coins for studio time. But I\'m still here.'},
     {approach:'deflect',say:()=>'My bank account is between me and God.'},
-    {approach:'bold',say:()=>'Not yet. Give it a year and ask me again.'}]},
+    {approach:'bold',claim:'year',say:()=>'Not yet. Give it a year and ask me again.'}]},
   {id:'breakout',stages:ALL,when:s=>s.songs.some(x=>x.breakout),ask:s=>`"${s.songs.find(x=>x.breakout).title}" blew up out of nowhere. Did you see it coming?`,options:[
     {approach:'credit',say:()=>'No way. That\'s all the fans. They did that, not me.'},
     {approach:'bold',say:()=>'Out of nowhere? I\'ve been telling everybody for years.'},
@@ -177,11 +178,11 @@ export const QUESTIONS=[
     {approach:'bold',say:()=>'We rock the mic better than anybody. Put us on any stage.'},
     {approach:'craft',say:()=>'We write. Every rhyme is ours, no borrowed routines.'}]},
   {id:'era-fad',group:'era',years:[1980,1990],ask:()=>'Some people downtown say rap is a fad that won\'t last. What do you tell them?',options:[
-    {approach:'vision',stance:['rap','forever'],say:()=>'Ask me again in forty years. We\'re just getting started.'},
+    {approach:'vision',stance:['rap','forever'],claim:'forever',say:()=>'Ask me again in forty years. We\'re just getting started.'},
     {approach:'witty',say:()=>'They said that about the radio too.'},
     {approach:'story',say:()=>'Go to any block party in this city and tell me it\'s a fad.'}]},
   {id:'era-radio',group:'era',years:[1990,2002],ask:()=>'Do you feel pressure to change your sound for commercial radio?',options:[
-    {approach:'bold',stance:['radio','independent'],say:()=>'Radio can come to me. I\'m not changing a bar.'},
+    {approach:'bold',stance:['radio','independent'],claim:'radio',say:()=>'Radio can come to me. I\'m not changing a bar.'},
     {approach:'polished',stance:['radio','open'],say:()=>'If a record works on radio and stays true, that\'s not selling out. That\'s reach.'},
     {approach:'craft',say:()=>'The underground keeps me honest. The heads would know if I changed.'}]},
   {id:'era-coasts',group:'era',years:[1993,1999],ask:()=>'Everybody\'s picking sides between the coasts. Where do you stand?',options:[
@@ -197,7 +198,7 @@ export const QUESTIONS=[
     {approach:'polished',say:()=>'A good hook is a good hook, wherever people hear it.'},
     {approach:'bold',say:()=>'I make records. Ringtones can follow me.'}]},
   {id:'era-labels',group:'era',years:[2010,2019],ask:()=>'Do artists still need record labels now that they can build audiences online?',options:[
-    {approach:'bold',stance:['label','independent'],say:()=>'I built mine myself. A label needs me more than I need them.'},
+    {approach:'bold',stance:['label','independent'],claim:'alone',say:()=>'I built mine myself. A label needs me more than I need them.'},
     {approach:'polished',stance:['label','open'],say:()=>'A label is a bank and a team. Online gets you heard; the right partner gets you further.'},
     {approach:'vision',say:()=>'The internet changed the gatekeepers, not the work. You still need great records.'}]},
   {id:'era-blogs',group:'era',years:[2008,2016],ask:()=>'Can a rapper really be built on the blogs alone?',options:[
@@ -210,7 +211,7 @@ export const QUESTIONS=[
     {approach:'witty',say:()=>'If streams measured talent, my cousin\'s cat would be a legend.'}]},
   {id:'era-clips',group:'era',years:[2019,2032],ask:()=>'Songs are being written for short clips now. Is that killing the album?',options:[
     {approach:'vision',say:()=>'Clips get you in the door. The album keeps you in the house.'},
-    {approach:'promote',say:()=>'I\'ll give you a clip, then I\'ll give you a whole album to go with it.'},
+    {approach:'promote',claim:'album',say:()=>'I\'ll give you a clip, then I\'ll give you a whole album to go with it.'},
     {approach:'craft',say:()=>'Fifteen seconds is a hook. I write whole songs.'}]},
   {id:'era-synthetic',group:'era',years:[2030,2100],ask:()=>'Where do you draw the line between human creativity and synthetic music production?',options:[
     {approach:'craft',stance:['synthetic','human'],say:()=>'The machine can make a beat. It can\'t have lived my life.'},
@@ -230,7 +231,7 @@ export const QUESTIONS=[
     {approach:'shots',spark:'ghostwriter',say:()=>'Funny. The people saying that have three writers on every song.'},
     {approach:'deflect',say:()=>'Danny, you know I\'m not doing this with you.'}]},
   {id:'bait-smoke',outlets:['drop'],group:'bait',ask:()=>'If I got somebody on the line right now who wants smoke, you\'d freestyle against them? On air?',options:[
-    {approach:'bold',spark:'challenge',say:()=>'Get them on the phone. Any beat, any time.'},
+    {approach:'bold',spark:'challenge',claim:'smoke',say:()=>'Get them on the phone. Any beat, any time.'},
     {approach:'witty',say:()=>'Only if you\'re paying both of us, Danny.'},
     {approach:'deflect',say:()=>'I don\'t perform for ratings. Next question.'}]},
   {id:'overrated',outlets:['spill'],ask:()=>'Okay, spill. Which rapper is overrated?',options:[
@@ -243,7 +244,9 @@ export const QUESTIONS=[
     {approach:'bold',say:()=>'I\'m difficult to beat. That\'s different.'}]},
   // A rival said something. Asked on any show when there's a fresh development; the gossip shows ask about any hot beef.
   {id:'rival',outlets:[],ask:(s,hostId)=>R.ask(s,s.pendingInterview.rival,hostId),options:['confront','diplomatic','challenge','dismiss']
-    .map(move=>({approach:move,rivalMove:move,say:s=>R.say(s.pendingInterview.rival,move)}))},
+    .map(move=>({approach:move,rivalMove:move,...(move==='diplomatic'?{claim:'peace'}:move==='challenge'?{claim:'smoke'}:{}),say:s=>R.say(s.pendingInterview.rival,move)}))},
+  // Something you said on air, and what you did next (onrecord.js). The words are the host's own.
+  {id:'record',outlets:[],ask:s=>s.pendingInterview.record.text,options:s=>OnRecord.ANSWERS[s.pendingInterview.record.how]},
   // People are saying somebody else wrote your song (scandal.js). What you say here is your answer to it.
   {id:'writers',outlets:[],ask:s=>`Everybody's asking, so I'll ask. "${Scandal.current(s)?.title}". Did you write it?`,options:[
     {approach:'story',scandal:s=>Scandal.current(s)?.real?'admit':'deny',label:s=>Scandal.current(s)?.real?'Say it\'s true':'Show them the notebook',say:s=>Scandal.current(s)?.real?'I had help on that one. I should have said so. Their name goes on it today.':'I brought the notebook. Pick a page, any page. That\'s my handwriting, coffee and all.'},
@@ -257,6 +260,7 @@ export const QUESTIONS=[
     {approach:'deflect',feudMove:'out',say:s=>R.feudSay(s,s.pendingInterview.feud,'out')}]}
 ];
 const question=id=>QUESTIONS.find(q=>q.id===id);
+const choices=(state,q)=>typeof q.options==='function'?q.options(state):q.options;
 
 // ---------- booking ----------
 export function ensureMedia(state){state.media??={traits:Object.fromEntries(Object.keys(TRAITS).map(t=>[t,0])),stances:{},last:{},press:[]};state.media.sparks??=[];return state.media;}
@@ -285,8 +289,9 @@ export function startInterview(state,id,random=Math.random){
   // A rival in the news takes the place of Danny's bait: he doesn't need to dig.
   const rival=R.hotTopic(state,id),feud=R.hotFeud(state)?.key??null;
   const asked=Scandal.current(state),topical=[...(rival?[question('rival')]:[]),...(feud?[question('feud')]:[])];
-  const ids=[...(asked&&!asked.answer?[question('writers')]:[]),...own.filter(q=>!(rival&&q.group==='bait')),...topical,...open].slice(0,o.questions).map(q=>q.id);
-  state.pendingInterview={outlet:id,questions:ids,answers:[],freestyle:o.freestyle?'ahead':'none',month:state.month,opening:Dialogue.onInterview(state,o.hosts[0]),rival,feud:ids.includes('feud')?feud:null};
+  const record=OnRecord.question(state,id,o.hosts[(asked&&!asked.answer?1:0)%o.hosts.length],x=>outlet(x)?.name);
+  const ids=[...(asked&&!asked.answer?[question('writers')]:[]),...(record?[question('record')]:[]),...own.filter(q=>!(rival&&q.group==='bait')),...topical,...open].slice(0,o.questions).map(q=>q.id);
+  state.pendingInterview={outlet:id,questions:ids,answers:[],freestyle:o.freestyle?'ahead':'none',month:state.month,opening:Dialogue.onInterview(state,o.hosts,{outlet:id,old:!record}),rival,feud:ids.includes('feud')?feud:null,...(record?{record}:{})};
   return state.pendingInterview;
 }
 
@@ -297,8 +302,8 @@ export function current(state){
   const p=state.pendingInterview;if(!p||p.answers.length>=p.questions.length)return null;
   const o=outlet(p.outlet),q=question(p.questions[p.answers.length]),h=host(o,p.answers.length);
   return {index:p.answers.length,total:p.questions.length,host:h,hostId:o.hosts[p.answers.length%o.hosts.length],text:q.ask(state,o.hosts[p.answers.length%o.hosts.length]),
-    options:q.options.map(opt=>{const a=APPROACHES[opt.approach];return {approach:opt.approach,label:opt.label?.(state)??a.label,say:opt.say(state),trait:a.trait,
-      chance:chance(state,a,h),checks:Object.keys(a.checks).sort((x,y)=>a.checks[y]-a.checks[x]).map(id=>({id,rating:rating(state.build,id)}))};})};
+    options:choices(state,q).map(opt=>{const a=APPROACHES[opt.approach];return {approach:opt.approach,label:opt.label?.(state)??a.label,say:opt.say(state),trait:a.trait,
+      chance:clamp(chance(state,a,h)-(opt.harder??0),.06,.92),checks:Object.keys(a.checks).sort((x,y)=>a.checks[y]-a.checks[x]).map(id=>({id,rating:rating(state.build,id)}))};})};
 }
 // The odds an answer lands: your attributes against the approach, plus whether the host likes it.
 export function chance(state,a,h){
@@ -327,22 +332,24 @@ export function room(state,o){
 export function answer(state,i,random=Math.random){
   const q=current(state);if(!q)throw new Error('No question to answer');
   const opt=q.options[i];if(!opt)throw new Error('Pick an answer');
-  const p=state.pendingInterview,o=outlet(p.outlet),a=APPROACHES[opt.approach],h=q.host,base=question(p.questions[q.index]).options[i];
+  const p=state.pendingInterview,o=outlet(p.outlet),a=APPROACHES[opt.approach],h=q.host,base=choices(state,question(p.questions[q.index]))[i];
   const success=random()<opt.chance,liked=h.likes.includes(a.trait),disliked=h.dislikes.includes(a.trait);
   const k=success?(liked?1.5:disliked?.5:1):(disliked?1.5:1),out=success?a.win:a.lose;
   let hype=out.hype*k*o.weight.hype,respect=out.respect*k*o.weight.respect,callout=null;
   // The media remembers what you said. Contradicting yourself costs respect; standing by it earns some.
-  const media=ensureMedia(state);let trait=a.trait;
+  if(base.bonus)respect+=base.bonus[success?0:1];
+  const media=ensureMedia(state);let trait=a.trait,caught=null;
   if(base.stance){
     const [topic,side]=base.stance,before=media.stances[topic];
-    if(before&&before.side!==side){respect-=3;trait=null;callout=`Hold on. On ${outlet(before.outlet)?.name??'another show'} you said the opposite.`;}
+    if(before&&before.side!==side){respect-=3;trait=null;caught=outlet(before.outlet)?.name??'another show';callout=`Hold on. On ${outlet(before.outlet)?.name??'another show'} you said the opposite.`;}
     else if(before)respect+=1;
   }
   const pick=list=>{const ok=list.filter(t=>V.fits(state,t));return (ok.length?ok:list)[Math.floor(random()*(ok.length||list.length))];};
-  const reply=callout??(disliked?h.disliked:success?pick(h.good):pick(h.bad));
+  // The reviewed lines first (dialogue.js), and these few when none fits. The dice are rolled either way.
+  const usual=callout??(disliked?V.inYear(state,...[h.disliked].flat()):success?pick(h.good):pick(h.bad)),reply=(caught===o.name?null:Dialogue.onAnswer(state,q.hostId,{approach:opt.approach,success,disliked,caught}))??usual;
   const aside=question(p.questions[q.index]).group==='era'?generations(state,o,q.hostId):null;
   const expression=callout?'skeptical':success?(disliked?'neutral':'pleased'):'skeptical';
-  const result={question:q.text,host:q.hostId,approach:opt.approach,say:opt.say,success,hype:round1(hype),respect:round1(respect),trait,stance:base.stance??null,reply,aside,expression,promo:!!a.promo&&success,authentic:base.stance&&media.stances[base.stance[0]]?.side===base.stance[1]};
+  const result={question:q.text,host:q.hostId,approach:opt.approach,say:opt.say,success,hype:round1(hype),respect:round1(respect),trait,stance:base.stance??null,...(base.claim?{claim:base.claim}:{}),reply,aside,expression,promo:!!a.promo&&success,authentic:base.stance&&media.stances[base.stance[0]]?.side===base.stance[1]};
   if(base.feudMove){const f=R.feudNames(state,p.feud);result.feud=R.takeSide(state,p.feud,base.feudMove==='a'?f.aId:base.feudMove==='b'?f.bId:base.feudMove,success,{audience:o.audience,outletName:o.name});}
   if(base.rivalMove)result.rival=R.respond(state,p.rival,base.rivalMove,success,{audience:o.audience,outletName:o.name,said:opt.say});
   // You could have answered it some other way since you sat down.
@@ -392,6 +399,7 @@ export function finish(state,freestyle=null,random=Math.random){
   const entry={month:state.month,outlet:o.id,headline,landed:Math.round(landed*100),fans,streams,freestyle:freestyle?.grade??null,viral,
     quote:best(p.answers)?.say??null};
   media.press.unshift(entry);media.press.length=Math.min(media.press.length,40);
+  OnRecord.note(state,o.id,p.answers);
   Press.onInterview(state,entry,p.answers,o.name);
   entry.spread=Img.onInterview(state,p.answers,o);entry.dressed=Fashion.appear(state,'media')?.word??null;
   addLog(state,`${o.name}: "${headline}" +${fans} fans.`,landed>=.6||viral?'good':landed<.34?'bad':'info');

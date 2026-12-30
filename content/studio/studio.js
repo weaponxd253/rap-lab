@@ -2,7 +2,8 @@
 // npm run dev, then open /content/studio/. The rules are the same ones the command line and the tests use.
 import * as R from '../rules.js';
 import {STATUSES,LYRIC_KINDS} from '../../content-format.js';
-import {KINDS,TRAITS} from '../../dialogue.js';
+import {KINDS,TRAITS,CHECKS} from '../../dialogue.js';
+import {MEMORIES} from '../../memories.js';
 import {REGIONAL_MARKETS} from '../../music-data.js';
 const $=id=>document.getElementById(id),label=t=>{const s=String(t).replaceAll('-',' ');return s[0].toUpperCase()+s.slice(1);};
 const el=(tag,props={},...kids)=>{const n=document.createElement(tag);for(const [k,v]of Object.entries(props)){if(v==null||v===false)continue;if(k==='text')n.textContent=v;else if(k.startsWith('on'))n.addEventListener(k.slice(2),v);else if(k==='value')n.value=v;else n.setAttribute(k,v===true?'':v);}n.append(...kids.flat().filter(x=>x!=null&&x!==false));return n;};
@@ -33,7 +34,7 @@ function library(){
       el('label',{},'Reviewer',el('input',{value:reviewer,placeholder:'Your name, for approvals',oninput:e=>{reviewer=e.target.value;try{localStorage.setItem('content-studio-reviewer',reviewer);}catch{/* not kept */}}}))),
     el('p',{class:'count'},`${list.length} ${list.length===1?'entry':'entries'}`),...list.slice(0,shown).map(card),list.length>shown?el('button',{onclick:()=>{shown+=40;draw();}},'Show more'):null].filter(Boolean);
 }
-const describe=e=>[e.id,kindsOf(view.type).find(([k])=>k===e.kind)?.[1],`${e.eraFrom}–${e.eraTo??'onward'}`,...(e.concepts??[]).map(label),...(e.situations??[]).map(label),...(e.tones??[]).map(label),e.voices?.length&&`For: ${e.voices.join(', ')}`,e.speakers?.length&&`Speaker: ${e.speakers.join(', ')}`,e.regions?.length&&e.regions.map(label).join(', '),e.complexity!=null&&`Complexity ${e.complexity}`,e.bpm&&`${[].concat(e.bpm).join('–')} BPM`,e.explicit&&'Explicit',e.review?.by&&`Approved by ${e.review.by}, ${e.review.date}`].filter(Boolean).join(' · ');
+const describe=e=>[e.id,kindsOf(view.type).find(([k])=>k===e.kind)?.[1],`${e.eraFrom}–${e.eraTo??'onward'}`,...(e.concepts??[]).map(label),...(e.situations??[]).map(label),...(e.tones??[]).map(label),e.voices?.length&&`For: ${e.voices.join(', ')}`,e.speakers?.length&&`Speaker: ${e.speakers.join(', ')}`,e.about&&`Remembers: ${MEMORIES[e.about]?.label??e.about}`,e.needs?.length&&`Only if: ${e.needs.map(n=>CHECKS[n]?.[0]??n).join('; ')}`,e.regions?.length&&e.regions.map(label).join(', '),e.complexity!=null&&`Complexity ${e.complexity}`,e.bpm&&`${[].concat(e.bpm).join('–')} BPM`,e.explicit&&'Explicit',e.review?.by&&`Approved by ${e.review.by}, ${e.review.date}`].filter(Boolean).join(' · ');
 function move(e,status){
   if(status==='approved'){if(!reviewer.trim()){say('Add your name under Reviewer first.');return;}if((lib.issues.get(e.id)??[]).some(x=>x.level==='error')){say('Fix the problems before approving it.');return;}}
   const n={...now(e),status};if(status==='approved')n.review={by:reviewer.trim(),date:new Date().toISOString().slice(0,10)};else delete n.review;put(e,n);

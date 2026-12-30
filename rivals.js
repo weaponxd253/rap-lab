@@ -64,7 +64,7 @@ export const ROSTER=[
     ratings:ratings(78,{hitmaking:97,flow:90,business:90,versatility:86}),
     lines:{best:'Who? Check the numbers, then call me.',overrated:'Overrated with two platinum plaques. I\'ll take it.',
       shot:'I don\'t answer people I\'d have to look up.'},
-    fire:['Tell them to send me the streaming numbers.','Funny. My release date is the same as theirs now.'],
+    fire:['Tell them to send me the streaming numbers.','Tell them to send me their numbers. I\'ll wait.','Funny. My release date is the same as theirs now.'],
     peace:'Classy. I can respect that.',battle:'I don\'t battle. I chart.'},
   {id:'young-kade',name:'Young Kade',archetype:'The day one',personality:'loyalist',portraits:'assets/rivals/young-kade/portraits.webp',
     blurb:'Your best friend since the block cyphers. He always said you\'d make it together.',
@@ -85,15 +85,15 @@ export const ROSTER=[
     taunt:'Undefeated in this city. Let\'s see if paper can save you up here.',won:'Told you. Paper can\'t save you up here.',lost:'…Okay. Okay. Run it back sometime. I mean it.',
     offer:'You talk a lot for someone who\'s never battled. Underground, or on air. Your pick.'},
   {id:'crash',name:'Crash',archetype:'The controversy seeker',personality:'opportunist',portraits:'assets/rivals/crash/portraits.webp',
-    blurb:'A viral sensation who picks a fight right before every release. Any attention is good attention.',
+    blurb:'Famous for his stunts, and picks a fight right before every release. Any attention is good attention.',
     fans:400000,respect:30,disses:['Free Promo','Ratio','Part Two'],growth:.012,releaseChance:.3,triggers:['fluke','ghostwriter','challenge','shot','best','overrated'],
     ratings:ratings(70,{creativity:93,stage:91,hitmaking:90,flow:80}),
     lines:{shot:'Shoutout to whoever was talking about me on {outlet}. New single Friday.',
       fluke:'A fluke? Coming from a fluke? This is my favourite thing that\'s ever happened.',
       publicity:'Hot take: {you} is the most boring rapper in the city. New single Friday.',
       any:'Did {you} just say something on {outlet}? Love that for me. New single Friday.'},
-    fire:['Part two of me versus {you}, live tonight. Bring snacks.','Keep going, my streams love you.'],
-    peace:'Boring. But fine.',battle:'Battles don\'t trend anymore, babe.'},
+    fire:['Part two of me versus {you}, live tonight. Bring snacks.','Keep going, my streams love you.','Keep going. You\'re selling my records for me.'],
+    peace:'Boring. But fine.',battle:['Battles don\'t trend anymore, babe.','Battles don\'t sell records, babe.']},
   // Arrives with record labels: his rivalries are contracts and release dates, not interviews.
   {id:'bishop',name:'Bishop',archetype:'The industry mogul',personality:'strategist',portraits:'assets/rivals/bishop/portraits.webp',arrives:'labels',
     blurb:'Veteran rapper turned label executive. Rarely starts a public beef, and never loses a private one.',
@@ -293,7 +293,7 @@ export function reachOut(state,id,random=Math.random){
   const ok=random()<clamp(p.accept*.6+rel.mutual/200,.05,.95);
   if(ok){change(rel,{intensity:-20,mutual:8});rel.pending=null;history(state,id,'them',r.peace);addLog(state,`You called ${r.name}. They picked up: "${r.peace}"`,'good');
     if(rel.rounds?.length&&rel.intensity<15)checkEnding(state,id,'reconciled');}
-  else{change(rel,{intensity:3,mutual:-5});history(state,id,'them','Left you on read.');addLog(state,`You reached out to ${r.name}. Left on read.`,'bad');}
+  else{change(rel,{intensity:3,mutual:-5});history(state,id,'them',V.inYear(state,'Left you on read.','Never called you back.'));addLog(state,`You reached out to ${r.name}. ${V.inYear(state,'Left on read.','No call back.')}`,'bad');}
   return ok;
 }
 
@@ -393,7 +393,7 @@ export function monthly(state,random=Math.random){
     c.nextDrop??=state.month+gapTo(r.releaseChance,random);
     // Some rivals keep it going without being asked.
     if(rel&&rel.status==='rival'&&rel.intensity>=10&&!rel.pending&&rel.touched!==state.month&&random()<p.callout)
-      goAt(state,r.id,'fire',fill(pick(r.fire,random),state),null);
+      goAt(state,r.id,'fire',fill(V.choose(state,r.fire,random,r.fire[0]),state),null);
   }
   // Comments you never answered go stale, and so does the beef.
   let buzz=0;
@@ -415,13 +415,13 @@ function answerBack(state,id,a,random){
   rel.touched=state.month;
   const back=text=>goAt(state,id,'fire',fill(text,state),null);
   const calm=text=>{change(rel,{intensity:-8,mutual:6});rel.seen=false;history(state,id,'them',fill(text,state));addLog(state,`${r.name}: "${fill(text,state)}"`,'good');};
-  if(a.move==='confront'){if(random()<p.hits)back(pick(r.fire,random));else{news(state,`${r.name} hasn't said a word. Somehow that's louder.`);rel.seen=false;}}
+  if(a.move==='confront'){if(random()<p.hits)back(V.choose(state,r.fire,random,r.fire[0]));else{news(state,`${r.name} hasn't said a word. Somehow that's louder.`);rel.seen=false;}}
   else if(a.move==='diplomatic'){if(random()<p.accept*(a.success?1:.5))calm(r.peace);else if(random()<p.hits)back(`Now they want peace? Funny how that works.`);}
-  else if(a.move==='challenge'){
-    if(r.battles){rel.battle='accepted';rel.battleMonth=state.month;change(rel,{mutual:8});rel.seen=false;history(state,id,'them',r.battle);addLog(state,`${r.name} accepted your challenge: "${r.battle}"`,'good');}
-    else{rel.battle='ducked';change(rel,{swing:6,intensity:-4});rel.seen=false;history(state,id,'them',r.battle);addLog(state,`${r.name} ducked your challenge: "${r.battle}"`,'good');}
+  else if(a.move==='challenge'){const said=V.inYear(state,...[r.battle].flat());
+    if(r.battles){rel.battle='accepted';rel.battleMonth=state.month;change(rel,{mutual:8});rel.seen=false;history(state,id,'them',said);addLog(state,`${r.name} accepted your challenge: "${said}"`,'good');}
+    else{rel.battle='ducked';change(rel,{swing:6,intensity:-4});rel.seen=false;history(state,id,'them',said);addLog(state,`${r.name} ducked your challenge: "${said}"`,'good');}
   }
-  else if(a.move==='dismiss'){if(p===PERSONALITIES.grudge||p===PERSONALITIES.instigator){if(random()<p.hits)back(pick(r.fire,random));}}
+  else if(a.move==='dismiss'){if(p===PERSONALITIES.grudge||p===PERSONALITIES.instigator){if(random()<p.hits)back(V.choose(state,r.fire,random,r.fire[0]));}}
 }
 
 function gapTo(chance,random){return Math.floor(Math.log(1-random()*.999)/Math.log(1-chance));}
