@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: the first 86 were approved and released on December 30, 2026 (10 from producers and all 76 from slice 5), and the other 465 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: the first 86 were approved and released on December 30, 2026 (10 from producers and all 76 from slice 5), and the other 471 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -252,16 +252,23 @@ Changed from the slice 2 plan: the tag is `about`, one per line, in place of `kn
 - **Only public things:** what you said on air, and deals, songs, albums and battles anybody could see. Before 2004, what you said on The Corner or Off the Record stays with their own listeners.
 - **Measured** (84 careers' worth of interviews, 10 years each): respect and hype per show move by 0.2 or less, and a host holds you to something in 6 to 9% of shows.
 
-**Later: what each host puts up with** (weaponxd253's idea, not built). It changes the odds and the pay of answers, so it gets its own slice, a switch and a measurement.
+### What each host puts up with
 
-| Host | Appreciates | Dislikes | Today |
-| --- | --- | --- | --- |
-| Ray | Authenticity and respect | Unnecessary disrespect | Likes humble, authentic. Dislikes controversial |
-| Mook | Humor and bold claims | Corporate answers | Likes entertaining, outspoken. Dislikes professional |
-| Kai | Honesty and self-awareness | Contradictions | Likes authentic, mysterious. Dislikes professional |
-| Danny | Controversy and confidence | Excessive humility | Likes controversial, entertaining. Dislikes humble, mysterious |
-| Tasha | Personality and entertainment | Evasion | Likes controversial, entertaining. Dislikes mysterious, humble |
-| Dana | Substance and accountability | Deflection and insults | Likes professional, authentic. Dislikes controversial |
+weaponxd253's idea. `tolerance.js`, **switched off** (`TOLERANCE.on`) until it's been played with. Off, every interview plays exactly as before.
+
+| Host | Appreciates | Minds |
+| --- | --- | --- |
+| Ray | Real stories, craft, giving credit, making peace | A shot at somebody for nothing. Answering a rival who came at you is fair |
+| Mook | Jokes, big claims, picking a side | Corporate answers |
+| Kai | Honesty: real stories and craft, credit a little | Contradicting yourself (2 more respect lost), or saying you never said it |
+| Danny | Shots, confidence, jokes a little | Humble answers: one is barely a problem, a second really is |
+| Tasha | Jokes and shots, big claims a little | Dodging |
+| Dana | Craft, real stories, straight professional answers | Dodging and confronting. A shot, or denying what's on tape, is the worst |
+
+- A full like or dislike moves the odds and the pay by what it always did. Smaller and bigger ones scale from there, and the button says which ("isn't big on this", "really won't like this").
+- Really putting a host off cools them for the rest of the show: what they like counts half.
+- **Measured** (70 careers, five ways of answering): average respect moves by 1.3 or less per show and hype by 3.2 or less. Going after people now cools Dana in 67% of her shows.
+- Six new drafts (`host-taste-001`): Kai on contradictions and denials, Dana on dodges and denials. Until they're approved, the hosts use their usual words. While it's on, Kai's two lines about polite answers, Danny's about dodging and Tasha's about sweetness aren't used.
 
 ### The plan
 

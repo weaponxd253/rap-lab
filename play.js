@@ -6,6 +6,7 @@ import {lookFor,wearKey,NPCS,EXPRESSIONS} from './looks.js';
 import * as C from './career.js';
 import * as G from './guide.js';
 import * as I from './interview.js';
+import {hint as hostHint} from './tolerance.js';
 import * as R from './rivals.js';
 import * as L from './labels.js';
 import * as K from './contracts.js';
@@ -1408,11 +1409,11 @@ function askQuestion(){
   const q=I.current(state);ivStep={kind:'question',outlet:state.pendingInterview.outlet};
   expressions(q.hostId,'neutral','neutral');
   $('iv-progress').textContent=`Question ${q.index+1} of ${q.total}`;
-  const lean=t=>q.host.likes.includes(t)?el('em',{class:'lean up',text:`${firstName(q.host)} likes this`}):q.host.dislikes.includes(t)?el('em',{class:'lean warn-lean',text:`${firstName(q.host)} won't like this`}):null;
+  const lean=w=>w?el('em',{class:`lean ${w>0?'up':'warn-lean'}`,text:`${firstName(q.host)} ${hostHint(w)}`}):null;
   const opening=q.index===0&&state.pendingInterview.opening&&Dialogue.render(state.pendingInterview.opening);
   ivBox(opening?el('p',{class:'iv-line iv-opening'},el('b',{text:(I.HOSTS[state.pendingInterview.opening.speaker]??I.HOSTS[I.outlet(state.pendingInterview.outlet).hosts[0]]).name}),document.createTextNode(opening)):null,el('p',{class:'iv-line'},el('b',{text:q.host.name}),document.createTextNode(q.text)),
     el('div',{class:'iv-options'},...q.options.map((o,i)=>el('button',{type:'button',class:'iv-option',onclick:()=>pickAnswer(i)},
-      el('span',{class:'iv-approach'},el('kbd',{text:String(i+1)}),el('strong',{text:o.label}),el('span',{class:'trait',text:I.TRAITS[o.trait]}),lean(o.trait)),
+      el('span',{class:'iv-approach'},el('kbd',{text:String(i+1)}),el('strong',{text:o.label}),el('span',{class:'trait',text:I.TRAITS[o.trait]}),lean(o.lean)),
       el('span',{class:'iv-say',text:`“${o.say}”`}),
       el('span',{class:`iv-odds ${o.chance>=.75?'good':o.chance<.3?'bad':''}`,text:`${o.checks.map(c=>`${attrLabel(c.id)} ${c.rating}`).join(' · ')} · ${I.odds(o.chance)}`})))));
 }
@@ -1428,6 +1429,7 @@ function pickAnswer(i){
     ...(r.aside??[]).map(x=>el('p',{class:'iv-line aside'},el('b',{text:I.HOSTS[x.host].name}),document.createTextNode(x.text))),
     el('div',{class:'iv-results'},el('span',{class:`chip-result ${r.success?'up':'down'}`,text:r.success?'Landed':'Missed'}),
       chip(Math.round(r.hype),'hype'),chip(Math.round(r.respect),'respect'),r.trait?el('span',{class:'chip-result trait',text:`Seen as ${I.TRAITS[r.trait].toLowerCase()}`}):null),
+    r.cold?el('p',{class:'muted',text:`${firstName(h)} has cooled on you. Good answers do less with them for the rest of the show.`}):null,
     el('button',{type:'button',class:'cta',text:next,onclick:()=>I.current(state)?askQuestion():I.freestyleOffered(state)?offerFreestyle():wrapUp(null)}));
 }
 function offerFreestyle(){

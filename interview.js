@@ -13,6 +13,7 @@ import * as Fashion from './fashion.js';
 import * as Img from './image.js';
 import * as Scandal from './scandal.js';
 import * as OnRecord from './onrecord.js';
+import * as T from './tolerance.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export const COOLDOWN_MONTHS=2;
@@ -297,19 +298,24 @@ export function startInterview(state,id,random=Math.random){
 
 // ---------- answering ----------
 const host=(o,i)=>HOSTS[o.hosts[i%o.hosts.length]];
+// How an answer sits with the host, from -1.5 to 1. Switched off, it's their likes and dislikes, all worth the same.
+const taste=h=>h.likes&&(t=>h.likes.includes(t)?1:h.dislikes.includes(t)?-1:0);
+export function leaning(p,hostId,opt){
+  if(!T.TOLERANCE.on)return taste(HOSTS[hostId])(APPROACHES[opt.approach].trait);
+  return T.lean(hostId,opt.approach,{before:p.answers.filter(a=>a.host===hostId).map(a=>a.approach),denies:!!opt.denies,cold:!!p.cold?.includes(hostId)});
+}
 // The question being asked now, with each answer's odds. null once all are answered.
 export function current(state){
   const p=state.pendingInterview;if(!p||p.answers.length>=p.questions.length)return null;
-  const o=outlet(p.outlet),q=question(p.questions[p.answers.length]),h=host(o,p.answers.length);
+  const o=outlet(p.outlet),q=question(p.questions[p.answers.length]),h=host(o,p.answers.length),hostId=o.hosts[p.answers.length%o.hosts.length];
   return {index:p.answers.length,total:p.questions.length,host:h,hostId:o.hosts[p.answers.length%o.hosts.length],text:q.ask(state,o.hosts[p.answers.length%o.hosts.length]),
-    options:choices(state,q).map(opt=>{const a=APPROACHES[opt.approach];return {approach:opt.approach,label:opt.label?.(state)??a.label,say:opt.say(state),trait:a.trait,
-      chance:clamp(chance(state,a,h)-(opt.harder??0),.06,.92),checks:Object.keys(a.checks).sort((x,y)=>a.checks[y]-a.checks[x]).map(id=>({id,rating:rating(state.build,id)}))};})};
+    options:choices(state,q).map(opt=>{const a=APPROACHES[opt.approach],w=leaning(p,hostId,opt);return {lean:w,approach:opt.approach,label:opt.label?.(state)??a.label,say:opt.say(state),trait:a.trait,
+      chance:clamp(chance(state,a,h,w)-(opt.harder??0),.06,.92),checks:Object.keys(a.checks).sort((x,y)=>a.checks[y]-a.checks[x]).map(id=>({id,rating:rating(state.build,id)}))};})};
 }
 // The odds an answer lands: your attributes against the approach, plus whether the host likes it.
-export function chance(state,a,h){
+export function chance(state,a,h,w=taste(h)(a.trait)){
   const score=Object.entries(a.checks).reduce((n,[id,w])=>n+w*skill(rating(state.build,id)),0),r=RISK[a.risk];
-  const lean=h.likes.includes(a.trait)?.08:h.dislikes.includes(a.trait)?-.12:0;
-  return clamp(r.base+r.spread*(score-.5)+lean,.06,.92);
+  return clamp(r.base+r.spread*(score-.5)+T.oddsOf(w),.06,.92);
 }
 export const odds=c=>c>=.75?'Strong odds':c>=.5?'Even odds':c>=.3?'Risky':'Long shot';
 // After the year's debate, hosts of different generations hear it differently. On a two-host show the old head
@@ -333,25 +339,26 @@ export function answer(state,i,random=Math.random){
   const q=current(state);if(!q)throw new Error('No question to answer');
   const opt=q.options[i];if(!opt)throw new Error('Pick an answer');
   const p=state.pendingInterview,o=outlet(p.outlet),a=APPROACHES[opt.approach],h=q.host,base=choices(state,question(p.questions[q.index]))[i];
-  const success=random()<opt.chance,liked=h.likes.includes(a.trait),disliked=h.dislikes.includes(a.trait);
-  const k=success?(liked?1.5:disliked?.5:1):(disliked?1.5:1),out=success?a.win:a.lose;
+  const success=random()<opt.chance,w=opt.lean,disliked=w<=-1;
+  const k=T.worth(w,success),out=success?a.win:a.lose;
   let hype=out.hype*k*o.weight.hype,respect=out.respect*k*o.weight.respect,callout=null;
   // The media remembers what you said. Contradicting yourself costs respect; standing by it earns some.
   if(base.bonus)respect+=base.bonus[success?0:1];
   const media=ensureMedia(state);let trait=a.trait,caught=null;
   if(base.stance){
     const [topic,side]=base.stance,before=media.stances[topic];
-    if(before&&before.side!==side){respect-=3;trait=null;caught=outlet(before.outlet)?.name??'another show';callout=`Hold on. On ${outlet(before.outlet)?.name??'another show'} you said the opposite.`;}
+    if(before&&before.side!==side){respect-=3-(T.TOLERANCE.on?T.contradiction(q.hostId):0);trait=null;caught=outlet(before.outlet)?.name??'another show';callout=`Hold on. On ${outlet(before.outlet)?.name??'another show'} you said the opposite.`;}
     else if(before)respect+=1;
   }
   const pick=list=>{const ok=list.filter(t=>V.fits(state,t));return (ok.length?ok:list)[Math.floor(random()*(ok.length||list.length))];};
   // The reviewed lines first (dialogue.js), and these few when none fits. The dice are rolled either way.
-  const usual=callout??(disliked?V.inYear(state,...[h.disliked].flat()):success?pick(h.good):pick(h.bad)),reply=(caught===o.name?null:Dialogue.onAnswer(state,q.hostId,{approach:opt.approach,trait:a.trait,success,disliked,caught}))??usual;
+  const usual=callout??(disliked&&(!T.TOLERANCE.on||h.dislikes.includes(a.trait)&&a.trait!=='mysterious')?V.inYear(state,...[h.disliked].flat()):success?pick(h.good):pick(h.bad)),reply=(caught===o.name?null:Dialogue.onAnswer(state,q.hostId,{approach:opt.approach,trait:a.trait,success,disliked,caught,denies:!!base.denies}))??usual;
   const aside=question(p.questions[q.index]).group==='era'?generations(state,o,q.hostId):null;
   const expression=callout?'skeptical':success?(disliked?'neutral':'pleased'):'skeptical';
   const result={question:q.text,host:q.hostId,approach:opt.approach,say:opt.say,success,hype:round1(hype),respect:round1(respect),trait,stance:base.stance??null,...(base.claim?{claim:base.claim}:{}),reply,aside,expression,promo:!!a.promo&&success,authentic:base.stance&&media.stances[base.stance[0]]?.side===base.stance[1]};
   if(base.feudMove){const f=R.feudNames(state,p.feud);result.feud=R.takeSide(state,p.feud,base.feudMove==='a'?f.aId:base.feudMove==='b'?f.bId:base.feudMove,success,{audience:o.audience,outletName:o.name});}
   if(base.rivalMove)result.rival=R.respond(state,p.rival,base.rivalMove,success,{audience:o.audience,outletName:o.name,said:opt.say});
+  if(T.TOLERANCE.on&&(w<=T.HARD||callout&&T.contradiction(q.hostId))){(p.cold??=[]).push(q.hostId);result.cold=true;}
   // You could have answered it some other way since you sat down.
   const move=base.scandal&&Scandal.current(state)&&!Scandal.current(state).answer?base.scandal(state):null;if(move)result.scandal=Scandal.answer(state,move,{landed:success});
   p.answers.push(result);
