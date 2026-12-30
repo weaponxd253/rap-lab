@@ -244,11 +244,11 @@ Changed from the slice 2 plan: the tag is `about`, one per line, in place of `kn
 
 ### Slice 5 as built
 
-`onrecord.js`, **switched off** (`RECORD.on`) until it's been played with, and 76 new drafts (`content/dialogue/interviews/on-record-001.json`). That made 551 lines in all.
+`onrecord.js`, **on since December 30, 2026** (`RECORD.on`), and 76 new drafts (`content/dialogue/interviews/on-record-001.json`). That made 551 lines in all.
 
-- **Reactions:** every host has their own words for a joke, a big claim, something real, any other answer that lands, one that misses, one they don't like, and catching you saying the opposite of last time. Some belong to certain years (a tape rewinding, the comments typing in capitals). These aren't behind the switch: they change nothing but the words, and until lines are approved the hosts say what they always said.
+- **Reactions:** every host has their own words for a joke, a big claim, something real, any other answer that lands, one that misses, one they don't like, and catching you saying the opposite of last time. Some belong to certain years (a tape rewinding, the comments typing in capitals). These change nothing but the words, and until lines are approved the hosts say what they always said.
 - **Claims:** some answers are kept: you'd never sign, you'd never change for radio, ask again in a year, you'd battle anybody, an album is coming, no trouble with a rival, rap will last.
-- **Held to it:** when what you did next settles a claim, a host opens with it, quoting you. Once per claim, and at least 6 months apart. If it came true: stay humble, told you so, or joke. If it didn't: own it, explain what changed, or say you never said it (harder to pull off, and it costs the most when it misses).
+- **Held to it** (only once some `held-kept` or `held-broke` lines are released): when what you did next settles a claim, a host opens with it, quoting you. Once per claim, and at least 6 months apart. If it came true: stay humble, told you so, or joke. If it didn't: own it, explain what changed, or say you never said it (harder to pull off, and it costs the most when it misses).
 - **Only public things:** what you said on air, and deals, songs, albums and battles anybody could see. Before 2004, what you said on The Corner or Off the Record stays with their own listeners.
 - **Measured** (84 careers' worth of interviews, 10 years each): respect and hype per show move by 0.2 or less, and a host holds you to something in 6 to 9% of shows.
 

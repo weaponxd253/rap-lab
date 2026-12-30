@@ -7,7 +7,7 @@ import {label as labelOf} from './labels.js';
 import {rival} from './rivals.js';
 import {ago} from './memories.js';
 
-export const RECORD={on:false};  // switched off until it's been played with and approved
+export const RECORD={on:true};   // on since December 30, 2026
 export const KEEP=12,GAP=6;      // claims kept, and months between two times somebody holds you to one
 export const SETTLED=18;         // months before nothing happening counts as an answer
 const later=(s,c)=>s.month-c.month,songs=(s,c)=>s.songs.filter(x=>x.status==='released'&&x.releasedMonth>c.month);
