@@ -1,3 +1,4 @@
+import {DIFFICULT} from './egos.js';
 import * as Artistry from './artistry.js';
 import * as Chem from './producer-chemistry.js';
 import {producerFit} from './song-dna.js';
@@ -96,7 +97,7 @@ export function renderMarketplace({state,view,preview,onPreview,onStop,onAction,
       content.append(el('article',{class:`market-row${beat.id===view.selected?' selected':''}${isOwned?' owned':''}`},
         button('',()=>{view.selected=beat.id;onRender();},{class:'market-select','aria-label':`Select ${beat.name}`,...(beat.id===view.selected?{'aria-pressed':'true'}:{})}),
         cover(beat),el('div',{class:'market-description'},el('h3',{text:beat.name}),el('p',{text:`${B.producerName(beat)} · ${beat.genre??B.STYLES[beat.style].label} · ${beat.bpm} BPM`}),
-          el('p',{text:`${(beat.mood??[]).join(', ')||'House production'} · Production quality ${beat.quality}, ${B.production(state.build,beat,view.type)} on your ${typeName} song`}),el('p',{text:isOwned?(ownership?.songId!=null?'Owned · used on a song':beat.id==='house'?'Free house loop':'Owned · in your stash'):unavailable??`Nonexclusive ${money(beat.lease)} · Exclusive ${money(beat.exclusive)}`})),
+          el('p',{text:`${(beat.mood??[]).join(', ')||'House production'} · Production quality ${beat.quality}, ${B.production(state.build,beat,view.type)} on your ${typeName} song`}),el('p',{text:isOwned?(ownership?.catch&&ownership.songId==null?`Owned, with a catch. ${DIFFICULT[ownership.catch]?.cost??''}`:ownership?.songId!=null?'Owned · used on a song':beat.id==='house'?'Free house loop':'Owned · in your stash'):unavailable??`Nonexclusive ${money(beat.lease)} · Exclusive ${money(beat.exclusive)}`})),
         el('div',{class:'market-row-buttons'},button(preview?.id===beat.id?'Stop preview':'Preview',()=>onPreview(beat)),button('Producer profile',()=>openProfile(beat.producer),{disabled:!B.producer(beat.producer)}))));
     }
   }

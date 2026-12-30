@@ -112,6 +112,22 @@
     {
       "type": "dialogue",
       "path": "dialogue/secrets/memories-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/producers/studio-talk-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/rivals/studio-talk-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/friends/studio-talk-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/executives/studio-talk-001.json"
     }
   ]
 }

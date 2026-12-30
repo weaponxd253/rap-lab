@@ -54,7 +54,7 @@ test('hosts, rivals and labels never use words from a later year',()=>{
 });
 
 // ---------- who knows what (memories.js) ----------
-const M=await import('./memories.js'),{WRITERS}=await import('./writer-data.js'),RU=await import('./content/rules.js');
+const Rel=await import('./producer-relations.js'),M=await import('./memories.js'),{WRITERS}=await import('./writer-data.js'),RU=await import('./content/rules.js');
 const EVERYONE=[...PRODUCERS.map(p=>p.id),...R.ROSTER.map(r=>r.id),...Object.keys(I.HOSTS),...L.LABELS.map(l=>`exec:${l.id}`),...WRITERS.map(w=>w.id),'julian-hale','reggie-knox','dj-echo','curtis-walker','naomi-cross','ray-voss'];
 // A ten-year career with a bit of everything in it, and one song somebody else wrote.
 function past({hire={},startYear=2010}={}){
@@ -98,4 +98,15 @@ test('the content check refuses a secret said out loud, and words with nothing b
   const schema=JSON.parse(await readFile('content/schemas/taxonomies.json','utf8').catch(()=>'{}')),bad=e=>RU.validate('dialogue',[{...entry('RC2-XX0001','secrets','kept'),status:'draft',regions:[],voices:[],source:{kind:'written'},...e}],{schema}).filter(x=>x.level==='error').map(x=>x.rule);
   assert.ok(bad({kind:'social',situations:['show'],about:'secret-kept',text:'About {then}.'}).includes('secret'));assert.ok(bad({text:'Hello there.'}).includes('secret'));
   assert.ok(bad({kind:'friends',situations:['check-in'],text:'About {then}.'}).includes('variables'));assert.ok(bad({about:'nothing',text:'Hello there.'}).includes('metadata'));assert.deepEqual(bad({about:'secret-kept',text:'About {then}.'}),[]);
+});
+
+test('after an argument they\'re sore, then over it, and each is said once',()=>{
+  using([entry('E1','studio','clash'),entry('E2','studio','made-up'),entry('E3','studio','small-talk')],()=>{
+    const s=past();s.actionsLeft=5;s.songs=[1,2,3].map(id=>({id,title:'x',status:'recorded',type:'lyrical',beat:{id:'q',producer:'metro'},quality:60,parts:{lyrics:60,hook:60,delivery:60,mix:60,production:60}}));
+    const said=()=>D.onRecorded(s,s.songs[2])?.situation,P=Rel.ensure(s,'metro');P.history.unshift({kind:'disagreement',month:119});assert.equal(said(),'clash');s.month++;assert.equal(said(),'small-talk');
+    P.history.unshift({kind:'suggestion',month:121});s.month+=2;assert.equal(said(),'made-up');s.month+=31;assert.notEqual(said(),'made-up');});
+});
+test('strong language can be switched off, and is never on air',()=>{
+  using([entry('F1','producer','great-record',{explicit:true})],()=>{const s=past();D.setClean(true);try{assert.equal(D.pick(s,'producer','great-record',{speaker:'metro'}),null);}finally{D.setClean(false);}assert.ok(D.pick(s,'producer','great-record',{speaker:'metro'}));});
+  for(const e of drafts){assert.equal(RU.STRONG.test(e.text),!!e.explicit,e.id);if(e.explicit)assert.notEqual(e.kind,'interview',e.id);}
 });

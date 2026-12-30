@@ -22,6 +22,7 @@ import * as Books from './finance.js';
 import {runsOwn} from './deal-types.js';
 import * as Writers from './writers.js';
 import * as Auth from './authenticity.js';
+import * as Egos from './egos.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const round=Math.round;
@@ -136,6 +137,29 @@ export const EVENTS={
       peace:{label:'Broker the peace',detail:'A Business IQ check.',odds:(s,e)=>odds(s,e.exec),go:(s,e,won)=>{for(const id of [e.from,e.exec])change(s,id,won?{respect:3}:{trust:-2});
         return won?{line:'Alright. We\'ll make it work.',note:'Both sides respect how you handled it.'}:{line:'Nobody\'s happy.',note:'Both sides are a little sore.'};}}
     },fallback:'label'},
+
+  // A difficult producer has the beat of the year, and a catch (egos.js).
+  catch:{title:'The beat with a catch',cooldown:15,off:()=>!Egos.EGO.on,when:s=>Egos.offer(s),
+    text:(s,e)=>Egos.DIFFICULT[e.from].ask(e.beat.name),
+    choices:{
+      take:{label:(s,e)=>`Take it on their terms · ${cash(Egos.priceOf(e,'theirs'))}`,blocked:(s,e)=>Egos.short(s,e,'theirs'),detail:(s,e)=>`Production quality ${e.beat.quality}. ${Egos.DIFFICULT[e.from].cost}`,
+        go:(s,e)=>{Egos.take(s,e,'theirs');change(s,e.from,{trust:3},'Took the beat on their terms.');return {line:'Good. You heard what it is.',note:`"${e.beat.name}" is in your stash, on ${short(e.from)}'s terms.`};}},
+      push:{label:(s,e)=>`Push back · ${cash(Egos.priceOf(e,'yours'))}`,blocked:(s,e)=>Egos.short(s,e,'yours'),detail:'The same beat with no catch, or no beat at all.',odds:(s,e)=>Egos.odds(s,e.from),
+        go:(s,e,won)=>{if(won){Egos.take(s,e,'yours');change(s,e.from,{respect:5},'Stood your ground over a beat.');return {line:'Nobody talks to me like that. Fine. Take it.',note:`"${e.beat.name}" is in your stash, with no catch. ${short(e.from)} respects you more.`};}
+          ProducerRelations.event(s,e.from,'disagreement',`catch:${e.beat.id}`,`Fell out over "${e.beat.name}".`);return {line:'Then you don\'t want it badly enough. It\'s gone.',note:`${short(e.from)} took "${e.beat.name}" back. You two are on worse terms.`};}},
+      walk:{label:'Walk away',detail:'No beat is worth it. Nothing is lost.',go:(s,e)=>({line:'You\'ll hear it on somebody else\'s record.',note:`You left "${e.beat.name}" where it was.`})}
+    },fallback:'walk'},
+  // It did well, and they'd like people to know whose it was.
+  brag:{title:'Whose record is it?',cooldown:12,off:()=>!Egos.EGO.on,when:s=>{const x=Egos.boasted(s);return x?{from:x.beat.producer,songId:x.id,song:x.title}:null;},
+    before:(s,e)=>{const x=s.songs.find(q=>q.id===e.songId);if(x)x.boasted=true;},
+    text:(s,e)=>Egos.DIFFICULT[e.from].brag(e.song),
+    choices:{
+      let:{label:'Let them have it',detail:'They like you more for it. You lose a little respect.',go:(s,e)=>{change(s,e.from,{trust:6,loyalty:4},'You let them take the credit.');changeRespect(s,-2);return {line:'I knew you\'d understand.',note:`${short(e.from)} is happy. Some people think the record was all theirs.`};}},
+      call:{label:'Call them about it',detail:'Between the two of you. It works better when they trust you.',leans:'Trust',odds:(s,e)=>clamp(.3+R(s,e.from).trust/150,.1,.9),go:(s,e,won)=>{if(won){change(s,e.from,{respect:4,trust:3},'Talked it out.');changeRespect(s,1);return {line:'All right. I got carried away. I\'ll say it was both of us.',note:`${short(e.from)} set it straight.`};}
+        change(s,e.from,{resentment:4},'Called them out.');return {line:'I said what I said.',note:`${short(e.from)} won't take it back.`};}},
+      public:{label:'Answer in public',detail:'Your side gets heard. It costs you with them either way.',leans:'Respect',odds:(s,e)=>clamp(.35+s.respect/200,.1,.85),go:(s,e,won)=>{ProducerRelations.event(s,e.from,'disagreement',`brag:${e.songId}`,`Argued in public over "${e.song}".`);change(s,e.from,{resentment:6},'You answered them in public.');s.hype=clamp(s.hype+4,0,100);changeRespect(s,won?4:-3);
+        return won?{line:'You could have called me.',note:'People heard your side and believed it.'}:{line:'You could have called me.',note:'It looked like two people fighting over a record.'};}}
+    },fallback:'let'},
 
   // 7. An influential executive offers to mentor you.
   mentor:{title:'A mentor',cooldown:999,
@@ -472,7 +496,7 @@ export function weekly(state,random=V.seeded(`politics:${state.artistId??''}:${w
   curtisWeek(state);dropStale(p,state);
   if(p.open&&w>=p.open.expires)choose(state,EVENTS[p.open.id].fallback,random,true);
   if(p.open||w-p.lastWeek<GAP)return null;
-  const order=[...IDS].sort(()=>random()-.5);
+  const order=IDS.filter(id=>!EVENTS[id].off?.()).sort(()=>random()-.5);
   for(const id of order){
     const E=EVENTS[id];if(p.last[id]!==undefined&&state.month-p.last[id]<E.cooldown)continue;
     const e=E.when(state);if(!e)continue;
@@ -492,7 +516,7 @@ export function open(state,id,e){
 export function pending(state){
   const p=ensure(state);dropStale(p,state);const e=p.open;if(!e)return null;const E=EVENTS[e.id],pp=Ind.person(e.from);
   return {id:e.id,title:E.title,from:e.from,thread:pp?.contact??e.from,name:name(e.from),text:E.text(state,e),weeksLeft:e.expires-weekIndex(state),
-    choices:Object.entries(E.choices).map(([id,c])=>({id,label:word(c.label,state,e),detail:word(c.detail,state,e),chance:c.odds?c.odds(state,e):null,blocked:c.blocked?.(state,e)??null}))};
+    choices:Object.entries(E.choices).map(([id,c])=>({id,label:word(c.label,state,e),detail:word(c.detail,state,e),chance:c.odds?c.odds(state,e):null,leans:c.leans,blocked:c.blocked?.(state,e)??null}))};
 }
 const word=(x,state,e)=>typeof x==='function'?x(state,e):x;
 // A message from the sender: an industry person's thread, or a rival's (event 22).

@@ -20,7 +20,7 @@ import {LYRIC_CONFIG,isLyricDevelopmentHost} from './lyric-config.js';
 // ---------- what a line can be about ----------
 export const KINDS={
   producer:{label:'Producer feedback',folder:'producers',situations:['weak-hook','strong-hook','strong-verse','weak-delivery','worn-out','repeating','great-record','rough-record']},
-  studio:{label:'Studio conversation',folder:'producers',situations:['late-night','first-time','new-direction','small-talk','remember']},
+  studio:{label:'Studio conversation',folder:'producers',situations:['late-night','first-time','new-direction','small-talk','remember','clash','made-up','opening-up']},
   rivalry:{label:'Rivalry exchange',folder:'rivals',situations:['taunt','respect','you-won','they-won','remember']},
   interview:{label:'Interview opening',folder:'interviews',situations:['welcome','after-hit','after-slump','new-direction','comeback','remember']},
   label:{label:'Label conversation',folder:'executives',situations:['pleased','worried','patient','remember']},
@@ -80,7 +80,10 @@ export const CHECKS={
 export const holds=(state,entry,ctx={})=>(entry.needs??[]).every(n=>!!CHECKS[n]?.[1](state,ctx));
 
 // ---------- the library ----------
-let entries=[],byId=new Map(),drafts=false;
+let entries=[],byId=new Map(),drafts=false,clean=false;
+// Strong language can be switched off. The line is skipped and somebody says something else.
+export const setClean=on=>{clean=!!on;};
+export const isClean=()=>clean;
 export function install(list,{allowDrafts=false}={}){
   const ids=new Set();for(const e of list){if(ids.has(e.id))throw new Error(`Duplicate dialogue ID: ${e.id}`);ids.add(e.id);}
   drafts=allowDrafts;byId=new Map(list.map(e=>[e.id,Object.freeze(e)]));entries=list.filter(e=>playable(e,{drafts:allowDrafts}));return entries.length;
@@ -111,7 +114,7 @@ const short=n=>n>=1e6?`${+(n/1e6).toFixed(1)} million`:`${Math.round(n/1000)},00
 export function eligible(entry,state,{kind,situation,speaker=null,region=null,bond=50,known={},ctx={}}){
   const year=E.year(state),who=personOf(state,speaker);
   return entry.kind===kind&&entry.situations.includes(situation)&&year>=entry.eraFrom&&(entry.eraTo==null||year<=entry.eraTo)&&V.fits(state,entry.text)&&(!entry.speakers?.length||entry.speakers.includes(speaker)||entry.speakers.includes(who))
-    &&(!entry.regions?.length||entry.regions.includes(region))&&(!entry.bond||bond>=entry.bond[0]&&bond<=entry.bond[1])&&placeholders(entry.text).every(v=>known[v])&&holds(state,entry,{...ctx,speaker:who});
+    &&(!entry.regions?.length||entry.regions.includes(region))&&(!entry.bond||bond>=entry.bond[0]&&bond<=entry.bond[1])&&!(clean&&entry.explicit)&&placeholders(entry.text).every(v=>known[v])&&holds(state,entry,{...ctx,speaker:who});
 }
 // One line, or null when nothing written fits. It is remembered, so nobody repeats themselves.
 export function pick(state,kind,situation,{speaker=null,region=null,bond=50,skill=50,...ctx}={}){
@@ -134,6 +137,11 @@ function keep(state,line,extra={}){if(!line)return null;const d=ensure(state),x=
 const quiet=(state,kind,months)=>!ensure(state).lines.some(x=>x.kind===kind&&state.month-x.month<months);
 
 // ---------- when people talk ----------
+// Where things stand after an argument with a producer: still sore for four months, or over it when something has gone right since.
+const ROW=['disagreement','friction','ambition'],GOOD=['success','synergy','compatible','suggestion','experiment'];
+const rows=(state,id)=>{const h=relationship(state,id).history??[],i=h.findIndex(x=>ROW.includes(x.kind));return i<0?null:{since:state.month-h[i].month,good:h.slice(0,i).some(x=>GOOD.includes(x.kind)),told:s=>ensure(state).lines.some(x=>x.situation===s&&x.from===id&&x.month>=h[i].month)};};
+const sore=(state,id)=>{const r=rows(state,id);return !!r&&!r.good&&r.since<=4&&!r.told('clash');};
+const healed=(state,id)=>{const r=rows(state,id);return !!r&&r.good&&r.since<=18&&!r.told('made-up');};
 // Whether it has been long enough since they last talked about old times.
 const spare=(state,from,months)=>!ensure(state).lines.some(x=>x.situation==='remember'&&(from?x.from===from:x.where==='phone')&&state.month-x.month<months);
 const repeating=state=>(state.arc?.fatigue??0)>=Arc.WATCH.fatigue;
@@ -141,7 +149,7 @@ const repeating=state=>(state.arc?.fatigue??0)>=Arc.WATCH.fatigue;
 export function onRecorded(state,song){
   const id=song.beat?.producer;if(!id||!producerOf(id)||song.beat.id==='house')return null;const p=C.songParts(song),r=relationship(state,id),bond=Math.round((r.trust+r.chemistry)/2);
   const first=state.songs.filter(s=>s.status!=='written'&&s.beat?.producer===id).length===1;
-  const list=[[song.worn>=3,'producer','worn-out'],[first,'studio','first-time'],[state.arc?.bet?.status==='open'&&state.arc.bet.results.length===0,'studio','new-direction'],[song.quality>=84,'producer','great-record'],[repeating(state),'producer','repeating'],[p.hook!=null&&p.hook<50,'producer','weak-hook'],[p.delivery<48,'producer','weak-delivery'],[p.hook>=78,'producer','strong-hook'],[p.lyrics>=80,'producer','strong-verse'],[song.quality<52,'producer','rough-record'],[spare(state,id,9),'studio','remember'],[(state.actionsLeft??7)<=1,'studio','late-night'],[true,'studio','small-talk']];
+  const list=[[song.worn>=3,'producer','worn-out'],[first,'studio','first-time'],[state.arc?.bet?.status==='open'&&state.arc.bet.results.length===0,'studio','new-direction'],[song.quality>=84,'producer','great-record'],[repeating(state),'producer','repeating'],[p.hook!=null&&p.hook<50,'producer','weak-hook'],[p.delivery<48,'producer','weak-delivery'],[p.hook>=78,'producer','strong-hook'],[p.lyrics>=80,'producer','strong-verse'],[song.quality<52,'producer','rough-record'],[sore(state,id),'studio','clash'],[healed(state,id),'studio','made-up'],[bond>=60&&!ensure(state).lines.some(x=>x.situation==='opening-up'&&x.from===id&&state.month-x.month<30),'studio','opening-up'],[spare(state,id,9),'studio','remember'],[(state.actionsLeft??7)<=1,'studio','late-night'],[true,'studio','small-talk']];
   for(const [yes,kind,situation]of list){if(!yes)continue;const line=pick(state,kind,situation,{speaker:id,producer:id,song,bond,skill:p.lyrics});if(line)return keep(state,line,{from:id,where:'studio',songId:song.id});}
   return null;
 }

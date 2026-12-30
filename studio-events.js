@@ -12,6 +12,7 @@ import {rating,skill} from './freestyle.js';
 import {producerDefinition} from './producer-data.js';
 import {provisional,producerFit} from './song-dna.js';
 import {traitsOf} from './signature-sound.js';
+import {difficult,FRICTION} from './egos.js';
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export const CHANCE=.34,GAP_WEEKS=3,REPEAT_WEEKS=24;
 export const definition=id=>STUDIO_EVENTS.find(e=>e.id===id)??null;
@@ -30,7 +31,7 @@ export function weights(state,song,{takes=0}={}){
     breakthrough:.5+1.3*s('creativity')+(d&&['experimental-record','comeback','personal-statement'].includes(d.id)?.5:0),
     revisions:p?.7+(exacting?.8:0)+(parts.lyrics<65?.5:0):0,
     'guest-hook':(parts.hook<72?.9:.4)+(['commercial-hit','love-song','party-anthem'].includes(song.direction)||song.type==='commercial'?.6:0),
-    disagreement:p?.25+clamp((55-fit)/25,0,1.4)+(chem<35?.6:0):0,
+    disagreement:p?.25+clamp((55-fit)/25,0,1.4)+(chem<35?.6:0)+(difficult(producerId)?FRICTION:0):0,
     discovery:(song.type==='experimental'||['experimental','electro','breakbeats'].includes(song.beat?.style)?1.2:.25)+(p?.creativity>=90?.5:0),
     performance:parts.delivery>=70?.5+1.4*s('delivery'):0,
     fatigue:rev>=5||takes>=4?1.5+rev*.1+takes*.15:0,

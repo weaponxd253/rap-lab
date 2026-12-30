@@ -3,6 +3,7 @@
 import {el} from './ui.js';
 import * as Snd from './sound.js';
 import {audioEngine,CHANNELS} from './audio-engine.js';
+import {setClean} from './dialogue.js';
 
 const KEY='raplab-display-v1';
 const read=()=>{try{return {bigText:false,motion:'system',outlines:false,planner:true,...JSON.parse(localStorage.getItem(KEY)??'{}')};}catch{return {bigText:false,motion:'system'};}};
@@ -14,6 +15,7 @@ export function apply(){
   const r=document.documentElement;
   r.classList.toggle('big-text',!!prefs.bigText);
   r.classList.toggle('reduce-motion',prefs.motion==='reduce');
+  setClean(prefs.clean);
 }
 export function set(change){prefs={...prefs,...change};try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}apply();return settings();}
 
@@ -56,6 +58,7 @@ export function open(){
       tap,calibration,
       sw('Room tone','A quiet hum while you\'re in the apartment.',s.room,v=>Snd.set({room:v})),
       sw('Outline what you can use','A thin line around every object in the apartment you can click.',!!p.outlines,v=>set({outlines:v})),
+      sw('Strong language','People swear now and then, when they would. Off, they find another way to say it.',!p.clean,v=>set({clean:!v})),
       sw('Larger text','No text under 14px in the game\'s panels and reports.',p.bigText,v=>set({bigText:v})),
       sw('Reduce motion','No sliding, turning or fading. Your system setting is always respected too.',p.motion==='reduce',v=>set({motion:v?'reduce':'system'}))));
   d.showModal();

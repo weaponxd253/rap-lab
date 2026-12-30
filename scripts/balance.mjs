@@ -6,6 +6,7 @@
 //   DIFFICULTY=hardcore               casual, normal, realistic or hardcore
 //   CARELESS=1                         players who never act on a warning
 //   WRITING=secret                     every song by somebody else (none, notebook, picks, hook or secret)
+//   EGO=take                           difficult producers switched on, always answered the same way (take, push or walk)
 //   DETAIL=1                           what each one did
 // Nobody gets free money, free actions or a lucky roll. The policies are plain: a sensible player with a plan, not a perfect one.
 import {fork} from 'child_process';import {fileURLToPath} from 'url';import os from 'os';
@@ -38,6 +39,8 @@ import * as W2 from '../writers.js';
 import * as D from '../song-drafts.js';
 import * as Scandal from '../scandal.js';
 import * as Pen from '../pen.js';
+import * as Pol from '../politics.js';
+import {EGO as Ego} from '../egos.js';
 import * as Auth from '../authenticity.js';
 import {ratingFor} from '../writer-data.js';
 import {ATTRIBUTES,PRESETS} from '../model.js';
@@ -118,6 +121,7 @@ export function inPlace(s,f){const real=globalThis.structuredClone;globalThis.st
 // Who writes the songs. 'none': the artist, as always. 'hook': a credited hook specialist on every song with one.
 // 'secret': somebody else writes all of it and nobody is told, with an agreement signed. The best they can comfortably pay.
 // 'notebook' and 'picks' have nobody hired, in the same notebook: the artist drafts it all, or you choose every line, the best of what's offered.
+const EGO=process.env.EGO??null;if(EGO)Ego.on=true;
 export const WRITING=['none','notebook','picks','hook','secret'];
 export function commission(s,type,direction,how){
   const subjects=Pen.subjects(),concept=subjects[s.month%subjects.length],d=D.createDraft(s,{type,concept,...(direction&&Art.directionsFor(type).some(x=>x.id===direction)?{direction}:{})}),kind=how==='hook'?'hook':'full',deal={kind,agreement:true};
@@ -162,6 +166,7 @@ export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,
     if(a.turns&&s.month>=48&&s.month%60===48&&week===0){const t=a.turns[did.turns%a.turns.length];for(const g of Music.trends(s).map(x=>x.id)){const mode=['personal','underground','commercial','earlier','emerging'].find(m=>!Music.reinventionBlocked(s,{mode:m,genre:g}));if(mode){if(attempt('turns',()=>C.reinvent(s,{mode,genre:g}))){style={...a,...t};break;}}}}
     if(careful&&week===0)respond();
     if(writing!=='none')face(s,attempt);
+    {const e=EGO&&Pol.pending(s);if(e?.id==='catch'){const c=e.choices.find(x=>x.id===EGO);if(!c.blocked){Pol.choose(s,EGO,r);did.catches=(did.catches??0)+1;}}else if(e?.id==='brag')Pol.choose(s,{take:'let',push:'public'}[EGO]??'call',r);}
     if(week===0&&s.month%6===3&&biz!==BUSINESS.artist)settleIn(s,!careful,attempt);
     // A team, one seat at a time, when two years of the salary is a small part of what's in the bank. They do what they can alone.
     if(does('team')&&week===0&&!s.ended){for(const m of Team.asking(s))Team.answerRaise(s,m.role,m.ask.want*24<s.cash*.3?'yes':'half');

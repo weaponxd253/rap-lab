@@ -2477,7 +2477,7 @@ function feedItem(i,p){
 function hubThreads(list,d){
   if(!list.length)return el('p',{class:'muted hub-empty',text:d.id==='landline'?'No messages on the machine.':'Nobody has written yet.'});
   return el('ul',{class:'hub-threads'},...list.map(t=>el('li',{},el('button',{type:'button',class:`hub-thread${t.unread?' unread':''}`,onclick:()=>{hubThread=t.id;Box.read(state,t.id);save();renderPanel();queueMicrotask(badge);}},
-    t.portraits?face(t.portraits,t.expression??'neutral','message-face'):el('span',{class:'message-face'}),
+    t.portraits?face(t.portraits,t.expression??'neutral','message-face'):el('span',{class:'message-face feed-face initial','aria-hidden':'true',text:t.name[0]}),
     el('span',{class:'hub-thread-text'},el('strong',{text:t.name}),el('small',{text:t.latest.text})),
     el('span',{class:'hub-thread-meta'},el('em',{text:t.latest.via}),el('small',{text:monthName(t.latest.month)}),t.unread?el('b',{text:String(t.unread)}):null)))));
 }

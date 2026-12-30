@@ -49,6 +49,8 @@ export function similar(entries,against=entries){
 }
 
 // ---------- the checks ----------
+// Words that make a line strong language. It needs explicit: true, so a player can switch it off, and nobody swears on the radio.
+export const STRONG=/\b(damn|goddamn|hell|shit\w*|bullshit|ass|asses|pissed|bitch\w*|bastard\w*|fuck\w*)\b/i;
 const MEMORY_WORDS=new Set(['then','ago','quote','show']);
 const isList=(v,ok)=>Array.isArray(v)&&v.every(x=>typeof x==='string'&&(!ok||ok(x)));
 export function validate(type,entries,{schema,existing=[],released={},instrumentals=null,producers=PRODUCERS.map(p=>p.id),files=null,licenses=null,importing=false}={}){
@@ -111,6 +113,9 @@ export function validate(type,entries,{schema,existing=[],released={},instrument
     if(!isList(e.voices??[],t=>TRAITS.includes(t)))err('metadata',`Voices must be ${TRAITS.join(', ')}.`);
     if(e.speakers!=null&&!isList(e.speakers,s=>!!PROFILES[s]||producers.includes(s)||WRITERS.some(w=>w.id===s)||/^(reggie-knox|marcus-vega|curtis-walker|exec:.+)$/.test(s)))err('metadata','Unknown speaker.');
     if(e.bond!=null&&!(Array.isArray(e.bond)&&e.bond.length===2&&e.bond[0]>=0&&e.bond[1]<=100&&e.bond[0]<=e.bond[1]))err('metadata','Relationship range must be two numbers from 0 to 100.');
+    if(e.explicit!=null&&typeof e.explicit!=='boolean')err('metadata','Say whether it is explicit (true or false).');
+    if(STRONG.test(e.text)&&!e.explicit)err('language',`"${e.text.match(STRONG)[0]}" is strong language. Set explicit to true.`);
+    if(e.explicit&&e.kind==='interview')err('language','Nobody swears on air.');
     const M=e.about!=null?MEMORIES[e.about]:null;
     if(e.about!=null&&!M)err('metadata',`Can only be about: ${Object.keys(MEMORIES).join(', ')}.`);
     if(M?.secret&&ON_AIR.includes(e.kind))err('secret','A secret can\'t be said where the public hears it.');

@@ -60,6 +60,8 @@ A line that states a fact about the career names it in `needs`, such as `"needs"
 
 A line about the past says what it remembers in `about`, such as `"about":"session"`. The list is in `memories.js`. The game then only gives it to somebody who was there or could have heard, and nobody tells the same story twice. These lines can also use `{then}` (the older song) and `{ago}` ("last year", "three years ago"), or `{quote}` and `{show}` for something you said on air. A line about a secret writer is refused if it's written for fans, posts or interviews.
 
+Strong language needs `"explicit":true`. The game skips those lines when a player turns off **Strong language** in Settings, so a moment should always have a line without it too. Nobody swears on air: the check refuses it for interviews.
+
 `npm run content -- coverage` shows how many lines each person has for each moment, drafts included, and which moments go quiet in which years.
 
 You meet it after a take (the producer), when a record comes out or a show goes well (the feed), at the start of an interview, and at most once a month on the phone.

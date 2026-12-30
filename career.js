@@ -26,6 +26,7 @@ import * as Print from './print.js';
 import {label as LabelsOf,execOf as execOfLabel} from './labels.js';
 import * as Money from './money.js';
 import * as Pol from './politics.js';
+import * as Egos from './egos.js';
 import * as Live from './live.js';
 import * as Production from './production.js';
 import * as SongDrafts from './song-drafts.js';
@@ -308,7 +309,7 @@ export function finishRecord(state,song,{take,room,beat,takes=0}){
   SongDrafts.onRecorded(state,song);
   song.worn=Arc.worn(state);song.quality=songQuality(song);
   song.musicReception=Music.evaluate(state,song);
-  Art.onRecorded(state,song,{takes});Dialogue.onRecorded(state,song);
+  Egos.onRecorded(state,song);Art.onRecorded(state,song,{takes});Dialogue.onRecorded(state,song);
   if(room==='pro'||room==='elite')song.studio=room;
   addLog(state,`Recorded "${song.title}" on "${song.beat.name}" ${labelRoom(state)?'in the label\'s studio':ROOMS[room].short}. Delivery ${song.parts.delivery}, production ${prod}, quality ${song.quality}.`,song.quality>=70?'good':'info');
   return song;
