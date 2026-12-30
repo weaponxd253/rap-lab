@@ -55,7 +55,7 @@ test('nobody holds you to what became impossible',()=>on(()=>{
   const s=career();D.ensure(s).promises=[{id:1,k:'release',who:'exec:sterling',month:30,due:36}];s.deal=null;const was=s.log.length;Rep.monthly(s);assert.equal(s.dialogue.promises[0].done,'moot');assert.equal(s.log.length,was);
 }));
 test('what you tell somebody, they ask about later, once, and nobody else knows',()=>on(()=>{
-  const s=career();PR.ensure(s,'otis').chemistry=70;Ind.change(s,'otis',{trust:70});s.songs.push(...[1,2,3].map(id=>({id,title:'x',status:'recorded',writtenMonth:id,beat:{id:'q',producer:'otis'}})));
+  const s=career();PR.ensure(s,'otis').chemistry=70;Ind.change(s,'otis',{trust:70});s.songs.push(...[1,25,26].map(id=>({id,title:'x',status:'recorded',writtenMonth:id,beat:{id:'q',producer:'otis'}})));
   const x=hear(s,'studio','opening-up','otis');say(s,x,'share');assert.equal(s.dialogue.told[0].who,'otis');
   let asked=0;for(let i=0;i<14;i++){s.month++;Rep.monthly(s);const l=s.dialogue.lines.at(-1);if(l.situation==='asked-after'&&l.month===s.month){asked++;assert.equal(l.from,'otis');assert.match(D.render(l),/you|were/);}}assert.equal(asked,1);
 }));
