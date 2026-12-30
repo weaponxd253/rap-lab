@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 278 were approved and released on December 30, 2026 (123 from producers, 107 for interviews and 48 from rivals), and the other 279 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 331 were approved and released on December 30, 2026 (123 from producers, 107 for interviews, 48 from rivals and 53 from friends), and the other 226 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -260,6 +260,15 @@ All 25 host openings are approved and released (December 30, 2026, by weaponxd25
 - **Why you're there comes first.** After a comeback, a hit, a new sound or a quiet spell, the show often starts with a question about it (`leadWith` in `interview.js`). News comes before that: a scandal, something you said on record, a rival or a feud. This doesn't depend on which lines are released, and uses no game dice.
 - **What has to be true.** "You had a sound that worked" needs three releases before the change, with a hit or two good reviews among them, in another genre. "I hear trap in the new work" needs that work to be out. "Who was that about?" needs an answer that pointed at somebody without a name. After a hit, the host names the hit and not whatever came out last.
 - **Quotes.** Quotation marks inside your answer become single ones.
+
+### Friends
+
+All 53 friend lines are approved and released (December 30, 2026, by weaponxd253). Two people send them: Young Kade while you two are good (not rivals, mutual 20 or more), and Tez always.
+
+- **Who says it.** `prefers` names the friend a line belongs to: Kade has the personal things, Tez the music and the career. The other can say it, a quarter as often. Lines about growing up are `speakers: ["young-kade"]`: Tez met you when the game starts.
+- **New things first.** `dialogue.heard` keeps every friend line you've heard, for good. One you haven't always comes before one you have, over every reason they have to call. After that nothing comes back inside 30 months, whoever said it. `once: true` is said once a career.
+- **Worry has a limit.** One "you look tired" in 52 weeks between the two of them. Another reason to call takes its place.
+- **Facts.** "I found my copy" needs a year when records came out on vinyl, tape or CD (`physical` in `era.js`; the game doesn't keep it song by song). "Both parts" needs both of you to have answered. The first contract is your first. The first-hit call names the hit.
 
 ### Rival lines and the facts
 

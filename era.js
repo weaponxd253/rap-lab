@@ -35,6 +35,8 @@ export const year=state=>state.startYear+Math.floor(state.month/12);
 // The year as a number with the month in it (1994.5 is July 1994).
 export const when=state=>state.startYear+state.month/12;
 export function eraOf(y){let id=ORDER[0];for(const e of ORDER)if(y>=TABLE[e].from)id=e;return id;}
+// Whether records came out on something you could hold that year: vinyl, a tape or a disc.
+export const physical=y=>TABLE[eraOf(y)].formats.some(f=>['vinyl','cassette','cd'].includes(f));
 export const starting=state=>ERAS.find(e=>e.id===state.build.era)??ERAS[4];
 export function current(state){const id=eraOf(year(state));return {...ERAS.find(e=>e.id===id),...TABLE[id]};}
 

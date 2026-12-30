@@ -122,6 +122,8 @@ export function validate(type,entries,{schema,existing=[],released={},instrument
     if(e.about!=null&&!M)err('metadata',`Can only be about: ${Object.keys(MEMORIES).join(', ')}.`);
     if(M?.secret&&ON_AIR.includes(e.kind))err('secret','A secret can\'t be said where the public hears it.');
     if(e.kind==='secrets'&&!M?.secret)err('secret','Say which secret it is about, so only the people who know can say it.');
+    if(e.once!=null&&typeof e.once!=='boolean')err('metadata','Say whether it is said once a career (true or false).');
+    if(e.prefers!=null&&(!['friends','turns'].includes(e.kind)||!['tez','young-kade'].includes(e.prefers)||e.speakers?.length&&!e.speakers.includes(e.prefers)))err('metadata','Only a friend\'s line can belong to somebody: "tez" or "young-kade".');
     if(e.leads!=null&&(e.kind!=='interview'||!isList(e.leads,id=>LEAD_IDS.includes(id))||!e.leads.length))err('metadata',`Can only lead into: ${LEAD_IDS.join(', ')}.`);
     if(e.kind==='interview'&&e.situations.some(s=>OPENINGS.includes(s))&&/\?\s*$/.test(e.text)&&!e.leads)err('metadata','An opening that asks something needs "leads": the questions it runs into, or "any" if nobody would answer it.');
     if(e.situations.includes('opening-up')&&!e.needs?.includes('trusted'))err('metadata','Something this personal needs "trusted".');
