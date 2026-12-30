@@ -16,12 +16,12 @@ const LOCAL=['corner','offrecord'];   // small shows: before the internet only t
 
 // label: for the docs and tests. judge: what came of it, in words that finish "since then ...", or null while it's open.
 export const CLAIMS={
-  alone:{label:'You said you\'d never sign',judge:(s,c)=>s.deal&&s.deal.signed>c.month?broke(`you signed with ${labelOf(s.deal.label)?.short??'a label'}`):!s.deal&&!(s.pastDeals??[]).some(d=>d.signed>c.month)&&later(s,c)>=SETTLED?kept('you never signed with anybody'):null},
-  radio:{label:'You said you\'d never change for radio',judge:(s,c)=>{const x=songs(s,c).find(x=>x.type==='commercial');return x?broke(`you made "${x.title}", and that one was built for the radio`):later(s,c)>=SETTLED&&songs(s,c).length>=2?kept('you never made one for the radio'):null;}},
+  alone:{label:'You said you\'d never sign',judge:(s,c)=>s.deal&&s.deal.signed>c.month?broke(`you signed with ${labelOf(s.deal.label)?.short??'a label'}`):!s.deal&&!(s.pastDeals??[]).some(d=>d.signed>c.month)&&later(s,c)>=SETTLED?kept('you haven\'t signed with anybody'):null},
+  radio:{label:'You said you\'d never change for radio',judge:(s,c)=>{const x=songs(s,c).find(x=>x.type==='commercial');return x?broke(`you made "${x.title}", and that one was built for the radio`):later(s,c)>=SETTLED&&songs(s,c).length>=2?kept('you haven\'t made one for the radio'):null;}},
   year:{label:'You said to ask again in a year',judge:(s,c)=>later(s,c)<12||later(s,c)>30?null:s.fans>=25000?kept('a year went by, and people know your name'):s.fans<5000?broke('a year went by, and it\'s still quiet out there'):null},
   smoke:{label:'You said you\'d battle anybody',judge:(s,c)=>{const all=Object.values(s.rivals?.rel??{});if(all.some(r=>(r.history??[]).some(h=>h.month>c.month&&/Declined the battle|Never answered the challenge|Walked off before/.test(h.text))))return broke('somebody called you out, and you didn\'t show up for it');
     return Object.entries(s.rivals?.rel??{}).some(([,r])=>(r.rounds??[]).some(x=>x.by==='battle'&&x.month>c.month&&x.yours!=null))?kept('you got up there and battled'):null;}},
-  album:{label:'You said an album was coming',judge:(s,c)=>{const a=(s.albums??[]).find(a=>a.month>c.month&&a.type!=='compilation');return a?kept(`"${a.title}" came out`):later(s,c)>=SETTLED?broke('there\'s been no album'):null;}},
+  album:{label:'You said an album was coming',judge:(s,c)=>{const a=(s.albums??[]).find(a=>a.month>c.month&&a.type!=='compilation');return a?kept(`"${a.title}" came out`):later(s,c)>=SETTLED?broke('the album never came out'):null;}},
   peace:{label:'You said you didn\'t want trouble with a rival',judge:(s,c)=>{const n=rival(c.rival)?.name;if(!n)return null;const x=songs(s,c).find(x=>x.type==='diss'&&x.target===c.rival);return x?broke(`you put out "${x.title}", and it's all about ${n}`):later(s,c)>=SETTLED&&(s.rivals?.rel?.[c.rival]?.intensity??0)<30?kept(`you and ${n} left it alone`):null;}},
   forever:{label:'You said rap would last',judge:(s,c)=>later(s,c)>=120?kept('nobody calls it a fad anymore'):null}
 };

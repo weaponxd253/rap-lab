@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "date": "2026-12-30",
   "entries": {
     "RC2-TB0001": {
@@ -3055,6 +3055,96 @@
       "version": 1,
       "hash": "261486f2",
       "release": 2
+    },
+    "RC2-IR0001": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "8c8c51b8",
+      "release": 3
+    },
+    "RC2-IR0002": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "18dc1fa3",
+      "release": 3
+    },
+    "RC2-IR0003": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "27bd5b5d",
+      "release": 3
+    },
+    "RC2-IR0004": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "ad9a50f1",
+      "release": 3
+    },
+    "RC2-IR0005": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "15027aff",
+      "release": 3
+    },
+    "RC2-IR0006": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "af0f7e59",
+      "release": 3
+    },
+    "RC2-IR0007": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "e9cd68d2",
+      "release": 3
+    },
+    "RC2-IR0008": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "aacdc9bb",
+      "release": 3
+    },
+    "RC2-IR0009": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "c651cd49",
+      "release": 3
+    },
+    "RC2-IR0010": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "ae76c5ca",
+      "release": 3
+    },
+    "RC2-IR0011": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "e5844092",
+      "release": 3
+    },
+    "RC2-IR0012": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "ebabf202",
+      "release": 3
+    },
+    "RC2-IR0013": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "f49c8ac6",
+      "release": 3
+    },
+    "RC2-IR0014": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "54cb6a11",
+      "release": 3
+    },
+    "RC2-IR0015": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "674aaf17",
+      "release": 3
     }
   }
 }
