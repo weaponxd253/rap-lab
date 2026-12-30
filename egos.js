@@ -10,7 +10,7 @@ import {producerDefinition} from './producer-data.js';
 import {rating,skill} from './freestyle.js';
 import {addLog} from './career.js';
 
-export const EGO={on:false};     // switched off until it's been played with and approved
+export const EGO={on:true};      // the switch, for tests and measuring
 export const FRICTION=.9;        // how much likelier a disagreement is in the studio with one of them
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n)),money=n=>`$${Math.round(n).toLocaleString('en-US')}`;
 // ask: how they put it. cost: what it does, in plain words. over: how far past their best beat this one is.

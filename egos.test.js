@@ -10,7 +10,7 @@ import * as Rel from './producer-relations.js';
 import * as SE from './studio-events.js';
 import {applyPreset,freshBuild} from './model.js';
 const big=()=>{const s=C.startCareer(applyPreset(freshBuild(),'mic'),{startYear:2010});R.ensure(s);L.ensure(s);Object.assign(s,{month:30,respect:80,fans:5e5,cash:2e5,actionsLeft:7,energy:100});return s;};
-const on=f=>{G.EGO.on=true;try{return f();}finally{G.EGO.on=false;}};
+const on=(f,to=true)=>{const was=G.EGO.on;G.EGO.on=to;try{return f();}finally{G.EGO.on=was;}};
 const opened=(id,s=big())=>{const beat=G.specialBeat(s,id);Pol.open(s,'catch',{from:id,beat});return {s,beat,p:Pol.pending(s)};};
 
 test('switched off, nothing happens and nothing changes',()=>{const was=G.EGO.on;G.EGO.on=false;try{const s=big();assert.equal(G.offer(s),null);assert.equal(G.boasted(s),null);assert.equal(G.difficult('metro'),false);for(let k=0;k<60;k++){s.politics=null;Pol.weekly(s);assert.ok(!['catch','brag'].includes(s.politics.open?.id));s.month++;}}finally{G.EGO.on=was;}});
@@ -32,4 +32,4 @@ test('they brag once about a record that did well, and every answer lands',()=>o
   for(const [way,roll]of [['let',0],['call',0],['call',.99],['public',0],['public',.99]]){const s=big();s.songs=[{id:1,title:'Big One',status:'released',releasedMonth:28,critic:90,beat:{id:'q',producer:'metro'}}];
     const e=Pol.EVENTS.brag.when(s);assert.equal(e.song,'Big One');Pol.open(s,'brag',e);assert.ok(Pol.pending(s).text.includes('Big One'));Pol.choose(s,way,()=>roll);assert.equal(Pol.EVENTS.brag.when(s),null);}
 }));
-test('the studio is tenser with one of them',()=>{const s=big();s.songs=[];const song={id:9,title:'x',status:'recorded',type:'lyrical',beat:{id:'q',producer:'metro',style:'pop'},quality:60,parts:{lyrics:60,hook:60,delivery:60,mix:60,production:60}};C.songParts(song);s.artistry??={};s.artistry.studio??={pending:null,last:{},log:[]};const calm=SE.weights(s,song).disagreement;on(()=>assert.ok(Math.abs(SE.weights(s,song).disagreement-calm-G.FRICTION)<1e-9));});
+test('the studio is tenser with one of them',()=>{const s=big();s.songs=[];const song={id:9,title:'x',status:'recorded',type:'lyrical',beat:{id:'q',producer:'metro',style:'pop'},quality:60,parts:{lyrics:60,hook:60,delivery:60,mix:60,production:60}};C.songParts(song);s.artistry??={};s.artistry.studio??={pending:null,last:{},log:[]};const calm=on(()=>SE.weights(s,song).disagreement,false);on(()=>assert.ok(Math.abs(SE.weights(s,song).disagreement-calm-G.FRICTION)<1e-9));});
