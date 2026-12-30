@@ -23,7 +23,7 @@ export const KINDS={
   producer:{label:'Producer feedback',folder:'producers',situations:['weak-hook','strong-hook','strong-verse','weak-delivery','worn-out','repeating','great-record','rough-record']},
   studio:{label:'Studio conversation',folder:'producers',situations:['late-night','first-time','new-direction','small-talk','remember','clash','made-up','opening-up']},
   rivalry:{label:'Rivalry exchange',folder:'rivals',situations:['taunt','respect','you-won','they-won','remember']},
-  interview:{label:'Interview opening',folder:'interviews',situations:['welcome','after-hit','after-slump','new-direction','comeback','remember','held-kept','held-broke','caught','turned-off','landed','landed-joke','landed-bold','landed-real','missed']},
+  interview:{label:'Interview opening',folder:'interviews',situations:['welcome','after-hit','after-slump','new-direction','comeback','remember','held-kept','held-broke','caught','turned-off','too-humble','dodged','landed','landed-joke','landed-bold','landed-real','missed']},
   label:{label:'Label conversation',folder:'executives',situations:['pleased','worried','patient','remember']},
   management:{label:'Management discussion',folder:'executives',situations:['money','overwork','plateau','good-year']},
   collab:{label:'Collaboration request',folder:'rivals',situations:['interested','not-yet']},
@@ -176,8 +176,8 @@ export function onInterview(state,hosts,{outlet=null,old=true}={}){
 }
 // What the host says to an answer: caught saying the opposite, put off by it, or a reaction to the kind of answer it was.
 const TOOK={witty:'landed-joke',bold:'landed-bold',shots:'landed-bold',confront:'landed-bold',challenge:'landed-bold',side:'landed-bold',story:'landed-real'};
-export function onAnswer(state,host,{approach,success,disliked=false,caught=null}){
-  for(const s of caught?['caught']:disliked?['turned-off']:success?[TOOK[approach],'landed'].filter(Boolean):['missed']){const x=pick(state,'interview',s,{speaker:host,vars:caught?{show:caught}:{}});if(x)return render(x);}
+export function onAnswer(state,host,{approach,trait=null,success,disliked=false,caught=null}){
+  for(const s of caught?['caught']:disliked?[{humble:'too-humble',mysterious:'dodged'}[trait],'turned-off'].filter(Boolean):success?[TOOK[approach],'landed'].filter(Boolean):['missed']){const x=pick(state,'interview',s,{speaker:host,vars:caught?{show:caught}:{}});if(x)return render(x);}
   return null;
 }
 // How long since anybody said this kind of thing.

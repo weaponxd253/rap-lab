@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: the first 25 were approved and released on December 30, 2026 (10 from producers and the 15 a host uses to hold you to what you said), and the other 526 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: the first 86 were approved and released on December 30, 2026 (10 from producers and all 76 from slice 5), and the other 465 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -246,11 +246,22 @@ Changed from the slice 2 plan: the tag is `about`, one per line, in place of `kn
 
 `onrecord.js`, **on since December 30, 2026** (`RECORD.on`), and 76 new drafts (`content/dialogue/interviews/on-record-001.json`). That made 551 lines in all.
 
-- **Reactions:** every host has their own words for a joke, a big claim, something real, any other answer that lands, one that misses, one they don't like, and catching you saying the opposite of last time. Some belong to certain years (a tape rewinding, the comments typing in capitals). These change nothing but the words, and until lines are approved the hosts say what they always said.
+- **Reactions:** every host has their own words for a joke, a big claim, something real, any other answer that lands, one that misses, one they don't like, and catching you saying the opposite of last time. Some belong to certain years (a tape rewinding, the comments typing in capitals). These change nothing but the words, and when none fits, the hosts say what they always said. Danny and Tasha dislike both humble answers and dodging, and have a line for each.
 - **Claims:** some answers are kept: you'd never sign, you'd never change for radio, ask again in a year, you'd battle anybody, an album is coming, no trouble with a rival, rap will last.
 - **Held to it**: when what you did next settles a claim, a host opens with it, quoting you. Once per claim, and at least 6 months apart. If it came true: stay humble, told you so, or joke. If it didn't: own it, explain what changed, or say you never said it (harder to pull off, and it costs the most when it misses).
 - **Only public things:** what you said on air, and deals, songs, albums and battles anybody could see. Before 2004, what you said on The Corner or Off the Record stays with their own listeners.
 - **Measured** (84 careers' worth of interviews, 10 years each): respect and hype per show move by 0.2 or less, and a host holds you to something in 6 to 9% of shows.
+
+**Later: what each host puts up with** (weaponxd253's idea, not built). It changes the odds and the pay of answers, so it gets its own slice, a switch and a measurement.
+
+| Host | Appreciates | Dislikes | Today |
+| --- | --- | --- | --- |
+| Ray | Authenticity and respect | Unnecessary disrespect | Likes humble, authentic. Dislikes controversial |
+| Mook | Humor and bold claims | Corporate answers | Likes entertaining, outspoken. Dislikes professional |
+| Kai | Honesty and self-awareness | Contradictions | Likes authentic, mysterious. Dislikes professional |
+| Danny | Controversy and confidence | Excessive humility | Likes controversial, entertaining. Dislikes humble, mysterious |
+| Tasha | Personality and entertainment | Evasion | Likes controversial, entertaining. Dislikes mysterious, humble |
+| Dana | Substance and accountability | Deflection and insults | Likes professional, authentic. Dislikes controversial |
 
 ### The plan
 

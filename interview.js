@@ -346,7 +346,7 @@ export function answer(state,i,random=Math.random){
   }
   const pick=list=>{const ok=list.filter(t=>V.fits(state,t));return (ok.length?ok:list)[Math.floor(random()*(ok.length||list.length))];};
   // The reviewed lines first (dialogue.js), and these few when none fits. The dice are rolled either way.
-  const usual=callout??(disliked?V.inYear(state,...[h.disliked].flat()):success?pick(h.good):pick(h.bad)),reply=(caught===o.name?null:Dialogue.onAnswer(state,q.hostId,{approach:opt.approach,success,disliked,caught}))??usual;
+  const usual=callout??(disliked?V.inYear(state,...[h.disliked].flat()):success?pick(h.good):pick(h.bad)),reply=(caught===o.name?null:Dialogue.onAnswer(state,q.hostId,{approach:opt.approach,trait:a.trait,success,disliked,caught}))??usual;
   const aside=question(p.questions[q.index]).group==='era'?generations(state,o,q.hostId):null;
   const expression=callout?'skeptical':success?(disliked?'neutral':'pleased'):'skeptical';
   const result={question:q.text,host:q.hostId,approach:opt.approach,say:opt.say,success,hype:round1(hype),respect:round1(respect),trait,stance:base.stance??null,...(base.claim?{claim:base.claim}:{}),reply,aside,expression,promo:!!a.promo&&success,authentic:base.stance&&media.stances[base.stance[0]]?.side===base.stance[1]};
