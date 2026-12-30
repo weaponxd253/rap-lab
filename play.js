@@ -43,7 +43,8 @@ import * as House from './house.js';
 import {renderLabel,labelMark} from './label-ui.js';
 import {clause,runsOwn,advanceLeft,matters} from './deal-types.js';
 import * as WR from './songwriting.js';
-import {renderLyricNotebook,writingArt} from './lyric-notebook.js';
+import {weekBlock} from './writing-guide.js';
+import {renderLyricNotebook,writingArt,blockNote} from './lyric-notebook.js';
 import {renderScandal} from './scandal-ui.js';
 import {renderPen} from './pen-ui.js';
 
@@ -802,6 +803,14 @@ async function exitWriting(then){
   await fadeThrough(()=>{$('writing').hidden=true;document.body.classList.remove('interview-mode');if(active){switchTo('home',homeData('notebook'));render();}},150);
   if(then&&active){await whenHome();then();}
 }
+// What stands between a finished song and keeping it, put right from the desk. Then back to the same page.
+function fixWriting(id){
+  const s=wr,to=s?.version===2?{draftId:s.id,at:{sectionId:wrView.sectionId}}:{legacyId:s?.persistentId},back=()=>openWriting(s.type,to);
+  if(!s||busy)return;
+  if(id==='end')endWeek(back);
+  else if(id==='rest')exitWriting(()=>act('rest',()=>{const before=state.energy;C.rest(state);return state.energy-before;},n=>`+${n} ENERGY`,{after:back}));
+  else exitWriting(id==='take'?openBooth:undefined);
+}
 // Written for somebody else: back to the page with the rest of that work.
 const handedIn=r=>exitWriting(()=>{sub('pen');toast(r.line);});
 // The song is kept: say so at the desk, with the next step there, instead of a walk back to the bed.
@@ -811,8 +820,10 @@ function wroteIt(song){
   const kept=state.songs.find(s=>s.id===song.id);if(!kept||kept.status!=='written'||!showFlow('wrote',song.id,{leave:exitWriting}))exitWriting(()=>checkGuide().then(()=>settled()));
 }
 $('wr-leave').onclick=()=>{if(wr?.version!==2&&!wr?.persistentId&&wr?.picks.length&&!confirm('Close the notebook? This draft is lost, but nothing is spent.'))return;exitWriting();};
+// A gray button tapped says why it's gray. Only reasons, which are sentences; a plain hover name stays quiet.
+addEventListener('pointerdown',e=>{const b=e.target.closest?.('button:disabled[title]');if(b&&/[.!]$/.test(b.title)&&!b.textContent.includes(b.title))toast(b.title);},true);
 addEventListener('keydown',e=>{
-  if(!wr||$('writing').hidden||e.target.closest?.('input,textarea'))return;
+  if(!wr||$('writing').hidden||document.querySelector('dialog[open]')||e.target.closest?.('input,textarea'))return;
   if(wr.version===2){if(e.target.closest?.('select,button'))return;const pick=$('wr-right').querySelector(`[data-lyric-option="${e.key}"]`);if(pick&&!pick.disabled){e.preventDefault();pick.click();}if(e.key==='Escape')exitWriting();return;}
   const n=Number(e.key);if(n>=1&&n<=9){const b=$('wr-right').querySelectorAll('.wr-option')[n-1];if(b&&!b.disabled){e.preventDefault();b.click();}}
   else if(e.key==='Backspace'&&(wr.picks.length||wr.subject)){e.preventDefault();void wrDo(session=>WR.back(session));}
@@ -823,7 +834,7 @@ const wrDo=async f=>{
 };
 function renderWriting(){
   if(!wr)return;
-  if(wr.version===2){renderLyricNotebook({state,draft:wr,view:wrView,preview:writingPreview,onAction:writingAction,onRender:renderWriting,onPreview:previewWritingBeat,onStop:()=>{stopWritingAudio();renderWriting();},onFinish:wroteIt,onHire:x=>exitWriting(()=>openHiring(x)),onHandIn:handedIn,onExit:()=>exitWriting()});return;}
+  if(wr.version===2){renderLyricNotebook({state,draft:wr,view:wrView,preview:writingPreview,onAction:writingAction,onRender:renderWriting,onPreview:previewWritingBeat,onStop:()=>{stopWritingAudio();renderWriting();},onFinish:wroteIt,onHire:x=>exitWriting(()=>openHiring(x)),onHandIn:handedIn,onFix:fixWriting,onExit:()=>exitWriting()});return;}
   $('wr-book').classList.remove('lyric-notebook');$('wr-status').hidden=$('wr-actions').hidden=true;
   const b=state.build,g=WR.game(wr),sub=WR.subjectInfo(wr),sl=WR.slots(wr),i=wr.picks.length,target=wr.ctx.target&&R.rival(wr.ctx.target);
   $('wr-title').textContent=`${artistName(b).toUpperCase()} · ${g.label.toUpperCase()}`;
@@ -859,13 +870,13 @@ function renderWriting(){
           it.notes.length||hs.length?el('span',{text:[...it.notes,...hs.map(h=>`${h.chem>0?'✦ clicks':'✕ clashes'} with "${h.with}"`)].join(' · ')}):null);}),
       tools(backButton(),el('button',{class:'ghost-button',type:'button',disabled:!!why,title:why??'',onclick:()=>wrDo((session,career)=>WR.revise(career,session)),text:`Tear out the page (${cost?`−${cost} energy`:'free'})`})));
   }else{
-    const o=WR.outcome(wr,b),keepWhy=C.blocked(state,'write')??(state.energy<C.ENERGY.write+wr.extraEnergy?'Too tired to finish it today.':null),auth=WR.authenticity(state,wr);
+    const o=WR.outcome(wr,b),stop=wr.savedSongId==null&&wr.status!=='archived'?weekBlock(state,{extra:wr.extraEnergy}):null,auth=WR.authenticity(state,wr);
     const fabricated=wr.type==='diss'?wr.picks.filter(id=>!WR.item(wr,id).notes.every(n=>!n.startsWith('rumour'))).length:0;
     right.push(el('h3',{text:by?`${WR_WRITER(by.writerId).name} wrote this`:'Draft complete'}),el('p',{class:'wr-verdict',text:by?by.credited?'They\'re credited on it.':'Nobody has been told.':WR.verdict(o.play)}),
       by?null:el('div',{class:'wr-scores'},...o.sections.map(x=>el('div',{},el('span',{class:'wr-label',text:`${x.label} · ${Math.round(100*x.total)}`}),
         ...Object.entries(x.parts).filter(([,v])=>v!=null).map(([k,val])=>el('div',{class:'bar-row'},el('span',{text:WR.PART_LABEL[k]??k}),el('div',{class:'track'},el('i',{style:`width:${Math.round(100*val)}%`})),el('span',{text:Math.round(100*val)})))))),
       el('p',{class:'wr-small',text:`Expect a draft around ${Math.round(100*o.pen)} (lyrics ${o.lyrics}, hook ${o.hook}). ${by?'Yours':'Quick write'} would land about ${o.quick}.${auth?` It's about something real: critics +${auth}.`:''}${fabricated?` ${fabricated===1?'One line is a rumour':`${fabricated} lines are rumours`}: if they have receipts, it backfires.`:''}`}),
-      tools(el('button',{class:'cta',type:'button',disabled:!!keepWhy||busy||wr.savedSongId!=null||wr.status==='archived',title:keepWhy??'',onclick:()=>{const s=wr;if(s.persistentId){void writingAction(options=>Production.atomic(state,copy=>WR.finish(copy,WR.drafts.ensure(copy).legacySessions.find(x=>x.id===s.persistentId)),options)).then(wroteIt);}else exitWriting(()=>act('write',()=>WR.finish(state,s),x=>`"${x.title.toUpperCase()}"`,{card:x=>['wrote',x.id]}));},text:`Keep it · ${cost('write',wr.extraEnergy?`−${wr.extraEnergy} more`:'')}`}),by?null:backButton()));
+      tools(stop?blockNote(stop,()=>fixWriting(stop.fix.id),busy):el('button',{class:'cta',type:'button',disabled:busy||wr.savedSongId!=null||wr.status==='archived',onclick:()=>{const s=wr;if(s.persistentId){void writingAction(options=>Production.atomic(state,copy=>WR.finish(copy,WR.drafts.ensure(copy).legacySessions.find(x=>x.id===s.persistentId)),options)).then(wroteIt);}else exitWriting(()=>act('write',()=>WR.finish(state,s),x=>`"${x.title.toUpperCase()}"`,{card:x=>['wrote',x.id]}));},text:`Keep it · ${cost('write',wr.extraEnergy?`−${wr.extraEnergy} more`:'')}`}),by?null:backButton()));
   }
   $('wr-right').replaceChildren(...right.filter(Boolean));
   if(wr.persistentId)$('wr-right').append(el('div',{class:'wr-tools'},el('button',{type:'button',class:'ghost-button',text:'Save and return later',onclick:()=>exitWriting()}),
@@ -1082,7 +1093,7 @@ function renderBooth(){
     return el('div',{class:`bo-section${bo?.i===i||(!bo&&boResult?.i===i)?' current':''}`},
       el('h3',{},document.createTextNode(s.label),el('small',{text:s.takes?`${s.takes} take${s.takes>1?'s':''}`:'no take yet'})),
       el('p',{class:s.best!=null?'best':'muted',text:s.best!=null?`Best take ${Math.round(100*s.best)}`:secs[i].lines.map(l=>l.text).join(' / ').slice(0,90)+'…'}),
-      el('button',{type:'button',class:s.takes||bo||boLoading?'ghost-button':'cta',disabled:!!why,title:why??'',text:label,onclick:()=>recordTake(i)}));
+      el('button',{type:'button',class:s.takes||bo||boLoading?'ghost-button':'cta',disabled:!!why,title:why??'',text:label,onclick:()=>recordTake(i)}),why&&!bo&&!boLoading?el('p',{class:'why-not',text:why}):null);
   }));
   if(!bo){
     $('bo-pad').dataset.state='5';
@@ -1236,6 +1247,7 @@ function renderMix(){
         el('button',{type:'button',class:'cta',text:'Print this mix · 1 action',disabled:!!C.blocked(state,'mix'),title:C.blocked(state,'mix')??'',onclick:()=>{const before=song.parts.mix,{mix}=M.ownMix(state,song,mx.settings);
           if(Math.round(100*mix)<before&&!confirm(`This mix scores ${Math.round(100*mix)}, below the ${before} you have now. Use it anyway?`))return;
           try{M.mixYourself(state,song.id,mx.settings);save();}catch(e){toast(e.message);return;}mx.tried=Math.round(100*mix);mx.notes=M.notes(mx.settings,M.target(song.beat));renderMix();render();}})),
+      C.blocked(state,'mix')?el('p',{class:'why-not',role:'status',text:C.blocked(state,'mix')}):null,
       mx.tried!=null?el('div',{class:'mx-notes',role:'status'},el('strong',{text:`Printed: mix ${mx.tried}, song ${song.quality}.`}),el('p',{text:mx.notes.length?`To get closer: ${mx.notes.slice(0,3).join(' · ')}.`:'Nothing left to fix. That\'s the reference.'})):null),
     el('div',{class:'mx-card'},el('h3',{text:`Now: mix ${p.mix} · quality ${song.quality}`}),
       el('p',{text:`It has ${who}. Lyrics ${p.lyrics}, hook ${p.hook}, delivery ${p.delivery}, production ${p.production}, mix ${p.mix}. Each print or hire takes ${Nx.cost(state,'mix')}, and you can redo it until the song is out.`})),
@@ -1322,22 +1334,23 @@ const stuck=()=>busy||state.pendingShow||state.pendingInterview||state.pendingBa
 // Skipping several weeks: an appointment that runs out gets a warning first (calendar.js).
 function warnFirst(){const w=Cal.warning(state);return !w||confirm(w);}
 // End week shows what the week added up to and what the next one starts with (recap.js). Nothing ends until you say so.
-function endWeek(){
+function endWeek(back=null){
   if(stuck()||document.querySelector('dialog[open]'))return;
   closePanel();const d=$('report');let go=false;
   d.replaceChildren(recapCard(Recap.view(state),{money,onGo:()=>{go=true;d.close();},onStay:()=>d.close()}));
-  d.onclose=()=>{d.onclose=null;if(go&&active)closeWeek();};
+  d.onclose=()=>{d.onclose=null;if(go&&active)back?exitWriting(()=>closeWeek(back)):closeWeek();};
   d.showModal();d.scrollTop=0;d.querySelector('.cta').focus({preventScroll:true});
 }
 const offerIds=()=>(state.labels?.offers??[]).map(o=>o.id);
 const freshOffer=had=>offerIds().filter(id=>!had.includes(id)).at(-1)??null;
-function closeWeek(){
+// back: where to return once the week has turned, if nothing new needs you first.
+function closeWeek(back=null){
   const was=state.rollouts?.[0],had=offerIds(),r=World.endWeek(state),out=state.rollouts?.[0];Plan.tidy(state);save();render();
   const offer=freshOffer(had);
   if(out&&out!==was&&!r.month){toast(`"${out.title}" is out.`);showReactions(out.kind==='song'?{songId:out.id,fresh:true}:{album:out.id,fresh:true});return;}
-  if(r.month){showReport(r.month,null,()=>offer!=null&&showFlow('offer',offer));return;}
+  if(r.month){showReport(r.month,null,()=>offer!=null?showFlow('offer',offer):!state.ended&&back?.());return;}
   toast(`${C.weekLabel(state)}. ${C.ACTIONS_PER_WEEK} actions, energy ${Math.round(state.energy)}.`);
-  if(offer!=null)showFlow('offer',offer);
+  if(offer!=null)showFlow('offer',offer);else back?.();
 }
 // Skip ahead: to the end of the month, or to the next thing that needs you. Stops early for anything new.
 function skip(mode){
@@ -1860,7 +1873,7 @@ const PANELS={
     const left=C.WEEKS_PER_MONTH-C.weekOf(state),m=state.manager,on=World.delegating(state);
     return frame('Skip ahead','Move time on. Skipping stops early for anything new: a message, an offer, a rival\'s move, your release or a deadline.',
       el('div',{class:'choices'},
-        choice('End the week',Nx.cost(state,'end'),null,endWeek),
+        choice('End the week',Nx.cost(state,'end'),null,()=>endWeek()),
         choice('Skip to the end of the month',`${left===1?'This is the last week':`${left} weeks`}, then the month report.`,null,()=>skip('month'),'hot'),
         choice('Skip to the next event',`Up to ${World.MAX_SKIP} weeks, until something needs you.`,null,()=>skip('event'))),
       m?el('div',{class:'choices'},choice(on?`${C.managerShort(state)} handles the routine: on`:`${C.managerShort(state)} handles the routine: off`,
@@ -1870,8 +1883,8 @@ const PANELS={
   bed:()=>frame('Bed','Rest to get your energy back, or sleep through to next week.',
     el('div',{class:'choices'},choice('Rest',`Recharge. ${cost('rest')}`,C.blocked(state,'rest'),rest),
       choice('Take the week off','No studio, no phone. The only real cure for burnout: this week\'s actions are gone and the hype cools a little.',Arc.breakBlocked(state),takeBreak),
-      C.lastWeek(state)?choice('Sleep until next month',`Ends ${C.dateLabel(state)}: ${V.term(state,'plays')} pay out, and ${money(C.livingCost(state))} goes on rent and bills.`,null,endWeek,state.actionsLeft?'':'hot')
-        :choice('Sleep until next week',`${C.weekLabel(state)} ends. Seven new actions and up to +${C.recovery(state)} energy. Pay and rent come at the end of the month.`,null,endWeek,state.actionsLeft?'':'hot'))),
+      C.lastWeek(state)?choice('Sleep until next month',`Ends ${C.dateLabel(state)}: ${V.term(state,'plays')} pay out, and ${money(C.livingCost(state))} goes on rent and bills.`,null,()=>endWeek(),state.actionsLeft?'':'hot')
+        :choice('Sleep until next week',`${C.weekLabel(state)} ends. Seven new actions and up to +${C.recovery(state)} energy. Pay and rent come at the end of the month.`,null,()=>endWeek(),state.actionsLeft?'':'hot'))),
   wardrobe:()=>frame('Wardrobe','What you wear, and when. Changing is free.',wardrobePage()),
   exit:()=>frame('The city','Where to? More of the city opens up as your career grows.',
     el('div',{class:'city'},...A.PLACES.map(pl=>{const x=PLACE_DO[pl.id],lock=pl.locked?.(state)??null,open=!!x&&!lock,why=open?x.blocked?.()??null:null,text=open?why||x.detail():lock??pl.later;
