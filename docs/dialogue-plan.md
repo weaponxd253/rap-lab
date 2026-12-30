@@ -57,6 +57,7 @@ Written December 30, 2026. Nothing here is built yet, and no line has been appro
 | Two lines nobody can hear | No moment in the game asks for the grudging-respect lines from rivals. |
 | One manager | Only Julian Hale has manager lines. |
 | Kai Reyes never opens a show | Only the first host does. |
+| Five producers with no profile | Mara Vale, Damon Daylight, Malik Redline, Jules Low Tide and Imani Offgrid aren't in `voice.js`. It falls back to the voice of a fan for them. |
 | Traits that miss | The picker sees Saint only as "blunt", so he can't say four lines that suit him best. Ray, Mack Ellis and Marcus Reid have the same gap. |
 
 ### In the writing
@@ -189,7 +190,7 @@ A secret never goes in a public line until `scandal.js` says it is out. A test w
 
 | # | Slice | What you get | Changes the game's balance? | Your part |
 |---|---|---|---|---|
-| 1 | **Right person, right time** | Label heads get their own voices. All 32 unchecked facts are checked. Offers go to different rivals. Grudging respect can be heard. Modern words leave the early years. Your approved lines go live. A report command shows coverage. | No | Review the 160 lines |
+| 1 | **Right person, right time** | Label heads and the five producers without a profile get their own voices. All 32 unchecked facts are checked. Offers go to different rivals. Grudging respect can be heard. Modern words leave the early years. Your approved lines go live. A report command shows coverage. | No | Review the 160 lines |
 | 2 | **Who knows what** | The memory, the knowledge rule, and people who bring up real sessions, battles and interviews | No | Review about 40 lines |
 | 3 | **More to say** | Lines for the emptiest moments and the people with none, in batches | No | Review about 120 lines in three batches |
 | 4 | **Answer back** | Short replies on the phone and in the studio, promises and apologies | Yes, measured first | Say when to turn it on |
