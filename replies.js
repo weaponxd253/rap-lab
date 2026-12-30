@@ -11,7 +11,7 @@ import * as Ind from './industry.js';
 import * as PR from './producer-relations.js';
 import * as R from './rivals.js';
 
-export const REPLY={on:false};   // switched off until it's been played with and approved
+export const REPLY={on:true};    // the switch, for tests and measuring
 export const FRESH=1;            // months a line can still be answered
 export const WARM=2,YEAR=12;     // kind words count this many times a year with each person
 export const OPEN=3;             // promises you can have out at once

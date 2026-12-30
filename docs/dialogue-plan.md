@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 4 are built** (answering back is switched off), apart from releasing lines: nobody has reviewed them yet, so all 475 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 4 are built**, apart from releasing lines: nobody has reviewed them yet, so all 475 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -231,7 +231,7 @@ Changed from the slice 2 plan: the tag is `about`, one per line, in place of `kn
 
 ### Slice 4 as built
 
-`replies.js`, **built and switched off** (`REPLY.on`), with 59 new drafts of what people say back (`content/dialogue/answers/`). 475 lines are now waiting for review.
+`replies.js`, **on since December 30, 2026** (`REPLY.on`), with 59 new drafts of what people say back (`content/dialogue/answers/`). 475 lines are now waiting for review.
 
 - **Where:** in a person's thread on the phone, and on the card that comes up when a song is recorded. Each line can be answered once, for a month after it's said.
 - **Answers:** thank them, say it was both of you, take the note, stand by it, say sorry, say you meant it, listen, tell them something true, fire back, let it go, say you respect them too.
