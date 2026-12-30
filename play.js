@@ -68,6 +68,7 @@ import * as M from './mixing.js';
 import * as Rel from './release.js';
 import * as Audience from './audience.js';
 import * as Arc from './career-arc.js';
+import * as Replies from './replies.js';
 import * as Dialogue from './dialogue.js';
 import * as Profile from './legacy-profile.js';
 import {level as difficultyOf} from './difficulty.js';
@@ -251,7 +252,8 @@ function settled(title){if(active&&!busy&&!panel&&!document.querySelector('dialo
 const writeSong=type=>act('write',()=>C.write(state,type,Math.random,{direction:directionFor(type)}),s=>`"${s.title.toUpperCase()}"`,{card:s=>['wrote',s.id]});
 const recordSong=(id,beat,room)=>(state.lastRoom=room,act('record',()=>C.record(state,id,Math.random,{beat,room}),s=>`QUALITY ${s.quality}`,{card:s=>{saidInStudio(s);return ['recorded',s.id];}}));
 // What the producer said about the take that just went down.
-function saidInStudio(song){const x=Dialogue.lines(state,'studio').findLast(l=>l.songId===song?.id),who=x&&Dialogue.sender(state,x.from);if(who)toast(`${who.name}: “${x.text}”`,6500);}
+const studioLine=song=>Dialogue.lines(state,'studio').findLast(l=>l.songId===song?.id);
+function saidInStudio(song){const x=studioLine(song),who=x&&Dialogue.sender(state,x.from);if(who&&!Replies.options(state,x.ref).length)toast(`${who.name}: “${x.text}”`,6500);}
 const releaseSong=(id,plan={})=>act('release',()=>{Rel.prepare(state,id,plan);return R.releaseDiss(state,id);},s=>s.type==='diss'?`AIMED AT ${R.rival(s.target).name.toUpperCase()}`:s.breakout?'IT\'S BLOWING UP':`${fmt(s.monthlyStreams)} ${V.term(state,'unit').toUpperCase()}`,{after:s=>showReactions({songId:s.id,fresh:true})});
 const releaseProject=id=>act('release',()=>C.releaseProject(state,id),a=>`"${a.title.toUpperCase()}" IS OUT`,{after:a=>showReactions({album:a.id,fresh:true})});
 const writeDiss=(id,strategy)=>act('write',()=>R.writeDiss(state,id,strategy),s=>`"${s.title.toUpperCase()}"`);
@@ -1684,6 +1686,14 @@ async function startCollab(producer){
 // ---------- the screen after something (flow.js) ----------
 // Shown over wherever you finished. leave(then) closes that place first. False if there's nothing worth showing.
 let flowTimer=null;
+// The producer has something to say about the take, and you can answer while you're both still in the room.
+function studioTalk(song){
+  const x=studioLine(song),who=x&&Dialogue.sender(state,x.from),opts=x?Replies.options(state,x.ref):[];if(!who||!opts.length)return null;
+  const box=el('section',{class:'studio-talk','aria-label':`${who.name} in the studio`}),head=words=>el('div',{class:'st-head'},who.portraits?face(who.portraits,'neutral','message-face'):null,el('div',{},el('strong',{text:who.name}),el('p',{text:`“${words}”`})));
+  box.replaceChildren(head(x.text),el('div',{class:'st-replies'},...opts.map(o=>el('button',{type:'button',class:'choice small',onclick:()=>{
+    try{const r=Replies.reply(state,x.n,o.id);save();const back=[head(r.said??x.text),el('p',{class:'you-said',role:'status',tabIndex:-1,text:r.note})];box.replaceChildren(...back);back[1].focus({preventScroll:true});}catch(e){toast(e.message);}}},el('strong',{text:o.label}),el('span',{text:o.detail})))));
+  return box;
+}
 function showFlow(kind,ref,{leave=null}={}){
   const x=active?Flow.after(state,kind,ref):null,d=$('flow');if(!x||d.open)return false;
   if(kind==='wrote'){const s=state.songs.find(s=>s.id===ref),b=s&&B.find(state,songBeat(s),s.type);if(b){const own=beatPick[ref]!=null;x.line=`It'll go over "${b.name}"${own?'':' unless you choose another'}.`;if(own)x.steps=Flow.pipeline(state,{...s,instrumental:b});}}
@@ -1702,6 +1712,7 @@ function showFlow(kind,ref,{leave=null}={}){
   };
   // You may still be hitting pads or skipping lines when this comes up: the first moment of keys goes nowhere.
   const shown=performance.now();d.onkeydown=e=>{if(performance.now()-shown<900&&e.key!=='Tab')e.preventDefault();};
+  if(kind==='recorded'){const talk=studioTalk(state.songs.find(s=>s.id===ref));if(talk)(d.querySelector('.flow-main')??d.firstElementChild).before(talk);}
   d.showModal();d.scrollTop=0;(d.querySelector('.flow-main:not(:disabled)')??d.querySelector('.flow-home')).focus({preventScroll:true});
   // The plan running itself: a few seconds to change your mind. Any key or click stops the clock.
   if(x.auto&&!x.primary.why){
@@ -2488,7 +2499,8 @@ function hubConversation(id){
   return [el('button',{type:'button',class:'link-button hub-back',text:'‹ All messages',onclick:()=>{hubThread=null;renderPanel();}}),
     el('header',{class:'hub-convo-head'},t.portraits?face(t.portraits,t.expression??'pleased','message-face'):null,el('div',{},el('strong',{text:t.name}),el('span',{text:t.role??''}))),
     (()=>{const ev=Pol.pending(state);return ev&&ev.thread===id?el('figure',{class:'biz-scene-wrap'},el('img',{class:'biz-scene',src:Biz.scene(ev.id),alt:''}),el('figcaption',{text:ev.title})):null;})(),
-    el('ol',{class:'hub-bubbles'},...t.messages.slice(0,8).reverse().map(m=>el('li',{class:'bubble'},el('small',{text:`${m.via} · ${monthName(m.month)}`}),el('p',{text:m.text})))),
+    el('ol',{class:'hub-bubbles'},...t.messages.slice(0,8).reverse().map(m=>el('li',{class:'bubble'},el('small',{text:`${m.via} · ${monthName(m.month)}`}),el('p',{text:m.text}),m.ref?.reply?el('p',{class:'you-said',text:Replies.REPLIES[m.ref.reply]?.did??''}):null))),
+    ...Replies.owed(state,id).map(p=>el('p',{class:'owed',text:`You promised to ${p.what}. ${p.left?`${p.left} ${p.left===1?'month':'months'} left.`:'This is the last month.'}`})),
     j?.offer?el('ul',{class:'news-list'},...j.perks.map(p=>el('li',{class:'up',text:p}))):null,
     j?.hired?el('p',{class:'muted',text:`Managing you since ${monthName(j.since)}. Paid ${money(j.earned)} so far.`}):null,
     hubReplies(id)];
@@ -2499,6 +2511,8 @@ function hubReplies(id){
   const go={'kade-yes':()=>R.answerKade(state,true),'kade-no':()=>R.answerKade(state,false),hire:()=>N.hire(state),decline:()=>N.decline(state),fire:()=>N.fire(state),
     reach:()=>R.reachOut(state,id),labels:()=>{panelBack.push(panel);panel='labels';},rivals:()=>{panelBack.push(panel);panel='rivals';},deal:()=>{hubTab='news';},meeting:()=>enterMeeting(),
     sponsors:()=>openMerch('sponsors'),'brand-no':()=>Spon.pass(state,id.slice(6)),image:()=>{panelBack.push(panel);panel='laptop';laptopTab='press';}};
+  // What you say back to them (replies.js).
+  for(const x of r)if(x.id.startsWith('say:'))go[x.id]=()=>{const [,n,what]=x.id.split(':');Replies.reply(state,+n,what);};
   // An industry event's choices (politics.js).
   for(const x of r)if(x.id.startsWith('event:'))go[x.id]=()=>{const res=Pol.choose(state,x.id.slice(6));toast(res.won===null?res.note:`${res.won?'Landed':'Missed'}. ${res.note}`);};
   return el('div',{class:'iv-actions hub-replies'},...r.map((x,i)=>choice(x.label,x.detail,x.blocked??null,x.confirm?()=>{if(confirm(x.confirm))run(go[x.id])();}:run(go[x.id]),i===0&&!x.blocked?'hot small':'small')));

@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 3 are built**, apart from releasing lines: nobody has reviewed them yet, so all 416 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 4 are built** (answering back is switched off), apart from releasing lines: nobody has reviewed them yet, so all 475 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -228,6 +228,19 @@ Changed from the slice 2 plan: the tag is `about`, one per line, in place of `kn
 - **Years:** 11 lines belong to certain years, from taping the radio to a video of a grandmother dancing.
 - Posts about a show no longer wait for posts about a release.
 - **Measured** (14 careers of 15 years): "fans love it" is silent 33% of the time, down from 76%. "Record felt repeated" 52%, from 81%. Talk after a release and talk after a show went from 63% and 78% to about none. A worn-out friend went from 37% to none.
+
+### Slice 4 as built
+
+`replies.js`, **built and switched off** (`REPLY.on`), with 59 new drafts of what people say back (`content/dialogue/answers/`). 475 lines are now waiting for review.
+
+- **Where:** in a person's thread on the phone, and on the card that comes up when a song is recorded. Each line can be answered once, for a month after it's said.
+- **Answers:** thank them, say it was both of you, take the note, stand by it, say sorry, say you meant it, listen, tell them something true, fire back, let it go, say you respect them too.
+- **Kind words** count twice a year with each person. After that the button says it won't change anything.
+- **Standing by it** wins respect from blunt, exacting, ambitious or experimental people, and costs trust with the rest.
+- **Sorry** clears the air: 6 less resentment, 3 more trust. The second time within a year is worth less.
+- **Telling somebody something true** picks what is really wrong in the career (worn out, money, fading, repeating yourself, stuck, or afraid it won't last). They ask about it once, 4 to 10 months later. Nobody else ever hears it.
+- **Promises:** to rest, record another song together, put them on a record, play the Underground again, or release something. Three open at once, one per person a year. Kept: +5 trust, +4 loyalty. Broken: −7 trust, +6 resentment. If it becomes impossible (the deal ended, they won't work with you), nobody holds it against you.
+- **Measured** (42 careers of 20 years each): never answering, always answering kindly, and promising everything without trying are all "Balanced", with every path still viable. `REPLY=kind npm run balance` runs it again.
 
 ### The plan
 

@@ -35,6 +35,7 @@ import * as Art from './artistry.js';
 import * as Arc from './career-arc.js';
 import * as Profile from './legacy-profile.js';
 import * as Dialogue from './dialogue.js';
+import * as Replies from './replies.js';
 import {DIFFICULTIES,DEFAULT as NORMAL,level} from './difficulty.js';
 import {projectType} from './artistry-data.js';
 import * as Books from './finance.js';
@@ -309,7 +310,7 @@ export function finishRecord(state,song,{take,room,beat,takes=0}){
   SongDrafts.onRecorded(state,song);
   song.worn=Arc.worn(state);song.quality=songQuality(song);
   song.musicReception=Music.evaluate(state,song);
-  Egos.onRecorded(state,song);Art.onRecorded(state,song,{takes});Dialogue.onRecorded(state,song);
+  Egos.onRecorded(state,song);Art.onRecorded(state,song,{takes});Dialogue.onRecorded(state,song);if(song.beat?.producer&&song.beat.id!=='house')Replies.did(state,'song',song.beat.producer);
   if(room==='pro'||room==='elite')song.studio=room;
   addLog(state,`Recorded "${song.title}" on "${song.beat.name}" ${labelRoom(state)?'in the label\'s studio':ROOMS[room].short}. Delivery ${song.parts.delivery}, production ${prod}, quality ${song.quality}.`,song.quality>=70?'good':'info');
   return song;
@@ -341,7 +342,7 @@ export function release(state,songId,random=Math.random,{scheduled=false}={}){
   song.releasedWeek=weekIndex(state);
   recoupPush(state,launch(state,song,random,{fans:att,discovery:att,odds:att}));Camp.spend(state,song.title,[song]);B.afterRelease(state,song,random);Rel.onRelease(state,song);
   state.hype=clamp(state.hype+song.quality/100*15*att,0,100);state.loyalty=clamp(state.loyalty+Arc.bond(state,(t.loyalty+loyaltyPull(song))*att),0,100);
-  Art.onReleased(state,song,{share:att});Arc.onRelease(state,song,{share:att});Dialogue.onReleased(state,song);
+  Art.onReleased(state,song,{share:att});Arc.onRelease(state,song,{share:att});Dialogue.onReleased(state,song);Replies.did(state,'release');if(song.feature)Replies.did(state,'feature',song.feature.id);
   if(state.deal?.commit.unit==='single')state.deal.delivered++;
   countRelease(state);
   addLog(state,song.breakout?`"${song.title}" is blowing up. It's everywhere.`:`Released "${song.title}". Critics: ${song.critic}. Respect ${respectChange>=0?'+':''}${respectChange.toFixed(1)}.`,song.breakout||respectChange>2?'good':respectChange<-2?'bad':'info');
@@ -470,7 +471,7 @@ function putOut(state,songs,random,{title,critic:base,cohesion,loyalty,decay,rea
   album.cover=Rel.covers({id:`album${id}`,title:album.title})[0];for(const x of fresh)x.cover=album.cover;
   album.reactions=Rel.reactAlbum(state,album,songs);
   Press.onAlbum(state,album);
-  state.albums.push(album);Camp.spend(state,album.title,songs);Art.onAlbum(state,album);Arc.onRelease(state,fresh);if(fresh.length)Dialogue.onReleased(state,fresh.find(s=>s===lead)??fresh[0],{album:true});
+  state.albums.push(album);Camp.spend(state,album.title,songs);Art.onAlbum(state,album);Arc.onRelease(state,fresh);if(fresh.length)Dialogue.onReleased(state,fresh.find(s=>s===lead)??fresh[0],{album:true});if(fresh.length)Replies.did(state,'release');
   if(commit&&state.deal?.commit.unit==='album'){state.deal.delivered++;advancePart(state);}
   countRelease(state);
   const kind=album.type&&album.type!=='studio'?projectType(album.type).label.replace(/^[A-Z](?![A-Z])/,c=>c.toLowerCase()):'album';
@@ -590,7 +591,7 @@ export function finishShow(state,result,random=Math.random,terms=null){
     if(result.grade==='D')Press.event(state,'show',{flop:true,venue:venue.name,crowd:crowd.toLocaleString('en-US')});
     else if(prevGrade==='D'&&rank(result.grade)<=1)Press.event(state,'show',{venue:venue.name,crowd:crowd.toLocaleString('en-US')});
   }
-  Dialogue.onShow(state,{grade:result.grade,venue:venue.name});
+  Dialogue.onShow(state,{grade:result.grade,venue:venue.name});if(venue.id==='underground')Replies.did(state,'room');
   addLog(state,`Show at ${venue.name}: ${crowd} people, grade ${result.grade}. +${newFans} fans, ${fee<0?"−":""}$${Math.abs(fee)}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
   return {crowd,fee:fee-cut-agent,cut,agent,newFans,venue:venue.id,met,played};
 }
@@ -601,7 +602,7 @@ export function rehearse(state){
   spend(state,'rehearse');const r=Live.rehearse(state);
   addLog(state,`Rehearsed the set: ${r.songs} song${r.songs===1?'':'s'}, front to back.`,'info');return r;
 }
-export function rest(state){spend(state,'rest');addLog(state,'Took time to rest and reset.','info');}
+export function rest(state){spend(state,'rest');addLog(state,'Took time to rest and reset.','info');Replies.did(state,'rest');}
 export function regionalRadio(state,id){const why=Music.radioBlocked(state,id);if(why)throw new Error(why);spend(state,'interview');const won=Music.radioEffect(state,id);addLog(state,`Local radio in ${Music.region(id).name}: ${won} new listeners stay with you.`,'good');return won;}
 export function reinvent(state,request){
   if(request.mode==='cross-region'){const producer=B.producer(request.producerId);if(!producer)throw new Error('Choose a known regional producer.');const why=Production.availability(state,producer.id);if(why)throw new Error(why);request={...request,producerRegion:producer.marketId??Music.region(producer.region.split(' · ')[0])?.id};}
@@ -687,7 +688,7 @@ function closeMonth(state){
   state.month++;state.week=0;state.actionsLeft=ACTIONS_PER_WEEK;state.showsThisMonth=0;
   Books.monthly(state);Rights.monthly(state);Standing.monthly(state);
   Music.advance(state);Art.monthly(state);
-  dealMonth(state);B.monthly(state);Dialogue.monthly(state);
+  dealMonth(state);B.monthly(state);Dialogue.monthly(state);Replies.monthly(state);
   Img.monthly(state);Fashion.monthly(state);Spon.monthly(state);Feed.monthly(state);
   // New technology and a new era arrive with the new year.
   eraNews(state);

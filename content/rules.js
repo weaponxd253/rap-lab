@@ -51,6 +51,7 @@ export function similar(entries,against=entries){
 // ---------- the checks ----------
 // Words that make a line strong language. It needs explicit: true, so a player can switch it off, and nobody swears on the radio.
 export const STRONG=/\b(damn|goddamn|hell|shit\w*|bullshit|ass|asses|pissed|bitch\w*|bastard\w*|fuck\w*)\b/i;
+const M_TOLD=e=>e.kind==='answers'&&e.situations.every(s=>s==='asked-after');
 const MEMORY_WORDS=new Set(['then','ago','quote','show']);
 const isList=(v,ok)=>Array.isArray(v)&&v.every(x=>typeof x==='string'&&(!ok||ok(x)));
 export function validate(type,entries,{schema,existing=[],released={},instrumentals=null,producers=PRODUCERS.map(p=>p.id),files=null,licenses=null,importing=false}={}){
@@ -122,6 +123,7 @@ export function validate(type,entries,{schema,existing=[],released={},instrument
     if(e.kind==='secrets'&&!M?.secret)err('secret','Say which secret it is about, so only the people who know can say it.');
     if((e.situations.includes('remember'))&&!M)err('metadata','Say what they remember, in "about".');
     for(const v of placeholders(e.text))if(MEMORY_WORDS.has(v)&&!M?.uses.includes(v))err('variables',`{${v}} needs something to be about.`);
+    if(placeholders(e.text).includes('told')&&!M_TOLD(e))err('variables','{told} is only for asking after something you told them.');
     if(!isList(e.needs??[],n=>!!CHECKS[n]))err('metadata',`Can only need: ${Object.keys(CHECKS).join(', ')}.`);
     for(const v of placeholders(e.text))if(!VARIABLES[v])err('variables',`{${v}} isn't something the game can fill in.`);
     if(/[{}]/.test(e.text.replace(/\{[a-z]+\}/g,'')))err('variables','A placeholder is broken. Write it like {song}.');
@@ -154,7 +156,7 @@ export function hash(v){const t=JSON.stringify(v);let h=2166136261;for(let i=0;i
 
 // ---------- targets ----------
 export const TARGETS={lyrics:{'two-bar':[600,3000],'four-bar':[300,1500],hook:[150,750],story:[60,300],freestyle:[200,1000],diss:[100,500],'intro+outro':[80,400]},
-  dialogue:{producer:150,studio:100,rivalry:150,interview:150,label:100,management:80,collab:100,promoter:80,fans:150,social:200,friends:100,secrets:40,business:60,turns:100},
+  dialogue:{producer:150,studio:100,rivalry:150,interview:150,label:100,management:80,collab:100,promoter:80,fans:150,social:200,friends:100,secrets:40,business:60,answers:60,turns:100},
   instrumentals:{'old-school':10,'boom-bap':16,'west-coast':12,southern:10,trap:16,melodic:12,drill:8,conscious:8,'jazz-rap':8,experimental:8,club:8,cinematic:4}};
 
 // ---------- the generation prompt ----------

@@ -6,6 +6,7 @@
 //   DIFFICULTY=hardcore               casual, normal, realistic or hardcore
 //   CARELESS=1                         players who never act on a warning
 //   WRITING=secret                     every song by somebody else (none, notebook, picks, hook or secret)
+//   REPLY=kind                         how they answer people (kind or careless), or nothing for never
 //   EGO=take                           how they answer a difficult producer (take, push or walk), or off for none
 //   DETAIL=1                           what each one did
 // Nobody gets free money, free actions or a lucky roll. The policies are plain: a sensible player with a plan, not a perfect one.
@@ -41,6 +42,8 @@ import * as Scandal from '../scandal.js';
 import * as Pen from '../pen.js';
 import * as Pol from '../politics.js';
 import {EGO as Ego} from '../egos.js';
+import * as Rep from '../replies.js';
+import * as Dialogue from '../dialogue.js';
 import * as Auth from '../authenticity.js';
 import {ratingFor} from '../writer-data.js';
 import {ATTRIBUTES,PRESETS} from '../model.js';
@@ -139,6 +142,14 @@ export function face(s,attempt){
   const x=Scandal.current(s);if(!x||x.answer)return;const o=Scandal.options(s).filter(y=>!y.why).map(y=>y.id),id=!x.real?'deny':o.includes('settle')&&Scandal.settlePrice(s,W2.secretsOf(s.songs.find(q=>q.id===x.songId)??{})[0]??{fee:1e9})<s.cash*.1?'settle':'admit';
   if(o.includes(id))attempt('x',()=>Scandal.answer(s,id));
 }
+// REPLY=kind answers everything warmly and keeps what it promises where the plan allows; REPLY=careless promises everything and makes no effort.
+const REPLY=process.env.REPLY??null;Rep.REPLY.on=!!REPLY;
+if(REPLY)Dialogue.install(fs.readdirSync('content/dialogue').flatMap(d=>fs.readdirSync(`content/dialogue/${d}`).flatMap(f=>JSON.parse(fs.readFileSync(`content/dialogue/${d}/${f}`)).entries)),{allowDrafts:true});
+function answer(s,r,attempt){
+  for(const l of [...(s.dialogue?.lines??[])].slice(-6)){const o=Rep.options(s,l).map(x=>x.id);if(!o.length)continue;
+    const id=REPLY==='careless'?o.find(x=>x.startsWith('promise'))??o.at(-1):o.find(x=>['share','sorry','both','thanks','calm','nod','note'].includes(x))??o[0];
+    attempt('x',()=>Rep.reply(s,l.n,id));}
+}
 export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,track=false,keep=false,business=null,writing='none'}={}){
   const biz=BUSINESS[business]??{};if(biz.careless)careful=false;const does=k=>careful&&biz[k]!==false;
   const full=ARCHETYPES[id],a={...full,rate:full.rate*effort,shows:full.shows*effort,every:full.every/effort,channels:effort<1?full.channels.slice(0,1):full.channels},r=B.seeded(`balance:${id}:${run}`),start=[1988,1996,2004,2012,2020,2024][run%6],home=['New York','Atlanta','Houston','Los Angeles','Chicago','Memphis'][(run*5)%6];
@@ -166,6 +177,7 @@ export function play(id,run,{years=20,effort=1,difficulty='normal',careful=true,
     if(a.turns&&s.month>=48&&s.month%60===48&&week===0){const t=a.turns[did.turns%a.turns.length];for(const g of Music.trends(s).map(x=>x.id)){const mode=['personal','underground','commercial','earlier','emerging'].find(m=>!Music.reinventionBlocked(s,{mode:m,genre:g}));if(mode){if(attempt('turns',()=>C.reinvent(s,{mode,genre:g}))){style={...a,...t};break;}}}}
     if(careful&&week===0)respond();
     if(writing!=='none')face(s,attempt);
+    if(REPLY)answer(s,r,attempt);
     {const e=Pol.pending(s);if(e?.id==='catch'){const c=e.choices.find(x=>x.id===EGO);if(!c.blocked){Pol.choose(s,EGO,r);did.catches=(did.catches??0)+1;}}else if(e?.id==='brag')Pol.choose(s,{take:'let',push:'public'}[EGO]??'call',r);}
     if(week===0&&s.month%6===3&&biz!==BUSINESS.artist)settleIn(s,!careful,attempt);
     // A team, one seat at a time, when two years of the salary is a small part of what's in the bank. They do what they can alone.

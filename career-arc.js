@@ -11,6 +11,7 @@ import {level} from './difficulty.js';
 import {seeded} from './beats.js';
 import * as Books from './finance.js';
 import * as Standing from './standing.js';
+import * as Replies from './replies.js';
 
 const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n)),round=Math.round,mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:0;
 export const START_MOMENT=72;
@@ -33,6 +34,7 @@ export function onAction(state,action){const a=ensure(state);if(action==='rest')
 // A week off, with nothing in it. It takes most of a week's actions, and people do notice you're gone.
 export const breakBlocked=state=>state.ended?'This career has ended.':state.pendingShow||state.pendingTake||state.pendingBattle||state.pendingShowcase?'Finish what you started first.':(state.actionsLeft??0)<5?'Needs 5 of this week\'s actions.':null;
 export function takeBreak(state){
+  Replies.did(state,'rest');
   const why=breakBlocked(state);if(why)throw new Error(why);const a=ensure(state);
   state.actionsLeft=0;state.energy=clamp(state.energy+40);a.strain=clamp(a.strain-20);a.fatigue=clamp(a.fatigue-3);state.hype=clamp(state.hype-3);
   C.addLog(state,'You took the week off. No studio, no phone.','good');return a.strain;

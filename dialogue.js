@@ -33,12 +33,13 @@ export const KINDS={
   friends:{label:'Friendship and loyalty',folder:'friends',situations:['check-in','proud','distance','worn-out','remember']},
   secrets:{label:'Keeping a secret',folder:'secrets',situations:['kept','asked','in-the-room','out']},
   turns:{label:'Setback or breakthrough',folder:'friends',situations:['decline','failed-direction','direction-landed','resurgence','first-hit','signed','first-show','award']},
-  business:{label:'The business side',folder:'business',situations:['advice','good-room','bad-room','scouting','courting','mix']}
+  business:{label:'The business side',folder:'business',situations:['advice','good-room','bad-room','scouting','courting','mix']},
+  answers:{label:'What they say back',folder:'answers',situations:['thanks','took-note','stood-firm','sorry','not-sorry','heard','confided','promised','kept','broke','fired-back','let-go','asked-after']}
 };
 export const KIND_IDS=Object.keys(KINDS);
 // What a line can call things. A line whose names don't exist yet in this career is never picked.
 export const VARIABLES={stage:'Your stage name',producer:'The producer\'s name',rival:'The rival\'s name',song:'The song it is about',album:'Your latest album',city:'Your home city',label:'Your label',manager:'Your manager',venue:'The last venue you played',years:'Years since you started',genre:'Your sound now',fans:'How many fans you have',old:'One of your older songs',direction:'The new direction',score:'The last review score',
-  then:'The older song they remember',ago:'How long ago it was',quote:'What you said on air',show:'The show you said it on'};
+  then:'The older song they remember',ago:'How long ago it was',quote:'What you said on air',show:'The show you said it on',told:'What you told them, when they ask about it later'};
 export const PLACEHOLDER=/\{([a-z]+)\}/g;
 export const placeholders=text=>[...text.matchAll(PLACEHOLDER)].map(m=>m[1]);
 // How somebody talks. A line written for a trait suits everyone who has it.
@@ -109,7 +110,7 @@ export function ensure(state){const d=state.dialogue??={version:1};d.used??={};d
 export function names(state,ctx={}){
   const released=state.songs.filter(s=>s.status==='released'),song=ctx.song??released.at(-1),old=released.find(s=>s!==song&&state.month-s.releasedMonth>=36&&(s.critic??0)>=70),q=t=>t&&`"${t}"`;
   const all={stage:state.build.name?.trim(),producer:ctx.producer&&producerOf(ctx.producer)?.short,rival:ctx.rival&&rival(ctx.rival)?.name,song:q(song?.title),album:q(state.albums?.at(-1)?.title),city:state.build.scene,label:state.deal&&labelOf(state.deal.label)?.short,
-    manager:state.manager&&C.managerShort(state),venue:ctx.venue??state.live?.last?.where,years:state.month>=24?String(Math.floor(state.month/12)):null,genre:Music.GENRES[song?.musicReception?.genre]?.label.toLowerCase(),fans:state.fans>=1000?short(state.fans):null,old:q(old?.title),direction:state.arc?.bet?.label?.toLowerCase(),score:song?.critic!=null?String(song.critic):null};
+    manager:state.manager&&C.managerShort(state),venue:ctx.venue??state.live?.last?.where,years:state.month>=24?String(Math.floor(state.month/12)):null,genre:Music.GENRES[song?.musicReception?.genre]?.label.toLowerCase(),fans:state.fans>=1000?short(state.fans):null,old:q(old?.title),direction:state.arc?.bet?.label?.toLowerCase(),score:song?.critic!=null?String(song.critic):null,told:ctx.told};
   return Object.fromEntries(Object.entries(all).filter(([,v])=>v));
 }
 const short=n=>n>=1e6?`${+(n/1e6).toFixed(1)} million`:`${Math.round(n/1000)},000`;
@@ -136,11 +137,13 @@ export function pick(state,kind,situation,{speaker=null,region=null,bond=50,skil
 }
 export const render=line=>{const e=byId.get(line.id);return e?e.text.replace(PLACEHOLDER,(_,v)=>line.vars[v]??''):null;};
 function keep(state,line,extra={}){if(!line)return null;const d=ensure(state),x={n:d.nextId++,month:state.month,...line,...extra};d.lines.push(x);d.lines.splice(0,Math.max(0,d.lines.length-KEEP));return x;}
+// One line from somebody, kept: what replies.js uses.
+export function speak(state,kind,situation,from,ctx={},extra={}){return entries.length?keep(state,pick(state,kind,situation,{speaker:from,...(producerOf(from)?{producer:from}:{}),...ctx}),{from,...extra}):null;}
 const quiet=(state,kind,months)=>!ensure(state).lines.some(x=>x.kind===kind&&state.month-x.month<months);
 
 // ---------- when people talk ----------
 // Where things stand after an argument with a producer: still sore for four months, or over it when something has gone right since.
-const ROW=['disagreement','friction','ambition'],GOOD=['success','synergy','compatible','suggestion','experiment'];
+const ROW=['disagreement','friction','ambition'],GOOD=['success','synergy','compatible','suggestion','experiment','apology'];
 const rows=(state,id)=>{const h=relationship(state,id).history??[],i=h.findIndex(x=>ROW.includes(x.kind));return i<0?null:{since:state.month-h[i].month,good:h.slice(0,i).some(x=>GOOD.includes(x.kind)),told:s=>ensure(state).lines.some(x=>x.situation===s&&x.from===id&&x.month>=h[i].month)};};
 const sore=(state,id)=>{const r=rows(state,id);return !!r&&!r.good&&r.since<=4&&!r.told('clash');};
 const healed=(state,id)=>{const r=rows(state,id);return !!r&&r.good&&r.since<=18&&!r.told('made-up');};
