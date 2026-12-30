@@ -8,7 +8,12 @@ import {join,resolve,dirname,relative,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import * as R from '../content/rules.js';
 import {LYRIC_KINDS,toLyric} from '../content-format.js';
-import {KINDS} from '../dialogue.js';
+import * as D from '../dialogue.js';
+import {PRODUCERS} from '../producer-data.js';
+import {CAST as RIVALS} from '../rivals.js';
+import {HOSTS} from '../interview.js';
+import {LABEL_EXECS} from '../voice.js';
+const {KINDS}=D;
 export const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const json=async f=>JSON.parse(await readFile(f,'utf8')),there=f=>access(f).then(()=>true,()=>false),pretty=v=>JSON.stringify(v,null,2)+'\n';
 // One entry to a line: a review of a pack reads like a list, in the Studio and in a diff.
@@ -68,13 +73,24 @@ export async function release(lib,{date=new Date().toISOString().slice(0,10)}={}
   if(!same)await writeFile(join(lib.dir,'manifests/released.json'),pretty({version,date,entries}));
   return {version:v,fresh,lyrics:ly.length,dialogue:out('dialogue').length};
 }
-const HELP='npm run content [-- check | import <file.json> [--name batch] [--dry] | review <changes.json> | release]';
+// Who has something to say, and when. Counts what each person could ever say; regional lines count for people from there.
+export const CAST_FOR={producer:PRODUCERS.map(p=>p.id),studio:PRODUCERS.map(p=>p.id),rivalry:RIVALS.map(r=>r.id),collab:RIVALS.map(r=>r.id),interview:Object.keys(HOSTS),label:Object.values(LABEL_EXECS),management:['julian-hale'],promoter:['reggie-knox']};
+export function coverage(lib,{want=3}={}){
+  const all=ofType(lib,'dialogue').filter(e=>e.status!=='archived'),out=[];
+  for(const [kind,k]of Object.entries(D.KINDS))for(const s of k.situations){
+    const lines=all.filter(e=>e.kind===kind&&e.situations.includes(s)),can=p=>lines.filter(e=>{const t=D.traitsOf(p);return (!e.speakers?.length||e.speakers.includes(p)||e.speakers.some(x=>x.startsWith('exec:')&&LABEL_EXECS[x.slice(5)]===p))&&(!e.voices?.length||e.voices.some(v=>t.includes(v)))&&(!e.regions?.length||e.regions.includes(PRODUCERS.find(x=>x.id===p)?.marketId));}).length;
+    const short=(CAST_FOR[kind]??[]).map(p=>[p,can(p)]).filter(([,n])=>n<want).sort((a,b)=>a[1]-b[1]),quiet=[1984,1990,1996,2002,2008,2014,2020,2026,2035].filter(y=>!lines.some(e=>e.eraFrom<=y&&(e.eraTo==null||e.eraTo>=y)));
+    out.push({kind,situation:s,lines:lines.length,approved:lines.filter(e=>['approved','released'].includes(e.status)).length,short,quiet});}
+  return out.map(x=>`${`${x.kind} · ${x.situation}`.padEnd(32)}${String(x.lines).padStart(3)} lines, ${x.approved} approved${x.quiet.length?`   nothing in ${x.quiet.join(', ')}`:''}${x.short.length?`\n    fewer than ${want}: ${x.short.map(([p,n])=>`${p} ${n}`).join(', ')}`:''}`).join('\n');
+}
+const HELP='npm run content [-- check | coverage | import <file.json> [--name batch] [--dry] | review <changes.json> | release]';
 if(process.argv[1]===fileURLToPath(import.meta.url)){
   const [cmd='check',file]=process.argv.slice(2),flag=n=>{const i=process.argv.indexOf(`--${n}`);return i<0?null:process.argv[i+1]??true;},lib=await loadAll();
   const show=list=>{const by=new Map();for(const x of list){const k=`${x.level} · ${x.rule}`;by.set(k,[...(by.get(k)??[]),x]);}for(const [k,v]of [...by].sort())console.log(`\n${k} (${v.length})\n${v.slice(0,12).map(x=>`  ${x.id}: ${x.text}`).join('\n')}${v.length>12?`\n  and ${v.length-12} more`:''}`);};
   if(cmd==='check'){const issues=await check(lib),bad=issues.filter(x=>x.level==='error').length;show(issues);
     for(const [type,rows]of Object.entries(progress(lib)))console.log(`\n${R.TYPES[type].label.padEnd(24)}written  approved  target\n${rows.map(r=>`  ${r.kind.padEnd(22)}${String(r.written).padStart(7)}${String(r.approved).padStart(10)}${String(r.target).padStart(8)}`).join('\n')}`);
     console.log(`\n${bad?`${bad} to fix before anything can be released.`:'No errors.'} ${issues.length-bad} to look at.`);process.exitCode=bad?1:0;}
+  else if(cmd==='coverage')console.log(coverage(lib));
   else if(cmd==='import'&&file){const r=await importBatch(lib,await json(resolve(file)),{name:flag('name')??`batch-${new Date().toISOString().slice(0,10)}`,dry:process.argv.includes('--dry')});show(r.issues);console.log(r.refused?`\nNothing imported: fix ${r.refused} first.`:r.added?`\nAdded ${r.added} to ${r.files.join(', ')}. Review them in the Content Studio.`:'\nLooks fine. Run it without --dry to add it.');process.exitCode=r.refused?1:0;}
   else if(cmd==='release'){const r=await release(lib);console.log(`Release ${r.version}: ${r.fresh} newly approved. The game now has ${r.lyrics} passages and ${r.dialogue} lines from the library.`);}
   else if(cmd==='review'&&file){const {saveReview}=await import('./content-save.mjs'),r=await saveReview(await json(resolve(file)));console.log(`Saved ${r.saved} review decisions.`);}

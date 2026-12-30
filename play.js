@@ -1408,7 +1408,7 @@ function askQuestion(){
   $('iv-progress').textContent=`Question ${q.index+1} of ${q.total}`;
   const lean=t=>q.host.likes.includes(t)?el('em',{class:'lean up',text:`${firstName(q.host)} likes this`}):q.host.dislikes.includes(t)?el('em',{class:'lean warn-lean',text:`${firstName(q.host)} won't like this`}):null;
   const opening=q.index===0&&state.pendingInterview.opening&&Dialogue.render(state.pendingInterview.opening);
-  ivBox(opening?el('p',{class:'iv-line iv-opening'},el('b',{text:I.HOSTS[I.outlet(state.pendingInterview.outlet).hosts[0]].name}),document.createTextNode(opening)):null,el('p',{class:'iv-line'},el('b',{text:q.host.name}),document.createTextNode(q.text)),
+  ivBox(opening?el('p',{class:'iv-line iv-opening'},el('b',{text:(I.HOSTS[state.pendingInterview.opening.speaker]??I.HOSTS[I.outlet(state.pendingInterview.outlet).hosts[0]]).name}),document.createTextNode(opening)):null,el('p',{class:'iv-line'},el('b',{text:q.host.name}),document.createTextNode(q.text)),
     el('div',{class:'iv-options'},...q.options.map((o,i)=>el('button',{type:'button',class:'iv-option',onclick:()=>pickAnswer(i)},
       el('span',{class:'iv-approach'},el('kbd',{text:String(i+1)}),el('strong',{text:o.label}),el('span',{class:'trait',text:I.TRAITS[o.trait]}),lean(o.trait)),
       el('span',{class:'iv-say',text:`“${o.say}”`}),

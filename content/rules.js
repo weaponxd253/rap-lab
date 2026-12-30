@@ -1,7 +1,7 @@
 // The checks every piece of content passes before it can be imported or released (docs/content-pipeline.md).
 // Used by the command line (scripts/content.mjs), the Content Studio and the tests, so all three agree.
 import {STATUSES,LYRIC_KINDS} from '../content-format.js';
-import {KINDS,VARIABLES,TRAITS,placeholders} from '../dialogue.js';
+import {KINDS,VARIABLES,TRAITS,CHECKS,placeholders} from '../dialogue.js';
 import {LATE,anachronisms,PROFILES} from '../voice.js';
 import {syllables} from '../lyric-language.js';
 import {REGIONAL_MARKETS,GENRES} from '../music-data.js';
@@ -108,6 +108,7 @@ export function validate(type,entries,{schema,existing=[],released={},instrument
     if(!isList(e.voices??[],t=>TRAITS.includes(t)))err('metadata',`Voices must be ${TRAITS.join(', ')}.`);
     if(e.speakers!=null&&!isList(e.speakers,s=>!!PROFILES[s]||producers.includes(s)||/^(reggie-knox|marcus-vega|curtis-walker|exec:.+)$/.test(s)))err('metadata','Unknown speaker.');
     if(e.bond!=null&&!(Array.isArray(e.bond)&&e.bond.length===2&&e.bond[0]>=0&&e.bond[1]<=100&&e.bond[0]<=e.bond[1]))err('metadata','Relationship range must be two numbers from 0 to 100.');
+    if(!isList(e.needs??[],n=>!!CHECKS[n]))err('metadata',`Can only need: ${Object.keys(CHECKS).join(', ')}.`);
     for(const v of placeholders(e.text))if(!VARIABLES[v])err('variables',`{${v}} isn't something the game can fill in.`);
     if(/[{}]/.test(e.text.replace(/\{[a-z]+\}/g,'')))err('variables','A placeholder is broken. Write it like {song}.');
     if(/"\{(song|album|old)\}"/.test(e.text))warn('variables','Song and album names already come with quotation marks.');
@@ -156,7 +157,7 @@ export function prompt({type='lyrics',kind,quantity=25,from=1990,to=1999,region=
     situation?`Situation: ${situation.replaceAll('-',' ')}.`:null,voices.length?`Who is talking: somebody ${voices.join(' and ')}.`:null,notes?`Also: ${notes}`:null,'',
     'Rules:','- Everything must be original. No recognizable copyrighted lyrics, and no imitation of a real artist.','- Name no real artists, brands, apps or companies.',`- Nothing that didn't exist yet in ${from}: no later technology, slang or ways of selling music.${late.length?` Avoid for example: ${late.slice(0,12).join(', ')}.`:''}`,
     '- Vary the openings, images and sentence shapes. No two entries may share a line or a distinctive phrase.',
-    type==='lyrics'?'- Rhymes may be true or near, but must work aloud. Keep lines of a passage within about four syllables of each other.':null,type==='dialogue'?`- Say it the way a person would. Placeholders you may use: ${Object.keys(VARIABLES).map(v=>`{${v}}`).join(' ')}. Song and album names already include quotation marks.`:null,'',
+    type==='lyrics'?'- Rhymes may be true or near, but must work aloud. Keep lines of a passage within about four syllables of each other.':null,type==='dialogue'?`- Say it the way a person would. Placeholders you may use: ${Object.keys(VARIABLES).map(v=>`{${v}}`).join(' ')}. Song and album names already include quotation marks.`:null,type==='dialogue'?`- A line that states a fact about the career must list it in "needs", using only: ${Object.entries(CHECKS).map(([k,[t]])=>`${k} (${t.toLowerCase()})`).join(', ')}.`:null,'',
     'Return only a JSON array. Use unique IDs, counting up from the example, and leave "status" as "draft". Each entry looks like this:','',JSON.stringify(example,null,2),'',
     type==='lyrics'&&schema?`Allowed concepts: ${ids('concepts')}.\nAllowed styles: ${ids('styles')}.\nAllowed tones: ${ids('tones')}.\nAllowed roles: ${ids('narrativeStages')} or null.\nRhyme schemes: ${SCHEMES.join(', ')}. Perspectives: ${PERSPECTIVES.join(', ')}.`:null,
     type==='dialogue'?`Allowed situations: ${KINDS[kind]?.situations.join(', ')}.\nAllowed voices: ${TRAITS.join(', ')}.`:null].filter(x=>x!=null).join('\n');

@@ -28,9 +28,12 @@ export const LATE=[
   [/\bclout\b/i,2010],[/\bstream(s|ing|ed|er)?\b/i,2011],[/\blive ?stream/i,2016],[/\bplaylists?\b/i,2013],[/\bpre-?sav/i,2013],
   [/\bblogs?\b/i,2003],[/\bpodcasts?\b/i,2005],[/\bemails?\b/i,1996],[/\bonline\b|\binternet\b|\blog off\b/i,1996],[/\bforums?\b/i,1998],
   [/\btext(s|ed)? (me|back|you)\b|\btexting\b/i,1999],[/\bdownloads?\b/i,2001],[/\bsnippets?\b/i,2011],[/\bengagement\b/i,2011],[/\balgorithms?\b/i,2011],
+  [/\bclip (that|it)\b|\bclipped\b|\bcan clip\b|\byour clips\b/i,2008],[/\b(doesn't|don't|didn't) trend\b|\bon every page\b/i,2008],[/\bin the comments\b|\bthe comments are\b/i,2006],
   [/\bviews\b/i,2006],[/\bngl\b/i,2014],[/\bno cap\b/i,2017],[/\blocked in\b|\block in\b/i,2017],[/\bleft on read\b/i,2011],[/\bCDs?\b/,1990],
   [/\bthe circuits\b|\bcircuits\b|\bresonat/i,2033],[/\bsynth-cut\b|\bactivat(e|ion)\b/i,2033]
 ];
+// The first wording that belongs in this year: newest first, the plain one last.
+export const inYear=(state,...ways)=>ways.find(t=>fits(state,t))??ways.at(-1);
 // Whether a line can be said in this year.
 export function fits(state,text,year=E.year(state)){return !LATE.some(([re,y])=>year<y&&re.test(text));}
 export function anachronisms(text,year){return LATE.filter(([re,y])=>year<y&&re.test(text)).map(([re,y])=>({word:text.match(re)[0],from:y}));}
@@ -81,6 +84,11 @@ export const PROFILES={
   ken:P({role:'mix engineer',style:'engineer',gen:-12,formality:60,directness:60,humor:20,expressiveness:15,professionalism:90,profanity:0,adaptability:50}),
   otis:P({role:'producer',style:'producer',gen:-25,formality:30,humor:65,expressiveness:60,adaptability:15}),
   metro:P({role:'producer',style:'producer',gen:-2,formality:50,confidence:85,professionalism:85,adaptability:85}),
+  'mara-vale':P({role:'producer',style:'producer',gen:-3,home:'London',formality:45,directness:45,humor:35,confidence:70,expressiveness:55,professionalism:80,profanity:0,adaptability:85}),
+  'damon-daylight':P({role:'producer',style:'producer',gen:-15,home:'Los Angeles',formality:25,directness:50,humor:50,confidence:75,expressiveness:70,professionalism:75,adaptability:35}),
+  'malik-redline':P({role:'producer',style:'producer',gen:1,home:'Atlanta',formality:15,directness:85,humor:45,confidence:95,expressiveness:75,professionalism:60,adaptability:80}),
+  'jules-low-tide':P({role:'producer',style:'producer',gen:-9,home:'Houston',formality:25,directness:40,humor:45,confidence:60,expressiveness:70,professionalism:75,adaptability:45}),
+  'imani-offgrid':P({role:'producer',style:'producer',gen:-4,home:'Detroit',formality:30,directness:90,humor:30,confidence:80,expressiveness:40,professionalism:70,adaptability:60}),
   ray:P({role:'host',style:'host',gen:-30,formality:55,directness:50,humor:40,professionalism:75,profanity:0,adaptability:15}),
   mook:P({role:'host',style:'host',gen:-18,formality:10,directness:90,humor:75,expressiveness:85,profanity:2,adaptability:35}),
   kai:P({role:'host',style:'host',gen:-1,formality:25,humor:55,adaptability:85}),

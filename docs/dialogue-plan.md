@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. Nothing here is built yet, and no line has been approved or released. All 160 draft lines are still drafts.
+Written December 30, 2026. **Slice 1 is built**, apart from releasing lines: nobody has reviewed them yet, so all 160 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -41,9 +41,9 @@ Written December 30, 2026. Nothing here is built yet, and no line has been appro
 
 | Where | Problem |
 |---|---|
-| `interview.js` hosts | Big Mook ("Clip that", "The comments are gonna eat you alive"), Danny Vance ("going on every page", "something I can clip", "Humble doesn't trend") and Dana Ruiz ("going to get clipped") have no year limit. They can say these in 1984. |
+| `interview.js` hosts | Big Mook ("Clip that", "The comments are gonna eat you alive"), Danny Vance ("going on every page", "something I can clip", "Humble doesn't trend") and Dana Ruiz ("going to get clipped") can say these in 1984. The game does filter host reactions by year, but it didn't know these words. |
 | `rivals.js` | Crash says "my streams love you". It showed up in 2002 in a test career. Rico V asks for "the streaming numbers" and Crash says "Battles don't trend anymore" in any year. A failed call is always "Left on read". |
-| `labels.js`, `indie.js` | Neon District ("CLIP IT", "Nobody's posting that") and Julian Hale ("better playlists") have the same problem. |
+| `labels.js`, `indie.js` | Neon District ("CLIP IT", "Nobody's posting that") has the same problem, and so do two of Theo Banks's tips. Julian Hale's "better playlists" lines were left over and never used. |
 | Hosts | Three good reactions and three bad ones each. A regular guest hears them all within a few interviews. |
 
 ### In the drafts or the picker
@@ -187,6 +187,19 @@ A secret never goes in a public line until `scandal.js` says it is out. A test w
 - No AI runs in the game. All lines are written ahead and approved by a person.
 
 ## 5. Slices
+
+### Slice 1 as built
+
+- **Who is talking.** A label's message belongs to whoever runs it now, with their own traits. If a new head takes over, the lines change with them. The five producers without a profile have one, and Saint, Ray, Kai, Mack Ellis and Marcus Reid have traits that fit them.
+- **What has to be true.** 24 lines (23 from the audit and one more) name a fact in `needs`, and the game checks it before the line is said. There are 19 checks in `CHECKS` in `dialogue.js`. The other 9 from the audit were fixed where the moment starts: Reggie only talks about nights in his room, and late-night lines play when the week is nearly used up.
+- **Rivals.** Offers go around everybody who respects you. Grudging respect can be heard when a rival rates you and your new record is strong. A battle is only brought up for three months.
+- **Interviews.** Either host can open a show with two.
+- **Right year.** Hosts, rivals and labels have a wording for every year, and a test goes through all of them.
+- **Tools.** `npm run content -- coverage` shows who is short of lines. The Content Studio shows what each line needs.
+
+Still to come in slice 1: applying the review and releasing the approved lines.
+
+### The plan
 
 | # | Slice | What you get | Changes the game's balance? | Your part |
 |---|---|---|---|---|

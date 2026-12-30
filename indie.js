@@ -9,8 +9,6 @@ const round=Math.round;
 
 export const MANAGER={id:'julian-hale',name:'Julian Hale',role:'Artist manager',portraits:'assets/execs/julian-hale/portraits.webp',room:'assets/backgrounds/label-meeting.webp'};
 const LINES={
-  hello:'Julian Hale. I manage independent artists, and I\'ve been watching your numbers. You don\'t need a label. You need someone to run the business so you can make records. I take 15%, I book real rooms, and I get your songs on playlists.',
-  again:'Still independent? Good. My offer stands. 15%, bigger rooms, better playlists, cheaper studio time.',
   hired:'Let\'s get to work. First thing: stop booking yourself into the Underground.',
   fired:'Understood. No hard feelings. You know where to find me.',
   label:'You signed with a label. They run the business now, so I\'ll step aside. Call me when you\'re free.',

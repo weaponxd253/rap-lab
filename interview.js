@@ -57,18 +57,18 @@ export const HOSTS={
     good:['AYYY. Run that back!','Nah, that\'s crazy. I love it.','Clip that. Somebody clip that.'],
     bad:['Bro, what?','The comments are gonna eat you alive for that.','That\'s… a choice.'],
     disliked:'Man, you sound like a press release.'},
-  kai:{name:'Kai Reyes',bio:'Co-host of Off the Record. Lives in the comments and knows every underground tape.',portraits:'assets/hosts/kai/portraits.webp',
+  kai:{name:'Kai Reyes',bio:'Co-host of Off the Record. Has heard every underground tape, and has an opinion on all of them.',portraits:'assets/hosts/kai/portraits.webp',
     likes:['authentic','mysterious'],dislikes:['professional'],
     good:['Respect. That\'s real.','Yeah, the underground is gonna rock with that.','See, that\'s the stuff people don\'t know.'],
     bad:['Feels a little rehearsed.','Hmm. The heads won\'t buy that.','Okay… okay.'],
     disliked:'Who wrote that answer for you?'},
   // The instigator. Not really from the culture, but he knows what gets clicks. Where beef starts in this city.
-  danny:{name:'Danny Vance',bio:'Afternoon drive on Wave 97.1. Not really from the culture, but he knows what gets clicks. If there\'s beef in this city, he started it or he\'s selling tickets to it.',
+  danny:{name:'Danny Vance',bio:'Afternoon drive on Wave 97.1. Not really from the culture, but he knows what gets people talking. If there\'s beef in this city, he started it or he\'s selling tickets to it.',
     portraits:'assets/npcs/interviewer/portraits.webp',instigator:true,
     likes:['controversial','entertaining'],dislikes:['humble','mysterious'],
     good:['Ohhh, the phones are LIT right now.','That\'s going on every page by tonight.','See, THIS is why people tune in.'],
     bad:['Come on, give me something I can clip.','Yikes. We\'re cutting that from the replay.','Dead air, my guy. Dead air.'],
-    disliked:'Humble doesn\'t trend. Give me a headline.'},
+    disliked:['Humble doesn\'t trend. Give me a headline.','Humble doesn\'t sell. Give me a headline.']},
   tasha:{name:'Tasha Monroe',bio:'Hosts Spill Session. Asks the question everybody wants answered.',portraits:'assets/hosts/tasha/portraits.webp',
     likes:['controversial','entertaining'],dislikes:['mysterious','humble'],
     good:['Oh, you are TROUBLE. I love it.','The timeline is going to go crazy.','Now we\'re talking.'],
@@ -78,7 +78,7 @@ export const HOSTS={
     likes:['professional','authentic'],dislikes:['controversial'],
     good:['That\'s a thoughtful answer.','I think a lot of listeners needed to hear that.','Well put.'],
     bad:['I\'m not sure that answers the question.','Let\'s try that from another angle.','Hm. Noted.'],
-    disliked:'That\'s going to get clipped, and not in a good way.'}
+    disliked:['That\'s going to get clipped, and not in a good way.','That\'s the part they\'re going to quote, and not in a good way.']}
 };
 
 // Outlets. audience: listeners reached. unlock: why it isn't open yet (null once it is).
@@ -286,7 +286,7 @@ export function startInterview(state,id,random=Math.random){
   const rival=R.hotTopic(state,id),feud=R.hotFeud(state)?.key??null;
   const asked=Scandal.current(state),topical=[...(rival?[question('rival')]:[]),...(feud?[question('feud')]:[])];
   const ids=[...(asked&&!asked.answer?[question('writers')]:[]),...own.filter(q=>!(rival&&q.group==='bait')),...topical,...open].slice(0,o.questions).map(q=>q.id);
-  state.pendingInterview={outlet:id,questions:ids,answers:[],freestyle:o.freestyle?'ahead':'none',month:state.month,opening:Dialogue.onInterview(state,o.hosts[0]),rival,feud:ids.includes('feud')?feud:null};
+  state.pendingInterview={outlet:id,questions:ids,answers:[],freestyle:o.freestyle?'ahead':'none',month:state.month,opening:Dialogue.onInterview(state,o.hosts,{outlet:id}),rival,feud:ids.includes('feud')?feud:null};
   return state.pendingInterview;
 }
 
@@ -339,7 +339,7 @@ export function answer(state,i,random=Math.random){
     else if(before)respect+=1;
   }
   const pick=list=>{const ok=list.filter(t=>V.fits(state,t));return (ok.length?ok:list)[Math.floor(random()*(ok.length||list.length))];};
-  const reply=callout??(disliked?h.disliked:success?pick(h.good):pick(h.bad));
+  const reply=callout??(disliked?V.inYear(state,...[h.disliked].flat()):success?pick(h.good):pick(h.bad));
   const aside=question(p.questions[q.index]).group==='era'?generations(state,o,q.hostId):null;
   const expression=callout?'skeptical':success?(disliked?'neutral':'pleased'):'skeptical';
   const result={question:q.text,host:q.hostId,approach:opt.approach,say:opt.say,success,hype:round1(hype),respect:round1(respect),trait,stance:base.stance??null,reply,aside,expression,promo:!!a.promo&&success,authentic:base.stance&&media.stances[base.stance[0]]?.side===base.stance[1]};
