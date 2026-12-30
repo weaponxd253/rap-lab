@@ -24,7 +24,9 @@ function analysis(f,draft){
       f.versed?row('Rhyme',f.technical):null,f.versed?row('Artistry',f.artistry):null,f.hooked?row('Hook potential',f.hookPotential):null,f.versed?row('Risk',f.risk):null),
     el('p',{class:'notebook-note',text:'Lyrics and hook go into the song\'s quality. Your ratings set the range, and the lines you pick decide where in it you land: rhyme, carry the thought on, don\'t repeat yourself, and keep hooks short. The rest are notes on the writing; originality can also help a new sound catch on.'}));
 }
-export function renderLyricNotebook({state,draft,view,preview,onAction,onRender,onPreview,onStop,onFinish,onExit,onHire,onHandIn=null}){
+// Why a finished song can't be kept yet, with the button that puts it right.
+export const blockNote=(stop,onclick,disabled=false)=>el('div',{class:'keep-why',role:'status'},el('p',{},el('strong',{text:stop.reason}),el('span',{text:stop.detail})),el('button',{type:'button',class:'notebook-button cta',disabled,text:stop.fix.label,onclick}));
+export function renderLyricNotebook({state,draft,view,preview,onAction,onRender,onPreview,onStop,onFinish,onExit,onHire,onHandIn=null,onFix=null}){
   const left=document.getElementById('wr-left'),right=document.getElementById('wr-right'),book=document.getElementById('wr-book');book.classList.add('lyric-notebook');book.dataset.activity=draft.type;
   const locked=draft.status==='recorded'||draft.status==='archived',pending=!!view.pending,button=(text,onclick,options={})=>el('button',{type:'button',class:'notebook-button',...options,disabled:pending||!!options.disabled,text,onclick});
   const mutate=f=>onAction(options=>f({...options,expectedRevision:draft.revision}));
@@ -42,7 +44,7 @@ export function renderLyricNotebook({state,draft,view,preview,onAction,onRender,
     select('What is your song about?',draft.concept,Library.CONCEPTS,value=>update({concept:value})),
     select('Writing style',draft.style,Library.WRITING_STYLES,value=>update({style:value})),
     select('Emotional tone',draft.tone,Library.TONES,value=>update({tone:value})),
-    select('Instrumental',draft.instrumental.id,B.available(state,draft.type).map(b=>({id:b.id,label:`${b.name} · ${b.bpm} BPM`})),value=>update({instrumentalId:value})));
+    select('Instrumental',draft.instrumental.id,[...(locked||B.find(state,draft.instrumental.id,draft.type)?[]:[{id:draft.instrumental.id,label:'Choose a beat'}]),...B.available(state,draft.type).map(b=>({id:b.id,label:`${b.name} · ${b.bpm} BPM`}))],value=>update({instrumentalId:value})));
   // Who's writing: the only thing the notebook knows about it. Fees, shares and names are settled on the hiring page.
   const hires=(draft.hires??[]).filter(h=>h.status==='working'||h.status==='delivered'),mate=draft.collaborators[0],out=D.writingNow(draft,section.id);
   const arrangement=()=>select('Writing arrangement',hires[0]?.kind??(mate?'mate':'you'),[...(hires.length?[]:[{id:'you',label:'You write it all'}]),...(mate?[{id:'mate',label:`With ${R.rival(mate)?.name??'a friend'}`}]:[]),...Object.entries(HELP).filter(([id])=>id!=='diss').map(([id,k])=>({id,label:hires.some(h=>h.kind===id)?`${k.label}: ${writer(hires.find(h=>h.kind===id).writerId).name}`:`${k.label}…`}))],
@@ -75,7 +77,7 @@ export function renderLyricNotebook({state,draft,view,preview,onAction,onRender,
     return;
   }
   const settings=el('details',{class:'notebook-brief',open:!!view.briefOpen,ontoggle:e=>{view.briefOpen=e.target.open;}},el('summary',{text:'Song settings'}),essentials(),advanced());
-  const arrange=el('details',{class:'notebook-arrange'},el('summary',{text:'Arrange sections'}),
+  const arrange=el('details',{class:'notebook-arrange',open:!!view.arrangeOpen,ontoggle:e=>{view.arrangeOpen=e.target.open;}},el('summary',{text:'Arrange sections'}),
     select('Add section',view.addSection??'verse',Library.schema.sections.map(id=>({id,label:sectionName(id)})),value=>{view.addSection=value;onRender();}),
     button('Add section',()=>mutate(options=>D.changeStructure(state,draft.id,{kind:'add',sectionType:view.addSection??'verse'},options)),{disabled:locked}),
     button('Move section earlier',()=>mutate(options=>D.changeStructure(state,draft.id,{kind:'move',sectionId:section.id,direction:-1},options)),{disabled:locked||draft.sections[0]===section}),
@@ -117,9 +119,12 @@ export function renderLyricNotebook({state,draft,view,preview,onAction,onRender,
   status.querySelector('[aria-pressed=true]')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
   const onward=next?button(`Next: ${sName(next)}`,()=>goTo(next),{class:`${keepable?'':'cta '}notebook-next`}):null;
   const work=draft.assignment!=null?Pen.job(state,draft.assignment):null;
-  const keep=work?button(`Hand it in to ${work.name}`,()=>mutate(options=>Pen.handIn(state,work.id,options)).then(r=>{if(r)onHandIn?.(r);}),{class:'cta notebook-keep',disabled:locked||!!Pen.handInBlocked(state,work),title:Pen.handInBlocked(state,work)??''}):button(draft.songId!=null?'Save revised lyrics':keepable?'Keep song · ready to record':'Keep song',()=>mutate(options=>D.finishDraft(state,draft.id,options)).then(song=>{if(song)onFinish(song);}),{class:'cta notebook-keep',disabled:!keepable,title:readiness??spendWhy??''});
+  // A gray button never stands alone: it says how much is left, or the reason sits beside the one button that helps.
+  const stop=locked?null:G.keepBlock(state,draft,work?{spend:!work.sent,verb:'hand it in'}:{}),show=(name,sel)=>{view[name]=true;if(name==='advanced')view.briefOpen=true;onRender();const n=left.querySelector(sel);n?.scrollIntoView({block:'center'});n?.focus({preventScroll:true});};
+  const fix=id=>id==='explicit'?update({allowExplicit:true}):id==='beat'?show('briefOpen','[aria-label="Instrumental"]'):id==='arrange'?show('arrangeOpen','[aria-label="Add section"]'):id==='leave'||!onFix?onExit():onFix(id);
+  const keep=stop?.left?button(`${work?'Hand it in':draft.songId!=null?'Save revised lyrics':'Keep song'} · ${G.bars(stop.left)} to go`,null,{class:'cta notebook-keep',disabled:true}):stop?blockNote(stop,()=>fix(stop.fix.id),pending):work?button(`Hand it in to ${work.name}`,()=>mutate(options=>Pen.handIn(state,work.id,options)).then(r=>{if(r)onHandIn?.(r);}),{class:'cta notebook-keep',disabled:locked||!!Pen.handInBlocked(state,work)}):button(draft.songId!=null?'Save revised lyrics':keepable?'Keep song · ready to record':'Keep song',()=>mutate(options=>D.finishDraft(state,draft.id,options)).then(song=>{if(song)onFinish(song);}),{class:'cta notebook-keep',disabled:!keepable});
   actions.replaceChildren(...[player(),view.replaceIndex!=null?button('Keep current passage',()=>{view.replaceIndex=null;onRender();}):null,onward,locked||onward&&!keepable?null:keep].filter(Boolean));
-  const note=G.feedback(draft,feedback,{concept:concept.label}),lyricTip=out?null:blank?'Tap a line to put it on the page. The small print says why it would work.':view.replaceIndex==null&&next?'That section is written. Move on, or revise any line on the page.':!readiness?work?`About ${Pen.read(state,work).score}. They expect ${work.need}. ${Pen.read(state,work).word}`:'That\'s a whole song. Keep it, then record it at the mic.':section.entries.length===1?'Lines that rhyme with the last one, or carry its thought on, make the song stronger.':null;
+  const note=G.feedback(draft,feedback,{concept:concept.label}),lyricTip=out?null:blank?'Tap a line to put it on the page. The small print says why it would work.':view.replaceIndex==null&&next?'That section is written. Move on, or revise any line on the page.':!readiness?spendWhy&&!work?null:work?`About ${Pen.read(state,work).score}. They expect ${work.need}. ${Pen.read(state,work).word}`:'That\'s a whole song. Keep it, then record it at the mic.':section.entries.length===1?'Lines that rhyme with the last one, or carry its thought on, make the song stronger.':null;
   const panel=locked?null:el('section',{class:'song-feedback','aria-label':'Songwriting feedback'},el('h3',{text:'Songwriting feedback'}),
     el('dl',{},...note.rows.map(r=>el('div',{class:r.word==='Needs work'?'low':''},el('dt',{text:r.label}),el('dd',{},el('strong',{text:r.word}),r.value==null?null:document.createTextNode(` · ${r.value}`)),el('span',{class:'song-feedback-bar','aria-hidden':'true'},el('i',{style:{width:`${r.value??0}%`}}))))),
     el('div',{class:'song-suggestion'},el('p',{},el('strong',{text:'Suggestion '}),document.createTextNode(note.tip.text)),note.tip.sectionId!=null&&view.replaceIndex==null?button('Revise that line',()=>{goTo(draft.sections.find(x=>x.id===note.tip.sectionId));view.replaceIndex=note.tip.index;onRender();},{'aria-label':`Revise ${note.tip.where}`}):null),

@@ -17,6 +17,7 @@ export function renderPen({state,view,act,onRender,onNotebook,monthName}){
     el('div',{class:'pen-do'},button('Take it',()=>act(c=>P.accept(c,o.id),r=>`Due in ${r.weeks} weeks. It's in your notebook.`),{class:'cta',disabled:!!P.acceptBlocked(state),title:P.acceptBlocked(state)??''}),
       ...Object.entries(P.ASKS).filter(([id])=>!P.askBlocked(state,o,id)).map(([id,a])=>button(`${a.label} · ${Math.round(100*P.askOdds(state,o,id))}%`,()=>act(c=>P.ask(c,o.id,id),r=>r.line))),
       button('Turn it down',()=>act(c=>P.decline(c,o.id),()=>'You passed on it.'))),
+    P.acceptBlocked(state)?el('p',{class:'why-not',text:P.acceptBlocked(state)}):null,
     o.asked?null:el('p',{class:'muted',text:'You can ask for one thing. If they say no, they might go to somebody else.'}));
   const job=j=>{const d=D.find(state,j.draftId),r=P.read(state,j),left=P.left(state,j),why=P.handInBlocked(state,j),started=d?.sections.some(s=>s.entries.length),quickWhy=j.sent?null:C.blocked(state,'write');
     return el('li',{class:'pen-card'},head(j,left<0?`late by ${-left} ${left===-1?'week':'weeks'}`:`due ${weeks(left)}`),facts(j),

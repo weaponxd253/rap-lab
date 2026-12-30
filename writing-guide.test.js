@@ -50,3 +50,19 @@ test('first-song tips stop once a song is kept, or when they\'re put away',async
   const s=career();assert.equal(G.tipsOn(s),true);G.hideTips(s);assert.equal(G.tipsOn(s),false);
   const t=career(),d=await start(t);assert.equal(G.tipsOn(t),true);await D.fillDraft(t,d.id);await D.finishDraft(t,d.id);assert.equal(G.tipsOn(t),false);
 });
+test('a finished song that can\'t be kept says why, and offers the one thing that helps',async()=>{
+  const s=career();let d=await start(s);const block=o=>G.keepBlock(s,D.find(s,d.id),o);
+  assert.deepEqual(block(),{left:12},'bars still to write are counted, not explained');
+  await D.fillDraft(s,d.id);assert.equal(block(),null);
+  const reads=(o,reason,detail,id)=>{const b=block(o);assert.match(b.reason,reason);assert.match(b.detail,detail);assert.equal(b.fix.id,id);assert.ok(b.fix.label);};
+  s.actionsLeft=0;reads({},/No actions left/,/saved\. Start a new week, then keep the song/,'end');
+  reads({verb:'hand it in'},/No actions/,/then hand it in/,'end');assert.equal(block({spend:false}),null,'sending it again is free');
+  s.actionsLeft=3;s.energy=8;reads({},/takes 20 energy and you have 8/,/Rest, then/,'rest');
+  s.actionsLeft=1;reads({},/Too tired/,/new week brings energy/,'end');
+  s.actionsLeft=3;s.energy=25;assert.equal(G.weekBlock(s),null);assert.match(G.weekBlock(s,{extra:10}).reason,/takes 30 energy/);
+  s.energy=100;s.pendingTake={};reads({},/recording session/,/Finish the session/,'take');delete s.pendingTake;
+  s.pendingShow={};reads({},/Finish the show/,/saved/,'leave');delete s.pendingShow;
+  D.find(s,d.id).instrumental={...D.find(s,d.id).instrumental,id:'gone'};reads({},/beat is used up/,/rights/,'beat');
+  D.find(s,d.id).sections[0].entries[0].explicit=true;D.find(s,d.id).allowExplicit=false;reads({},/explicit/,/clean version/,'explicit');
+  await assert.rejects(async()=>D.finishDraft(s,d.id),/explicit/,'the note and the rule agree');
+});

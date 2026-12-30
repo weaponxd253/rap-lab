@@ -1,6 +1,9 @@
 // What the notebook tells you: how far along the song is, what to do next, and how it's going in plain words. Pure.
 // The numbers themselves come from song-drafts.js; nothing here changes a score.
 import * as D from './song-drafts.js';
+import * as C from './career.js';
+import * as B from './beats.js';
+import {writer} from './writer-data.js';
 const NAMED={hook:'Hook','pre-chorus':'Pre-chorus','ad-libs':'Ad-libs'};
 const plain=k=>NAMED[k]??k.replaceAll('-',' ').replace(/^./,c=>c.toUpperCase());
 export const bars=n=>`${n} bar${n===1?'':'s'}`;
@@ -20,16 +23,42 @@ export function nextStep(draft,sectionId,{blocked=null,spend=null,revising=false
   const p=progress(draft,sectionId),name=p.here?.name??'';
   if(draft.status==='recorded')return {text:'Recorded. These lyrics are kept as they are.',ready:false};
   if(draft.status==='archived')return {text:'Archived. Restore it to carry on.',ready:false};
-  if(draft.assignment!=null&&!blocked)return {text:spend?`Every bar is written. ${spend}`:'Every bar is written. Hand it in when you\'re happy with it.',ready:!spend};
+  if(draft.assignment!=null&&!blocked)return {text:spend?'Every bar is written and saved.':'Every bar is written. Hand it in when you\'re happy with it.',ready:!spend};
   if(revising)return {text:`${name}: pick a line to replace the marked one.`,ready:!blocked&&!spend};
   if(!blocked){
-    if(spend)return {text:`Every bar is written. ${spend}`,ready:false};
+    if(spend)return {text:'Every bar is written and saved.',ready:false};
     return draft.songId!=null&&draft.savedRevision===draft.revision?{text:'Kept and ready to record.',ready:true}:{text:draft.songId!=null?'Save your changes and it\'s ready to record.':'Every bar is written. Keep the song to record it.',ready:true};
   }
   if(D.writingNow(draft,sectionId))return {text:p.next?`${name} is with your writer. ${sectionNames(draft)[p.next.id]} is next.`:'The rest is written. You\'re waiting on your writer.',ready:false};
   if(p.here&&!p.here.full)return {text:`${name}: pick your next line, ${bars(p.here.target-p.here.done)} to go.`,ready:false};
   if(p.next)return {text:`${name} is done. ${sectionNames(draft)[p.next.id]} is next.`,ready:false};
-  return {text:blocked,ready:false};
+  return {text:p.target&&p.done>=p.target?'Every bar is written and saved. One thing to sort out first.':blocked,ready:false};
+}
+// Why the week won't let you keep it, in words, and the one button that gets you there: {reason, detail, fix:{id,label}}. null when it will.
+// extra: energy the writing itself used up (a diss with torn-out pages).
+export function weekBlock(state,{extra=0,verb='keep the song'}={}){
+  const why=C.blocked(state,'write'),need=C.ENERGY.write+extra,week=C.lastWeek(state)?'month':'week',end={id:'end',label:`End the ${week}`};
+  if(!why&&state.energy>=need)return null;
+  if(state.ended)return {reason:why,detail:'Your lyrics are saved.',fix:{id:'leave',label:'Save and leave'}};
+  if(state.pendingTake)return {reason:'You\'re in the middle of a recording session.',detail:`Your lyrics are saved. Finish the session, then ${verb}.`,fix:{id:'take',label:'Back to the session'}};
+  if(why&&state.actionsLeft>=C.actionCost('write')&&state.energy>=C.ENERGY.write)return {reason:why,detail:'Your lyrics are saved.',fix:{id:'leave',label:'Save and leave'}};
+  if(state.actionsLeft<C.actionCost('write'))return {reason:'No actions left this week.',detail:`Your lyrics are saved. Start a new ${week}, then ${verb}.`,fix:end};
+  const tired=`Too tired: this takes ${need} energy and you have ${Math.round(state.energy)}.`;
+  // Resting takes an action too, so with only one left it wouldn't leave any to keep the song with.
+  return state.actionsLeft>C.actionCost('rest')?{reason:tired,detail:`Your lyrics are saved. Rest, then ${verb}.`,fix:{id:'rest',label:'Rest · 1 action'}}:{reason:tired,detail:`Your lyrics are saved. A new ${week} brings energy and actions, then you can ${verb}.`,fix:end};
+}
+// Everything that can stop a finished-looking song from being kept. left: bars still to write, which the button itself says.
+export function keepBlock(state,draft,{spend=draft.songId==null,verb='keep the song'}={}){
+  const p=progress(draft),left=p.rows.reduce((n,r)=>n+(D.writingNow(draft,r.id)?0:Math.max(0,r.target-r.done)),0),all=draft.sections.flatMap(s=>s.entries),out=(draft.hires??[]).find(h=>h.status==='working');
+  if(left)return D.readiness(state,draft)?{left}:spend?weekBlock(state,{verb}):null;
+  if(out){const n=out.due-C.weekIndex(state),when=n<=1?'next week':`in about ${n} weeks`;
+    return {reason:`${writer(out.writerId).name} is still writing ${out.part}.`,detail:`It should be in ${when}. The rest is saved.`,fix:state.actionsLeft?{id:'leave',label:'Save and leave'}:{id:'end',label:`End the ${C.lastWeek(state)?'month':'week'}`}};}
+  if(!all.length)return {reason:'There are no lyrics to keep yet.',detail:'Add a verse or a hook.',fix:{id:'arrange',label:'Add a section'}};
+  if(!draft.allowExplicit&&all.some(e=>e.explicit))return {reason:'Some lines are explicit, and this song is set to clean.',detail:'Allow them, or use the clean version of each line.',fix:{id:'explicit',label:'Allow explicit'}};
+  if(!B.find(state,draft.instrumental?.id,draft.type))return {reason:'This beat is used up.',detail:'Its rights went to another song. Your lyrics are saved.',fix:{id:'beat',label:'Choose another beat'}};
+  const other=D.readiness(state,draft);
+  if(other)return {reason:other,detail:'Your lyrics are saved.',fix:{id:'leave',label:'Save and leave'}};
+  return spend?weekBlock(state,{verb}):null;
 }
 export const word=n=>n>=85?'Excellent':n>=70?'Good':n>=55?'Fair':'Needs work';
 // Lyrics and hook are read against your own best: a new writer at the top of their range isn't told to do better.
