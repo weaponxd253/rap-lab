@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 3 are built**, apart from releasing lines: nobody has reviewed them yet, so all 259 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 3 are built**, apart from releasing lines: nobody has reviewed them yet, so all 416 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
