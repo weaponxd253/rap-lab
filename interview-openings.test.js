@@ -9,6 +9,7 @@ import * as D from './dialogue.js';
 import * as E from './era.js';
 import * as I from './interview.js';
 import * as M from './memories.js';
+import * as R from './rivals.js';
 import * as V from './voice.js';
 import {freshBuild} from './model.js';
 
@@ -27,9 +28,9 @@ test('an opening that asks something runs into a question about the same thing',
 // A career in each situation, on every show, in every era.
 const SET={comeback:s=>{Arc.ensure(s).history.push({kind:'resurgence',month:s.month-2});},'after-hit':s=>s.songs.push(hit(1,s.month-2),hit(2,s.month-1,{breakout:false,title:'B-side'})),
   'new-direction':s=>{s.songs.push(hit(1,10,{breakout:true}),hit(2,14),hit(3,20));s.arc.bet={month:s.month-3,genre:'trap',label:'Trap',results:[60],status:'open'};s.songs.push(hit(4,s.month-1,{breakout:false,musicReception:{genre:'trap',score:60}}));},
-  'after-slump':s=>{s.arc.moment=30;},remember:s=>{const say=I.QUESTIONS.find(q=>q.id==='changed').options[0].say();s.songs.push(hit(1,20));(s.media??={traits:{},stances:{},last:{}}).press=['spill','corner','offrecord','drop','pulse'].map((outlet,k)=>({outlet,month:s.month-3-k,quote:k%2?say:'Press play. That\'s the description.'}));},welcome:s=>{s.fans=5000;}};
+  'after-slump':s=>{s.arc.moment=30;},remember:s=>{const say=I.QUESTIONS.find(q=>q.id==='changed').options[0].say();s.songs.push(hit(1,20));(s.media??={traits:{},stances:{},last:{}}).press=['spill','corner','offrecord','drop','pulse'].map((outlet,k)=>({outlet,month:s.month-3-k,quote:k%2?say:'Press play. That\'s the description.'}));},welcome:(s,i)=>{s.fans=5000;if(i>9){s.fans=5e4;s.media.press=['ray','x','y'].map((outlet,k)=>({outlet,month:9+k,quote:null}));}}};
 const shows=(f,list=openings)=>using(list,()=>{for(const year of YEARS)for(const o of I.OUTLETS)for(const [why,set]of Object.entries(SET))for(let i=0;i<14;i++){
-  const s=career(year,i);I.ensureMedia(s);Arc.ensure(s);set(s);if(!s.songs.length)s.songs.push(hit(9,s.month-1,{breakout:false}));if(o.promo&&s.songs.at(-1).releasedMonth<s.month-2)s.songs.push(hit(8,s.month-1,{breakout:false}));
+  const s=career(year,i);I.ensureMedia(s);Arc.ensure(s);set(s,i);if(!s.songs.length)s.songs.push(hit(9,s.month-1,{breakout:false}));if(o.promo&&s.songs.at(-1).releasedMonth<s.month-2)s.songs.push(hit(8,s.month-1,{breakout:false}));
   if(I.outletBlocked(s,o.id))continue;const p=I.startInterview(s,o.id,half);f(s,p,o,why,year);}});
 test('six hosts, every era and every reason to be there: the opening is true, clean and leads somewhere',()=>{
   const heard=new Map(),who=new Set(),whys=new Set();
@@ -39,7 +40,7 @@ test('six hosts, every era and every reason to be there: the opening is true, cl
     if(e.leads&&!e.leads.includes('any')){const first=p.questions[0];assert.ok(e.leads.includes(first)||e.leads.includes('same')&&I.askedOf(s,p&&s.media.press.find(q=>text.includes(q.quote.replace(/"/g,'\'')))?.quote)===first,`${e.id} then ${first}`);}
     if(x.situation==='after-hit'&&/\{song\}/.test(e.text))assert.match(text,/"Song 1"/,'the hit, not whatever came out last');
     const q=I.current(s);assert.ok(q.text&&q.options.length>=2);});
-  assert.equal(who.size,6);const missing=openings.filter(e=>!heard.has(e.id)&&!e.situations.includes('remember')).map(e=>e.id);assert.deepEqual(missing.filter(id=>!['RC2-IV0002','RC2-IV0016'].includes(id)),[]);
+  assert.equal(who.size,6);const missing=openings.filter(e=>!heard.has(e.id)&&!e.situations.includes('remember')).map(e=>e.id);assert.deepEqual(missing.filter(id=>!['RC2-IV0016'].includes(id)),[]);
 });
 test('the questions are the same whether or not anybody has written an opening, and the same every time',()=>{
   const all=list=>{const out=[];shows((s,p)=>out.push(p.questions.join()+p.freestyle),list);return out;},a=all([]),b=all(openings);assert.deepEqual(a,b);assert.deepEqual(b,all(openings));
@@ -59,6 +60,17 @@ test('"who was that about?" needs somebody you didn\'t name',()=>{
   for(const t of M.SOMEBODY)assert.equal(can(t),1,t);for(const t of texts)if(t&&!M.SOMEBODY.includes(t))assert.equal(can(t),0,t);
   assert.equal(can('Words are cheap. Saint: any beat, any stage, live. Let\'s settle it.'),0,'you said the name');assert.equal(get('MM0030').about,'quote-somebody');
 });
+test('every quote a host can ask "who?" about, on every other show, in every era',()=>using(live,()=>{
+  let n=0;const next=new Set();for(const year of YEARS)for(const said of M.SOMEBODY)for(const o of I.OUTLETS)for(let i=0;i<30;i++){const s=career(year,i);I.ensureMedia(s);Arc.ensure(s);s.songs.push(hit(9,s.month-1,{breakout:false}));s.media.press=[{outlet:o.id==='spill'?'drop':'spill',month:44,quote:said}];
+    if(I.outletBlocked(s,o.id))continue;const p=I.startInterview(s,o.id,half),x=p.opening;if(x?.id!=='RC2-MM0030')continue;n++;next.add(p.questions[0]);const text=D.render(x);assert.match(text,/^Don't tell them, but I listen to (Spill Session|The Drop)\. You said "[^"]+[.']" Who was that about\?$/,text);assert.ok(['best','changed'].includes(p.questions[0]));}
+  assert.ok(n>20,`${n}`);assert.equal(next.size,2);
+}));
+test('after a lost round, the next question is about the same rival',()=>using(live,()=>{
+  let n=0;for(const year of YEARS)for(const o of I.OUTLETS)for(let i=0;i<30;i++)for(const who of ['saint','nyx']){const s=career(year,i);R.ensure(s);I.ensureMedia(s);Arc.ensure(s);s.fans=5e4;s.songs.push(hit(9,s.month-1,{breakout:false}));const q=R.relation(s,'saint');q.rounds=[{month:40,by:'you',title:'x',yourTitle:'y',yours:50,theirs:70,winner:'them'}];R.relation(s,who).pending={month:s.month-1,kind:'x',text:'x',title:'x',news:'Something was said.'};
+    if(I.outletBlocked(s,o.id))continue;const p=I.startInterview(s,o.id,half),x=p.opening;if(x?.id!=='RC2-MM0033')continue;n++;assert.equal(who,'saint');assert.equal(p.questions[0],'rival');assert.match(D.render(x),/^That last round with \S[^{}]* didn't go your way\. Looking back, would you have handled it differently\?$/);}
+  assert.ok(n>5,`${n}`);
+}));
+test('"check the name twice" needs a new direction with music out, in any year',()=>{const e=get('IV0013');assert.equal(e.eraTo,null);assert.deepEqual(e.situations,['new-direction']);const s=career();Arc.ensure(s);s.arc.bet={month:40,genre:'trap',results:[],status:'open'};s.songs=[hit(1,20)];assert.equal(D.holds(s,e,{}),false);s.songs.push(hit(2,44,{musicReception:{genre:'trap'}}));assert.equal(D.holds(s,e,{}),true);});
 test('"you had a sound that worked" needs one',()=>{
   const ok=set=>{const s=career();Arc.ensure(s);s.arc.bet={month:30,genre:'trap',results:[],status:'open'};s.songs=set;return D.holds(s,get('IV0014'),{});},plain=(id,m,more)=>hit(id,m,{breakout:false,critic:55,...more});
   assert.equal(ok([]),false);assert.equal(ok([plain(1,5),plain(2,9),plain(3,12)]),false,'nothing had worked');assert.equal(ok([hit(1,5),plain(2,9)]),false,'too soon to call it your sound');

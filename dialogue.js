@@ -177,6 +177,7 @@ export function onShow(state,{grade,venue}){
   if(since(state,'show',4)&&['S','A'].includes(grade))keep(state,pick(state,'social','show',{venue}),{where:'feed'});
 }
 // The opening of an interview: what the host says before the first question.
+export const saidAboutSomebody=state=>MEMORIES['quote-somebody'].all(state).length>0;
 // Why the host has you on, most pressing first: a comeback, a hit, a new sound, a quiet spell, something you did before, or nothing.
 export function occasions(state,{old=true}={}){
   const a=state.arc??{},h=a.history?.at(-1);

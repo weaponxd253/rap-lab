@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 225 were approved and released on December 30, 2026 (all 123 from producers and 102 for interviews), and the other 332 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 230 were approved and released on December 30, 2026 (all 123 from producers and 107 for interviews), and the other 327 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -254,7 +254,7 @@ Changed from the slice 2 plan: the tag is `about`, one per line, in place of `kn
 
 ### Openings and the first question
 
-Twenty of the 25 host openings are approved and released (December 30, 2026, by weaponxd253). IV0002, IV0008, IV0013, MM0030 and MM0033 wait for their replacement wording.
+All 25 host openings are approved and released (December 30, 2026, by weaponxd253).
 
 - **One question at a time.** A host who opens with a question has to be on the way to the first one. `leads` names the questions an opening runs into: "was that skill, or was that luck?" is only said when "did you see it coming?" is next. `same` means the question your quoted answer was given to. The content check refuses an opening that asks something and has no `leads`. `any` is for a tease nobody would answer.
 - **Why you're there comes first.** After a comeback, a hit, a new sound or a quiet spell, the show often starts with a question about it (`leadWith` in `interview.js`). News comes before that: a scandal, something you said on record, a rival or a feud. This doesn't depend on which lines are released, and uses no game dice.

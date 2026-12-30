@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "date": "2026-12-30",
   "entries": {
     "RC2-TB0001": {
@@ -4345,6 +4345,36 @@
       "version": 1,
       "hash": "c8992b56",
       "release": 7
+    },
+    "RC2-IV0002": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "642e8a96",
+      "release": 8
+    },
+    "RC2-IV0008": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "9bb0643a",
+      "release": 8
+    },
+    "RC2-IV0013": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "3ae5c89e",
+      "release": 8
+    },
+    "RC2-MM0030": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "3cc0aeca",
+      "release": 8
+    },
+    "RC2-MM0033": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "c6d20c89",
+      "release": 8
     }
   }
 }

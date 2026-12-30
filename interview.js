@@ -272,7 +272,7 @@ function leadWith(state,o,ids,fits,old){
   if(ids.some(id=>['writers','record','rival','feud'].includes(id)))return ids;   // the news comes first
   const why=Dialogue.occasions(state,{old})[0],own=question(ids[0])?.outlets,press=(state.media?.press??[]).filter(p=>p.quote&&state.month>p.month&&state.month-p.month<=18).map(p=>askedOf(state,p.quote));
   if(why==='welcome'&&own)return ids;
-  const could=[...new Set(why==='remember'?[...press.slice(0,3),'breakout']:LEADS[why])].filter(id=>{const q=id&&question(id);return q&&(!q.outlets||q.outlets.includes(o.id))&&fits(q);});
+  const could=[...new Set(why==='remember'?[...press.slice(0,3),...(Dialogue.saidAboutSomebody(state)?['best']:[]),'breakout']:LEADS[why])].filter(id=>{const q=id&&question(id);return q&&(!q.outlets||q.outlets.includes(o.id))&&fits(q);});
   const id=could[Math.floor(V.seeded(`lead:${state.artistId??''}:${o.id}:${state.month}`)()*(could.length+1))];   // or none of them, so shows don't all start alike
   if(!id||ids[0]===id)return ids;if(ids.includes(id))return [id,...ids.filter(x=>x!==id)];
   const out=ids.findLastIndex(x=>!question(x).outlets&&question(x).group!=='era');return out<0||question(id).group&&ids.some(x=>question(x).group===question(id).group)?ids:[id,...ids.filter((_,i)=>i!==out)];
