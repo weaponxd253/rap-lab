@@ -108,7 +108,12 @@ export const CHECKS={
   'cash-falling':['You have less in the bank than three months ago',s=>{const t=s.finance?.track?.findLast(x=>x[0]<=s.month-3);return !!t&&s.cash<t[1];}],
   'can-spend':['There is money for a real campaign three times over',s=>s.cash>=campaign(s,['radio','street'])*3],
   'stronger-hand':['Six months ago you had to take what was offered. Now you could walk away',s=>{const was=s.dialogue?.hand?.find(x=>x[0]===s.month-6),now=leverage(s);return !!was&&was[1]<HAND.enough&&now>=HAND.enough&&now-was[1]>=HAND.better&&s.cash>=HAND.cash;}],
-  'went-over':['You came back out for an encore, past the end of the set',s=>!!lastNight(s,1)?.encore],
+  'went-over':['You came back out for an encore, past the end of the set',(s,c)=>!!c.night?.encore],
+  'room-awake':['The crowd was with you: energy 50 or more',(s,c)=>(c.night?.crowd??0)>=50],
+  'room-loud':['The crowd was loud enough to call you back out',(s,c)=>(c.night?.crowd??0)>=ENCORE_AT],
+  'room-gone':['The crowd was about as loud as a crowd gets: energy 90 or more',(s,c)=>(c.night?.crowd??0)>=90],
+  'went-well':['A good night: a B or better',(s,c)=>['S','A','B'].includes(c.night?.grade)],
+  'new-here':['One of your first five nights in the room',(s,c)=>(c.night?.shows??99)<=5],
   'being-asked':['Somebody is asking who wrote it, right now',(s,c)=>!!c.memory?.asking],
   'never-asked':['Nobody has ever asked who wrote it',(s,c)=>!!c.memory&&!c.memory.asked],
   'good-terms':['You haven\'t treated them badly',(s,c)=>{const r=person(c.speaker)&&standing(s,c.speaker);return !r||(producerOf(c.speaker)?r.resentment<SORE.producer:r.trust>=SORE.trust&&r.resentment<SORE.resentment);}],
@@ -194,7 +199,7 @@ export async function load({fetcher=globalThis.fetch,location=globalThis.locatio
 export const ON_AIR=['fans','social','interview'];
 export const RAISED=80;   // how many things people have already brought up are kept, so nobody tells the same story twice
 export const KEEP=60,REST=12,QUIET=24,SAME=30,FEED_AGAIN=48;   // months before a line is heard again, from a crowd, and from the same person; and in the feed
-export const FRIENDS=['friends','turns'],FEED=['fans','social'],BOSSES=['label','management'],NEW_FIRST=[...FRIENDS,...FEED,...BOSSES,'secrets'];
+export const FRIENDS=['friends','turns'],FEED=['fans','social'],BOSSES=['label','management'],NEW_FIRST=[...FRIENDS,...FEED,...BOSSES,'secrets','promoter'];
 export function ensure(state){const d=state.dialogue??={version:1};d.used??={};d.lines??=[];d.nextId??=1;d.raised??=[];
   d.heard??=[...new Set(d.lines.filter(x=>NEW_FIRST.includes(x.kind)).map(x=>x.id))];return d;}   // what friends, fans and the people you work for have said, for good: new things first
 export function names(state,ctx={}){
@@ -280,8 +285,10 @@ export function feedSays(state,tries,ctx={}){
   const list=lists.map(l=>l.filter(x=>!d.heard.includes(x.e.id))).find(l=>l.length)??lists.find(l=>l.length);
   return list?keep(state,utter(state,toss(state,list,`${list[0].e.kind}:${list[0].situation}:feed`)),{where:'feed'}):null;
 }
-export function onShow(state,{grade,venue}){
+// night: how it went at the Underground, for the man who owns it. He writes that night, about that night, and not after every one.
+export function onShow(state,{grade,venue,night=null}){
   if(since(state,'show',4)&&['S','A'].includes(grade))feedSays(state,[['social','show']],{venue});
+  if(night&&quiet(state,'promoter',6)&&V.seeded(`reggie:${state.artistId??''}:${state.stats.shows}`)()<REGGIE)again(state,'promoter',['S','A'].includes(grade)?'good-night':grade==='D'?'bad-night':'come-back','reggie-knox',{venue,night});
 }
 // The opening of an interview: what the host says before the first question.
 export const saidAboutSomebody=state=>MEMORIES['quote-somebody'].all(state).length>0;
@@ -325,7 +332,9 @@ const toldTired=(state,kind,situation,key)=>{const d=state.dialogue,m=d.lines.fi
 // ---------- the people you work for, and who works for you ----------
 // Your label's head and your manager, while they still are. New things first, and nothing twice inside four years, whoever
 // says it. The line keeps who said it, so a new head never gets the old one's words.
-function bossSays(state,kind,situation,from,ctx={}){
+export const REGGIE=.6;   // how often he has something to say, once he's been quiet for half a year
+// Said by somebody who doesn't repeat themselves: new things first, and nothing twice in four years.
+function again(state,kind,situation,from,ctx={}){
   const d=ensure(state),list=pool(state,kind,situation,{speaker:from,...ctx}).filter(x=>!(state.month-d.used[x.e.id]<FEED_AGAIN)),fresh=list.filter(x=>!d.heard.includes(x.e.id)),turn=fresh.filter(x=>x.e.needs?.includes('stronger-hand')),from2=turn.length?turn:fresh.length?fresh:list;if(!from2.length)return null;
   const line=utter(state,toss(state,from2,`${kind}:${situation}:${from}`));if(situation==='overwork')d.fussed=C.weekIndex(state);
   return keep(state,line,{from,by:personOf(state,from),where:'phone',unread:true});
@@ -360,7 +369,7 @@ function business(state){
 // Once a month at most one person reaches out, and only when there's something to say.
 export function monthly(state){
   if(state.ended)return null;{const d=ensure(state);d.hand=[...(d.hand??[]).filter(x=>x[0]>state.month-7&&x[0]<state.month),[state.month,leverage(state)]];}   // how strong your hand has been, for who says so
-  if(!entries.length)return null;const a=state.arc??{},last=a.history?.at(-1),news=last&&state.month-last.month<=1?last.kind:null,worst=Arc.conditions(state)[0],say=(kind,situation,from,ctx={},extra={})=>{if(BOSSES.includes(kind)||kind==='secrets'&&['kept','in-the-room'].includes(situation))return bossSays(state,kind,situation,from,ctx);const line=pick(state,kind,situation,{speaker:from,...ctx});return line&&keep(state,line,{from,where:'phone',unread:true,...extra});};
+  if(!entries.length)return null;const a=state.arc??{},last=a.history?.at(-1),news=last&&state.month-last.month<=1?last.kind:null,worst=Arc.conditions(state)[0],say=(kind,situation,from,ctx={},extra={})=>{if(BOSSES.includes(kind)||kind==='secrets'&&['kept','in-the-room'].includes(situation))return again(state,kind,situation,from,ctx);const line=pick(state,kind,situation,{speaker:from,...ctx});return line&&keep(state,line,{from,where:'phone',unread:true,...extra});};
   const mgr=state.manager?.id??null,first=state.stats.breakouts===1?state.songs.find(s=>s.breakout&&state.month-s.releasedMonth<=1):null,newest=state.songs.filter(s=>s.status==='released').reduce((a,b)=>!a||b.releasedMonth>=a.releasedMonth?b:a,null);
   const feud=Object.entries(state.rivals?.rel??{}).filter(([id,r])=>CAST.some(x=>x.id===id)&&(r.intensity??0)>=30).sort((x,y)=>y[1].intensity-x[1].intensity)[0],fought=feud?.[1].rounds?.at(-1),round=fought&&state.month-fought.month<=3?fought:null,
     mine=state.songs.filter(s=>s.status==='released').at(-1),fresh=mine&&state.month-mine.releasedMonth<=3&&(mine.critic??0)>=75;
@@ -384,7 +393,6 @@ export function monthly(state){
   const theirs=state.songs.filter(s=>s.status==='released'&&s.label===state.deal?.label).reduce((a,b)=>!a||b.releasedMonth>=a.releasedMonth?b:a,null)??undefined;
   if(state.deal&&quiet(state,'label',6)&&state.month-headSince(state)>=2){const m=state.deal.satisfaction??50;tries.push(['label',m>=65?'pleased':m<40?'worried':'patient',`exec:${state.deal.label}`,{song:theirs}]);}
   if(feud&&quiet(state,'rivalry',4))tries.push(['rivalry',round?.winner==='you'?'you-won':round?.winner==='them'?'they-won':fresh&&(feud[1].mutual??0)>=45?'respect':'taunt',feud[0],{rival:feud[0],bond:feud[1].mutual??0}]);
-  if(state.live?.last?.venue==='underground'&&state.month-state.live.last.month<=1&&quiet(state,'promoter',6))tries.push(['promoter',['S','A'].includes(state.live.last.grade)?'good-night':state.live.last.grade==='D'?'bad-night':'come-back','reggie-knox',{venue:state.live.last.where}]);
   if(state.respect>=35&&quiet(state,'collab',9)){   // whoever respects you, a different one each time
     const asked=new Set(ensure(state).lines.filter(x=>x.kind==='collab').slice(-2).map(x=>x.from)),open=CAST.filter(x=>{const q=state.rivals?.rel?.[x.id];return q&&q.status!=='artist'&&(q.intensity??0)<15&&(q.mutual??0)>=30;});
     const fair=open.filter(x=>!asked.has(x.id)),c=(fair.length?fair:open)[Math.floor(V.seeded(`collab:${state.artistId??''}:${state.month}`)()*(fair.length||open.length))];if(c)tries.push(['collab',state.respect>=55?'interested':'not-yet',c.id,{rival:c.id}]);}

@@ -31,7 +31,7 @@ test('a line that states a fact waits until it is true',()=>{
   for(const [id,[text,f]]of Object.entries(D.CHECKS)){assert.ok(text);assert.equal(typeof f(career(),{}),'boolean',id);}   // a new career answers every one
 });
 test('the Underground\'s owner only talks about nights in his room',()=>{
-  using([entry('P1','promoter','good-night')],()=>{for(const [venue,want]of [['velvet',false],['underground',true]]){const s=career();let said=false;for(let m=1;m<60;m++){s.month=m;(s.live??={}).last={month:m,venue,where:venue,grade:'A',crowd:200};if(D.monthly(s))said=true;}assert.equal(said,want,venue);}});
+  using([entry('P1','promoter','good-night')],()=>{for(const night of [null,{grade:'A',crowd:80,shows:3}]){const s=career();for(let m=1;m<60;m++){s.month=m;s.stats.shows++;D.onShow(s,{grade:'A',venue:'x',night});}assert.equal(s.dialogue?.lines?.some(x=>x.kind==='promoter')??false,!!night);}});
 });
 test('offers come from different rivals, and grudging respect can be heard',()=>{
   using([1,2,3,4,5,6,7,8].map(n=>entry(`C${n}`,'collab','interested')),()=>{const s=career();s.respect=70;const from=new Set();for(let m=1;m<140;m++){s.month=m;for(const id of ['king-dre','saint','nyx'])Object.assign(R.relation(s,id),{intensity:0,mutual:60});const x=D.monthly(s);if(x)from.add(x.from);}assert.ok(from.size>=3,[...from].join());});

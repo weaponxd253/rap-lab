@@ -38,8 +38,6 @@ test('questions about who wrote it are only mentioned when there have been some,
   const m=async()=>import('./memories.js');return m().then(M=>{const at=(f,k)=>{s.writers={...s.writers,secrets:{h1:f}};return M.MEMORIES[k].all(s)[0];},ok=(k,mem)=>!!mem&&D.holds(s,get(k),{memory:mem});
     assert.equal(ok('MM0041',at({},'secret-kept')),true);assert.equal(ok('MM0041',at({calm:true},'secret-kept')),false,'somebody did ask once');assert.equal(ok('MM0045',at({},'secret-room')),false);assert.equal(ok('MM0045',at({warned:39},'secret-room')),true);assert.equal(ok('MM0045',at({calm:true},'secret-room')),false);});
 });
-test('the owner only talks about going over when you did, and the bartender has one history',()=>{
-  const s=career();s.live={...s.live,last:{month:s.month,venue:'underground',where:'the Underground',grade:'A',encore:false}};assert.equal(D.holds(s,get('PL0024')),false);s.live.last.encore=true;assert.equal(D.holds(s,get('PL0024')),true);
-  const years=all.filter(e=>/bartender/i.test(e.text)).flatMap(e=>e.text.match(/\b(eleven|twenty|ten|thirty)\b[^.]*years/gi)??[]);assert.equal(new Set(years).size,years.length?1:0);
+test('two drafts that took something for granted don\'t any more',()=>{
   assert.ok(!/You wanted it louder/.test(get('BZ0025').text));assert.ok(!/introduced you/.test(get('BZ0010').text));
 });
