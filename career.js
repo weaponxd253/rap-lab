@@ -591,8 +591,8 @@ export function finishShow(state,result,random=Math.random,terms=null){
     if(result.grade==='D')Press.event(state,'show',{flop:true,venue:venue.name,crowd:crowd.toLocaleString('en-US')});
     else if(prevGrade==='D'&&rank(result.grade)<=1)Press.event(state,'show',{venue:venue.name,crowd:crowd.toLocaleString('en-US')});
   }
-  const home=venue.id==='underground'&&!state.pendingTour;   // a small date on the road is somebody else's room
-  Dialogue.onShow(state,{grade:result.grade,venue:venue.name,...(home?{night:{grade:result.grade,crowd:result.crowd??null,people:crowd,encore:!!result.encore,shows:state.live.played.underground.shows}}:{})});if(home)Replies.did(state,'room');
+  const date=state.pendingBooking?state.booking?.booked?.find(x=>x.id===state.pendingBooking):null,road=!!(state.pendingTour||terms?.where||date?.kind==='private'),home=venue.id==='underground'&&!road;   // a small date on the road is somebody else's room, and a private party is nobody's business
+  Dialogue.onShow(state,{grade:result.grade,venue:venue.name,...(home?{night:{grade:result.grade,crowd:result.crowd??null,people:crowd,encore:!!result.encore,shows:state.live.played.underground.shows}}:{}),...(road?{}:{play:{id:venue.id,where:venue.name,grade:result.grade,from:date?.from??null,bill:date?.kind??null}})});if(home)Replies.did(state,'room');
   addLog(state,`Show at ${venue.name}: ${crowd} people, grade ${result.grade}. +${newFans} fans, ${fee<0?"−":""}$${Math.abs(fee)}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
   return {crowd,fee:fee-cut-agent,cut,agent,newFans,venue:venue.id,met,played};
 }

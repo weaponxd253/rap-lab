@@ -152,7 +152,7 @@ export function hire(state,songId,id){
   const song=state.songs.find(s=>s.id===songId),why=hireBlocked(state,song,id);if(why)throw new Error(why);
   const f=fee(state,id),e=ENGINEERS[id];C.spend(state,'mix');Books.post(state,-f,'studio',`${e.name} mixing "${song.title}"`);(state.stats.studio??=0);state.stats.studio+=f;
   apply(state,song,engineerMix(state,id),id);
-  if(id==='ken'){state.mixing??={};state.mixing.ken=clamp((state.mixing.ken??0)+KEN_REL,0,100);}
+  if(id==='ken'){song.mix.month=state.month;state.mixing??={};state.mixing.ken=clamp((state.mixing.ken??0)+KEN_REL,0,100);}
   C.addLog(state,`${e.name} mixed "${song.title}" for $${f.toLocaleString('en-US')}. Mix ${song.parts.mix}, quality ${song.quality}.`,'good');
   return song;
 }

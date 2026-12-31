@@ -52,7 +52,7 @@ export function decline(state){
 }
 export function fire(state){
   if(!state.manager)return;
-  const earned=state.manager.earned,julian=state.manager.id===MANAGER.id;state.manager=null;
+  const earned=state.manager.earned,julian=state.manager.id===MANAGER.id,I=ensure(state);I.past=[...new Set([...(I.past??[]),state.manager.id])];state.manager=null;
   if(julian){ensure(state).fired=state.month;message(state,LINES.fired);}
   addLog(state,`You let ${julian?'Julian Hale':'Voss'} go. He earned $${earned.toLocaleString('en-US')} from you.`,'info');
 }

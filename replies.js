@@ -105,9 +105,9 @@ export function reply(state,n,id){
   if(id==='calm')feel(state,who,{heat:-3,trust:2});
   if(id==='nod')feel(state,who,{heat:-3,trust:4});
   if(id==='listen')(d.listened??={})[who]=state.month;
-  if(x.tells){d.told=[{who,k:mindId(state),told:mind(state).told,month:state.month},...d.told.filter(t=>t.who!==who)].slice(0,12);}
+  const knew=d.told.some(t=>t.who===who);if(x.tells){d.told=[{who,k:mindId(state),told:mind(state).told,month:state.month},...d.told.filter(t=>t.who!==who)].slice(0,12);}
   if(x.promise)d.promises.unshift({id:d.nextId++,k:x.promise,who,month:state.month,due:state.month+PROMISES[x.promise].months,line:n,by:Dialogue.personOf(state,who)});
-  const said=Dialogue.speak(state,'answers',x.answer,who,{},{where:'phone',unread:false});
+  const said=Dialogue.speak(state,'answers',x.answer,who,{to:line,knew},{where:'phone',unread:false});
   if(x.promise&&said)d.promises[0].said=said.id;   // what they said to it, for when it's kept or broken
   return {note:x.did,said:said&&Dialogue.render(said),settled:!x.warm||count};
 }
