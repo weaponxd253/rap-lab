@@ -124,7 +124,7 @@ export function threads(state){
   // Whatever was sent through comms.js (comms.send), under its sender.
   for(const m of state.comms?.sent??[])push(m.from,{name:m.name,role:m.role,portraits:m.portraits},m,'comms',m.kind==='email');
   // Written lines (dialogue.js): the career keeps who, when and about what, the words come from the library.
-  for(const m of [...Dialogue.lines(state,'phone'),...Dialogue.lines(state,'studio')].sort((a,b)=>b.n-a.n)){const who=info.get(m.from)??Dialogue.sender(state,m.from);if(who)push(m.from,who,m,'dialogue',false,m.where==='studio'?`In the studio: ${m.text}`:m.text);}
+  for(const m of [...Dialogue.lines(state,'phone'),...Dialogue.lines(state,'studio')].sort((a,b)=>b.n-a.n)){const was=Dialogue.former(state,m),who=was?Dialogue.sender(state,was):info.get(m.from)??Dialogue.sender(state,m.from);if(who)push(was?`was:${was}`:m.from,who,m,'dialogue',false,m.where==='studio'?`In the studio: ${m.text}`:m.text);}
   return [...map.values()].map(t=>{t.messages.sort((a,b)=>b.month-a.month);return {...t,unread:t.messages.filter(m=>m.unread).length,latest:t.messages[0]};})
     .sort((a,b)=>(b.unread>0)-(a.unread>0)||b.latest.month-a.latest.month);
 }

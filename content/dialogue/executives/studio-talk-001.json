@@ -3,6 +3,6 @@
   "type": "dialogue",
   "name": "studio-talk-001",
   "entries": [
-    {"id":"RC2-TK0052","version":1,"status":"draft","kind":"label","situations":["worried"],"voices":["blunt","ambitious"],"explicit":true,"text":"I went to bat for you in that room and I looked like a damn fool. Give me something I can hold up.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"studio-talk-001"}}
+    {"id":"RC2-TK0052","version":1,"status":"released","kind":"label","situations":["worried"],"voices":["blunt","ambitious"],"explicit":true,"text":"I went to bat for you in that room and I looked like a damn fool. Give me something I can hold up.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"studio-talk-001"},"review":{"by":"weaponxd253","date":"2026-12-31"},"needs":["backed-you"],"released":12}
   ]
 }

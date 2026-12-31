@@ -16,11 +16,23 @@ const together=(s,test)=>released(s).filter(x=>s.month-x.releasedMonth>=12&&test
 const hit=x=>x.breakout||(x.critic??0)>=82;
 // The last round with each rival, once it has had time to settle.
 const rounds=(s,winner)=>CAST.flatMap(r=>{const x=s.rivals?.rel?.[r.id]?.rounds?.at(-1);return x&&x.winner===winner&&s.month-x.month>=4?[{key:`round:${r.id}:${x.month}`,month:x.month,public:true,of:r.id,round:x,vars:{rival:r.name,ago:ago(s.month-x.month)}}]:[];});
-const quotes=s=>(s.media?.press??[]).filter(p=>p.quote&&p.quote.length<=110&&SHOWS[p.outlet]&&s.month>p.month&&s.month-p.month<=18).map(p=>{const [show,hosts,small]=SHOWS[p.outlet];return {key:`quote:${p.outlet}:${p.month}`,month:p.month,public:true,small:!!small,outlet:p.outlet,who:hosts,said:p.quote,vars:{quote:q(p.quote),show}};});
+const quotes=s=>(s.media?.press??[]).filter(p=>p.quote&&p.quote.length<=110&&SHOWS[p.outlet]&&s.month>p.month&&s.month-p.month<=18).map(p=>{const [show,hosts,small]=SHOWS[p.outlet];return {key:`quote:${p.outlet}:${p.month}`,month:p.month,public:true,small:!!small,outlet:p.outlet,who:hosts,said:p.quote,sharp:p.sharp??(SOMEBODY.includes(p.quote)||(s.media.sparks??[]).some(x=>x.say===p.quote&&x.month===p.month)),vars:{quote:q(p.quote),show}};});
 // Answers that point at somebody without naming them. Anything else, or anything with a name in it, isn't worth asking "who?" about.
 export const SOMEBODY=['A fluke? Tell them to drop something. I\'ll wait.','Funny. The people saying that have three writers on every song.','Anybody who needs a ghostwriter to say "hello." They know who they are.','Lost a couple of friends. Found out who the real ones were.'];
 // A writer nobody has been told about. Theirs to know, and the producers' who were in the room.
-const hidden=(s,test)=>released(s).flatMap(x=>(x.lyricDraft?.hires??[]).filter(h=>!h.credited).map(h=>({x,h,f:s.writers?.secrets?.[h.id]??{}}))).filter(test).map(({x,h})=>({...about(s,x),key:`secret:${h.id}`,writer:h.writerId,producers:producersOf(x)}));
+// Where the secret on a song stands. quiet: nobody is asking. asking: somebody is, in private (writers.js). talk: it's being
+// said in public, and not proved (scandal.js). out: everybody knows about one of the writers, so there's no secret left to keep.
+const uncredited=x=>(x.lyricDraft?.hires??[]).filter(h=>!h.credited&&(h.status??'delivered')==='delivered'),fileOn=(s,h)=>s.writers?.secrets?.[h.id]??{};
+export function secretStage(s,song){
+  const l=uncredited(song),open=s.scandal?.open;
+  return l.some(h=>fileOn(s,h).out!=null)?'out':open?.real&&l.some(h=>h.id===open.hireId)?'talk':l.some(h=>fileOn(s,h).warned!=null)?'asking':'quiet';
+}
+// Producers who made the record with you, not somebody whose beat you only own.
+const inTheRoom=x=>x.productionRights?.beatId==='house'||x.beat?.id==='house'?[]:[...new Set((x.producerCredits??[]).map(c=>c.producerId).filter(id=>id&&producerOf(id)))];
+const hidden=(s,test)=>released(s).flatMap(x=>{
+  const stage=secretStage(s,x),past=(s.scandal?.past??[]).filter(p=>p.real&&p.title===x.title);
+  return uncredited(x).map(h=>({x,h,f:fileOn(s,h),stage})).filter(test).map(({h,f})=>({...about(s,x),key:`secret:${h.id}`,asking:f.warned!=null,agreed:!!h.agreement,
+    asked:stage!=='quiet'||past.length>0||uncredited(x).some(q=>fileOn(s,q).calm),told:past.some(p=>p.kind==='writer'),slipped:past.some(p=>p.kind==='slip'),owned:past.some(p=>p.ending==='admitted'),writer:h.writerId,producers:inTheRoom(x)}));});
 
 // uses: the words a line about it can call on. secret: never in public, and only for the people named.
 export const MEMORIES={
@@ -36,9 +48,9 @@ export const MEMORIES={
   'quote-somebody':{label:'You said it on another show, about somebody you didn\'t name',uses:['quote','show'],all:s=>quotes(s).filter(m=>SOMEBODY.includes(m.said))},
   'said-here':{label:'Something you said on this show',uses:['quote','show'],all:quotes},
   opened:{label:'Kade opened a show for you',uses:[],all:s=>s.rivals?.rel?.['young-kade']?.flags?.opened?[{key:'opened',month:0,who:['young-kade'],vars:{}}]:[]},
-  'secret-kept':{label:'They wrote for you, and nobody knows',secret:true,uses:['then','ago'],all:s=>hidden(s,({f})=>f.out==null&&f.warned==null).map(m=>({...m,who:[m.writer]}))},
-  'secret-asked':{label:'Somebody is asking who wrote it',secret:true,uses:['then','ago'],all:s=>hidden(s,({f})=>f.out==null&&f.warned!=null).map(m=>({...m,key:`${m.key}:asked`,who:[m.writer]}))},
-  'secret-room':{label:'They were in the room when somebody else wrote it',secret:true,uses:['then','ago'],all:s=>hidden(s,({f})=>f.out==null).map(m=>({...m,who:m.producers}))},
+  'secret-kept':{label:'They wrote for you, and nobody knows',secret:true,uses:['then','ago'],all:s=>hidden(s,({stage})=>stage==='quiet').filter(m=>!m.told).map(m=>({...m,who:[m.writer]}))},
+  'secret-asked':{label:'Somebody is asking who wrote it',secret:true,uses:['then','ago'],all:s=>hidden(s,({f,stage})=>stage==='asking'&&f.warned!=null).map(m=>({...m,key:`${m.key}:asked`,who:[m.writer]}))},
+  'secret-room':{label:'They were in the room when somebody else wrote it',secret:true,uses:['then','ago'],all:s=>hidden(s,({stage})=>stage==='quiet'||stage==='asking').filter(m=>!m.slipped).map(m=>({...m,who:m.producers}))},
   'secret-out':{label:'It came out that they wrote for you',secret:true,uses:['then','ago'],all:s=>hidden(s,({f})=>f.out!=null&&s.month-f.out<=3).map(m=>({...m,key:`${m.key}:out`,who:[m.writer]}))}
 };
 export const MEMORY_IDS=Object.keys(MEMORIES);

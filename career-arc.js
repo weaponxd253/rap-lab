@@ -106,7 +106,7 @@ function comeback(state){
   const a=ensure(state);if(a.low==null||a.moment<BACK)return;const years=(state.month-a.low)/12;
   if(state.month-a.low>=AWAY){
     a.resurgences++;state.hype=clamp(state.hype+20);C.changeRespect(state,5);C.milestone(state,'resurgence',{years:round(years)});
-    remember(state,'resurgence',`After ${years<2?'more than a year':`${round(years)} years`} out of the conversation, you're back in it.`,'good');
+    remember(state,'resurgence',`After ${years<2?'more than a year':`${round(years)} years`} out of the conversation, you're back in it.`,'good');a.history.at(-1).away=state.month-a.low;
   }
   a.low=null;
 }

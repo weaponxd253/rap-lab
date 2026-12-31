@@ -129,7 +129,7 @@ export function startCareer(build,{ambition='balanced',artistId='draft',startYea
     fans:0,hype:5,respect:10,loyalty:40,cash:DIFFICULTIES[difficulty]?.cash??START_CASH,energy:100,week:0,actionsLeft:ACTIONS_PER_WEEK,showsThisMonth:0,monthsBroke:0,nextSongId:1,
     songs:[],log:[],pendingShow:false,ended:null,legacy:null,
     stats:{peakFans:0,peakRespect:10,lifetimeStreams:0,earnings:0,releases:0,shows:0,breakouts:0,releaseYears:[],bestGrade:null}};
-  addLog(state,`Day one. ${build.name.trim()||'THE UNKNOWN'} sets up in a bedroom studio in ${build.scene}, ${firstYear}.`,'info');
+  addLog(state,`Day one. ${build.name.trim()||'THE UNKNOWN'} sets up in a bedroom studio in ${build.scene.includes('/')?'the city':build.scene}, ${firstYear}.`,'info');
   Seasons.ensure(state);Tech.ensure(state);
   state.build.era=E.eraOf(firstYear);
   Music.ensure(state);Arc.ensure(state);Books.ensure(state);
@@ -585,13 +585,14 @@ export function finishShow(state,result,random=Math.random,terms=null){
   const {venue,met}=terms?.where?{venue:{id:terms.where.id,name:terms.where.name},met:null}:Live.onShow(state,crowd,result.grade);
   const played=Live.afterShow(state,set);   // the set's songs played live once more
   // A night played with a set (show.js): what the room felt, for the venue's last-show note.
-  if(result.set)Live.ensure(state).last={month:state.month,venue:venue.id,where:venue.name,grade:result.grade,crowd:result.crowd,songs:result.set.length,encore:result.encore,simulated:!!result.simulated};
+  if(result.set)Live.ensure(state).last={month:state.month,venue:venue.id,where:venue.name,grade:result.grade,crowd:result.crowd,people:crowd,songs:result.set.length,encore:result.encore,simulated:!!result.simulated};
   // A big room with a set: a flop is news, and so is the night after it (18L).
   if(result.set&&crowd>=BIG_ROOM&&!terms?.where){
     if(result.grade==='D')Press.event(state,'show',{flop:true,venue:venue.name,crowd:crowd.toLocaleString('en-US')});
     else if(prevGrade==='D'&&rank(result.grade)<=1)Press.event(state,'show',{venue:venue.name,crowd:crowd.toLocaleString('en-US')});
   }
-  Dialogue.onShow(state,{grade:result.grade,venue:venue.name});if(venue.id==='underground')Replies.did(state,'room');
+  const home=venue.id==='underground'&&!state.pendingTour;   // a small date on the road is somebody else's room
+  Dialogue.onShow(state,{grade:result.grade,venue:venue.name,...(home?{night:{grade:result.grade,crowd:result.crowd??null,people:crowd,encore:!!result.encore,shows:state.live.played.underground.shows}}:{})});if(home)Replies.did(state,'room');
   addLog(state,`Show at ${venue.name}: ${crowd} people, grade ${result.grade}. +${newFans} fans, ${fee<0?"−":""}$${Math.abs(fee)}.`,rank(result.grade)<=1?'good':rank(result.grade)>=3?'bad':'info');
   return {crowd,fee:fee-cut-agent,cut,agent,newFans,venue:venue.id,met,played};
 }

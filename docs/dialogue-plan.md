@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 331 were approved and released on December 30, 2026 (123 from producers, 107 for interviews, 48 from rivals and 53 from friends), and the other 226 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 489 were approved and released by December 31, 2026 (123 from producers, 107 for interviews, 48 from rivals, 53 from friends, 80 from fans, 38 from label heads and Julian, 16 from Voss, 10 about secret writers and 14 from Reggie Knox), and the other 84 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -55,7 +55,7 @@ Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing mos
 | Late nights that aren't | The late-night lines play on every third song, whatever the time. |
 | The same rival every time | Offers to work together only look at the first rival on the list who fits, usually King Dre. He was asked again and again with nothing left to say. |
 | Two lines nobody can hear | No moment in the game asks for the grudging-respect lines from rivals. |
-| One manager | Only Julian Hale has manager lines. |
+| One manager | Only Julian Hale had manager lines. Ray Voss has 16 of his own since. |
 | Kai Reyes never opens a show | Only the first host does. |
 | Five producers with no profile | Mara Vale, Damon Daylight, Malik Redline, Jules Low Tide and Imani Offgrid aren't in `voice.js`. It falls back to the voice of a fan for them. |
 | Traits that miss | The picker sees Saint only as "blunt", so he can't say four lines that suit him best. Ray, Mack Ellis and Marcus Reid have the same gap. |
@@ -260,6 +260,52 @@ All 25 host openings are approved and released (December 30, 2026, by weaponxd25
 - **Why you're there comes first.** After a comeback, a hit, a new sound or a quiet spell, the show often starts with a question about it (`leadWith` in `interview.js`). News comes before that: a scandal, something you said on record, a rival or a feud. This doesn't depend on which lines are released, and uses no game dice.
 - **What has to be true.** "You had a sound that worked" needs three releases before the change, with a hit or two good reviews among them, in another genre. "I hear trap in the new work" needs that work to be out. "Who was that about?" needs an answer that pointed at somebody without a name. After a hit, the host names the hit and not whatever came out last.
 - **Quotes.** Quotation marks inside your answer become single ones.
+
+### Label and manager
+
+All 38 lines from label heads and Julian are approved and released (December 31, 2026, by weaponxd253). So are Ray Voss's 16 (`executives/voss-001.json`), three of them reworded.
+
+- **New things first, nothing twice inside four years** (`again`), whoever says it.
+- **Only whoever has the job.** A line keeps who said it (`by`), so when somebody takes over a label the old head's messages stay under their own name, can't be answered any more, and the new one waits two months before telling you how you're doing. A fired manager's last message can't be answered either.
+- **What they claim is checked:** `their-single`, `backed-you` (they won you the priority or a bigger budget, in the last two years, and it was them), `fallen`, `quarter-open`, `big-seller`, `newest-hit`, `sharp-words` and `their-watch` (what you said started arguments, and you were on their label at the time), `signed-you`, `flat-year`, `earning`, `first-year-manager`, `year-together` and `growing`.
+- **One worry at a time.** A friend and your manager each say you look tired at most once a year, and never within half a year of each other (`mayWorry`).
+- **Two managers, two ways to be right.** Julian looks after you and the long run. Voss talks leverage, price and risk, books bigger rooms, and takes more than he said. He only says you can walk away now if your hand (`leverage.js`) was under 60, "A power", six months ago and is over it today, by 5 or more, with a year's money in the bank and him there the whole time (`stronger-hand`; it goes first, since the moment passes, and doesn't wait for 100,000 fans; seven months are kept in `state.dialogue.hand`). He only asks to spend when you could pay for a real campaign three times over (`can-spend`).
+
+### Reggie Knox and the Underground
+
+All 14 are approved and released (December 31, 2026, by weaponxd253). Only Reggie says them.
+
+- **He writes that night, about that night** (`onShow`), not at the end of the month. A small date on tour isn't his room.
+- About 6 nights in 10, at most once in six months, new things first, nothing twice in four years.
+- **What he says fits the show:** an A or better, a B or C, or a D. `went-over` (an encore), `room-awake`, `room-loud` and `room-gone` (crowd energy 50, 70 and 90), `went-well` (a B or better), `new-here` (your first five nights there), `not-famous` (fewer than 20,000 fans).
+- **The bartender** has no years on her any more. She asks who you are early on (PL0025) and stops pouring once in a career (PM0002).
+
+### Secret writers
+
+All 10 are approved and released (December 31, 2026, by weaponxd253). They're only ever in your phone.
+
+- **Four stages** (`secretStage` in `memories.js`), worked out from the song and never stored: quiet, asking (somebody is asking in private), talk (it's public, not proved) and out. Keeping-quiet lines need quiet. Being-asked lines need asking, about that song and that writer. While it's talk nobody writes to you. Once one writer on a song is out, nobody keeps a secret about it.
+- **Who says it.** A writer who trusts you less than 25 (where the game has them start talking) or resents you, a producer you've fallen out with, and anybody you're arguing over money with (`disputes.js`) promises nothing: `good-terms`, `nothing-owed`. Writers are always paid in full before they start, so for now only a producer can have that argument.
+- **A producer was there** if they're credited on the record you made, not if you only own their beat. One whose slip started the talk doesn't promise to keep quiet about it.
+- **What they say while it's quiet** isn't heard twice in four years, whoever says it. A call to say somebody is asking is never held back for that.
+- MM0041 needs that nobody ever asked, in private or in public. MM0045 needs that somebody is asking now. MM0046 needs that you weren't the one who said it. MM0047 needs a signed agreement.
+
+### Follow-ups
+
+- **A line can follow another.** `follows` on a kept or broken promise names what they said when you made it. Only the same person, about that same promise, can say it, and then it goes first: "I'm writing it on the wall. In pen." (AN0036), and a year on "I'm erasing it off the wall" (AN0046). The two have to be released together.
+- **A promise is to a person.** If the label head or manager you promised has gone, nobody else holds you to it.
+- **What you told them comes back as you told it** (AN0056 to AN0059): the words are saved with it (`told`), from the same person, once, four to ten months later, and not if you've fallen out since.
+
+### Fans
+
+All 80 fan lines are approved and released (December 31, 2026, by weaponxd253).
+
+- **New things first, and no repeats for four years.** `feedSays` picks a post you've never read over any you have, and `FEED_AGAIN` keeps a line away for 48 months.
+- **One ordinary post a release.** Where you are now comes first (a new sound, repeating yourself, a slump); otherwise it's love or the talk of the town. A comeback is said once on top of that, with or without a new release, and a record's tenth birthday is never crowded out.
+- **What a post claims is checked** (`CHECKS` in `dialogue.js`), from what the career already keeps: `moving`, `words-land` and `for-dancing` read the song's profile, theme and tone; `same-sound` compares it with the six before it; `influence` counts artists who named you; `well-ordered` and `holds-together` are the album's sequencing and cohesion; `loud-crowd` is the show's own crowd meter; `long-gone` is two years away.
+- **People and noise are two numbers.** `live.last.people` is how many came and `live.last.crowd` is how loud they were, out of 100. `half-empty`, `small-room` and `tiny-room` count people.
+- **"Global / Other" is not a city.** Lines with `{city}` wait for a hometown that has a name, and lines written for a region are only said in it. London and Toronto used to get New York's.
+- **Before 1990** the posts are word on the street, on the Scene page. They used to be written and never shown.
 
 ### Friends
 

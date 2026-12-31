@@ -316,7 +316,7 @@ export function attend(state,choice,random=Math.random){
     case 'favoritism':{
       const name=rivalName(state,mt.rival);
       if(choice==='comply'){sat(3,'You waited your turn');line='That\'s a team player.';face='pleased';note=`${name} gets the push. You don't.`;}
-      else if(choice==='negotiate'&&won){d.promise={kind:'priority',until:m+5,written:!!mt.advised};d.priorityLock=m+5;d.priority='you';sat(1,'They promised you the next push');line='Fine. The next push is yours.';face='pleased';
+      else if(choice==='negotiate'&&won){d.promise={kind:'priority',until:m+5,written:!!mt.advised};d.priorityLock=m+5;d.priority='you';d.backed={month:m,by:Ind.head(d.label,state)};sat(1,'They promised you the next push');line='Fine. The next push is yours.';face='pleased';
         note=mt.advised?`${LAWYER.name} put it in a letter: you're the priority for five months.`:`You're the priority for five months. It's a handshake, not a contract.`;}
       else if(choice==='negotiate'||choice==='refuse'){sat(choice==='refuse'?-6:-3,'You complained about the budget');line='Sell more and we won\'t have this conversation.';face='skeptical';note=`${name} keeps the push.`;}
       else{d.priorityLock=m+3;d.priority='you';sat(-16,'You called out the label in public');line='You\'ll get your push. You won\'t get my goodwill.';face='skeptical';note=`The label backs down and backs you for three months. ${execOf(state,l).name} won't forget it.`;}
@@ -326,7 +326,7 @@ export function attend(state,choice,random=Math.random){
       const add=round(d.marketing*.5/5000)*5000;d.marketing+=add;
       if(choice==='comply'||!won){d.balance+=add*2;note=`Marketing up to $${d.marketing.toLocaleString('en-US')} per release. $${(add*2).toLocaleString('en-US')} goes on your balance.`;}
       else note=`Marketing up to $${d.marketing.toLocaleString('en-US')} per release, and it's not on your balance.`;
-      sat(3,'You took the bigger budget');line=choice==='negotiate'&&won?'You\'re learning this business.':'Let\'s make some noise.';face='pleased';break;}
+      d.backed={month:m,by:Ind.head(d.label,state)};sat(3,'You took the bigger budget');line=choice==='negotiate'&&won?'You\'re learning this business.':'Let\'s make some noise.';face='pleased';break;}
   }
   // Going public: fans hear you stand up to the label, and the label hears it on the radio.
   if(choice==='public'){state.hype=clamp(state.hype+6,0,100);changeRespect(state,1);const head=Ind.head(d.label,state);if(head)Ind.change(state,head,{trust:-6,resentment:8},'You went public about the label');

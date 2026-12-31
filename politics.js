@@ -76,7 +76,7 @@ export const EVENTS={
     when:(s)=>{const d=s.deal;if(!d||!head(s)||!d.priority||d.priority==='you'||(d.lastRatio??0)<1.3)return null;return {from:head(s),rival:d.priority};},
     text:(s,e)=>`Your record's outselling ${name(e.rival)}'s. People upstairs noticed. So did ${short(e.rival)}.`,
     choices:{
-      ask:{label:'Ask for the priority',detail:'A Business IQ check against their pull.',odds:(s,e)=>odds(s,e.from),go:(s,e,won)=>{if(won){s.deal.priority='you';s.deal.priorityLock=s.month+4;sat(s,1,'You asked for the priority and got it');return {line:'Fine. You\'re first in line. Earn it.',note:'You\'re the label\'s priority for four months.'};}
+      ask:{label:'Ask for the priority',detail:'A Business IQ check against their pull.',odds:(s,e)=>odds(s,e.from),go:(s,e,won)=>{if(won){s.deal.priority='you';s.deal.priorityLock=s.month+4;s.deal.backed={month:s.month,by:e.from};sat(s,1,'You asked for the priority and got it');return {line:'Fine. You\'re first in line. Earn it.',note:'You\'re the label\'s priority for four months.'};}
         sat(s,-4,'You asked for the priority too soon');return {line:'One good month. Let\'s see two.',note:'No change, and they think you\'re pushy.'};}},
       humble:{label:'Stay humble',detail:'Let the numbers talk.',go:(s,e)=>{sat(s,4,'You stayed humble about your numbers');change(s,e.from,{loyalty:4,respect:2},'Didn\'t gloat.');return {line:'That\'s how you last in this building.',note:'Satisfaction up. They remember who didn\'t gloat.'};}},
       lap:{label:'Take a victory lap',detail:'Hype, and a labelmate with a grudge.',go:(s,e)=>{s.hype=clamp(s.hype+5,0,100);rivalRel(s,e.rival,{intensity:10});sat(s,-3,'You gloated about outselling a labelmate');
