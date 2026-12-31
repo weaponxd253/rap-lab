@@ -168,6 +168,10 @@
     {
       "type": "dialogue",
       "path": "dialogue/interviews/on-record-001.json"
+    },
+    {
+      "type": "dialogue",
+      "path": "dialogue/interviews/host-taste-001.json"
     }
   ]
 }

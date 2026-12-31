@@ -120,6 +120,23 @@
           "about": {
             "type": "string"
           },
+          "once": {
+            "type": "boolean"
+          },
+          "prefers": {
+            "type": "string",
+            "enum": [
+              "tez",
+              "young-kade"
+            ]
+          },
+          "leads": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
           "needs": {
             "type": "array",
             "items": {

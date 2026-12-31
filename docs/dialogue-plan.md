@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: the first 25 were approved and released on December 30, 2026 (10 from producers and the 15 a host uses to hold you to what you said), and the other 526 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 331 were approved and released on December 30, 2026 (123 from producers, 107 for interviews, 48 from rivals and 53 from friends), and the other 226 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -246,11 +246,64 @@ Changed from the slice 2 plan: the tag is `about`, one per line, in place of `kn
 
 `onrecord.js`, **on since December 30, 2026** (`RECORD.on`), and 76 new drafts (`content/dialogue/interviews/on-record-001.json`). That made 551 lines in all.
 
-- **Reactions:** every host has their own words for a joke, a big claim, something real, any other answer that lands, one that misses, one they don't like, and catching you saying the opposite of last time. Some belong to certain years (a tape rewinding, the comments typing in capitals). These change nothing but the words, and until lines are approved the hosts say what they always said.
+- **Reactions:** every host has their own words for a joke, a big claim, something real, any other answer that lands, one that misses, one they don't like, and catching you saying the opposite of last time. Some belong to certain years (a tape rewinding, the comments typing in capitals). These change nothing but the words, and when none fits, the hosts say what they always said. Danny and Tasha dislike both humble answers and dodging, and have a line for each.
 - **Claims:** some answers are kept: you'd never sign, you'd never change for radio, ask again in a year, you'd battle anybody, an album is coming, no trouble with a rival, rap will last.
 - **Held to it**: when what you did next settles a claim, a host opens with it, quoting you. Once per claim, and at least 6 months apart. If it came true: stay humble, told you so, or joke. If it didn't: own it, explain what changed, or say you never said it (harder to pull off, and it costs the most when it misses).
 - **Only public things:** what you said on air, and deals, songs, albums and battles anybody could see. Before 2004, what you said on The Corner or Off the Record stays with their own listeners.
 - **Measured** (84 careers' worth of interviews, 10 years each): respect and hype per show move by 0.2 or less, and a host holds you to something in 6 to 9% of shows.
+
+### Openings and the first question
+
+All 25 host openings are approved and released (December 30, 2026, by weaponxd253).
+
+- **One question at a time.** A host who opens with a question has to be on the way to the first one. `leads` names the questions an opening runs into: "was that skill, or was that luck?" is only said when "did you see it coming?" is next. `same` means the question your quoted answer was given to. The content check refuses an opening that asks something and has no `leads`. `any` is for a tease nobody would answer.
+- **Why you're there comes first.** After a comeback, a hit, a new sound or a quiet spell, the show often starts with a question about it (`leadWith` in `interview.js`). News comes before that: a scandal, something you said on record, a rival or a feud. This doesn't depend on which lines are released, and uses no game dice.
+- **What has to be true.** "You had a sound that worked" needs three releases before the change, with a hit or two good reviews among them, in another genre. "I hear trap in the new work" needs that work to be out. "Who was that about?" needs an answer that pointed at somebody without a name. After a hit, the host names the hit and not whatever came out last.
+- **Quotes.** Quotation marks inside your answer become single ones.
+
+### Friends
+
+All 53 friend lines are approved and released (December 30, 2026, by weaponxd253). Two people send them: Young Kade while you two are good (not rivals, mutual 20 or more), and Tez always.
+
+- **Who says it.** `prefers` names the friend a line belongs to: Kade has the personal things, Tez the music and the career. The other can say it, a quarter as often. Lines about growing up are `speakers: ["young-kade"]`: Tez met you when the game starts.
+- **New things first.** `dialogue.heard` keeps every friend line you've heard, for good. One you haven't always comes before one you have, over every reason they have to call. After that nothing comes back inside 30 months, whoever said it. `once: true` is said once a career.
+- **Worry has a limit.** One "you look tired" in 52 weeks between the two of them. Another reason to call takes its place.
+- **Facts.** "I found my copy" needs a year when records came out on vinyl, tape or CD (`physical` in `era.js`; the game doesn't keep it song by song). "Both parts" needs both of you to have answered. The first contract is your first. The first-hit call names the hit.
+
+### Rival lines and the facts
+
+All 48 rival lines are approved and released (December 30, 2026, by weaponxd253). You can win or lose a round because somebody never answered, so lines about what either of you said in it check that there was an answer. "Was it about me?" needs something you said about somebody you didn't name. "Your people and my people have never been in the same room" ends with your first song together. Lines about your record need one to be out.
+
+### Producer lines and the facts
+
+All 123 producer lines are approved and released (December 30, 2026, by weaponxd253). Before one is said, the game checks what it claims. The checks are in `studio-facts.js`, and a line names the ones it needs in `needs`.
+
+- **Arguments.** Only a real falling-out counts: overruling them, turning down a note, or never agreeing on a song. A session that went badly, or a beat that wasn't to their taste, no longer starts "are we still fighting?". "Remember that when you overrule me" needs the last argument to be you overruling them on a song.
+- **The take.** The booth keeps how far ahead of or behind the beat you were, whether you ran out of breath, how many takes a part took, and whether the kept one was an early one. "You're rushing it" needs an average of 25 ms or more early. Quick records are never told these things, because nobody timed them.
+- **The song.** Notes on hooks, verses and the mix compare the song's own scores, and "cut it to six words" needs a hook longer than that.
+- **The room.** The broken chair is Otis's, the radiator is in small rooms, and tape and compressors are never in your bedroom.
+- **Trust.** Personal lines (`trusted`) need trust of 55, chemistry of 50, three songs, a year together, and no sore argument. Each is told once. It can come up one more time, five years later or more, and only if you have fallen out and made up since. A line for the opening-up moment can't be approved without this check.
+- **Not checked, because the game doesn't record it:** how a melody sits against the verse, S sounds, distance from the mic, doubled hooks, and gaps in the drums. Those lines are only said when the score for that part is weak or strong.
+
+`node scripts/producer-lines.mjs 5` plays 30 careers of 12 years, from 1984 to 2036, and checks every line against its own record of what happened.
+
+### What each host puts up with
+
+weaponxd253's idea. `tolerance.js`, **on since December 30, 2026** (`TOLERANCE.on`). Off, every interview plays exactly as before.
+
+| Host | Appreciates | Minds |
+| --- | --- | --- |
+| Ray | Real stories, craft, giving credit, making peace | A shot at somebody for nothing. Answering a rival who came at you is fair |
+| Mook | Jokes, big claims, picking a side | Corporate answers |
+| Kai | Honesty: real stories and craft, credit a little | Contradicting yourself (2 more respect lost), or saying you never said it |
+| Danny | Shots, confidence, jokes a little | Humble answers: one is barely a problem, a second really is |
+| Tasha | Jokes and shots, big claims a little | Dodging |
+| Dana | Craft, real stories, straight professional answers | Dodging and confronting. A shot, or denying what's on tape, is the worst |
+
+- A full like or dislike moves the odds and the pay by what it always did. Smaller and bigger ones scale from there, and the button says which ("isn't big on this", "really won't like this").
+- Really putting a host off cools them for the rest of the show: what they like counts half.
+- **Measured** (70 careers, five ways of answering): average respect moves by 1.3 or less per show and hype by 3.2 or less. Going after people now cools Dana in 67% of her shows.
+- Six new lines (`host-taste-001`): Kai on contradictions and denials, Dana on dodges and denials. While it's on, Kai's two lines about polite answers, Danny's about dodging and Tasha's about sweetness aren't used.
 
 ### The plan
 

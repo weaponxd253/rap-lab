@@ -195,9 +195,13 @@ export function beginTake(state,i){
 // Keep the take if it's the best of that section so far.
 export function submitTake(state,i,take){
   const r=scoreTake(take),s=state.pendingTake.sections[i];
-  if(s.best==null||r.play>s.best)s.best=r.play;
+  if(s.best==null||r.play>s.best){s.best=r.play;s.kept=s.takes;const hits=take.notes.filter(n=>n.result&&n.result!=='miss'&&n.offsetMs!=null);   // what a producer would have heard on it
+    s.offset=hits.length?Math.round(hits.reduce((k,n)=>k+n.offsetMs,0)/hits.length):0;s.breathless=take.outOfBreath;}
   return {...r,best:s.best,kept:s.best===r.play};
 }
+// What the kept takes sounded like: how many it took, how far ahead of or behind the beat, and whether you ran out of breath.
+function heard(all){const done=all.filter(s=>s.best!=null&&s.takes);if(!done.length)return null;const timed=done.filter(s=>s.offset!=null);
+  return {most:Math.max(...done.map(s=>s.takes)),early:done.some(s=>s.takes>=3&&s.kept<s.takes),offset:timed.length?Math.round(timed.reduce((n,s)=>n+s.offset,0)/timed.length):null,breathless:timed.reduce((n,s)=>n+(s.breathless??0),0)};}
 // Finish: the best take of each section makes the Delivery part. A section never recorded gets a quick take.
 export function finishSession(state,random=Math.random){
   const t=state.pendingTake;if(!t)throw new Error('No session open.');
@@ -205,7 +209,7 @@ export function finishSession(state,random=Math.random){
   for(const s of t.sections){if(s.best==null){quick.push(s.label);plays[s.id]=simulateTake(createTake(state.build,beat,sections(song).find(x=>x.id===s.id)),.6,random).play;}else plays[s.id]=s.best;}
   const d=delivery(state.build,beat,plays,song.lyricDraft&&!song.lyricDraft.legacyAssisted?sections(song):null);
   state.pendingTake=null;
-  C.finishRecord(state,song,{take:d.take,room:t.room,beat:t.beat,takes:Math.max(...t.sections.map(s=>s.takes??0))});
+  C.finishRecord(state,song,{take:d.take,room:t.room,beat:t.beat,takes:Math.max(...t.sections.map(s=>s.takes??0)),session:heard(t.sections)});
   song.take={play:Math.round(100*d.play),par:Math.round(100*d.par),takes:t.sections.reduce((n,s)=>n+s.takes,0),quick};
   return song;
 }

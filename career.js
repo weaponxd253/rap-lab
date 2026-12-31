@@ -301,7 +301,7 @@ export function songQuality(song){
   return Math.round(softCeiling(Object.entries(w).reduce((n,[k,v])=>n+v*p[k],0),song.ceiling??100)+M.polish(song))-(song.worn??0);
 }
 // Recording, step two: the take (0–1) becomes the song's Delivery part, the room mixes it, and its soft ceiling caps the quality.
-export function finishRecord(state,song,{take,room,beat,takes=0}){
+export function finishRecord(state,song,{take,room,beat,takes=0,session=null}){
   // What you and the producer already have between you is heard on the record; tonight counts toward the next one.
   const chemistry=Art.chemistryBonus(state,{beat:B.find(state,beat,song.type)}),prod=Math.round(clamp(B.use(state,song,beat)+chemistry,0,100));song.parts.production=prod;
   const delivery=Math.max(0,Math.min(take,takeCeiling(state,beat,song.type))),pen=Math.round(100*song.pen);
@@ -310,7 +310,7 @@ export function finishRecord(state,song,{take,room,beat,takes=0}){
   SongDrafts.onRecorded(state,song);
   song.worn=Arc.worn(state);song.quality=songQuality(song);
   song.musicReception=Music.evaluate(state,song);
-  Egos.onRecorded(state,song);Art.onRecorded(state,song,{takes});Dialogue.onRecorded(state,song);if(song.beat?.producer&&song.beat.id!=='house')Replies.did(state,'song',song.beat.producer);
+  Egos.onRecorded(state,song);Art.onRecorded(state,song,{takes});Dialogue.onRecorded(state,song,{session});if(song.beat?.producer&&song.beat.id!=='house')Replies.did(state,'song',song.beat.producer);
   if(room==='pro'||room==='elite')song.studio=room;
   addLog(state,`Recorded "${song.title}" on "${song.beat.name}" ${labelRoom(state)?'in the label\'s studio':ROOMS[room].short}. Delivery ${song.parts.delivery}, production ${prod}, quality ${song.quality}.`,song.quality>=70?'good':'info');
   return song;

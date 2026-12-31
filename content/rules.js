@@ -122,6 +122,11 @@ export function validate(type,entries,{schema,existing=[],released={},instrument
     if(e.about!=null&&!M)err('metadata',`Can only be about: ${Object.keys(MEMORIES).join(', ')}.`);
     if(M?.secret&&ON_AIR.includes(e.kind))err('secret','A secret can\'t be said where the public hears it.');
     if(e.kind==='secrets'&&!M?.secret)err('secret','Say which secret it is about, so only the people who know can say it.');
+    if(e.once!=null&&typeof e.once!=='boolean')err('metadata','Say whether it is said once a career (true or false).');
+    if(e.prefers!=null&&(!['friends','turns'].includes(e.kind)||!['tez','young-kade'].includes(e.prefers)||e.speakers?.length&&!e.speakers.includes(e.prefers)))err('metadata','Only a friend\'s line can belong to somebody: "tez" or "young-kade".');
+    if(e.leads!=null&&(e.kind!=='interview'||!isList(e.leads,id=>LEAD_IDS.includes(id))||!e.leads.length))err('metadata',`Can only lead into: ${LEAD_IDS.join(', ')}.`);
+    if(e.kind==='interview'&&e.situations.some(s=>OPENINGS.includes(s))&&/\?\s*$/.test(e.text)&&!e.leads)err('metadata','An opening that asks something needs "leads": the questions it runs into, or "any" if nobody would answer it.');
+    if(e.situations.includes('opening-up')&&!e.needs?.includes('trusted'))err('metadata','Something this personal needs "trusted".');
     if((e.situations.includes('remember'))&&!M)err('metadata','Say what they remember, in "about".');
     for(const v of placeholders(e.text))if(MEMORY_WORDS.has(v)&&!M?.uses.includes(v)&&!(HELD(e)&&v!=='then')&&!(CAUGHT(e)&&v==='show'))err('variables',`{${v}} needs something to be about.`);
     if(placeholders(e.text).includes('told')&&!M_TOLD(e))err('variables','{told} is only for asking after something you told them.');
@@ -154,6 +159,8 @@ export function validate(type,entries,{schema,existing=[],released={},instrument
 export function pairs(scheme,n){const s={AA:'AA',AABB:'AABB',ABAB:'ABAB',ABCB:'ABCB',AAAA:'AAAA',AAXA:'AAXA'}[scheme]??'';const out=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=s[i%s.length],b=s[j%s.length];if(a&&a===b&&a!=='X'&&Math.floor(i/s.length)===Math.floor(j/s.length)&&!out.some(([x])=>x===i))out.push([i,j]);}return out;}
 // What a career depends on: the words and what they mean, not who reviewed them.
 export const content=(type,e)=>type==='lyrics'?{lines:e.lines,kind:e.kind}:type==='dialogue'?{text:e.text}:type==='events'?{title:e.title,text:e.text,choices:e.choices}:{file:e.audio?.file??null,bpm:e.bpm};
+// Openings, and the questions one can run into (interview.js). "same": the one your quoted answer was given to.
+const OPENINGS=['welcome','after-hit','after-slump','new-direction','comeback','remember'],LEAD_IDS=['any','same','origin','city','sound','influences','breakout','changed','advice','legacy','best','rival'];
 export function hash(v){const t=JSON.stringify(v);let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16).padStart(8,'0');}
 
 // ---------- targets ----------

@@ -103,6 +103,7 @@ export function reply(state,n,id){
   if(id==='back'){feel(state,who,{heat:4});state.hype=clamp(state.hype+1);}
   if(id==='calm')feel(state,who,{heat:-3,trust:2});
   if(id==='nod')feel(state,who,{heat:-3,trust:4});
+  if(id==='listen')(d.listened??={})[who]=state.month;
   if(x.tells){d.told=[{who,k:mindId(state),month:state.month},...d.told.filter(t=>t.who!==who)].slice(0,12);}
   if(x.promise)d.promises.unshift({id:d.nextId++,k:x.promise,who,month:state.month,due:state.month+PROMISES[x.promise].months,line:n});
   const said=Dialogue.speak(state,'answers',x.answer,who,{},{where:'phone',unread:false});

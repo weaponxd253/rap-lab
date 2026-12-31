@@ -53,5 +53,5 @@ export const ANSWERS={
     {approach:'witty',label:()=>'Make a joke of it',say:()=>'I\'m as surprised as you are. Don\'t tell them that.',bonus:[1,0]}],
   broke:[{approach:'story',label:()=>'Own it',say:()=>'I said it and I meant it. Then I lived a little longer and changed my mind.',bonus:[1,0]},
     {approach:'polished',label:()=>'Explain what changed',say:()=>'I knew less when I said that. I\'d rather be right today than match what I said back then.',bonus:[0,-1]},
-    {approach:'dismiss',label:()=>'Say you never said it',say:()=>'That\'s not what I said. You\'re leaving half of it out.',bonus:[0,-3],harder:.2}]
+    {approach:'dismiss',label:()=>'Say you never said it',say:()=>'That\'s not what I said. You\'re leaving half of it out.',bonus:[0,-3],harder:.2,denies:true}]
 };

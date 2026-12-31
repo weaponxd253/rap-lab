@@ -13,6 +13,7 @@ import * as Fashion from './fashion.js';
 import * as Img from './image.js';
 import * as Scandal from './scandal.js';
 import * as OnRecord from './onrecord.js';
+import * as T from './tolerance.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export const COOLDOWN_MONTHS=2;
@@ -144,7 +145,7 @@ export const QUESTIONS=[
     {approach:'story',say:()=>'Not yet. I\'m counting coins for studio time. But I\'m still here.'},
     {approach:'deflect',say:()=>'My bank account is between me and God.'},
     {approach:'bold',claim:'year',say:()=>'Not yet. Give it a year and ask me again.'}]},
-  {id:'breakout',stages:ALL,when:s=>s.songs.some(x=>x.breakout),ask:s=>`"${s.songs.find(x=>x.breakout).title}" blew up out of nowhere. Did you see it coming?`,options:[
+  {id:'breakout',stages:ALL,when:s=>s.songs.some(x=>x.breakout),ask:s=>`"${s.songs.findLast(x=>x.breakout).title}" blew up out of nowhere. Did you see it coming?`,options:[
     {approach:'credit',say:()=>'No way. That\'s all the fans. They did that, not me.'},
     {approach:'bold',say:()=>'Out of nowhere? I\'ve been telling everybody for years.'},
     {approach:'witty',say:()=>'I saw it coming about five minutes after everyone else did.'}]},
@@ -262,6 +263,21 @@ export const QUESTIONS=[
 const question=id=>QUESTIONS.find(q=>q.id===id);
 const choices=(state,q)=>typeof q.options==='function'?q.options(state):q.options;
 
+// ---------- where a show starts ----------
+// The question you were answering when you said this, or null. Only the ones with set answers.
+export const askedOf=(state,said)=>QUESTIONS.find(q=>Array.isArray(q.options)&&q.options.some(o=>!o.rivalMove&&!o.feudMove&&!o.scandal&&o.say(state)===said))?.id??null;
+// What a host would start with, given why you're there. Whether anybody has written an opening for it makes no difference.
+const LEADS={comeback:['changed','legacy','sound'],'after-hit':['breakout','changed'],'new-direction':['sound','influences'],'after-slump':['advice','changed','legacy','best','sound'],welcome:['origin','city']};
+function leadWith(state,o,ids,fits,old){
+  if(ids.some(id=>['writers','record','rival','feud'].includes(id)))return ids;   // the news comes first
+  const why=Dialogue.occasions(state,{old})[0],own=question(ids[0])?.outlets,press=(state.media?.press??[]).filter(p=>p.quote&&state.month>p.month&&state.month-p.month<=18).map(p=>askedOf(state,p.quote));
+  if(why==='welcome'&&own)return ids;
+  const could=[...new Set(why==='remember'?[...press.slice(0,3),...(Dialogue.saidAboutSomebody(state)?['best']:[]),'breakout']:LEADS[why])].filter(id=>{const q=id&&question(id);return q&&(!q.outlets||q.outlets.includes(o.id))&&fits(q);});
+  const id=could[Math.floor(V.seeded(`lead:${state.artistId??''}:${o.id}:${state.month}`)()*(could.length+1))];   // or none of them, so shows don't all start alike
+  if(!id||ids[0]===id)return ids;if(ids.includes(id))return [id,...ids.filter(x=>x!==id)];
+  const out=ids.findLastIndex(x=>!question(x).outlets&&question(x).group!=='era');return out<0||question(id).group&&ids.some(x=>question(x).group===question(id).group)?ids:[id,...ids.filter((_,i)=>i!==out)];
+}
+
 // ---------- booking ----------
 export function ensureMedia(state){state.media??={traits:Object.fromEntries(Object.keys(TRAITS).map(t=>[t,0])),stances:{},last:{},press:[]};state.media.sparks??=[];return state.media;}
 // Why this outlet can't be booked right now, or null if it can.
@@ -290,26 +306,31 @@ export function startInterview(state,id,random=Math.random){
   const rival=R.hotTopic(state,id),feud=R.hotFeud(state)?.key??null;
   const asked=Scandal.current(state),topical=[...(rival?[question('rival')]:[]),...(feud?[question('feud')]:[])];
   const record=OnRecord.question(state,id,o.hosts[(asked&&!asked.answer?1:0)%o.hosts.length],x=>outlet(x)?.name);
-  const ids=[...(asked&&!asked.answer?[question('writers')]:[]),...(record?[question('record')]:[]),...own.filter(q=>!(rival&&q.group==='bait')),...topical,...open].slice(0,o.questions).map(q=>q.id);
-  state.pendingInterview={outlet:id,questions:ids,answers:[],freestyle:o.freestyle?'ahead':'none',month:state.month,opening:Dialogue.onInterview(state,o.hosts,{outlet:id,old:!record}),rival,feud:ids.includes('feud')?feud:null,...(record?{record}:{})};
+  const ids=leadWith(state,o,[...(asked&&!asked.answer?[question('writers')]:[]),...(record?[question('record')]:[]),...own.filter(q=>!(rival&&q.group==='bait')),...topical,...open].slice(0,o.questions).map(q=>q.id),fits,!record);
+  state.pendingInterview={outlet:id,questions:ids,answers:[],freestyle:o.freestyle?'ahead':'none',month:state.month,opening:Dialogue.onInterview(state,o.hosts,{outlet:id,old:!record,lead:ids[0],rival,asked:said=>askedOf(state,said)}),rival,feud:ids.includes('feud')?feud:null,...(record?{record}:{})};
   return state.pendingInterview;
 }
 
 // ---------- answering ----------
 const host=(o,i)=>HOSTS[o.hosts[i%o.hosts.length]];
+// How an answer sits with the host, from -1.5 to 1. Switched off, it's their likes and dislikes, all worth the same.
+const taste=h=>h.likes&&(t=>h.likes.includes(t)?1:h.dislikes.includes(t)?-1:0);
+export function leaning(p,hostId,opt){
+  if(!T.TOLERANCE.on)return taste(HOSTS[hostId])(APPROACHES[opt.approach].trait);
+  return T.lean(hostId,opt.approach,{before:p.answers.filter(a=>a.host===hostId).map(a=>a.approach),denies:!!opt.denies,cold:!!p.cold?.includes(hostId)});
+}
 // The question being asked now, with each answer's odds. null once all are answered.
 export function current(state){
   const p=state.pendingInterview;if(!p||p.answers.length>=p.questions.length)return null;
-  const o=outlet(p.outlet),q=question(p.questions[p.answers.length]),h=host(o,p.answers.length);
+  const o=outlet(p.outlet),q=question(p.questions[p.answers.length]),h=host(o,p.answers.length),hostId=o.hosts[p.answers.length%o.hosts.length];
   return {index:p.answers.length,total:p.questions.length,host:h,hostId:o.hosts[p.answers.length%o.hosts.length],text:q.ask(state,o.hosts[p.answers.length%o.hosts.length]),
-    options:choices(state,q).map(opt=>{const a=APPROACHES[opt.approach];return {approach:opt.approach,label:opt.label?.(state)??a.label,say:opt.say(state),trait:a.trait,
-      chance:clamp(chance(state,a,h)-(opt.harder??0),.06,.92),checks:Object.keys(a.checks).sort((x,y)=>a.checks[y]-a.checks[x]).map(id=>({id,rating:rating(state.build,id)}))};})};
+    options:choices(state,q).map(opt=>{const a=APPROACHES[opt.approach],w=leaning(p,hostId,opt);return {lean:w,approach:opt.approach,label:opt.label?.(state)??a.label,say:opt.say(state),trait:a.trait,
+      chance:clamp(chance(state,a,h,w)-(opt.harder??0),.06,.92),checks:Object.keys(a.checks).sort((x,y)=>a.checks[y]-a.checks[x]).map(id=>({id,rating:rating(state.build,id)}))};})};
 }
 // The odds an answer lands: your attributes against the approach, plus whether the host likes it.
-export function chance(state,a,h){
+export function chance(state,a,h,w=taste(h)(a.trait)){
   const score=Object.entries(a.checks).reduce((n,[id,w])=>n+w*skill(rating(state.build,id)),0),r=RISK[a.risk];
-  const lean=h.likes.includes(a.trait)?.08:h.dislikes.includes(a.trait)?-.12:0;
-  return clamp(r.base+r.spread*(score-.5)+lean,.06,.92);
+  return clamp(r.base+r.spread*(score-.5)+T.oddsOf(w),.06,.92);
 }
 export const odds=c=>c>=.75?'Strong odds':c>=.5?'Even odds':c>=.3?'Risky':'Long shot';
 // After the year's debate, hosts of different generations hear it differently. On a two-host show the old head
@@ -333,25 +354,26 @@ export function answer(state,i,random=Math.random){
   const q=current(state);if(!q)throw new Error('No question to answer');
   const opt=q.options[i];if(!opt)throw new Error('Pick an answer');
   const p=state.pendingInterview,o=outlet(p.outlet),a=APPROACHES[opt.approach],h=q.host,base=choices(state,question(p.questions[q.index]))[i];
-  const success=random()<opt.chance,liked=h.likes.includes(a.trait),disliked=h.dislikes.includes(a.trait);
-  const k=success?(liked?1.5:disliked?.5:1):(disliked?1.5:1),out=success?a.win:a.lose;
+  const success=random()<opt.chance,w=opt.lean,disliked=w<=-1;
+  const k=T.worth(w,success),out=success?a.win:a.lose;
   let hype=out.hype*k*o.weight.hype,respect=out.respect*k*o.weight.respect,callout=null;
   // The media remembers what you said. Contradicting yourself costs respect; standing by it earns some.
   if(base.bonus)respect+=base.bonus[success?0:1];
   const media=ensureMedia(state);let trait=a.trait,caught=null;
   if(base.stance){
     const [topic,side]=base.stance,before=media.stances[topic];
-    if(before&&before.side!==side){respect-=3;trait=null;caught=outlet(before.outlet)?.name??'another show';callout=`Hold on. On ${outlet(before.outlet)?.name??'another show'} you said the opposite.`;}
+    if(before&&before.side!==side){respect-=3-(T.TOLERANCE.on?T.contradiction(q.hostId):0);trait=null;caught=outlet(before.outlet)?.name??'another show';callout=`Hold on. On ${outlet(before.outlet)?.name??'another show'} you said the opposite.`;}
     else if(before)respect+=1;
   }
   const pick=list=>{const ok=list.filter(t=>V.fits(state,t));return (ok.length?ok:list)[Math.floor(random()*(ok.length||list.length))];};
   // The reviewed lines first (dialogue.js), and these few when none fits. The dice are rolled either way.
-  const usual=callout??(disliked?V.inYear(state,...[h.disliked].flat()):success?pick(h.good):pick(h.bad)),reply=(caught===o.name?null:Dialogue.onAnswer(state,q.hostId,{approach:opt.approach,success,disliked,caught}))??usual;
+  const usual=callout??(disliked&&(!T.TOLERANCE.on||h.dislikes.includes(a.trait)&&a.trait!=='mysterious')?V.inYear(state,...[h.disliked].flat()):success?pick(h.good):pick(h.bad)),reply=(caught===o.name?null:Dialogue.onAnswer(state,q.hostId,{approach:opt.approach,trait:a.trait,success,disliked,caught,denies:!!base.denies}))??usual;
   const aside=question(p.questions[q.index]).group==='era'?generations(state,o,q.hostId):null;
   const expression=callout?'skeptical':success?(disliked?'neutral':'pleased'):'skeptical';
   const result={question:q.text,host:q.hostId,approach:opt.approach,say:opt.say,success,hype:round1(hype),respect:round1(respect),trait,stance:base.stance??null,...(base.claim?{claim:base.claim}:{}),reply,aside,expression,promo:!!a.promo&&success,authentic:base.stance&&media.stances[base.stance[0]]?.side===base.stance[1]};
   if(base.feudMove){const f=R.feudNames(state,p.feud);result.feud=R.takeSide(state,p.feud,base.feudMove==='a'?f.aId:base.feudMove==='b'?f.bId:base.feudMove,success,{audience:o.audience,outletName:o.name});}
   if(base.rivalMove)result.rival=R.respond(state,p.rival,base.rivalMove,success,{audience:o.audience,outletName:o.name,said:opt.say});
+  if(T.TOLERANCE.on&&(w<=T.HARD||callout&&T.contradiction(q.hostId))){(p.cold??=[]).push(q.hostId);result.cold=true;}
   // You could have answered it some other way since you sat down.
   const move=base.scandal&&Scandal.current(state)&&!Scandal.current(state).answer?base.scandal(state):null;if(move)result.scandal=Scandal.answer(state,move,{landed:success});
   p.answers.push(result);

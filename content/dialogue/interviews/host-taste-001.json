@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "type": "dialogue",
+  "name": "host-taste-001",
+  "entries": [
+    {"id":"RC2-HT0001","version":1,"status":"released","kind":"interview","situations":["denied"],"voices":[],"speakers":["kai"],"text":"Come on. I have it on tape. I'd have respected \"I changed my mind.\"","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"host-taste-001"},"review":{"by":"weaponxd253","date":"2026-12-30"},"released":5},
+    {"id":"RC2-HT0002","version":1,"status":"released","kind":"interview","situations":["denied"],"voices":[],"speakers":["dana"],"text":"I have the recording right here. I'm giving you a chance to own it, and I'd take it.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"host-taste-001"},"review":{"by":"weaponxd253","date":"2026-12-30"},"released":5},
+    {"id":"RC2-HT0003","version":1,"status":"released","kind":"interview","situations":["caught"],"voices":[],"speakers":["kai"],"text":"That's not what you said on {show}. I don't mind you changing. I mind you acting like you didn't.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"host-taste-001"},"review":{"by":"weaponxd253","date":"2026-12-30"},"released":5},
+    {"id":"RC2-HT0004","version":1,"status":"released","kind":"interview","situations":["caught"],"voices":[],"speakers":["kai"],"text":"You told {show} the opposite. So one of us got the version you thought we wanted.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"host-taste-001"},"review":{"by":"weaponxd253","date":"2026-12-30"},"released":5},
+    {"id":"RC2-HT0005","version":1,"status":"released","kind":"interview","situations":["dodged"],"voices":[],"speakers":["dana"],"text":"I noticed you didn't answer. The people listening noticed too.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"host-taste-001"},"review":{"by":"weaponxd253","date":"2026-12-30"},"released":5},
+    {"id":"RC2-HT0006","version":1,"status":"released","kind":"interview","situations":["dodged"],"voices":[],"speakers":["dana"],"text":"You're allowed to say you'd rather not talk about it. I'd respect that more.","eraFrom":1984,"eraTo":null,"regions":[],"source":{"kind":"ai-assisted","batch":"host-taste-001"},"review":{"by":"weaponxd253","date":"2026-12-30"},"released":5}
+  ]
+}

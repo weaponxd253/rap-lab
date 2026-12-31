@@ -50,6 +50,12 @@ test('before the internet, what you said on a small show stays with that show',(
 });
 test('every host has their own way of taking an answer, in every year they\'re on air',()=>on(()=>{
   for(const [year,hosts]of [[1986,['ray','mook','kai','danny','dana']],[2015,['ray','mook','kai','danny','dana','tasha']]])for(const h of hosts)
-    for(const a of [{approach:'witty',success:true},{approach:'bold',success:true},{approach:'story',success:true},{approach:'vision',success:true},{approach:'story',success:false},{approach:'shots',success:true,disliked:true},{approach:'bold',success:true,caught:'The Drop'}]){const t=D.onAnswer(career(year),h,a);assert.ok(t,`${year} ${h} ${JSON.stringify(a)}`);assert.doesNotMatch(t,/[{}]/);}
+    for(const a of [{approach:'witty',success:true},{approach:'bold',success:true},{approach:'story',success:true},{approach:'vision',success:true},{approach:'story',success:false},{approach:'dismiss',trait:h==='kai'||h==='mook'?'professional':h==='ray'||h==='dana'?'controversial':'mysterious',success:true,disliked:true},{approach:'bold',success:true,caught:'The Drop'}]){const t=D.onAnswer(career(year),h,a);assert.ok(t,`${year} ${h} ${JSON.stringify(a)}`);assert.doesNotMatch(t,/[{}]/);}
 }));
 test('with no lines written, the hosts say what they always said',()=>{D.install([]);const s=career();s.actionsLeft=7;I.startInterview(s,'corner',half);const r=I.answer(s,0,half);assert.ok([...I.HOSTS.ray.good,...I.HOSTS.ray.bad].some(t=>r.reply.includes(t.slice(0,12)))||r.reply.length>5);});
+test('Danny and Tasha tell a humble answer from a dodge',()=>on(()=>{
+  const by=id=>drafts.find(e=>e.id===id).text;
+  for(const [h,humble,dodge]of [['danny','RC2-IR0071','RC2-IR0072'],['tasha','RC2-IR0074','RC2-IR0073']]){
+    assert.equal(D.onAnswer(career(),h,{approach:'credit',trait:'humble',success:true,disliked:true}),by(humble));
+    assert.equal(D.onAnswer(career(),h,{approach:'deflect',trait:'mysterious',success:true,disliked:true}),by(dodge));}
+}));
