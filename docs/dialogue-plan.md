@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 411 were approved and released by December 31, 2026 (123 from producers, 107 for interviews, 48 from rivals, 53 from friends and 80 from fans), and the other 146 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 449 were approved and released by December 31, 2026 (123 from producers, 107 for interviews, 48 from rivals, 53 from friends, 80 from fans and 38 from label heads and Julian), and the other 124 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -55,7 +55,7 @@ Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing mos
 | Late nights that aren't | The late-night lines play on every third song, whatever the time. |
 | The same rival every time | Offers to work together only look at the first rival on the list who fits, usually King Dre. He was asked again and again with nothing left to say. |
 | Two lines nobody can hear | No moment in the game asks for the grudging-respect lines from rivals. |
-| One manager | Only Julian Hale has manager lines. |
+| One manager | Only Julian Hale had manager lines. Ray Voss has 16 drafts since. |
 | Kai Reyes never opens a show | Only the first host does. |
 | Five producers with no profile | Mara Vale, Damon Daylight, Malik Redline, Jules Low Tide and Imani Offgrid aren't in `voice.js`. It falls back to the voice of a fan for them. |
 | Traits that miss | The picker sees Saint only as "blunt", so he can't say four lines that suit him best. Ray, Mack Ellis and Marcus Reid have the same gap. |
@@ -260,6 +260,16 @@ All 25 host openings are approved and released (December 30, 2026, by weaponxd25
 - **Why you're there comes first.** After a comeback, a hit, a new sound or a quiet spell, the show often starts with a question about it (`leadWith` in `interview.js`). News comes before that: a scandal, something you said on record, a rival or a feud. This doesn't depend on which lines are released, and uses no game dice.
 - **What has to be true.** "You had a sound that worked" needs three releases before the change, with a hit or two good reviews among them, in another genre. "I hear trap in the new work" needs that work to be out. "Who was that about?" needs an answer that pointed at somebody without a name. After a hit, the host names the hit and not whatever came out last.
 - **Quotes.** Quotation marks inside your answer become single ones.
+
+### Label and manager
+
+All 38 lines from label heads and Julian are approved and released (December 31, 2026, by weaponxd253). Ray Voss has 16 drafts of his own (`executives/voss-001.json`), waiting for review: he says nothing until they're approved.
+
+- **New things first, nothing twice inside four years** (`bossSays`), whoever says it.
+- **Only whoever has the job.** A line keeps who said it (`by`), so when somebody takes over a label the old head's messages stay under their own name, can't be answered any more, and the new one waits two months before telling you how you're doing. A fired manager's last message can't be answered either.
+- **What they claim is checked:** `their-single`, `backed-you` (they won you the priority or a bigger budget, in the last two years, and it was them), `fallen`, `quarter-open`, `big-seller`, `newest-hit`, `sharp-words` and `their-watch` (what you said started arguments, and you were on their label at the time), `signed-you`, `flat-year`, `earning`, `first-year-manager`, `year-together` and `growing`.
+- **One worry at a time.** A friend and your manager each say you look tired at most once a year, and never within half a year of each other (`mayWorry`).
+- **Two managers, two ways to be right.** Julian looks after you and the long run. Voss talks leverage, price and risk, books bigger rooms, and takes more than he said.
 
 ### Fans
 

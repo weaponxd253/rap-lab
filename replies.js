@@ -81,7 +81,7 @@ function feel(state,who,give,note){
 
 // What you could say to this line now: [{id,label,detail,blocked}], or none.
 export function options(state,line){
-  if(!REPLY.on||state.ended||!line||line.reply||state.month-line.month>FRESH||!line.from)return [];
+  if(!REPLY.on||state.ended||!line||line.reply||state.month-line.month>FRESH||!line.from||!Dialogue.current(state,line))return [];
   return (SAY[`${line.kind}:${line.situation}`]??[]).filter(id=>{const p=REPLIES[id].promise;return !p||!promiseBlocked(state,line.from,p);})
     .map(id=>{const x=REPLIES[id],tired=x.warm&&id!=='stand'&&warmth(state,line.from)>=WARM;return {id,label:x.label,detail:tired&&!x.tells?'They know by now. It won\'t change anything this year.':typeof x.detail==='function'?x.detail(state):x.detail};});
 }

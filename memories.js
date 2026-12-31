@@ -16,7 +16,7 @@ const together=(s,test)=>released(s).filter(x=>s.month-x.releasedMonth>=12&&test
 const hit=x=>x.breakout||(x.critic??0)>=82;
 // The last round with each rival, once it has had time to settle.
 const rounds=(s,winner)=>CAST.flatMap(r=>{const x=s.rivals?.rel?.[r.id]?.rounds?.at(-1);return x&&x.winner===winner&&s.month-x.month>=4?[{key:`round:${r.id}:${x.month}`,month:x.month,public:true,of:r.id,round:x,vars:{rival:r.name,ago:ago(s.month-x.month)}}]:[];});
-const quotes=s=>(s.media?.press??[]).filter(p=>p.quote&&p.quote.length<=110&&SHOWS[p.outlet]&&s.month>p.month&&s.month-p.month<=18).map(p=>{const [show,hosts,small]=SHOWS[p.outlet];return {key:`quote:${p.outlet}:${p.month}`,month:p.month,public:true,small:!!small,outlet:p.outlet,who:hosts,said:p.quote,vars:{quote:q(p.quote),show}};});
+const quotes=s=>(s.media?.press??[]).filter(p=>p.quote&&p.quote.length<=110&&SHOWS[p.outlet]&&s.month>p.month&&s.month-p.month<=18).map(p=>{const [show,hosts,small]=SHOWS[p.outlet];return {key:`quote:${p.outlet}:${p.month}`,month:p.month,public:true,small:!!small,outlet:p.outlet,who:hosts,said:p.quote,sharp:p.sharp??(SOMEBODY.includes(p.quote)||(s.media.sparks??[]).some(x=>x.say===p.quote&&x.month===p.month)),vars:{quote:q(p.quote),show}};});
 // Answers that point at somebody without naming them. Anything else, or anything with a name in it, isn't worth asking "who?" about.
 export const SOMEBODY=['A fluke? Tell them to drop something. I\'ll wait.','Funny. The people saying that have three writers on every song.','Anybody who needs a ghostwriter to say "hello." They know who they are.','Lost a couple of friends. Found out who the real ones were.'];
 // A writer nobody has been told about. Theirs to know, and the producers' who were in the room.

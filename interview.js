@@ -419,7 +419,7 @@ export function finish(state,freestyle=null,random=Math.random){
   state.stats.interviews=(state.stats.interviews??0)+1;
   const headline=headlineFor(state,o,p,freestyle,viral);
   const entry={month:state.month,outlet:o.id,headline,landed:Math.round(landed*100),fans,streams,freestyle:freestyle?.grade??null,viral,
-    quote:best(p.answers)?.say??null};
+    quote:best(p.answers)?.say??null,...(sharp(p.answers)?{sharp:true}:{})};
   media.press.unshift(entry);media.press.length=Math.min(media.press.length,40);
   OnRecord.note(state,o.id,p.answers);
   Press.onInterview(state,entry,p.answers,o.name);
@@ -428,6 +428,8 @@ export function finish(state,freestyle=null,random=Math.random){
   state.pendingInterview=null;
   return {...entry,hype:round1(state.hype-before.hype),respect:round1(state.respect-before.respect),answers:p.answers,image:image(state)};
 }
+// Whether the line people will quote is one that starts arguments: a shot, a side taken, or something meant to stir.
+const sharp=answers=>{const a=best(answers);return !!a&&(a.trait==='controversial'||['shots','side'].includes(a.approach)||!!a.rival||!!a.feud);};
 const best=answers=>[...answers].sort((a,b)=>(b.success-a.success)||(b.hype+b.respect)-(a.hype+a.respect))[0];
 function headlineFor(state,o,p,freestyle,viral){
   const name=state.build.name.trim()||'THE UNKNOWN';
