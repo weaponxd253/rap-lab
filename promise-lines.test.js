@@ -34,7 +34,7 @@ test('what you told them comes back as you told it',()=>using(()=>{
   const none=career();D.ensure(none).promises=[];none.dialogue.told=[];Replies.monthly(none);assert.ok(!none.dialogue.lines.some(l=>l.situation==='asked-after'));
 }));
 test('questions about who wrote it are only mentioned when there have been some, or none',()=>{
-  const s=career();s.songs[0].lyricDraft={sections:[],hires:[{id:'h1',writerId:'ezra-vance',kind:'full',credited:false}]};s.songs[0].beat={id:'q',producer:'otis'};
+  const s=career();s.songs[0].lyricDraft={sections:[],hires:[{id:'h1',writerId:'ezra-vance',kind:'full',credited:false}]};s.songs[0].beat={id:'q',producer:'otis'};s.songs[0].producerCredits=[{producerId:'otis',name:'Otis Grant',role:'producer'}];
   const m=async()=>import('./memories.js');return m().then(M=>{const at=(f,k)=>{s.writers={...s.writers,secrets:{h1:f}};return M.MEMORIES[k].all(s)[0];},ok=(k,mem)=>!!mem&&D.holds(s,get(k),{memory:mem});
     assert.equal(ok('MM0041',at({},'secret-kept')),true);assert.equal(ok('MM0041',at({calm:true},'secret-kept')),false,'somebody did ask once');assert.equal(ok('MM0045',at({},'secret-room')),false);assert.equal(ok('MM0045',at({warned:39},'secret-room')),true);assert.equal(ok('MM0045',at({calm:true},'secret-room')),false);});
 });

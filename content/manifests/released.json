@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "date": "2026-12-31",
   "entries": {
     "RC2-TB0001": {
@@ -5785,6 +5785,66 @@
       "version": 1,
       "hash": "859f0590",
       "release": 13
+    },
+    "RC2-MM0038": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "6e05ddae",
+      "release": 14
+    },
+    "RC2-MM0039": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "c55ee0cc",
+      "release": 14
+    },
+    "RC2-MM0040": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "993bbef8",
+      "release": 14
+    },
+    "RC2-MM0041": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "410aabda",
+      "release": 14
+    },
+    "RC2-MM0042": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "a15bd7e1",
+      "release": 14
+    },
+    "RC2-MM0043": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "ccd724cf",
+      "release": 14
+    },
+    "RC2-MM0044": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "ce384b60",
+      "release": 14
+    },
+    "RC2-MM0045": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "9ddedcdd",
+      "release": 14
+    },
+    "RC2-MM0046": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "d0c4e032",
+      "release": 14
+    },
+    "RC2-MM0047": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "c4e0b727",
+      "release": 14
     }
   }
 }

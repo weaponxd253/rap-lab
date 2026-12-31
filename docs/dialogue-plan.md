@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 465 were approved and released by December 31, 2026 (123 from producers, 107 for interviews, 48 from rivals, 53 from friends, 80 from fans, 38 from label heads and Julian and 16 from Voss), and the other 108 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 475 were approved and released by December 31, 2026 (123 from producers, 107 for interviews, 48 from rivals, 53 from friends, 80 from fans, 38 from label heads and Julian, 16 from Voss and 10 about secret writers), and the other 98 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -271,12 +271,21 @@ All 38 lines from label heads and Julian are approved and released (December 31,
 - **One worry at a time.** A friend and your manager each say you look tired at most once a year, and never within half a year of each other (`mayWorry`).
 - **Two managers, two ways to be right.** Julian looks after you and the long run. Voss talks leverage, price and risk, books bigger rooms, and takes more than he said. He only says you can walk away now if your hand (`leverage.js`) was under 60, "A power", six months ago and is over it today, by 5 or more, with a year's money in the bank and him there the whole time (`stronger-hand`; it goes first, since the moment passes, and doesn't wait for 100,000 fans; seven months are kept in `state.dialogue.hand`). He only asks to spend when you could pay for a real campaign three times over (`can-spend`).
 
+### Secret writers
+
+All 10 are approved and released (December 31, 2026, by weaponxd253). They're only ever in your phone.
+
+- **Four stages** (`secretStage` in `memories.js`), worked out from the song and never stored: quiet, asking (somebody is asking in private), talk (it's public, not proved) and out. Keeping-quiet lines need quiet. Being-asked lines need asking, about that song and that writer. While it's talk nobody writes to you. Once one writer on a song is out, nobody keeps a secret about it.
+- **Who says it.** A writer who trusts you less than 25 (where the game has them start talking) or resents you, a producer you've fallen out with, and anybody you're arguing over money with (`disputes.js`) promises nothing: `good-terms`, `nothing-owed`. Writers are always paid in full before they start, so for now only a producer can have that argument.
+- **A producer was there** if they're credited on the record you made, not if you only own their beat. One whose slip started the talk doesn't promise to keep quiet about it.
+- **What they say while it's quiet** isn't heard twice in four years, whoever says it. A call to say somebody is asking is never held back for that.
+- MM0041 needs that nobody ever asked, in private or in public. MM0045 needs that somebody is asking now. MM0046 needs that you weren't the one who said it. MM0047 needs a signed agreement.
+
 ### Follow-ups
 
 - **A line can follow another.** `follows` on a kept or broken promise names what they said when you made it. Only the same person, about that same promise, can say it, and then it goes first: "I'm writing it on the wall. In pen." (AN0036), and a year on "I'm erasing it off the wall" (AN0046). The two have to be released together.
 - **A promise is to a person.** If the label head or manager you promised has gone, nobody else holds you to it.
 - **What you told them comes back as you told it** (AN0056 to AN0059): the words are saved with it (`told`), from the same person, once, four to ten months later, and not if you've fallen out since.
-- **Secret writers:** MM0041 needs that nobody ever asked (`never-asked`), MM0045 that somebody is asking now (`being-asked`).
 - **The Underground's bartender** has been there eleven years. Reggie only talks about going over when you did an encore (`went-over`).
 
 ### Fans
