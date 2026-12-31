@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 331 were approved and released on December 30, 2026 (123 from producers, 107 for interviews, 48 from rivals and 53 from friends), and the other 226 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 411 were approved and released by December 31, 2026 (123 from producers, 107 for interviews, 48 from rivals, 53 from friends and 80 from fans), and the other 146 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -260,6 +260,17 @@ All 25 host openings are approved and released (December 30, 2026, by weaponxd25
 - **Why you're there comes first.** After a comeback, a hit, a new sound or a quiet spell, the show often starts with a question about it (`leadWith` in `interview.js`). News comes before that: a scandal, something you said on record, a rival or a feud. This doesn't depend on which lines are released, and uses no game dice.
 - **What has to be true.** "You had a sound that worked" needs three releases before the change, with a hit or two good reviews among them, in another genre. "I hear trap in the new work" needs that work to be out. "Who was that about?" needs an answer that pointed at somebody without a name. After a hit, the host names the hit and not whatever came out last.
 - **Quotes.** Quotation marks inside your answer become single ones.
+
+### Fans
+
+All 80 fan lines are approved and released (December 31, 2026, by weaponxd253).
+
+- **New things first, and no repeats for four years.** `feedSays` picks a post you've never read over any you have, and `FEED_AGAIN` keeps a line away for 48 months.
+- **One ordinary post a release.** Where you are now comes first (a new sound, repeating yourself, a slump); otherwise it's love or the talk of the town. A comeback is said once on top of that, with or without a new release, and a record's tenth birthday is never crowded out.
+- **What a post claims is checked** (`CHECKS` in `dialogue.js`), from what the career already keeps: `moving`, `words-land` and `for-dancing` read the song's profile, theme and tone; `same-sound` compares it with the six before it; `influence` counts artists who named you; `well-ordered` and `holds-together` are the album's sequencing and cohesion; `loud-crowd` is the show's own crowd meter; `long-gone` is two years away.
+- **People and noise are two numbers.** `live.last.people` is how many came and `live.last.crowd` is how loud they were, out of 100. `half-empty`, `small-room` and `tiny-room` count people.
+- **"Global / Other" is not a city.** Lines with `{city}` wait for a hometown that has a name, and lines written for a region are only said in it. London and Toronto used to get New York's.
+- **Before 1990** the posts are word on the street, on the Scene page. They used to be written and never shown.
 
 ### Friends
 

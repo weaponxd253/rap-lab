@@ -129,7 +129,7 @@ export function startCareer(build,{ambition='balanced',artistId='draft',startYea
     fans:0,hype:5,respect:10,loyalty:40,cash:DIFFICULTIES[difficulty]?.cash??START_CASH,energy:100,week:0,actionsLeft:ACTIONS_PER_WEEK,showsThisMonth:0,monthsBroke:0,nextSongId:1,
     songs:[],log:[],pendingShow:false,ended:null,legacy:null,
     stats:{peakFans:0,peakRespect:10,lifetimeStreams:0,earnings:0,releases:0,shows:0,breakouts:0,releaseYears:[],bestGrade:null}};
-  addLog(state,`Day one. ${build.name.trim()||'THE UNKNOWN'} sets up in a bedroom studio in ${build.scene}, ${firstYear}.`,'info');
+  addLog(state,`Day one. ${build.name.trim()||'THE UNKNOWN'} sets up in a bedroom studio in ${build.scene.includes('/')?'the city':build.scene}, ${firstYear}.`,'info');
   Seasons.ensure(state);Tech.ensure(state);
   state.build.era=E.eraOf(firstYear);
   Music.ensure(state);Arc.ensure(state);Books.ensure(state);
@@ -585,7 +585,7 @@ export function finishShow(state,result,random=Math.random,terms=null){
   const {venue,met}=terms?.where?{venue:{id:terms.where.id,name:terms.where.name},met:null}:Live.onShow(state,crowd,result.grade);
   const played=Live.afterShow(state,set);   // the set's songs played live once more
   // A night played with a set (show.js): what the room felt, for the venue's last-show note.
-  if(result.set)Live.ensure(state).last={month:state.month,venue:venue.id,where:venue.name,grade:result.grade,crowd:result.crowd,songs:result.set.length,encore:result.encore,simulated:!!result.simulated};
+  if(result.set)Live.ensure(state).last={month:state.month,venue:venue.id,where:venue.name,grade:result.grade,crowd:result.crowd,people:crowd,songs:result.set.length,encore:result.encore,simulated:!!result.simulated};
   // A big room with a set: a flop is news, and so is the night after it (18L).
   if(result.set&&crowd>=BIG_ROOM&&!terms?.where){
     if(result.grade==='D')Press.event(state,'show',{flop:true,venue:venue.name,crowd:crowd.toLocaleString('en-US')});

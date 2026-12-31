@@ -107,7 +107,7 @@ function article(state,s){
 function artist(state,id){
   if(id==='you'){
     const p=Charts.profile(state),d=Charts.discography(state),s=site(state,'me');
-    return {url:'artist/you',site:s,title:you(state),blocks:[{h:you(state)},{p:`${state.build.scene} · ${state.deal?'Signed':'Independent'}`},
+    return {url:'artist/you',site:s,title:you(state),blocks:[{h:you(state)},{p:`${state.build.scene.includes('/')?'':`${state.build.scene} · `}${state.deal?'Signed':'Independent'}`},
       {rows:[['Fans',p.fans],['Releases',p.releases],['Albums',p.albums],['Respect',p.respect],...(p.followers!=null?[['Followers',p.followers]]:[])]},
       {h:'Music'},d.length?{links:d.map(x=>({label:x.title,url:x.kind==='album'?`release/album/${albumId(state,x.title)}`:`release/song/${songId(state,x.title)}`,sub:`${x.kind==='album'?'Album':'Single'} · critics ${x.critic??'—'}`,month:x.month}))}:{p:'Nothing out yet.'},
       ...newsAbout(state)]};

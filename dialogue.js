@@ -12,6 +12,8 @@ import {relationship} from './producer-relations.js';
 import {label as labelOf,execOf} from './labels.js';
 import {person,head} from './industry.js';
 import {venue as room} from './live.js';
+import {ENCORE_AT} from './show.js';
+import {dnaOf,themeFamily,toneFamily} from './song-dna.js';
 import {writer as writerOf} from './writer-data.js';
 import {COUNT,MEMORIES,recall} from './memories.js';
 import FACTS,* as Studio from './studio-facts.js';
@@ -62,6 +64,18 @@ const sessions=(s,id)=>s.songs.filter(x=>x.status!=='written'&&x.beat?.producer=
 // The round a rival is talking about: the one they remember, or the last you two had. Either of you can lose by never answering.
 const lastRound=(s,c)=>c.memory?.round??s.rivals?.rel?.[c.speaker]?.rounds?.at(-1)??null;
 const lastNight=(s,months)=>s.live?.last&&s.month-s.live.last.month<=months?s.live.last:null;
+// The show they're talking about, when it was yours and tonight's. `people` came; `crowd` is how loud they were, out of 100.
+const tonight=(s,c)=>{const n=lastNight(s,0);return n&&n.where===c.venue?n:null;};
+// What the song is made of (song-dna.js). An older song without a profile gets one worked out, never saved.
+const dna=(s,x)=>x?.dna?.attributes??dnaOf(s,x);
+const moving=(s,x)=>!!x&&x.type!=='diss'&&(dna(s,x).emotional>=72||['struggle','bonds'].includes(themeFamily(x))&&['inward','warm'].includes(toneFamily(x)));
+// How like the six before it a record sounds, 0 to 1: genre, kind of song, direction, producer and profile.
+const alike=(s,x)=>{if(!x)return 0;const b=s.songs.filter(q=>q.status==='released'&&q.id!==x.id).sort((p,q)=>p.releasedMonth-q.releasedMonth||p.id-q.id).slice(-6);return b.length<3?0:b.reduce((n,q)=>n+Arc.likeness(x,q),0)/b.length;};
+// Months you were gone before you came back: out of the conversation, or with nothing out. Older saves only say it in words.
+function goneFor(s){
+  const h=s.arc?.history?.findLast(x=>x.kind==='resurgence'),said=Number(/^After (\d+) years/.exec(h?.text??'')?.[1]??0),m=s.songs.filter(x=>x.status==='released').map(x=>x.releasedMonth).sort((a,b)=>b-a);
+  return Math.max(h?h.away??(said>=3?said*12-6:0):0,m.length>1&&s.month-m[0]<=3?m[0]-m[1]:0);
+}
 export const CHECKS={
   'sales-good':['The last record sold above plan',s=>(s.deal?.lastRatio??0)>=1],
   'sales-low':['The last record sold below plan',s=>(s.deal?.lastRatio??1)<.9],
@@ -73,8 +87,8 @@ export const CHECKS={
   'coming-up':['Fewer than 100,000 fans',s=>s.fans<1e5],
   'not-famous':['Fewer than 20,000 fans',s=>s.fans<2e4],
   'three-years':['Three years in or more',s=>s.month>=36],
-  'half-empty':['A show in the last six months was half empty',s=>{const n=lastNight(s,6),v=n&&room(n.venue);return !!v&&n.crowd*2<=v.max;}],
-  'small-room':['The room held 3,000 or fewer',s=>(lastNight(s,1)?.crowd??Infinity)<=3000],
+  'half-empty':['A show in the last six months was half empty',s=>{const n=lastNight(s,6),v=n&&room(n.venue);return !!v&&n.people!=null&&n.people*2<=v.max;}],
+  'small-room':['The room held 3,000 or fewer',s=>(lastNight(s,1)?.people??Infinity)<=3000],
   'sold-shirts':['You have sold merch',s=>(s.merch?.sold??0)>0],
   'had-press':['Three interviews or more',s=>(s.media?.press?.length??0)>=3],
   'been-here':['You have been on this show before',(s,c)=>!!c.outlet&&(s.media?.press??[]).some(p=>p.outlet===c.outlet)],
@@ -90,6 +104,23 @@ export const CHECKS={
   'on-record':['The round was songs, not a live battle',(s,c)=>{const x=lastRound(s,c);return !!x&&x.by!=='battle';}],
   'have-record':['You have a record out',s=>s.songs.some(x=>x.status==='released')],
   'no-song-together':['You two have never made a song together',(s,c)=>!s.songs.some(x=>x.feature?.id===c.speaker)],
+  'loud-crowd':['The crowd was loud enough to call you back out',(s,c)=>(tonight(s,c)?.crowd??0)>=ENCORE_AT],
+  'moving':['The song means something: an emotional record, or heavy words said gently',(s,c)=>moving(s,c.song)],
+  'words-land':['A moving song with strong words',(s,c)=>moving(s,c.song)&&(dna(s,c.song).lyrical>=75||dna(s,c.song).narrative>=70)],
+  'for-dancing':['A song a wedding could dance to',(s,c)=>{if(!c.song||c.song.type==='diss'||themeFamily(c.song)==='struggle'||toneFamily(c.song)==='inward')return false;const d=dna(s,c.song);return d.energy>=50&&(d.hook>=65||d.melodic>=70);}],
+  'same-sound':['The last few records sound alike',(s,c)=>alike(s,c.song)>=.6],
+  'influence':['Three artists have named you as an influence',s=>(s.artistry?.influence??[]).filter(x=>x.from==='player').length>=3],
+  'well-ordered':['The running order is strong',s=>(s.albums?.at(-1)?.marks?.sequencing??0)>=90],
+  'holds-together':['The album holds together as one piece',s=>(s.albums?.at(-1)?.cohesion?.score??0)>=72],
+  'long-gone':['Two years or more out of the conversation, or with nothing out, before this',s=>goneFor(s)>=24],
+  'fans-20k':['20,000 fans or more',s=>s.fans>=2e4],
+  'fans-100k':['100,000 fans or more',s=>s.fans>=1e5],
+  'was-big':['You once had 100,000 fans',s=>Math.max(s.stats?.peakFans??0,s.fans)>=1e5],
+  'well-liked':['The song is a hit, or critics gave it 70 or more',(s,c)=>!!c.song&&(!!c.song.breakout||(c.song.critic??0)>=70)],
+  'good-album':['Critics gave the album 70 or more',s=>(s.albums?.at(-1)?.critic??0)>=70],
+  'not-a-diss':['The song isn\'t a diss track',(s,c)=>!!c.song&&c.song.type!=='diss'],
+  'tiny-room':['The crowd was 500 or fewer',(s,c)=>(tonight(s,c)?.people??Infinity)<=500],
+  'holds-in-hand':['Records come out on vinyl, tape or CD this year',s=>E.physical(E.year(s))],
   'first-year-done':['A year in or more',s=>s.month>=12],
   'first-deal':['It is your first deal',s=>!!s.deal&&!s.pastDeals?.length],
   'on-a-copy':['Records came out on vinyl, tape or CD the year it was released',(s,c)=>c.memory?.month!=null&&E.physical(s.startYear+Math.floor(c.memory.month/12))],
@@ -123,13 +154,13 @@ export async function load({fetcher=globalThis.fetch,location=globalThis.locatio
 // Said where anybody can hear it. Nothing secret is ever said there.
 export const ON_AIR=['fans','social','interview'];
 export const RAISED=80;   // how many things people have already brought up are kept, so nobody tells the same story twice
-export const KEEP=60,REST=12,QUIET=24,SAME=30;   // months before a line is heard again, from a crowd, and from the same person
-export const FRIENDS=['friends','turns'];
+export const KEEP=60,REST=12,QUIET=24,SAME=30,FEED_AGAIN=48;   // months before a line is heard again, from a crowd, and from the same person; and in the feed
+export const FRIENDS=['friends','turns'],FEED=['fans','social'];
 export function ensure(state){const d=state.dialogue??={version:1};d.used??={};d.lines??=[];d.nextId??=1;d.raised??=[];
-  d.heard??=[...new Set(d.lines.filter(x=>FRIENDS.includes(x.kind)).map(x=>x.id))];return d;}   // what friends have said, for good: new things first
+  d.heard??=[...new Set(d.lines.filter(x=>FRIENDS.includes(x.kind)||FEED.includes(x.kind)).map(x=>x.id))];return d;}   // what friends and fans have said, for good: new things first
 export function names(state,ctx={}){
   const released=state.songs.filter(s=>s.status==='released'),song=ctx.song??released.at(-1),old=released.find(s=>s!==song&&state.month-s.releasedMonth>=36&&(s.critic??0)>=70),q=t=>t&&`"${t}"`;
-  const all={stage:state.build.name?.trim(),producer:ctx.producer&&producerOf(ctx.producer)?.short,rival:ctx.rival&&rival(ctx.rival)?.name,song:q(song?.title),album:q(state.albums?.at(-1)?.title),city:state.build.scene,label:state.deal&&labelOf(state.deal.label)?.short,
+  const all={stage:state.build.name?.trim(),producer:ctx.producer&&producerOf(ctx.producer)?.short,rival:ctx.rival&&rival(ctx.rival)?.name,song:q(song?.title),album:q(state.albums?.at(-1)?.title),city:state.build.scene?.includes('/')?null:state.build.scene,label:state.deal&&labelOf(state.deal.label)?.short,
     manager:state.manager&&C.managerShort(state),venue:ctx.venue??state.live?.last?.where,years:state.month>=24?COUNT[Math.floor(state.month/12)]??String(Math.floor(state.month/12)):null,genre:Music.GENRES[song?.musicReception?.genre]?.label.toLowerCase(),fans:state.fans>=1000?short(state.fans):null,old:q(old?.title),direction:state.arc?.bet?.label?.toLowerCase(),score:song?.critic!=null?String(song.critic):null,told:ctx.told,...ctx.vars};
   return Object.fromEntries(Object.entries(all).filter(([,v])=>v));
 }
@@ -144,11 +175,11 @@ export function eligible(entry,state,{kind,situation,speaker=null,region=null,bo
 export const leads=(entry,ctx)=>!entry.leads||ctx.lead!=null&&entry.leads.some(id=>id==='any'||(id==='same'?ctx.memory?.said!=null&&ctx.asked?.(ctx.memory.said)===ctx.lead:id===ctx.lead&&(id!=='rival'||!ctx.memory?.of||ctx.memory.of===ctx.rival)&&(id!=='breakout'||!ctx.memory||ctx.memory.key===ctx.big)));
 // Everything they could say right now, and how well each line suits them.
 function pool(state,kind,situation,{speaker=null,region=null,bond=50,skill=50,...ctx}={}){
-  const d=ensure(state),known=names(state,ctx),who=personOf(state,speaker),traits=traitsOf(who),place=region??producerOf(speaker)?.marketId??Music.hometown(state).id,now=state.month;
+  const d=ensure(state),known=names(state,ctx),who=personOf(state,speaker),traits=traitsOf(who),place=region??producerOf(speaker)?.marketId??Music.region(state.build.scene)?.id,now=state.month;
   // What they could bring up, newest first, less what they already have.
   const cache={},memory=e=>e.about?(cache[e.about]??=recall(state,e.about,who,{onAir:ON_AIR.includes(kind),outlet:ctx.outlet,song:ctx.song}).filter(m=>!d.raised.includes(`${who}|${m.key}`))).find(m=>holds(state,e,{...ctx,speaker:who,memory:m}))??false:null;
   return entries.map(e=>{if(e.kind!==kind||!e.situations.includes(situation)||e.once&&d.heard.includes(e.id))return null;const m=memory(e);if(e.about&&!m||personal(e)&&Studio.toldBefore(state,who,e.id)||!eligible(e,state,{kind,situation,speaker,region:place,bond,known:{...known,...m?.vars},ctx:{...ctx,memory:m||null}}))return null;
-    const last=d.used[e.id],mine=d.used[`${speaker}|${e.id}`];if(last!=null&&now-last<(speaker?REST:QUIET)||mine!=null&&now-mine<SAME)return null;
+    const at=d.used[e.id],last=now-at>SAME?null:at,mine=d.used[`${speaker}|${e.id}`];if(last!=null&&now-last<(speaker?REST:QUIET)||mine!=null&&now-mine<SAME)return null;
     const suits=(e.voices??[]).filter(t=>traits.includes(t)).length;if(e.voices?.length&&speaker&&traits.length&&!suits)return null;
     return {e,m,speaker,situation,vars:{...known,...m?.vars},w:1+suits*2+(e.speakers?.length?4:0)+(e.regions?.length?2:0)+(e.bond?1:0)+placeholders(e.text).length*.3+(e.level?1-Math.abs(e.level-skill)/100:0)-(last!=null?.6:0)};}).filter(Boolean);
 }
@@ -159,15 +190,15 @@ export function pick(state,kind,situation,ctx={}){
 }
 function utter(state,{e,m,speaker,situation,vars:all}){
   const d=ensure(state),who=personOf(state,speaker),now=state.month,kind=e.kind;
-  d.used[e.id]=now;if(speaker)d.used[`${speaker}|${e.id}`]=now;for(const k in d.used)if(now-d.used[k]>SAME)delete d.used[k];
+  d.used[e.id]=now;if(speaker)d.used[`${speaker}|${e.id}`]=now;for(const k in d.used)if(now-d.used[k]>FEED_AGAIN)delete d.used[k];
   const vars=Object.fromEntries(placeholders(e.text).map(v=>[v,all[v]]));
   if(m){d.raised.push(`${who}|${m.key}`);d.raised.splice(0,Math.max(0,d.raised.length-RAISED));}
   if(personal(e))Studio.told(state,d,who,e.id);
-  if((e.once||FRIENDS.includes(kind))&&!d.heard.includes(e.id))d.heard.push(e.id);
+  if((e.once||FRIENDS.includes(kind)||FEED.includes(kind))&&!d.heard.includes(e.id))d.heard.push(e.id);
   return {id:e.id,vars,kind,situation,speaker};
 }
 export const render=line=>{const e=byId.get(line.id);return e?e.text.replace(PLACEHOLDER,(_,v,at)=>{let x=line.vars[v]??'';if(v==='quote'&&/^ [a-z]/.test(e.text.slice(at+7)))x=x.replace(/\.(['’]?)"$/,'$1"');   // no full stop when their sentence goes on
-  return x&&at===0&&v==='years'?x[0].toUpperCase()+x.slice(1):x;}):null;};
+  return x&&/(^|[.?!] )$/.test(e.text.slice(0,at))&&['years','direction','genre'].includes(v)?x[0].toUpperCase()+x.slice(1):x;}):null;};
 function keep(state,line,extra={}){if(!line)return null;const d=ensure(state),x={n:d.nextId++,month:state.month,...line,...extra};d.lines.push(x);d.lines.splice(0,Math.max(0,d.lines.length-KEEP));return x;}
 // One line from somebody, kept: what replies.js uses.
 export function speak(state,kind,situation,from,ctx={},extra={}){return entries.length?keep(state,pick(state,kind,situation,{speaker:from,...(producerOf(from)?{producer:from}:{}),...ctx}),{from,...extra}):null;}
@@ -191,12 +222,26 @@ export function onRecorded(state,song,{session=null}={}){
 }
 // Listeners, after a release. They show up in the feed.
 export function onReleased(state,song,{album=false}={}){
-  const a=state.arc??{},situation=a.resurgences&&a.history?.at(-1)?.kind==='resurgence'&&state.month-a.history.at(-1).month<3?'comeback':a.bet&&['open','connected'].includes(a.bet.status)&&state.month-a.bet.month<12?'new-direction':repeating(state)?'repeating':(a.moment??72)<45?'slump':(song.critic??0)>=70?'love':null;
-  if(situation)keep(state,pick(state,'fans',situation,{song}),{where:'feed'});
-  if(quiet(state,'social',2))keep(state,pick(state,'social',album?'album':'release',{song}),{where:'feed'});
+  const a=state.arc??{},situation=a.bet&&['open','connected'].includes(a.bet.status)&&state.month-a.bet.month<12?'new-direction':repeating(state)?'repeating':(a.moment??72)<45?'slump':(song.critic??0)>=70?'love':null;
+  welcomeBack(state,song);
+  // One post a release. What it says about where you are comes first; otherwise somebody loves it, or it's all over town.
+  const town=quiet(state,'social',2)&&['social',album?'album':'release'],love=['fans','love'],turn=album||V.seeded(`post:${state.artistId??''}:${song.id}`)()<.5;
+  feedSays(state,(situation&&situation!=='love'?[['fans',situation],town]:situation?turn?[town,love]:[love,town]:[town]).filter(Boolean),{song});
+}
+// Coming back is its own moment: said once, on top of whatever the record gets, and even when an old song did it for you.
+function welcomeBack(state,song){
+  const h=state.arc?.history?.findLast(x=>x.kind==='resurgence');if(!h||state.month-h.month>=3||!since(state,'comeback',12))return null;
+  return feedSays(state,[['fans','comeback']],{song});
+}
+// Fans post something you've never read before anything you have, and nothing comes back for four years: a stranger's story
+// under somebody else's name gives the game away.
+export function feedSays(state,tries,ctx={}){
+  const d=ensure(state),lists=tries.map(([kind,s])=>pool(state,kind,s,ctx).filter(x=>!(state.month-d.used[x.e.id]<FEED_AGAIN)));
+  const list=lists.map(l=>l.filter(x=>!d.heard.includes(x.e.id))).find(l=>l.length)??lists.find(l=>l.length);
+  return list?keep(state,utter(state,toss(state,list,`${list[0].e.kind}:${list[0].situation}:feed`)),{where:'feed'}):null;
 }
 export function onShow(state,{grade,venue}){
-  if(since(state,'show',4)&&['S','A'].includes(grade))keep(state,pick(state,'social','show',{venue}),{where:'feed'});
+  if(since(state,'show',4)&&['S','A'].includes(grade))feedSays(state,[['social','show']],{venue});
 }
 // The opening of an interview: what the host says before the first question.
 export const saidAboutSomebody=state=>MEMORIES['quote-somebody'].all(state).length>0;
@@ -257,7 +302,8 @@ export function monthly(state){
   if(quiet(state,'secrets',2)){const x=hush('secret-asked','asked')??hush('secret-out','out');if(x)return x;}
   // A record people still play turns ten, twenty or thirty.
   const old=state.songs.find(s=>s.status==='released'&&(s.breakout||(s.critic??0)>=80)&&state.month>s.releasedMonth&&(state.month-s.releasedMonth)%120===0);
-  if(old&&since(state,'anniversary',18)&&quiet(state,'social',3))keep(state,pick(state,'social','anniversary',{song:old}),{where:'feed'});
+  if(state.songs.some(s=>s.status==='released'))welcomeBack(state,newest);
+  if(old&&since(state,'anniversary',18))feedSays(state,[['social','anniversary']],{song:old});
   const good=state.deal&&state.month-state.deal.signed<=1?'signed':debut(state)&&state.live?.last&&state.month-state.live.last.month<=1&&['S','A','B'].includes(state.live.last.grade)?'first-show':won(state)?'award':null;
   const turn={decline:'decline',failed:'failed-direction',connected:'direction-landed',turned:'direction-landed',resurgence:'resurgence'}[news]??(first?'first-hit':good);
   if(turn&&quiet(state,'turns',3)){const x=friendSays(state,'turns',[turn],turn==='first-hit'?{song:first}:{});if(x)return x;}
