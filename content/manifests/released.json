@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 13,
   "date": "2026-12-31",
   "entries": {
     "RC2-TB0001": {
@@ -5689,6 +5689,102 @@
       "version": 1,
       "hash": "b37de1e5",
       "release": 12
+    },
+    "RC2-VS0001": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "d5a513a1",
+      "release": 13
+    },
+    "RC2-VS0002": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "1b9492a3",
+      "release": 13
+    },
+    "RC2-VS0003": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "acc4e947",
+      "release": 13
+    },
+    "RC2-VS0004": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "aaca656b",
+      "release": 13
+    },
+    "RC2-VS0005": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "75389ff8",
+      "release": 13
+    },
+    "RC2-VS0006": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "7126a0cc",
+      "release": 13
+    },
+    "RC2-VS0007": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "2678cc16",
+      "release": 13
+    },
+    "RC2-VS0008": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "ca19a5fe",
+      "release": 13
+    },
+    "RC2-VS0009": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "a8fbc884",
+      "release": 13
+    },
+    "RC2-VS0010": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "6e5f3268",
+      "release": 13
+    },
+    "RC2-VS0011": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "14e85b2b",
+      "release": 13
+    },
+    "RC2-VS0012": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "9da981c3",
+      "release": 13
+    },
+    "RC2-VS0013": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "73e66a93",
+      "release": 13
+    },
+    "RC2-VS0014": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "cf07d9d8",
+      "release": 13
+    },
+    "RC2-VS0015": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "cdddf781",
+      "release": 13
+    },
+    "RC2-VS0016": {
+      "type": "dialogue",
+      "version": 1,
+      "hash": "859f0590",
+      "release": 13
     }
   }
 }

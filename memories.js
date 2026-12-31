@@ -20,7 +20,8 @@ const quotes=s=>(s.media?.press??[]).filter(p=>p.quote&&p.quote.length<=110&&SHO
 // Answers that point at somebody without naming them. Anything else, or anything with a name in it, isn't worth asking "who?" about.
 export const SOMEBODY=['A fluke? Tell them to drop something. I\'ll wait.','Funny. The people saying that have three writers on every song.','Anybody who needs a ghostwriter to say "hello." They know who they are.','Lost a couple of friends. Found out who the real ones were.'];
 // A writer nobody has been told about. Theirs to know, and the producers' who were in the room.
-const hidden=(s,test)=>released(s).flatMap(x=>(x.lyricDraft?.hires??[]).filter(h=>!h.credited).map(h=>({x,h,f:s.writers?.secrets?.[h.id]??{}}))).filter(test).map(({x,h})=>({...about(s,x),key:`secret:${h.id}`,writer:h.writerId,producers:producersOf(x)}));
+const hidden=(s,test)=>released(s).flatMap(x=>(x.lyricDraft?.hires??[]).filter(h=>!h.credited).map(h=>({x,h,f:s.writers?.secrets?.[h.id]??{}}))).filter(test).map(({x,h,f})=>({...about(s,x),key:`secret:${h.id}`,asking:f.warned!=null,
+  asked:(x.lyricDraft?.hires??[]).some(q=>{const g=s.writers?.secrets?.[q.id];return g&&(g.warned!=null||g.calm||g.out!=null);}),writer:h.writerId,producers:producersOf(x)}));
 
 // uses: the words a line about it can call on. secret: never in public, and only for the people named.
 export const MEMORIES={

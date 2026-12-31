@@ -123,6 +123,7 @@ export function validate(type,entries,{schema,existing=[],released={},instrument
     if(M?.secret&&ON_AIR.includes(e.kind))err('secret','A secret can\'t be said where the public hears it.');
     if(e.kind==='secrets'&&!M?.secret)err('secret','Say which secret it is about, so only the people who know can say it.');
     if(e.once!=null&&typeof e.once!=='boolean')err('metadata','Say whether it is said once a career (true or false).');
+    if(e.follows!=null&&(e.kind!=='answers'||e.situations?.some(s=>!['kept','broke'].includes(s))||!/^RC2-[A-Z]{2}\d{4}$/.test(e.follows)))err('metadata','Only a line about a promise kept or broken can follow one, by its ID.');
     if(e.prefers!=null&&(!['friends','turns'].includes(e.kind)||!['tez','young-kade'].includes(e.prefers)||e.speakers?.length&&!e.speakers.includes(e.prefers)))err('metadata','Only a friend\'s line can belong to somebody: "tez" or "young-kade".');
     if(e.leads!=null&&(e.kind!=='interview'||!isList(e.leads,id=>LEAD_IDS.includes(id))||!e.leads.length))err('metadata',`Can only lead into: ${LEAD_IDS.join(', ')}.`);
     if(e.kind==='interview'&&e.situations.some(s=>OPENINGS.includes(s))&&/\?\s*$/.test(e.text)&&!e.leads)err('metadata','An opening that asks something needs "leads": the questions it runs into, or "any" if nobody would answer it.');

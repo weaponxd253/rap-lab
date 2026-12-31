@@ -1,6 +1,6 @@
 # Dialogue: assessment, coverage and plan
 
-Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 449 were approved and released by December 31, 2026 (123 from producers, 107 for interviews, 48 from rivals, 53 from friends, 80 from fans and 38 from label heads and Julian), and the other 124 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
+Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing most of the lines: 465 were approved and released by December 31, 2026 (123 from producers, 107 for interviews, 48 from rivals, 53 from friends, 80 from fans, 38 from label heads and Julian and 16 from Voss), and the other 108 are still drafts. Sections 1 to 3 describe the game as it was before slice 1.
 
 ## The short version
 
@@ -55,7 +55,7 @@ Written December 30, 2026. **Slices 1 to 5 are built**, apart from releasing mos
 | Late nights that aren't | The late-night lines play on every third song, whatever the time. |
 | The same rival every time | Offers to work together only look at the first rival on the list who fits, usually King Dre. He was asked again and again with nothing left to say. |
 | Two lines nobody can hear | No moment in the game asks for the grudging-respect lines from rivals. |
-| One manager | Only Julian Hale had manager lines. Ray Voss has 16 drafts since. |
+| One manager | Only Julian Hale had manager lines. Ray Voss has 16 of his own since. |
 | Kai Reyes never opens a show | Only the first host does. |
 | Five producers with no profile | Mara Vale, Damon Daylight, Malik Redline, Jules Low Tide and Imani Offgrid aren't in `voice.js`. It falls back to the voice of a fan for them. |
 | Traits that miss | The picker sees Saint only as "blunt", so he can't say four lines that suit him best. Ray, Mack Ellis and Marcus Reid have the same gap. |
@@ -263,13 +263,21 @@ All 25 host openings are approved and released (December 30, 2026, by weaponxd25
 
 ### Label and manager
 
-All 38 lines from label heads and Julian are approved and released (December 31, 2026, by weaponxd253). Ray Voss has 16 drafts of his own (`executives/voss-001.json`), waiting for review: he says nothing until they're approved.
+All 38 lines from label heads and Julian are approved and released (December 31, 2026, by weaponxd253). So are Ray Voss's 16 (`executives/voss-001.json`), three of them reworded.
 
 - **New things first, nothing twice inside four years** (`bossSays`), whoever says it.
 - **Only whoever has the job.** A line keeps who said it (`by`), so when somebody takes over a label the old head's messages stay under their own name, can't be answered any more, and the new one waits two months before telling you how you're doing. A fired manager's last message can't be answered either.
 - **What they claim is checked:** `their-single`, `backed-you` (they won you the priority or a bigger budget, in the last two years, and it was them), `fallen`, `quarter-open`, `big-seller`, `newest-hit`, `sharp-words` and `their-watch` (what you said started arguments, and you were on their label at the time), `signed-you`, `flat-year`, `earning`, `first-year-manager`, `year-together` and `growing`.
 - **One worry at a time.** A friend and your manager each say you look tired at most once a year, and never within half a year of each other (`mayWorry`).
-- **Two managers, two ways to be right.** Julian looks after you and the long run. Voss talks leverage, price and risk, books bigger rooms, and takes more than he said.
+- **Two managers, two ways to be right.** Julian looks after you and the long run. Voss talks leverage, price and risk, books bigger rooms, and takes more than he said. He only says you can walk away now if your hand (`leverage.js`) was under 60, "A power", six months ago and is over it today, by 5 or more, with a year's money in the bank and him there the whole time (`stronger-hand`; it goes first, since the moment passes, and doesn't wait for 100,000 fans; seven months are kept in `state.dialogue.hand`). He only asks to spend when you could pay for a real campaign three times over (`can-spend`).
+
+### Follow-ups
+
+- **A line can follow another.** `follows` on a kept or broken promise names what they said when you made it. Only the same person, about that same promise, can say it, and then it goes first: "I'm writing it on the wall. In pen." (AN0036), and a year on "I'm erasing it off the wall" (AN0046). The two have to be released together.
+- **A promise is to a person.** If the label head or manager you promised has gone, nobody else holds you to it.
+- **What you told them comes back as you told it** (AN0056 to AN0059): the words are saved with it (`told`), from the same person, once, four to ten months later, and not if you've fallen out since.
+- **Secret writers:** MM0041 needs that nobody ever asked (`never-asked`), MM0045 that somebody is asking now (`being-asked`).
+- **The Underground's bartender** has been there eleven years. Reggie only talks about going over when you did an encore (`went-over`).
 
 ### Fans
 

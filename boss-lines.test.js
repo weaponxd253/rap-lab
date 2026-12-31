@@ -9,13 +9,14 @@ import * as Arc from './career-arc.js';
 import * as Box from './inbox.js';
 import * as I from './interview.js';
 import * as M from './memories.js';
+import * as Lev from './leverage.js';
 import * as Moves from './moves.js';
 import * as Replies from './replies.js';
 import * as Books from './finance.js';
 import {LABELS} from './labels.js';
 import {SCENES,freshBuild} from './model.js';
 
-const live=JSON.parse(fs.readFileSync('assets/content/dialogue.json')).entries,ours=live.filter(e=>D.BOSSES.includes(e.kind)),get=k=>live.find(e=>e.id===`RC2-${k}`),short=x=>x?.id.slice(4);
+const live=JSON.parse(fs.readFileSync('assets/content/dialogue.json')).entries,ours=live.filter(e=>D.BOSSES.includes(e.kind)&&!e.speakers?.includes('ray-voss')),get=k=>live.find(e=>e.id===`RC2-${k}`),short=x=>x?.id.slice(4);
 const files=fs.readdirSync('content/dialogue/executives').flatMap(f=>JSON.parse(fs.readFileSync(`content/dialogue/executives/${f}`)).entries),voss=files.filter(e=>e.speakers?.includes('ray-voss'));
 const using=(f,list=live,o)=>{D.install(list,o);try{return f();}finally{D.setClean(false);D.install([]);}};
 const song=(id,month,o={})=>({id,title:`Song ${id}`,status:'released',type:'lyrical',releasedMonth:month,quality:70,critic:70,...o});
@@ -24,11 +25,13 @@ const career=({year=2012,month=40,scene='Chicago',fans=5e4,label='sterling',mana
 const holds=(s,k,ctx={})=>D.holds(s,get(k),{song:s.songs.at(-1),speaker:D.personOf(s,`exec:${s.deal?.label}`),...ctx});
 // What they say over the next months, with nothing else going on.
 const months=(s,n,each=()=>{})=>{const out=[];for(let i=0;i<n;i++){s.month++;each(s);const x=D.monthly(s);if(x&&D.BOSSES.includes(x.kind))out.push(x);}return out;};
+// Somebody nobody can lowball: top of the chart, loved by critics, money in the bank.
+const strong=s=>{s.cash=2e5;for(const x of s.songs)x.critic=95;s.chart={lists:{singles:{rows:[{you:true,rank:1}]}}};return s;};
 const leaking=s=>{s.arc.leak=.15;s.arc.strain=0;},tired=s=>{s.arc.strain=50;s.arc.leak=0;};
 
-test('all 38 are approved by a person, and Voss is still waiting for one',()=>{
+test('all 38 are approved by a person, and so are Voss\'s 16',()=>{
   assert.equal(ours.length,38);for(const e of ours){const f=files.find(x=>x.id===e.id);assert.equal(f.status,'released');assert.ok(f.review?.by);for(const n of e.needs??[])assert.ok(D.CHECKS[n],n);}
-  assert.equal(voss.length,16);for(const e of voss){assert.equal(e.status,'draft');assert.ok(!e.review);for(const n of e.needs??[])assert.ok(D.CHECKS[n],n);}assert.ok(!live.some(e=>e.kind==='management'&&e.speakers.includes('ray-voss')));
+  assert.equal(voss.length,16);for(const e of voss){assert.equal(e.status,'released');assert.ok(e.review?.by);for(const n of e.needs??[])assert.ok(D.CHECKS[n],n);}
   for(const s of D.KINDS.management.situations)assert.equal(voss.filter(e=>e.situations[0]===s).length,4,s);
   assert.equal(get('MG0001').text,'I went through last month\'s expenses. You\'re making enough money that you shouldn\'t be wondering where it all went. Let\'s sit down.');
   assert.equal(get('PL0036').text,'Same numbers we had this time last year. I\'m proud of what we built, but I didn\'t sign up to watch you stand still.');
@@ -63,6 +66,19 @@ test('a signing is remembered by the person who did it, and Julian by the year h
   const s=career({manager:'julian-hale'});assert.equal(holds(s,'BZ0032'),true);s.moves.heads.sterling={id:'naomi-cross',title:'President',month:20};assert.equal(holds(s,'BZ0032'),false);s.deal.signed=25;assert.equal(holds(s,'BZ0032'),true);
   s.manager.since=11;assert.equal(holds(s,'MG0007'),true);s.manager.since=12;assert.equal(holds(s,'MG0007'),false);
 });
+test('Voss knows what your hand was six months ago, and that he was there',()=>{
+  const s=career({manager:'ray-voss',label:null,fans:3e6});strong(s);s.manager.since=s.month-6;const now=Lev.score(s);assert.ok(now>=D.HAND.enough,`${now}`);assert.equal(holds(s,'VS0013'),false,'an older save kept no record');D.ensure(s).hand=[[s.month-6,D.HAND.enough-5]];assert.equal(holds(s,'VS0013'),true);
+  s.dialogue.hand[0][1]=D.HAND.enough;assert.equal(holds(s,'VS0013'),false,'it was already good enough');s.dialogue.hand[0][1]=0;s.manager.since=s.month-5;assert.equal(holds(s,'VS0013'),false);s.manager.since=0;s.cash=1000;assert.equal(holds(s,'VS0013'),false,'nobody walks away broke');
+  const t=career({label:null});for(let i=0;i<12;i++){t.month++;D.monthly(t);}assert.deepEqual(t.dialogue.hand.map(x=>x[0]),[46,47,48,49,50,51,52],'seven months are kept, lines or no lines');
+});
+test('the month your hand turns, Voss says that before anything else',()=>using(()=>{
+  let n=0;for(let i=0;i<20;i++){const s=career({manager:'ray-voss',label:null,fans:9e4,i});strong(s);s.month++;D.ensure(s).hand=[[s.month-6,D.HAND.enough-20]];const x=D.monthly(s);if(x?.kind==='management'){n++;assert.equal(x.id,'RC2-VS0013');}}
+  assert.ok(n>=2,`${n}`);
+}));
+test('Voss spends when there is something to spend, and complains when it is really going',()=>{
+  const s=career({manager:'ray-voss',label:null});s.arc.track=Array(13).fill(5e4);s.cash=0;assert.equal(holds(s,'VS0011'),false);s.cash=1e6;assert.equal(holds(s,'VS0011'),true);s.manager.since=s.month-11;assert.equal(holds(s,'VS0011'),false);
+  s.finance.track=[[s.month-3,2e6]];assert.equal(holds(s,'VS0001'),true);s.finance.track=[[s.month-3,5e5]];assert.equal(holds(s,'VS0001'),false);
+});
 test('money talk needs money',()=>{const s=career({manager:'julian-hale',label:null});assert.equal(holds(s,'MG0001'),false);Books.post(s,15000,'streaming','Plays');assert.equal(holds(s,'MG0001'),true);assert.equal(holds(s,'MG0002'),true);});
 test('new things first, and nothing twice inside four years',()=>using(()=>{
   for(const each of [leaking,tired]){const s=career({manager:'julian-hale',label:null}),x=months(s,150,q=>{each(q);Books.post(q,20000,'streaming','Plays');}).filter(l=>l.kind==='management'),seen={},pool=new Set(ours.filter(e=>e.situations.includes(x[0].situation)).map(e=>e.id));
@@ -85,12 +101,12 @@ test('an older message without a name on it still finds the right one',()=>{
 });
 test('a fired manager is not answered, and the next one starts clean',()=>using(()=>{
   const s=career({manager:'julian-hale',label:null}),x=months(s,20,leaking)[0];s.month=x.month;assert.ok(Replies.options(s,x).length);s.manager=null;assert.deepEqual(Replies.options(s,x),[]);s.manager={id:'julian-hale',since:s.month+1,earned:0};assert.deepEqual(Replies.options(s,x),[]);
-  s.manager={id:'ray-voss',since:s.month,earned:0};assert.equal(months(s,40,leaking).length,0,'Voss has nothing approved to say yet');
+  s.manager={id:'ray-voss',since:s.month,earned:0};assert.ok(months(s,40,leaking).every(l=>l.from==='ray-voss'));
 }));
-test('Voss talks when his lines are switched on, and only as himself',()=>using(()=>{
-  const said=new Set();for(let i=0;i<12;i++){const s=career({manager:'ray-voss',label:null,i,fans:2e5});for(const x of months(s,60,q=>{Books.post(q,20000,'streaming','Plays');q.arc.track=i%4===3?[1e5,...Array(12).fill(2e5)]:Array(13).fill(2e5);if(i%4===0)leaking(q);if(i%4===1)tired(q);})){assert.equal(x.from,'ray-voss');said.add(x.id);assert.ok(x.id.startsWith('RC2-VS'));}}
+test('Voss gets to all of his, and only as himself',()=>using(()=>{
+  const said=new Set();for(let i=0;i<12;i++){const s=career({manager:'ray-voss',label:null,i,fans:2e5});strong(s);for(const x of months(s,60,q=>{D.ensure(q).hand=[[q.month-7,0],[q.month-6,1]];Books.post(q,20000,'streaming','Plays');q.finance.track=[[q.month-3,q.cash+1]];q.arc.track=i%4===3?[1e5,...Array(12).fill(2e5)]:Array(13).fill(2e5);if(i%4===0)leaking(q);if(i%4===1)tired(q);})){assert.equal(x.from,'ray-voss');said.add(x.id);assert.ok(x.id.startsWith('RC2-VS'));}}
   assert.equal(said.size,16);
-},[...live,...voss],{allowDrafts:true}));
+}));
 test('every line, every label, every era: no blanks, true to its year, clean when asked',()=>using(()=>{
   const seen=new Set();for(const year of [1984,1992,2001,2012,2024])for(const l of LABELS)for(const at of [80,50,20])for(let i=0;i<8;i++){const s=career({year,label:l.id,satisfaction:at,i,manager:'julian-hale',fans:2e5,month:36+i,scene:SCENES[i%SCENES.length]});s.songs=[song(1,5,{label:l.id,breakout:true}),song(2,s.month-1,{label:l.id,...(i%2?{title:'Say "It"'}:{})})];s.media={...I.ensureMedia(s),press:[{month:30,outlet:'pulse',quote:'I said what I said.',sharp:true}]};s.arc.low=0;s.deal.lastRatio=i%2?1.2:.7;s.deal.backed={month:30,by:D.personOf(s,`exec:${l.id}`)};s.arc.track=Array(13).fill(i%3?2e5:3e5);Books.post(s,20000,'streaming','Plays');
     D.setClean(i%4===3);for(let m=0;m<14;m++){s.month++;Books.post(s,20000,'streaming','Plays');if(i%4===1)leaking(s);if(i%4===2)tired(s);const x=D.monthly(s);if(!x||!D.BOSSES.includes(x.kind))continue;const t=D.render(x),e=live.find(q=>q.id===x.id);seen.add(short(e));assert.ok(!/[{}]|undefined|null|NaN|""|Global \/ Other/.test(t),t);assert.ok(year+Math.floor(s.month/12)>=e.eraFrom);if(D.isClean())assert.ok(!e.explicit);assert.ok(D.sender(s,x.from)?.name);}D.setClean(false);}

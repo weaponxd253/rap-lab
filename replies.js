@@ -1,7 +1,7 @@
 // Answering back (docs/dialogue-plan.md, slice 4). A line somebody says to you can get a short answer, once, while it's fresh:
 // thanks, a note taken, an apology, something true about yourself, or a promise. What it does goes through the relationships
 // the game already keeps. A promise is one real thing, by a date, and the game notices whether you did it.
-import {addLog} from './career.js';
+import {addLog,MANAGERS} from './career.js';
 import * as Dialogue from './dialogue.js';
 import * as Arc from './career-arc.js';
 import * as B from './beats.js';
@@ -62,8 +62,9 @@ const SAY={
 export const answerable=Object.keys(SAY);
 
 // What's on your mind, for telling somebody. say: how the button puts it. told: how they put it back to you.
-const MIND={burnout:{say:'you\'re worn out',told:'you were worn out'},money:{say:'money is tight',told:'money was tight'},decline:{say:'you think people are moving on',told:'people were moving on'},fatigue:{say:'you keep making the same song',told:'you kept making the same song'},plateau:{say:'you feel stuck',told:'you felt stuck'},
+const MIND={burnout:{say:'you\'re worn out',told:'you were worn out'},money:{say:'your money is getting away from you',told:'your money was getting away from you'},decline:{say:'you think people are moving on',told:'people were moving on'},fatigue:{say:'you keep making the same song',told:'you kept making the same song'},plateau:{say:'you feel stuck',told:'you felt stuck'},
   none:{say:'you\'re scared it won\'t last',told:'you were scared it wouldn\'t last'}};
+const WAS={money:'money was tight'};   // how it was put in older saves, which kept only what it was about
 function mind(state){return MIND[mindId(state)];}
 function mindId(state){const c=Arc.conditions(state).find(x=>MIND[x.id]);return c?.id??'none';}
 
@@ -104,20 +105,24 @@ export function reply(state,n,id){
   if(id==='calm')feel(state,who,{heat:-3,trust:2});
   if(id==='nod')feel(state,who,{heat:-3,trust:4});
   if(id==='listen')(d.listened??={})[who]=state.month;
-  if(x.tells){d.told=[{who,k:mindId(state),month:state.month},...d.told.filter(t=>t.who!==who)].slice(0,12);}
-  if(x.promise)d.promises.unshift({id:d.nextId++,k:x.promise,who,month:state.month,due:state.month+PROMISES[x.promise].months,line:n});
+  if(x.tells){d.told=[{who,k:mindId(state),told:mind(state).told,month:state.month},...d.told.filter(t=>t.who!==who)].slice(0,12);}
+  if(x.promise)d.promises.unshift({id:d.nextId++,k:x.promise,who,month:state.month,due:state.month+PROMISES[x.promise].months,line:n,by:Dialogue.personOf(state,who)});
   const said=Dialogue.speak(state,'answers',x.answer,who,{},{where:'phone',unread:false});
+  if(x.promise&&said)d.promises[0].said=said.id;   // what they said to it, for when it's kept or broken
   return {note:x.did,said:said&&Dialogue.render(said),settled:!x.warm||count};
 }
 
 // ---------- keeping your word ----------
 const nameOf=(state,who)=>Dialogue.sender(state,who)?.name??'They';
+// Whether the person you promised still has the job you promised it to them in.
+const gone=(state,p)=>p.who.startsWith('exec:')?state.deal?.label!==p.who.slice(5)||p.by!=null&&p.by!==Dialogue.personOf(state,p.who):!!MANAGERS[p.who]&&state.manager?.id!==p.who;
 function settle(state,p,how){
+  if(gone(state,p))how='moot';
   p.done=how;p.settled=state.month;const name=nameOf(state,p.who),what=PROMISES[p.k].what;
   if(how==='moot')return;
   feel(state,p.who,how==='kept'?KEPT:BROKEN,how==='kept'?'Kept a promise.':'Broke a promise.');
   addLog(state,how==='kept'?`You promised ${name} you would ${what}, and you did.`:`You promised ${name} you would ${what}. You didn't, and they noticed.`,how==='kept'?'good':'bad');
-  Dialogue.speak(state,'answers',how,p.who,{},{where:'phone',unread:true});
+  Dialogue.speak(state,'answers',how,p.who,{promise:p},{where:'phone',unread:true});
 }
 // Something you did that somebody may have been promised. what: a promise's id. who: the person it was done with, if it matters.
 export function did(state,what,who=null){
@@ -126,11 +131,11 @@ export function did(state,what,who=null){
 export function monthly(state){
   if(!state.dialogue?.promises?.length&&!state.dialogue?.told?.length)return;
   const d=ensure(state);
-  for(const p of promises(state))if(PROMISES[p.k].moot(state,p.who))settle(state,p,'moot');else if(state.month>p.due)settle(state,p,'broke');
+  for(const p of promises(state))if(PROMISES[p.k].moot(state,p.who)||gone(state,p))settle(state,p,'moot');else if(state.month>p.due)settle(state,p,'broke');
   d.promises=d.promises.filter(p=>!p.done||state.month-p.month<YEAR*2).slice(0,24);
   // Somebody you told comes back to it, once, a few months on.
-  const t=d.told.find(x=>!x.asked&&state.month-x.month>=4&&state.month-x.month<=10);
-  if(t&&REPLY.on&&Dialogue.speak(state,'answers','asked-after',t.who,{told:MIND[t.k].told},{where:'phone',unread:true}))t.asked=true;
+  const t=d.told.find(x=>!x.asked&&!((state.rivals?.rel?.[x.who]?.intensity??0)>=50)&&state.month-x.month>=4&&state.month-x.month<=10);
+  if(t&&REPLY.on&&Dialogue.speak(state,'answers','asked-after',t.who,{told:t.told??WAS[t.k]??MIND[t.k].told},{where:'phone',unread:true}))t.asked=true;
 }
 // For the phone: what you still owe people.
 export const owed=(state,who=null)=>promises(state).filter(p=>!who||p.who===who).map(p=>({...p,name:nameOf(state,p.who),what:PROMISES[p.k].what,left:Math.max(0,p.due-state.month)}));

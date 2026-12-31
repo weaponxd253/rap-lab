@@ -123,6 +123,9 @@
           "once": {
             "type": "boolean"
           },
+          "follows": {
+            "type": "string"
+          },
           "prefers": {
             "type": "string",
             "enum": [
