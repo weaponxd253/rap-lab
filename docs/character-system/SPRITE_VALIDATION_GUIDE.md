@@ -6,6 +6,7 @@
 | `python3 scripts/character-spec.py --check` | Says whether the anchors still match the art |
 | `node scripts/contact-sheets.mjs` | Draws every supported cut and hat on every plain head, checks each picture and compares it with the [contact sheets](APPEARANCE.md#contact-sheets) |
 | `python3 scripts/head-anchors.py --check` | Says whether `head-anchors.js` and the rear hair still match the art |
+| `python3 scripts/clean-clothes.py --check` | Says which garments still have cutting crumbs to take off |
 | `node scripts/character-compat.mjs` | Draws clothes, skin and color combinations with the game's renderer, for looking at |
 | `node scripts/artist-check.mjs` | Dresses 212 combinations and checks all 4,028 pictures: whole, on the floor, not cut off |
 | `node --test character-spec.test.js` | Says whether this standard matches the code |
@@ -54,7 +55,6 @@ Open these after any change to the art:
 
 | | Where |
 | --- | --- |
-| Pale crumbs beside a hand from behind | White hoodie |
 | The same arm leads in both side steps | All three |
 
 None of these are on the plain heads (`m1` to `m6`, `f1` to `f6`).
@@ -62,7 +62,8 @@ None of these are on the plain heads (`m1` to `m6`, `f1` to `f6`).
 ## Before new art goes in
 
 1. `check-sprites.py` passes on every file.
-2. It's in the compatibility table, and the compatibility sheets are drawn again and looked at.
-3. A cut or hat is in `appearance.js`, `head-anchors.py` has run, and `contact-sheets.mjs --write` is drawn and looked at.
-4. `artist-check.mjs` includes it and passes.
-5. The old characters haven't changed by a pixel.
+2. A garment has been through `clean-clothes.py`, and the `colors` contact sheet looks right.
+3. It's in the compatibility table, and the compatibility sheets are drawn again and looked at.
+4. A cut or hat is in `appearance.js`, `head-anchors.py` has run, and `contact-sheets.mjs --write` is drawn and looked at.
+5. `artist-check.mjs` includes it and passes.
+6. The old characters haven't changed by a pixel.

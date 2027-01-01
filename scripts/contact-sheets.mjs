@@ -1,4 +1,5 @@
 // Every supported cut with every supported hat, on every plain head, from all four sides and close up; and the three ready-made artists as they are.
+// The sheet `colors` has every top in white and red over a blue shirt, and the shaved cuts dyed on light and dark skin: crumbs of another piece only show in those.
 // Each picture is checked, and compared with the sheets in docs/character-system/contact, so a change to the art or the drawing shows up.
 // Run: node scripts/contact-sheets.mjs            compares, and writes nothing (about two minutes)
 //      node scripts/contact-sheets.mjs --write    draws the sheets again: look at them before you keep them
@@ -9,7 +10,10 @@ import {writeFileSync,existsSync,mkdirSync} from 'node:fs';
 import {FACES,CUTS,HAT_SHAPES,READY,hatsFor,resolveHead} from '../appearance.js';
 import {HEADS} from '../head-anchors.js';
 const {chromium}=createRequire(import.meta.url)('playwright'),PORT=Number(process.env.PORT??3475),DIR='docs/character-system/contact/',args=process.argv.slice(2),write=args.includes('--write'),only=args.filter(a=>a[0]!=='-');
-const heads=[...FACES.filter(f=>f.plain).map(f=>({name:f.id,rows:CUTS.map(c=>[null,...hatsFor(f.id,c.id)].map(shape=>({face:f.id,hair:c.id,shape})))})),{name:'ready-made',rows:Object.keys(READY).map(face=>{const h=resolveHead({face,shape:READY[face].hats[0]??null});return ['hoodie','beanie','flannel','plain','m1'].map(top=>({...h,top}));})}].filter(h=>!only.length||only.includes(h.name));
+const look=(face,hair,say,wear)=>({face,hair,shape:null,say,wear:{tee:'#2b4fa8',...wear}}),PALE='#e9e7e1',TAN='#c9b48a';
+const COLORS=[...['hoodie','beanie','flannel','plain','m1','f1'].map((t,i)=>[PALE,'#a3222e'].map(c=>look(t==='f1'?'f3':'m3','waves',`${t} ${c===PALE?'white':'red'}`,{top:[t,c],legs:[['hoodie','beanie','flannel','m1','f1','hoodie'][i],c===PALE?TAN:PALE]}))),
+  ...CUTS.filter(c=>c.fades).map(c=>['#f1c7a0','#4a2a1c'].map(skin=>look('m3',c.id,`${c.id} blond`,{skin,hairColor:'#c9a04e',top:['m1',null],legs:['m1',null]})))];
+const heads=[...FACES.filter(f=>f.plain).map(f=>({name:f.id,rows:CUTS.map(c=>[null,...hatsFor(f.id,c.id)].map(shape=>({face:f.id,hair:c.id,shape})))})),{name:'ready-made',rows:Object.keys(READY).map(face=>{const h=resolveHead({face,shape:READY[face].hats[0]??null});return ['hoodie','beanie','flannel','plain','m1'].map(top=>({...h,top}));})},{name:'colors',rows:COLORS}].filter(h=>!only.length||only.includes(h.name));
 mkdirSync(DIR,{recursive:true});
 const server=spawn('node',['server.mjs'],{env:{...process.env,PORT},stdio:'ignore'});await new Promise(r=>setTimeout(r,700));
 const b=await chromium.launch(),bad=[],queue=[...heads];let pictures=0,looks=0;
@@ -20,9 +24,9 @@ try{await Promise.all([0,1,2,3].map(async()=>{
     const got=await p.evaluate(async({head,HATS,HEADS,old})=>{
       const {compose,REUSE}=await import('/artist-wear.js'),{drawnSkin}=await import('/appearance.js'),S=72,L=90,TOP=16,CW=S*4+8,cols=Math.max(...head.rows.map(r=>r.length)),out=document.createElement('canvas');out.width=L+cols*CW+cols*S;out.height=TOP+head.rows.length*S;
       const x=out.getContext('2d',{willReadFrequently:true}),bad=[],cells=[];REUSE.max=24;x.fillStyle='#8fa396';x.fillRect(0,0,out.width,out.height);x.imageSmoothingQuality='high';x.font='11px sans-serif';x.fillStyle='#10181a';
-      if(head.name!=='ready-made')['no hat',...Object.values(HATS)].forEach((t,i)=>x.fillText(t,L+i*(CW+S)+4,12));let n=0;
-      for(const [j,row]of head.rows.entries()){x.fillStyle='#10181a';x.fillText(head.name==='ready-made'?row[0].face:row[0].hair,4,TOP+j*S+S/2+4);
-        for(const [i,c]of row.entries()){const own=/^[mf]/.test(c.face)&&c.face!=='flannel'?c.face[0]+'1':'hoodie',w={face:c.face,hair:c.hair,skin:drawnSkin(c.face),hairColor:null,top:[c.top??own,null],tee:null,legs:[own,null],shoes:null,...(c.shape?{hat:null}:{}),...(c.shape&&c.shape!=='-'?{cap:c.shape}:{})},what=`${c.face}, ${c.hair}, ${c.shape?HATS[c.shape]:'no hat'}${c.top?`, ${c.top} top`:''}`;
+      if(!['ready-made','colors'].includes(head.name))['no hat',...Object.values(HATS)].forEach((t,i)=>x.fillText(t,L+i*(CW+S)+4,12));let n=0;
+      for(const [j,row]of head.rows.entries()){x.fillStyle='#10181a';x.fillText(row[0].say?.split(' ')[0]??(head.name==='ready-made'?row[0].face:row[0].hair),4,TOP+j*S+S/2+4);
+        for(const [i,c]of row.entries()){const own=/^[mf]/.test(c.face)&&c.face!=='flannel'?c.face[0]+'1':'hoodie',w={face:c.face,hair:c.hair,skin:drawnSkin(c.face),hairColor:null,top:[c.top??own,null],tee:null,legs:[own,null],shoes:null,...(c.shape?{hat:null}:{}),...(c.shape&&c.shape!=='-'?{cap:c.shape}:{}),...c.wear},what=`${c.say?c.say+', ':''}${c.face}, ${c.hair}, ${c.shape?HATS[c.shape]:'no hat'}${c.top?`, ${c.top} top`:''}`;
           const [walk,near]=await Promise.all([compose(w,false),compose(w,true,true)]),X=L+i*(CW+S),Y=TOP+j*S;
           for(let r=0;r<4;r++)x.drawImage(walk,28,r*384,200,200,X+r*S,Y,S,S);x.drawImage(near,0,0,666,667,X+4*S+4,Y,S,S);cells.push({X,Y,what});n+=17;
           for(const [cv,fw,fh,rows,per]of [[walk,256,384,4,4],[near,666,667,1,1]]){const W=cv.width,d=cv.getContext('2d').getImageData(0,0,W,cv.height).data;

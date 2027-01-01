@@ -29,6 +29,10 @@ Shoes, bare legs, legs, collar back, **rear hair**, face, T-shirt, chain, top, z
 
 Where a neck or a waistband runs on under other clothes, `scripts/neck.py` carries the skin or cloth on softly, so no seam shows.
 
+`python3 scripts/clean-clothes.py` takes off what a cut leaves behind: bits of the next piece, pale edges, loose threads. Those hide in the color the art was painted in and show once it's dyed. It marks the front of each garment as cleaned and leaves marked ones alone, so run it once after cutting a garment again. `--check` only says what hasn't been cleaned.
+
+Cuts marked `fades` in `appearance.js` (taper, flat top, cornrows) are painted with skin in them. `fade` in `artist-wear.js` gives that skin the artist's own tone, and darkens dyed hair toward it.
+
 ## Anchors
 
 | File | What | For |
@@ -43,7 +47,9 @@ A head doesn't change shape as it walks, so the first three move with the neck. 
 
 Each row is a cut and each block a hat: front, left, right, back, close-up. A gap is a pairing that isn't supported.
 
-[m1](contact/m1.webp) · [m2](contact/m2.webp) · [m3](contact/m3.webp) · [m4](contact/m4.webp) · [m5](contact/m5.webp) · [m6](contact/m6.webp) · [f1](contact/f1.webp) · [f2](contact/f2.webp) · [f3](contact/f3.webp) · [f4](contact/f4.webp) · [f5](contact/f5.webp) · [f6](contact/f6.webp) · [ready-made](contact/ready-made.webp)
+[m1](contact/m1.webp) · [m2](contact/m2.webp) · [m3](contact/m3.webp) · [m4](contact/m4.webp) · [m5](contact/m5.webp) · [m6](contact/m6.webp) · [f1](contact/f1.webp) · [f2](contact/f2.webp) · [f3](contact/f3.webp) · [f4](contact/f4.webp) · [f5](contact/f5.webp) · [f6](contact/f6.webp) · [ready-made](contact/ready-made.webp) · [colors](contact/colors.webp)
+
+`colors` is every top in white and red over a blue shirt, and the fades dyed on light and dark skin. Look at it first after any change to clothes.
 
 `node scripts/contact-sheets.mjs` draws them all again and fails if a picture
 

@@ -17,10 +17,10 @@ export const HAT_SHAPES={'-':'knit cap',cap:'curved-brim cap',flat:'flat-brim ca
 const ALL=Object.keys(HAT_SHAPES);
 // Every cut: the template it was fitted on, and its version for under a hat.
 //   tucked: the crown goes under the hat and what's left stays close to the skull. lengths: the crown goes, the lengths leave from the hem.
-//   null: no hat goes over it. hangs: drawn over the collar, with a rear layer behind the neck. thin: scalp shows through.
+//   null: no hat goes over it. hangs: drawn over the collar, with a rear layer behind the neck. thin: scalp shows through. fades: shaved sides or partings painted with skin in them.
 const cut=(id,label,on,under,more={})=>({id,label,on,under,hats:under?ALL:[],plain:true,...more});
-export const CUTS=[cut('buzz','Buzz cut',null,'tucked'),cut('shaved','Shaved',null,'tucked'),cut('waves','Waves','m','tucked',{thin:true}),cut('taper','Curly taper','m','tucked',{thin:true}),cut('flattop','Flat top','m',null,{thin:true}),cut('afro','Short afro','m','tucked'),
-  cut('cornrows','Cornrows','m','tucked',{thin:true}),cut('twists','Twists','m','tucked'),cut('wavy','Wavy','m','tucked'),cut('slick','Slick back','m','tucked'),cut('coils','Coils','f','tucked'),cut('bigafro','Big afro','f',null,{wide:true}),cut('crop','Textured crop','f','tucked'),
+export const CUTS=[cut('buzz','Buzz cut',null,'tucked'),cut('shaved','Shaved',null,'tucked'),cut('waves','Waves','m','tucked',{thin:true}),cut('taper','Curly taper','m','tucked',{thin:true,fades:true}),cut('flattop','Flat top','m',null,{thin:true,fades:true}),cut('afro','Short afro','m','tucked'),
+  cut('cornrows','Cornrows','m','tucked',{thin:true,fades:true}),cut('twists','Twists','m','tucked'),cut('wavy','Wavy','m','tucked'),cut('slick','Slick back','m','tucked'),cut('coils','Coils','f','tucked'),cut('bigafro','Big afro','f',null,{wide:true}),cut('crop','Textured crop','f','tucked'),
   ...[['curls','Shoulder curls'],['lob','Long bob'],['bob','Side-part bob']].map(([i,l])=>cut(i,l,'f','lengths',{hangs:true})),cut('bun','Top bun','f',null),...[['braids','Box braids'],['longlocs','Long locs'],['longbraids','Long braids'],['longcurls','Long curls'],['straight','Long straight']].map(([i,l])=>cut(i,l,'f','lengths',{hangs:true}))];
 export const cutOf=id=>CUTS.find(c=>c.id===id)??null;
 export const HAIRS=[{id:'hoodie',label:'Short locs',plain:false},{id:'beanie',label:'Under the knit cap',plain:false},{id:'flannel',label:'Swept back',plain:false},...CUTS];

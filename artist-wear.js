@@ -99,10 +99,23 @@ async function layer(name,colour,mode,wide=0){
   if(!REUSE.max||/-(face|hair|rear|hat)(-p)?$/.test(name))return drawLayer(name,colour,mode,wide);
   const key=[name,colour,mode,wide].join();if(!REUSE.kept.has(key))REUSE.kept.set(key,drawLayer(name,colour,mode,wide));if(REUSE.kept.size>REUSE.max)REUSE.kept.delete(REUSE.kept.keys().next().value);return REUSE.kept.get(key);
 }
+// Where a cut is shaved down to the scalp, what shows is this artist's own skin, not dyed hair.
+// parted: the skin is between the rows, all the way up. Otherwise it starts below the top of the hair: above that, a warm glint is only light.
+function fade(c,d,colour,mid,skinColour,parted,portrait){
+  const was=d.slice(),skin=d.slice(),W=portrait?666:FW,H=portrait?667:FH,ends=new Map(),low=new Float32Array(d.length/4),clamp=v=>Math.max(0,Math.min(1,v)),cell=p=>Math.floor(p%c.width/W)+100*Math.floor(p/c.width/H);
+  paintSkin(skin,skinColour,80,false,8);
+  for(let p=0;p<low.length;p++)if(d[p*4+3]){const y=Math.floor(p/c.width),e=ends.get(cell(p));if(e)e[1]=y;else ends.set(cell(p),[y,y]);}
+  for(let p=0;p<low.length;p++)if(d[p*4+3]){const [a,b]=ends.get(cell(p)),i=p*4,l=d[i]*.299+d[i+1]*.587+d[i+2]*.114;low[p]=parted?1:clamp(((Math.floor(p/c.width)-a)/(b-a||1)-.42)/.1);
+    // Hair gets shorter and darker toward the skin. Without this a light color glows along the edge.
+    if(colour&&!parted&&l>25){const k=1-low[p]*(1-25/l);for(let v=0;v<3;v++)d[i+v]*=k;}}
+  if(colour)paint(d,ramp(colour,mid,false));
+  for(let p=0;p<low.length;p++)if(d[p*4+3]){const i=p*4,l=was[i]*.299+was[i+1]*.587+was[i+2]*.114,k=low[p]*Math.max(clamp((was[i]-was[i+2]-(parted?21:15))/25),parted?0:clamp((l-62)/16)),s=k*k*(3-2*k);for(let v=0;v<3;v++)d[i+v]+=(skin[i+v]-d[i+v])*s;}
+}
 async function drawLayer(name,colour,mode,wide){
-  const img=await load(name),c=canvas(wide||img.naturalWidth,img.naturalHeight),x=c.getContext('2d',{willReadFrequently:!!colour});x.drawImage(img,0,0);if(!colour)return c;
+  const img=await load(name),c=canvas(wide||img.naturalWidth,img.naturalHeight),x=c.getContext('2d',{willReadFrequently:!!(colour||mode)});x.drawImage(img,0,0);if(!colour&&!mode?.startsWith('fade:'))return c;
   const data=x.getImageData(0,0,c.width,c.height),d=data.data,mid=MID[name.replace('-rear','-hair').replace('-own','-face')]??90;
-  if(mode==='skin')paintSkin(d,colour,mid,/-face(-p)?$/.test(name));else paint(d,ramp(colour,mid,mode==='shoes'));
+  if(mode?.startsWith('fade:'))fade(c,d,colour,mid,mode.slice(-7),mode[5]==='!',/-p$/.test(name));
+  else if(mode==='skin')paintSkin(d,colour,mid,/-face(-p)?$/.test(name));else paint(d,ramp(colour,mid,mode==='shoes'));
   x.putImageData(data,0,0);return c;
 }
 
@@ -113,7 +126,7 @@ export async function compose(w,portrait,calm=false){
   const faces=calm?1:3,p=portrait?'-p':'',[ts,tc]=w.top,t=src(ts),[ls,lc]=w.legs,hatOwn=w.hair==='beanie',L={},plainTop=BODIES.includes(t),FA=onBody(w.face),cut=cutOf(w.hair),buzz=w.hair==='buzz',HA=fitted(w.face,w.hair),over=!!cut?.hangs,wide=over||!!cut?.wide;
   const want=[['face',`${w.face}-face`,w.skin,'skin'],['top',`${t}-${ts==='plain'?'plain':'top'}`,tc]];
   // Clipped hair lets some of the skin through.
-  if(buzz)want.push(['hair',`${w.face}-hair`,mix(w.hairColor??'#2a211d',w.skin??'#96592f',.3)]);else if(w.hair!=='shaved')want.push(['hair',`${w.hair}-hair`,w.hairColor]);
+  if(buzz)want.push(['hair',`${w.face}-hair`,mix(w.hairColor??'#2a211d',w.skin??'#96592f',.3)]);else if(w.hair!=='shaved')want.push(['hair',`${w.hair}-hair`,w.hairColor,cut?.fades&&w.skin?'fade:'+(cut.id==='cornrows'?'!':'')+w.skin:undefined]);
   if(cut?.on&&!cut.thin&&HEAD_WIDTH[w.face])want.push(['under',`${w.face}-hair`,mix(w.hairColor??'#2a211d',w.skin??'#96592f',.5)]);
   // The lengths behind the neck are their own picture, drawn before the face.
   if(wide)want.push(['rear',`${w.hair}-rear`,w.hairColor]);
@@ -175,14 +188,14 @@ export async function compose(w,portrait,calm=false){
         if(tall[i]===1e4&&cut?.on&&!L.hat){   // beside the cut: the bare skull must not stand up next to it
           const left=i<first,gap=left?first-i:i-last,near=tall[left?first+1:last-1];
           if(row===0||row===3){if(gap>3)continue;to=Math.min(to,line-14);}
-          else if(portrait&&left)to=line;
+          else if(portrait&&left){let y=0;while(y<line&&fc.getImageData(cx+i,cy+y,1,1).data[3]<=60)y++;if(y>line-18)continue;to=line;}   // the top of an ear stays round
           else if(!portrait&&(row===1)!==left)to=line;
           else{to=Math.min(portrait?240:line+20,near+Math.round(gap*(portrait?.5:.6)));}
         }
         if(to<=0)continue;const strip=fc.getImageData(cx+i,cy,1,fh).data;fc.clearRect(cx+i,cy,1,to);
         if(tall[i]===1e4&&strip[(to-1)*4+3]>120){fc.fillStyle='#1c0f0a';fc.fillRect(cx+i,cy+to,1,portrait?3:1);}}
       // Close up, no strip of scalp behind the hair, above the ear.
-      if(portrait&&cut?.on&&L.hair){const h=tops[0][0],W=size.width,g=fc.getImageData(cx,0,fw,214),was=[];for(let y=0;y<214;y++){let l=0,f=0;while(l<fw&&h[(y*W+cx+l)*4+3]<=40)l++;while(f<fw&&g.data[(y*fw+f)*4+3]<=60)f++;if(l<330&&l>f&&l-f<26&&y<208)for(let i=f;i<l+1;i++)g.data[(y*fw+i)*4+3]=0;}fc.putImageData(g,cx,0);}
+      if(portrait&&cut?.on&&L.hair){const h=tops[0][0],W=size.width,g=fc.getImageData(cx,0,fw,236);let base=-1;for(let y=0;y<236;y++){let l=0,f=0;while(l<fw&&h[(y*W+cx+l)*4+3]<=40)l++;while(f<fw&&g.data[(y*fw+f)*4+3]<=60)f++;if(y===195)base=f;if(y>195&&base>=0&&f<base-2)break;if(l<330&&l>f&&l-f<26&&y<232)for(let i=f;i<l+1;i++)g.data[(y*fw+i)*4+3]=0;}fc.putImageData(g,cx,0);}
       // From behind, long hair covers the ears.
       if(row===3&&over){const q=ANCHORS[HA][n],dx=Math.round(a[0]-q[0]),dy=Math.round(a[1]-q[1]),h=tops[0][0];for(let y=0;y<a[1]-6;y++){let l=1e4,r=-1;for(let j=0;j<fw;j++)if(h[((cy+y-dy)*size.width+cx+j)*4+3]>120){l=Math.min(l,j+dx);r=j+dx;}if(r<0)continue;fc.clearRect(cx,cy+y,Math.max(0,l+1),1);fc.clearRect(cx+r,cy+y,fw-r,1);}}
     }
@@ -204,13 +217,19 @@ export async function compose(w,portrait,calm=false){
     const put=(k,dx=0,dy=0)=>{if(!L[k])return;x.save();x.beginPath();x.rect(cx,cy,fw,fh);x.clip();x.drawImage(L[k],cx,cy,fw,fh,cx+Math.round(dx),cy+Math.round(dy),fw,fh);x.restore();},at=k=>{const a=A(k);return [nx-a[0],ny-a[1]];};
     // From the side, the shirt goes on behind the arm, and the seat rounds out from under it.
     // The trousers carry on up under the shirt. Where the shirt is narrower or shorter than that, the part that would show beside it goes.
-    if(!portrait){const lc_=L.legs.getContext('2d'),lm=lc_.getImageData(cx,cy,fw,fh),t_=L.top.getContext('2d').getImageData(cx,cy,fw,fh).data,arm=(n>>2)%3?L.hands.getContext('2d').getImageData(cx,cy,fw,fh).data:null,ox=Math.round(tx),oy=Math.round(ty),wy=Math.round(G[3]);let l=0,r=fw;const seen=[];
-      for(let y=wy-24;y<wy+16;y++){let a=1e4,b=-1;if(y-oy>=0)for(let j=0;j<fw;j++)if((t_[((y-oy)*fw+j)*4+3]>60||arm?.[((y-oy)*fw+j)*4+3]>60)&&Math.abs(j-T[2])<62){a=Math.min(a,j+ox);b=j+ox;}if(b-a>30)seen.push([a,b]);const near=seen.slice(-26);if(near.length){l=Math.min(...near.map(q=>q[0]))+1;r=Math.max(...near.map(q=>q[1]))-1;}if(arm&&y<wy&&b-a>30)r=(n>>2)===1?b-1:r,l=(n>>2)===2?a+1:l;const o=y<wy?0:Math.round(arm?7*Math.sqrt(y-wy):(y-wy)*1.2)+1;for(let i=0;i<fw;i++)if(i<l-o||i>r+o)lm.data[(y*fw+i)*4+3]=0;else if(y>=wy&&(i===l-o||i===r+o))for(let v=0;v<3;v++)lm.data[(y*fw+i)*4+v]*=.4;}
+    if(!portrait){const lc_=L.legs.getContext('2d'),lm=raise(lc_.getImageData(cx,cy,fw,fh),Math.round(G[3]),fw),t_=L.top.getContext('2d').getImageData(cx,cy,fw,fh).data,arm=(n>>2)%3?L.hands.getContext('2d').getImageData(cx,cy,fw,fh).data:null,ox=Math.round(tx),oy=Math.round(ty),wy=Math.round(G[3]);let l=0,r=fw;const seen=[];
+      for(let y=wy-24;y<wy+16;y++){let a=1e4,b=-1;if(y-oy>=0)for(let j=0;j<fw;j++)if((t_[((y-oy)*fw+j)*4+3]>60||arm?.[((y-oy)*fw+j)*4+3]>60)&&Math.abs(j-T[2])<62){a=Math.min(a,j+ox);b=j+ox;}if(b-a>30)seen.push([a,b]);const near=seen.slice(-26);if(near.length){l=Math.min(...near.map(q=>q[0]))+1;r=Math.max(...near.map(q=>q[1]))-1;}if(arm&&y<wy&&b-a>30){const last=seen.slice(-12);if((n>>2)===1)r=Math.max(...last.map(q=>q[1]))-1;else l=Math.min(...last.map(q=>q[0]))+1;}if(arm&&n%2&&y<wy&&y>=oy){let a=Math.round(T[2]),b=a;const on=j=>j>=0&&j<fw&&t_[((y-oy)*fw+j)*4+3]>60;if(on(a)){while(on(a-1))a--;while(on(b+1))b++;l=Math.max(l,a+ox+1);r=Math.min(r,b+ox-1);}}   // mid-stride the arms swing clear, so go by the shirt alone
+        const o=y<wy?0:Math.round((y-wy)*(arm?.9:1.2))+1;for(let i=0;i<fw;i++)if(i<l-o||i>r+o)lm.data[(y*fw+i)*4+3]=0;else if(y>=wy&&(i===l-o||i===r+o))for(let v=0;v<3;v++)lm.data[(y*fw+i)*4+v]*=.4;}
       lc_.putImageData(lm,cx,cy);}
     put('shoes');put('bare');put('legs');put('back',tx,ty);put('rear',...at(HA));put('face',...at(FA));if(!over){put('hair',...at(HA));put('hat',at('beanie')[0],at('beanie')[1]-up(n));put('own',...at(FA));}put('tee',tx,ty);put('chain',tx,ty);put('top',tx,ty);put('zip',tx,ty);if(over){put('hair',...at(HA));put('hat',at('beanie')[0],at('beanie')[1]-up(n));}put('hands',tx,ty);
   }
   tidyEdges(x,size,fw,fh,portrait?faces:4,portrait?1:4,portrait?260:60,portrait?500:46,portrait?null:waist);
   return out;
+}
+// The waistband goes on up under the shirt, so a short jacket or a raised arm never shows a gap between the two.
+function raise(im,wy,fw,up=4){
+  const d=im.data;for(let i=0;i<fw;i++){let y=Math.max(0,wy-30);while(y<wy+12&&d[(y*fw+i)*4+3]<200)y++;if(y>=wy+12)continue;const from=Math.min(y+3,wy+12);for(let t=Math.max(0,y-up,wy-24);t<=y;t++)for(let v=0;v<4;v++)d[(t*fw+i)*4+v]=v===3?255:d[(from*fw+i)*4+v]*.82;}
+  return im;
 }
 const atWaist=([wx,wy],seen,x0,y0,W)=>{let sx=0,sy=0;for(const q of seen){sx+=q%W-x0;sy+=Math.floor(q/W)-y0;}return Math.abs(sx/seen.length-wx)<20&&sy/seen.length>wy-8&&sy/seen.length<wy+26;};
 function topOf(c,cx,cy,fw,fh){const d=c.getContext('2d').getImageData(cx,cy,fw,fh).data;for(let i=3;i<d.length;i+=4)if(d[i]>60)return Math.floor((i>>2)/fw);return fh;}
@@ -225,7 +244,7 @@ function tidyEdges(x,size,fw,fh,cols,rows,crumb,pin,waist){
         if(qx+1<x1&&!mark[q+1]&&d[q*4+7]>60===solid){mark[q+1]=1;stack[top++]=q+1;}if(qx>x0&&!mark[q-1]&&d[q*4-1]>60===solid){mark[q-1]=1;stack[top++]=q-1;}
         if(qy+1<y1&&!mark[q+W]&&d[(q+W)*4+3]>60===solid){mark[q+W]=1;stack[top++]=q+W;}if(qy>y0&&!mark[q-W]&&d[(q-W)*4+3]>60===solid){mark[q-W]=1;stack[top++]=q-W;}}
       if(solid&&n<=crumb)for(const q of seen)d[q*4+3]=0;
-      else if(!solid&&!edge&&n<=(waist&&n<=420&&atWaist(waist[r*cols+c],seen,x0,y0,W)?420:pin))for(let left=seen,pass=0;left.length&&pass<20;pass++){const next=[],put=[];for(const q of left){let R=0,G=0,B=0,k=0;for(const o of [1,-1,W,-W]){const t=(q+o)*4;if(d[t+3]>200){R+=d[t];G+=d[t+1];B+=d[t+2];k++;}}if(k)put.push([q,R/k,G/k,B/k]);else next.push(q);}for(const [q,R,G,B]of put){d[q*4]=R;d[q*4+1]=G;d[q*4+2]=B;d[q*4+3]=255;}left=next;}
+      else if(!solid&&!edge&&(!waist||Math.floor(seen[0]/W)-y0<waist[r*cols+c][1]+34)&&n<=(waist&&n<=420&&atWaist(waist[r*cols+c],seen,x0,y0,W)?420:pin))for(let left=seen,pass=0;left.length&&pass<20;pass++){const next=[],put=[];for(const q of left){let R=0,G=0,B=0,k=0;for(const o of [1,-1,W,-W]){const t=(q+o)*4;if(d[t+3]>200){R+=d[t];G+=d[t+1];B+=d[t+2];k++;}}if(k)put.push([q,R/k,G/k,B/k]);else next.push(q);}for(const [q,R,G,B]of put){d[q*4]=R;d[q*4+1]=G;d[q*4+2]=B;d[q*4+3]=255;}left=next;}
     }}
   x.putImageData(data,0,0);
 }

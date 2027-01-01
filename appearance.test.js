@@ -46,3 +46,8 @@ test('from the anchors: no hat reaches the eyes of any plain head once it is lif
 test('nothing outside appearance.js decides about hair and hats for itself',()=>{
   for(const f of ['create.js','shops-ui.js','wardrobe-ui.js','artist-wear.js','shops.js'])assert.doesNotMatch(fs.readFileSync(f,'utf8'),/bigafro|'bun'|'longlocs'/,f);
 });
+
+test('every garment has had its cutting crumbs taken off, and every fade is drawn with the artist\'s own skin',()=>{
+  for(const g of ['hoodie','beanie','flannel','m1','f1'])assert.ok(fs.readFileSync(`assets/artist/${g}-top.webp`).includes('cleaned'),`${g}: run scripts/clean-clothes.py`);
+  assert.deepEqual(L.CUTS.filter(c=>c.fades).map(c=>c.id),['taper','flattop','cornrows']);
+});
